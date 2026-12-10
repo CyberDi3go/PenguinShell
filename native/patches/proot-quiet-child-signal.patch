@@ -1,0 +1,57 @@
+Parche: proot-quiet-child-signal.patch
+Autor: Terminal Launcher contributors
+Fecha: 2026-11-24
+Base: proot-me/proot v5.5.0, commit 25dc6a3134891f98a79f57ce1c2c1b23ff15cad1,
+      con proot-android-sigsys.patch (SHA-256 4061b493...) ya aplicado. Se aplica después.
+Licencia: GPLv2+ (igual que proot)
+Fichero modificado: src/tracee/event.c
+
+Qué hace:
+- El aviso «proot warning: vpid N: terminated with signal S» solo se imprime cuando muere
+  el proceso principal (vpid 1, el primer tracee, el que lanza la app). Cuando muere un
+  proceso hijo (por ejemplo, durante apt), el mensaje pasa a modo detallado (VERBOSE 1),
+  que con la verbosidad por defecto no se imprime.
+- No cambia nada más: el manejo de SIGSYS y el código de salida 128 + señal siguen igual.
+
+--- a/src/tracee/event.c
++++ b/src/tracee/event.c
+@@ -486,9 +486,16 @@
+     } else if (WIFSIGNALED(tracee_status)) {
+ 	check_architecture(tracee);
+ 	last_exit_status = 128 + WTERMSIG(tracee_status);
+-	note(tracee, WARNING, USER,
+-		"vpid %" PRIu64 ": terminated with signal %d",
+-		tracee->vpid, WTERMSIG(tracee_status));
++	/* Solo se avisa cuando muere el proceso principal (vpid 1, el
++	 * primer tracee); los hijos quedan en modo detallado (-v).  */
++	if (tracee->vpid == 1)
++		note(tracee, WARNING, USER,
++			"vpid %" PRIu64 ": terminated with signal %d",
++			tracee->vpid, WTERMSIG(tracee_status));
++	else
++		VERBOSE(tracee, 1,
++			"vpid %" PRIu64 ": terminated with signal %d",
++			tracee->vpid, WTERMSIG(tracee_status));
+ 	terminate_tracee(tracee);
+     } else if (WIFSTOPPED(tracee_status)) {
+ 	/* Don't use WSTOPSIG() to extract the signal
+@@ -723,9 +730,16 @@
+     } else if (WIFSIGNALED(tracee_status)) {
+ 	check_architecture(tracee);
+ 	last_exit_status = 128 + WTERMSIG(tracee_status);
+-	note(tracee, WARNING, USER,
+-		"vpid %" PRIu64 ": terminated with signal %d",
+-		tracee->vpid, WTERMSIG(tracee_status));
++	/* Solo se avisa cuando muere el proceso principal (vpid 1, el
++	 * primer tracee); los hijos quedan en modo detallado (-v).  */
++	if (tracee->vpid == 1)
++		note(tracee, WARNING, USER,
++			"vpid %" PRIu64 ": terminated with signal %d",
++			tracee->vpid, WTERMSIG(tracee_status));
++	else
++		VERBOSE(tracee, 1,
++			"vpid %" PRIu64 ": terminated with signal %d",
++			tracee->vpid, WTERMSIG(tracee_status));
+ 	terminate_tracee(tracee);
+     } else if (WIFSTOPPED(tracee_status)) {
+ 	/* Don't use WSTOPSIG() to extract the signal

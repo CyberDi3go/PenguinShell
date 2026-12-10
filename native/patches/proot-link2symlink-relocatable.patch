@@ -1,0 +1,357 @@
+Parche: proot-link2symlink-relocatable.patch
+Autor: Terminal Launcher contributors
+Fecha: 2026-11-26 
+Base: proot-me/proot v5.5.0, commit 25dc6a3134891f98a79f57ce1c2c1b23ff15cad1, con los seis
+      parches anteriores de native/patches/ ya aplicados (en el orden de build-native.sh). Va el séptimo.
+Licencia: GPLv2+ (igual que proot)
+Ficheros modificados: src/extension/link2symlink/link2symlink.c
+
+Qué arregla (--link2symlink):
+- Los enlaces duros falsos se guardaban como enlaces simbólicos con la ruta ABSOLUTA del host
+  (p. ej. /data/user/0/<app>/files/linux/rootfs/usr/bin/.l2s.perlbug0001).  Al mover el rootfs
+  (migración a linux/distros/<id>/rootfs, restaurar una copia) todos quedaban colgando y dpkg
+  fallaba con «error creating hard link ... No such file or directory», «unable to stat» o
+  «error creating new backup file .../status-old», y apt --fix-broken no salía del bucle.
+- Ahora los tres enlaces (nombre → intermedio → final) se escriben RELATIVOS a la carpeta del
+  enlace, así el rootfs se puede mover sin romperlos.
+- Al leerlos, un valor absoluto viejo que ya no existe (de un rootfs que estaba en otra ruta) se
+  busca otra vez, solo para nombres .l2s.: primero en la carpeta del propio enlace y luego como
+  cada sufijo de la ruta vieja bajo la raíz actual.  Así se reparan solos los rootfs ya movidos.
+- El nombre del intermedio libre se busca con lstat() y no con access(): un intermedio colgante
+  cuenta como ocupado (antes se reutilizaba y symlink() fallaba).
+diff --git a/src/extension/link2symlink/link2symlink.c b/src/extension/link2symlink/link2symlink.c
+index cffde66..eb23dc6 100644
+--- a/src/extension/link2symlink/link2symlink.c
++++ b/src/extension/link2symlink/link2symlink.c
+@@ -16,6 +16,7 @@
+ #include "syscall/syscall.h"
+ #include "syscall/sysnum.h"
+ #include "path/path.h"
++#include "path/binding.h"	/* get_root(), */
+ #include "arch.h"
+ #include "attribute.h"
+ 
+@@ -23,31 +24,141 @@
+ #define DELETED_SUFFIX " (deleted)"
+ 
+ /**
+- * Copy the contents of the @symlink into @value (nul terminated).
+- * This function returns -errno if an error occured, otherwise 0.
++ * Copy the contents of the @symlink into @value (nul terminated), as a
++ * host path.  This function returns -errno if an error occured,
++ * otherwise 0.
++ *
++ * Terminal Launcher: the fake hard links are now written
++ * relative to the directory of the link, so a rootfs can be moved
++ * (distro folder migration, backup restore) without breaking them.  A
++ * relative value is returned joined to the link's directory.  An old
++ * absolute value that no longer exists (written by a previous proot at
++ * a previous rootfs location) is looked up again, for .l2s. names only:
++ * first in the link's own directory, then as every suffix of the old
++ * path under the current root.
+  */
+-static int my_readlink(const char symlink[PATH_MAX], char value[PATH_MAX])
++static int my_readlink(const Tracee *tracee, const char symlink[PATH_MAX], char value[PATH_MAX])
+ {
++    char raw[PATH_MAX];
++    char candidate[PATH_MAX];
++    const char *name;
++    const char *slash;
++    const char *root;
++    const char *p;
++    struct stat statl;
+     ssize_t size;
++    size_t dir_length;
+ 
+-    size = readlink(symlink, value, PATH_MAX);
++    size = readlink(symlink, raw, PATH_MAX);
+     if (size < 0)
+-	return size;
++	return -errno;
+     if (size >= PATH_MAX)
+ 	return -ENAMETOOLONG;
+-    value[size] = '\0';
++    raw[size] = '\0';
++
++    slash = strrchr(symlink, '/');
++    dir_length = (slash == NULL) ? 0 : (size_t) (slash - symlink);
++
++    if (raw[0] != '/') {
++	if (dir_length + 1 + strlen(raw) >= PATH_MAX)
++	    return -ENAMETOOLONG;
++	memcpy(value, symlink, dir_length);
++	value[dir_length] = '/';
++	strcpy(value + dir_length + 1, raw);
++	return 0;
++    }
++
++    strcpy(value, raw);
++    if (lstat(raw, &statl) == 0)
++	return 0;
++
++    name = strrchr(raw, '/');
++    name = (name == NULL) ? raw : name + 1;
++    if (strncmp(name, PREFIX, strlen(PREFIX)) != 0)
++	return 0;
++
++    if (dir_length + 1 + strlen(name) < PATH_MAX) {
++	memcpy(candidate, symlink, dir_length);
++	candidate[dir_length] = '/';
++	strcpy(candidate + dir_length + 1, name);
++	if (lstat(candidate, &statl) == 0) {
++	    strcpy(value, candidate);
++	    return 0;
++	}
++    }
++
++    root = (tracee == NULL) ? NULL : get_root(tracee);
++    if (root == NULL)
++	return 0;
++    if (strcmp(root, "/") == 0)
++	root = "";
++    for (p = raw + 1; (p = strchr(p, '/')) != NULL; p++) {
++	if (strlen(root) + strlen(p) >= PATH_MAX)
++	    continue;
++	strcpy(candidate, root);
++	strcat(candidate, p);
++	if (lstat(candidate, &statl) == 0) {
++	    strcpy(value, candidate);
++	    return 0;
++	}
++    }
++    return 0;
++}
+ 
++/**
++ * Terminal Launcher: write in @out the path of @target
++ * relative to the directory that contains @link_path (both absolute
++ * host paths).  Returns -ENAMETOOLONG if it doesn't fit, otherwise 0.
++ */
++static int relative_target(const char *target, const char *link_path, char out[PATH_MAX])
++{
++    const char *slash = strrchr(link_path, '/');
++    size_t dir_length = (slash == NULL) ? 0 : (size_t) (slash - link_path);
++    size_t common = 0;
++    size_t i;
++    size_t length = 0;
++
++    for (i = 1; i <= dir_length; i++) {
++	if (link_path[i - 1] != target[i - 1])
++	    break;
++	if ((i == dir_length || link_path[i] == '/') && target[i] == '/')
++	    common = i;
++    }
++    out[0] = '\0';
++    for (i = common; i < dir_length; i++) {
++	if (link_path[i] == '/') {
++	    if (length + 3 >= PATH_MAX)
++		return -ENAMETOOLONG;
++	    strcpy(out + length, "../");
++	    length += 3;
++	}
++    }
++    if (length + strlen(target + common + 1) >= PATH_MAX)
++	return -ENAMETOOLONG;
++    strcpy(out + length, target + common + 1);
+     return 0;
+ }
+ 
++/** Terminal Launcher: symlink(2) with a relative value. */
++static int relative_symlink(const char *target, const char *link_path)
++{
++    char value[PATH_MAX];
++    int status = relative_target(target, link_path, value);
++    if (status < 0)
++	return status;
++    return symlink(value, link_path) < 0 ? -errno : 0;
++}
++
+ /**
+  * Move the path pointed to by @tracee's @sysarg to a new location,
+  * symlink the original path to this new one, make @tracee's @sysarg
+  * point to the new location.  This function returns -errno if an
+  * error occured, otherwise 0.
+  */
+-static int move_and_symlink_path(Tracee *tracee, Reg sysarg)
++static int move_and_symlink_path(Tracee *tracee, Reg sysarg, Reg newarg)
+ {
++    char newpath[PATH_MAX];
++    char relative[PATH_MAX];
+     char original[PATH_MAX];
+     char intermediate[PATH_MAX];
+     char new_intermediate[PATH_MAX];
+@@ -80,7 +191,7 @@ static int move_and_symlink_path(Tracee *tracee, Reg sysarg)
+     /* Check if it is a symbolic link.  */
+     if (S_ISLNK(statl.st_mode)) {
+ 	/* get name */
+-	size = my_readlink(original, intermediate);
++	size = my_readlink(tracee, original, intermediate);
+ 	if (size < 0)
+ 	    return size;
+ 
+@@ -115,7 +226,7 @@ static int move_and_symlink_path(Tracee *tracee, Reg sysarg)
+ 	    snprintf(new_intermediate, PATH_MAX, "%s%04d", intermediate,	/* NOSONAR: bounded by PATH_MAX */
+ 		     intermediate_suffix);
+ 	    intermediate_suffix++;
+-	} while ((access(new_intermediate, F_OK) != -1)
++	} while ((lstat(new_intermediate, &statl) == 0)
+ 		 && (intermediate_suffix < 1000));
+ 	strcpy(intermediate, new_intermediate);
+ 
+@@ -126,12 +237,12 @@ static int move_and_symlink_path(Tracee *tracee, Reg sysarg)
+ 	    return status;
+ 
+ 	/* Symlink the intermediate to the final file.  */
+-	status = symlink(final, intermediate);
++	status = relative_symlink(final, intermediate);
+ 	if (status < 0)
+ 	    return status;
+ 
+ 	/* Symlink the original path to the intermediate one.  */
+-	status = symlink(intermediate, original);
++	status = relative_symlink(intermediate, original);
+ 	if (status < 0)
+ 	    return status;
+     } else {
+@@ -139,7 +250,7 @@ static int move_and_symlink_path(Tracee *tracee, Reg sysarg)
+ 	 * Move the original content to new location, by incrementing
+ 	 * count at end of path.
+ 	 */
+-	size = my_readlink(intermediate, final);
++	size = my_readlink(tracee, intermediate, final);
+ 	if (size < 0)
+ 	    return size;
+ 
+@@ -157,12 +268,23 @@ static int move_and_symlink_path(Tracee *tracee, Reg sysarg)
+ 	status = unlink(intermediate);
+ 	if (status < 0)
+ 	    return status;
+-	status = symlink(final, intermediate);
++	status = relative_symlink(final, intermediate);
+ 	if (status < 0)
+ 	    return status;
+     }
+ 
+-    status = set_sysarg_path(tracee, intermediate, sysarg);
++ /* Terminal Launcher: the new name gets a value relative to
++     * its own directory, so the rootfs can be moved.  */
++    size = read_string(tracee, newpath, peek_reg(tracee, CURRENT, newarg), PATH_MAX);
++    if (size < 0)
++	return size;
++    if (size >= PATH_MAX)
++	return -ENAMETOOLONG;
++    status = relative_target(intermediate, newpath, relative);
++    if (status < 0)
++	return status;
++
++    status = set_sysarg_path(tracee, relative, sysarg);
+     if (status < 0)
+ 	return status;
+ 
+@@ -204,7 +326,7 @@ static int decrement_link_count(Tracee *tracee, Reg sysarg)
+ 	/* Si es el intermedio (enlace al fichero final), se destruye todo el
+ 	 * grupo: se borra también el final, que es lo que queda en la carpeta.  */
+ 	if (lstat(original, &statl) == 0 && S_ISLNK(statl.st_mode)
+-	    && my_readlink(original, final) == 0) {
++	    && my_readlink(tracee, original, final) == 0) {
+ 	    name = strrchr(final, '/');
+ 	    name = (name == NULL) ? final : name + 1;
+ 	    if (strncmp(name, PREFIX, strlen(PREFIX)) == 0)
+@@ -221,7 +343,7 @@ static int decrement_link_count(Tracee *tracee, Reg sysarg)
+     if (!S_ISLNK(statl.st_mode))
+ 	return 0;
+ 
+-    size = my_readlink(original, intermediate);
++    size = my_readlink(tracee, original, intermediate);
+     if (size < 0)
+ 	return size;
+ 
+@@ -236,7 +358,7 @@ static int decrement_link_count(Tracee *tracee, Reg sysarg)
+ 	return 0;
+ 
+     /* Intermedio ya borrado (enlace colgante): solo se quita el nombre.  */
+-    size = my_readlink(intermediate, final);
++    size = my_readlink(tracee, intermediate, final);
+     if (size < 0 || lstat(final, &statl) < 0)
+ 	return 0;
+ 
+@@ -259,7 +381,7 @@ static int decrement_link_count(Tracee *tracee, Reg sysarg)
+ 	if (status < 0)
+ 	    return status;
+ 
+-	status = symlink(final, intermediate);
++	status = relative_symlink(final, intermediate);
+ 	if (status < 0)
+ 	    return status;
+     } else {
+@@ -378,7 +500,7 @@ static int handle_sysexit_end(Tracee *tracee)
+ 	    if (!S_ISLNK(statl.st_mode))
+ 		return 0;
+ 
+-	    size = my_readlink(original, intermediate);
++	    size = my_readlink(tracee, original, intermediate);
+ 	    if (size < 0)
+ 		return size;
+ 
+@@ -392,7 +514,7 @@ static int handle_sysexit_end(Tracee *tracee)
+ 		return 0;
+ 
+ 	  intermediate_proc:
+-	    size = my_readlink(intermediate, final);
++	    size = my_readlink(tracee, intermediate, final);
+ 	    if (size < 0)
+ 		return size;
+ 
+@@ -443,14 +565,14 @@ static int handle_sysexit_end(Tracee *tracee)
+  * When @translated_path is a faked hard-link, replace it with the
+  * point it (internally) points to.
+  */
+-static void translated_path(char translated_path[PATH_MAX])
++static void translated_path(const Tracee *tracee, char translated_path[PATH_MAX])
+ {
+     char path2[PATH_MAX];
+     char path[PATH_MAX];
+     char *component;
+     int status;
+ 
+-    status = my_readlink(translated_path, path);
++    status = my_readlink(tracee, translated_path, path);
+     if (status < 0)
+ 	return;
+ 
+@@ -462,7 +584,7 @@ static void translated_path(char translated_path[PATH_MAX])
+     if (strncmp(component, PREFIX, strlen(PREFIX)) != 0)
+ 	return;
+ 
+-    status = my_readlink(path, path2);
++    status = my_readlink(tracee, path, path2);
+     if (status < 0)
+ 	return;
+ 
+@@ -606,7 +728,7 @@ link2symlink_callback(Extension *extension, ExtensionEvent event,
+ 		 * char *newpath);
+ 		 */
+ 
+-		status = move_and_symlink_path(tracee, SYSARG_1);
++		status = move_and_symlink_path(tracee, SYSARG_1, SYSARG_2);
+ 		if (status < 0)
+ 		    return status;
+ 
+@@ -633,7 +755,7 @@ link2symlink_callback(Extension *extension, ExtensionEvent event,
+ 		 * newpath -> newpath
+ 		 */
+ 
+-		status = move_and_symlink_path(tracee, SYSARG_2);
++		status = move_and_symlink_path(tracee, SYSARG_2, SYSARG_4);
+ 		if (status < 0)
+ 		    return status;
+ 
+@@ -673,7 +795,7 @@ link2symlink_callback(Extension *extension, ExtensionEvent event,
+ 	default:
+ 	    break;
+ 	}
+-	translated_path((char *) data1);
++	translated_path(TRACEE(extension), (char *) data1);
+ 	return 0;
+ 
+     default:
