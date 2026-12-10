@@ -16,7 +16,6 @@
 
 **PenguinShell** es un launcher para Android con aspecto de terminal: una pantalla negra, un prompt y órdenes. Sirve para abrir aplicaciones por su nombre y, si quieres, instalar un **Debian 13** real (bash, apt y paquetes) dentro de la app, sin root. La interfaz está en inglés. El prompt por defecto es `user@android`. La versión actual es **1.0.0-beta**.
 
-<!--
 ### Capturas
 
 <table align="center">
@@ -38,7 +37,6 @@
     </td>
   </tr>
 </table>
--->
 
 ### Instalación
 
@@ -166,7 +164,6 @@ Autor del repositorio: [CyberDi3go](https://github.com/CyberDi3go).
 
 **PenguinShell** is an Android home screen with a terminal look: a black display, a prompt, and commands. It opens apps by name and, if you want, can install a real **Debian 13** environment (bash, apt, and packages) inside the app, without root. The app UI is in English. The default prompt is `user@android`. The current version is **1.0.0-beta**.
 
-<!--
 ### Screenshots
 
 <table align="center">
@@ -188,7 +185,6 @@ Autor del repositorio: [CyberDi3go](https://github.com/CyberDi3go).
     </td>
   </tr>
 </table>
--->
 
 ### Installation
 
