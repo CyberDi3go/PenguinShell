@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PLAY: hereda el manifiesto de la 1.x (src/main) sin añadir nada. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" />
