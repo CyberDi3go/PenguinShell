@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- Falso positivo: el manifiesto elimina este receiver de AndroidX con
+         tools:node="remove". La clase sí existe en la dependencia
+         androidx.profileinstaller, y el manifiesto final ya no lo incluye. -->
+    <issue id="MissingClass">
+        <ignore regexp="androidx\.profileinstaller\.ProfileInstallReceiver" />
+    </issue>
+</lint>
