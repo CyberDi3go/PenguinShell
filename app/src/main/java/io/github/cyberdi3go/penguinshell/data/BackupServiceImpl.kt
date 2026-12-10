@@ -1,0 +1,162 @@
+/*
+ * Terminal Launcher
+ * Copyright (C) 2026 Terminal Launcher contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+package io.github.cyberdi3go.penguinshell.data
+
+import android.content.ContentValues
+import android.content.Context
+import android.net.Uri
+import android.os.Environment
+import android.provider.MediaStore
+import io.github.cyberdi3go.penguinshell.api.BackupService
+import io.github.cyberdi3go.penguinshell.api.SettingsStore
+import io.github.cyberdi3go.penguinshell.core.AliasRules
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+
+/**
+ * Copia de seguridad de la configuración (ajustes, alias, notas, tareas, favoritas).
+ * Nunca incluye el historial. Export a Descargas por MediaStore (sin permisos, Android 10+);
+ * import desde un documento del selector del sistema (SAF), validado y con tamaño máximo.
+ */
+class BackupServiceImpl(
+    context: Context,
+    private val settings: SettingsStore,
+    private val store: LocalStore = LocalStore.get(context),
+) : BackupService {
+    private val app = context.applicationContext
+    private val builtins by lazy { io.github.cyberdi3go.penguinshell.core.CommandsBootstrap.buildRegistry() }
+
+    override suspend fun export(): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            val s = settings.settings.value
+            val o = JSONObject()
+                .put("format", FORMAT).put("version", 1)
+                .put("settings", JSONObject()
+                    .put("user", s.user).put("host", s.host).put("themeId", s.themeId)
+                    .put("fontSizeSp", s.fontSizeSp.toDouble())
+                    .put("showClock", s.showClock).put("showBattery", s.showBattery)
+                    .put("showNotifications", s.showNotifications)
+                    .put("showHeader", s.showHeader).put("showHint", s.showHint)
+                    .put("promptStyle", s.promptStyle)
+                    .put("promptColor", s.promptColor)
+                    .put("hideNavBar", s.hideNavBar)
+                    .put("haptic", s.haptic)
+                    .put("scrollback", s.scrollback)
+                    .put("gestureDoubleTap", s.gestureDoubleTap)
+                    .put("gestureLongPress", s.gestureLongPress)
+                    .put("appSort", s.appSort)
+                    .put("extraKeys", s.extraKeys)
+                    .put("keyboardAuto", s.keyboardAuto)
+                    .put("favorites", JSONArray(s.favorites)))
+                .put("aliases", JSONObject(store.aliases() as Map<*, *>))
+                .put("notes", JSONArray(store.notes()))
+                .put("tags", JSONObject().also { j -> store.tags().forEach { (k, v) -> j.put(k, JSONArray(v)) } })
+                .put("hidden", JSONArray(store.hidden().toList()))
+                .put("todos", JSONArray(store.todos().map { JSONObject().put("t", it.text).put("d", it.done) }))
+            val name = "penguinshell-backup-" +
+                LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")) + ".json"
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                put(MediaStore.MediaColumns.MIME_TYPE, "application/json")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+            }
+            val cr = app.contentResolver
+            val uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: error("could not create file")
+            try {
+                cr.openOutputStream(uri)?.use { it.write(o.toString(2).toByteArray(Charsets.UTF_8)) }
+                    ?: error("could not write file")
+                cr.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+            } catch (e: Exception) {
+                cr.delete(uri, null, null)
+                throw e
+            }
+            "Backup saved to Downloads/$name"
+        }
+    }
+
+    override suspend fun import(uri: Uri): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val bytes = app.contentResolver.openInputStream(uri)?.use { input ->
+                val buf = input.readNBytesCompat(MAX_BYTES + 1)
+                buf
+            } ?: error("could not read file")
+            when (val v = BackupValidator.validate(bytes)) {
+                is BackupValidator.Result.Fail -> error(v.message)
+                is BackupValidator.Result.Ok -> Unit
+            }
+            val o = JSONObject(String(bytes, Charsets.UTF_8))
+            o.optJSONObject("settings")?.let { js ->
+                val favs = js.optJSONArray("favorites")?.let { a -> (0 until a.length()).map { a.optString(it) } }
+                settings.update { cur ->
+                    cur.copy(
+                        user = js.optString("user", cur.user),
+                        host = js.optString("host", cur.host),
+                        themeId = SettingsStoreImpl.normalizeTheme(js.optString("themeId", cur.themeId)) ?: cur.themeId,
+                        fontSizeSp = js.optDouble("fontSizeSp", cur.fontSizeSp.toDouble()).toFloat(),
+                        showClock = js.optBoolean("showClock", cur.showClock),
+                        showBattery = js.optBoolean("showBattery", cur.showBattery),
+                        showNotifications = js.optBoolean("showNotifications", cur.showNotifications),
+                        showHeader = js.optBoolean("showHeader", cur.showHeader),
+                        showHint = js.optBoolean("showHint", cur.showHint),
+                        promptStyle = js.optString("promptStyle", cur.promptStyle),
+                        promptColor = js.optString("promptColor", cur.promptColor),
+                        hideNavBar = js.optBoolean("hideNavBar", cur.hideNavBar),
+                        haptic = js.optBoolean("haptic", cur.haptic),
+                        scrollback = js.optInt("scrollback", cur.scrollback),
+                        gestureDoubleTap = js.optString("gestureDoubleTap", cur.gestureDoubleTap),
+                        gestureLongPress = js.optString("gestureLongPress", cur.gestureLongPress),
+                        appSort = js.optString("appSort", cur.appSort),
+                        extraKeys = js.optBoolean("extraKeys", cur.extraKeys),
+                        keyboardAuto = js.optBoolean("keyboardAuto", cur.keyboardAuto),
+                        favorites = favs ?: cur.favorites,
+                    )
+                }
+            }
+            o.optJSONArray("hidden")?.let { a -> store.importHidden((0 until minOf(a.length(), 1000)).map { a.optString(it) }) }
+            o.optJSONObject("tags")?.let { m ->
+                store.importTags(
+                    m.keys().asSequence().take(100).associateWith { k ->
+                        m.optJSONArray(k)?.let { a -> (0 until minOf(a.length(), 500)).map { a.optString(it) } }.orEmpty()
+                    },
+                )
+            }
+            store.importData(
+                aliases = o.optJSONObject("aliases")?.let { m ->
+                    val all = m.keys().asSequence().take(ConfigParser.MAX_ALIASES).associateWith { m.optString(it) }
+                    // Mismas reglas que «alias»: fuera los que tapan salidas/comandos o forman ciclos.
+                    all.filter { (k, v) -> AliasRules.reject(k, v, isBuiltin = { builtins.find(it) != null }, existing = all) == null }
+                },
+                notes = o.optJSONArray("notes")?.let { a -> (0 until a.length()).map { a.optString(it) } },
+                todos = o.optJSONArray("todos")?.let { a ->
+                    (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { LocalStore.Todo(it.optString("t"), it.optBoolean("d")) }
+                },
+            )
+        }
+    }
+
+    private fun java.io.InputStream.readNBytesCompat(n: Int): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(8192)
+        while (out.size() < n) {
+            val r = read(buf, 0, minOf(buf.size, n - out.size()))
+            if (r < 0) break
+            out.write(buf, 0, r)
+        }
+        return out.toByteArray()
+    }
+
+    companion object {
+        const val FORMAT = BackupValidator.FORMAT
+        const val MAX_BYTES = BackupValidator.MAX_BYTES
+        val THEMES = SettingsStoreImpl.THEMES
+    }
+}
