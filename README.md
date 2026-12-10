@@ -50,8 +50,6 @@ Hace falta **Android 10** o posterior, en un teléfono de **64 bits** (arm64). L
 4. Para dejarlo como launcher, fíjalo en los ajustes del sistema o escribe `setdefault`.
 5. Si quieres Linux, escribe `linux install`, espera a que se descargue y verifique Debian (unos 50 MB) y luego escribe `linux`.
 
-Si tenías instalada una versión de prueba anterior, desinstálala antes (la firma ha cambiado).
-
 ### Guía rápida
 
 **Primeros pasos**
@@ -195,8 +193,6 @@ You need **Android 10** or later, on a **64-bit** (arm64) phone. The app UI is i
 3. Open it and **try the emergency exit** before using it as your home screen: type `exit`, hold three fingers, or hold the top-right corner.
 4. To set it as the launcher, use system settings or type `setdefault`.
 5. For Linux, type `linux install`, wait until Debian is downloaded and verified (about 50 MB), then type `linux`.
-
-If you had an earlier test version installed, uninstall it first (the signing key has changed).
 
 ### Quick guide
 
