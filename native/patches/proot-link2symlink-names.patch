@@ -1,0 +1,153 @@
+Parche: proot-link2symlink-names.patch
+Autor: Terminal Launcher contributors
+Fecha: 2026-11-26 
+Base: proot-me/proot v5.5.0, commit 25dc6a3134891f98a79f57ce1c2c1b23ff15cad1, con
+      proot-android-sigsys.patch, proot-quiet-child-signal.patch y proot-net-guard.patch
+      ya aplicados (en ese orden). Va el cuarto.
+Licencia: GPLv2+ (igual que proot)
+Ficheros modificados: src/extension/link2symlink/link2symlink.c
+
+Qué arregla (--link2symlink de v5.5.0):
+- translated_path() traducía también las rutas de unlink, unlinkat, link, linkat, rename,
+  renameat y renameat2 al fichero final .l2s que guarda el contenido: borrar un enlace duro
+  borraba el original, dpkg rompía status/status-old (enlaces colgantes) y useradd dejaba
+  .lock huérfanos.  Ahora esas siete llamadas ven el nombre del enlace tal cual, como en
+  Termux (proot 5.1.107.102), y decrement_link_count() / move_and_symlink_path() lo reconocen.
+- decrement_link_count(): un nombre .l2s.* se borra tal cual (si es el intermedio, también el
+  fichero final); un enlace con intermedio o final ya borrados solo quita el nombre.  Así
+  «rm -rf» de una carpeta con enlaces duros funciona en cualquier orden.
+- statx(): el manejador escribía un struct stat entero sobre un struct statx (basura en
+  ls -l, stat...).  Ahora solo corrige stx_nlink (u32, desplazamiento 16).
+- fstat de tuberías o sockets (sin ruta en /proc/PID/fd): se usaban variables sin inicializar
+  y fstat() devolvía EPERM al azar (grep, apt).  Ahora no se toca el resultado.
+Un rootfs ya dañado por el proot viejo se arregla con native/tests/l2s-repair.sh.
+diff --git a/src/extension/link2symlink/link2symlink.c b/src/extension/link2symlink/link2symlink.c
+--- a/src/extension/link2symlink/link2symlink.c
++++ b/src/extension/link2symlink/link2symlink.c
+@@ -1,4 +1,5 @@
+ #include <stdio.h>		/* rename(2), */
++#include <stdint.h>		/* uint32_t, */
+ #include <stdlib.h>		/* atoi */
+ #include <unistd.h>		/* symlink(2), symlinkat(2), readlink(2),
+ 				 * lstat(2), unlink(2), unlinkat(2) */
+@@ -195,6 +196,23 @@ static int decrement_link_count(Tracee *tracee, Reg sysarg)
+     if (size >= PATH_MAX)
+ 	return -ENAMETOOLONG;
+ 
++    /* Un fichero .l2s.* (intermedio o final) se borra tal cual: «rm -rf» de una
++     * carpeta con enlaces duros los encuentra en cualquier orden.  */
++    name = strrchr(original, '/');
++    name = (name == NULL) ? original : name + 1;
++    if (strncmp(name, PREFIX, strlen(PREFIX)) == 0) {
++	/* Si es el intermedio (enlace al fichero final), se destruye todo el
++	 * grupo: se borra también el final, que es lo que queda en la carpeta.  */
++	if (lstat(original, &statl) == 0 && S_ISLNK(statl.st_mode)
++	    && my_readlink(original, final) == 0) {
++	    name = strrchr(final, '/');
++	    name = (name == NULL) ? final : name + 1;
++	    if (strncmp(name, PREFIX, strlen(PREFIX)) == 0)
++		(void) unlink(final);
++	}
++	return 0;
++    }
++
+     /* Check if it is a converted link already.  */
+     status = lstat(original, &statl);
+     if (status < 0)
+@@ -217,9 +235,10 @@ static int decrement_link_count(Tracee *tracee, Reg sysarg)
+     if (strncmp(name, PREFIX, strlen(PREFIX)) != 0)
+ 	return 0;
+ 
++    /* Intermedio ya borrado (enlace colgante): solo se quita el nombre.  */
+     size = my_readlink(intermediate, final);
+-    if (size < 0)
+-	return size;
++    if (size < 0 || lstat(final, &statl) < 0)
++	return 0;
+ 
+     link_count = atoi(final + strlen(final) - 4);
+     link_count--;
+@@ -309,13 +328,16 @@ static int handle_sysexit_end(Tracee *tracee)
+ 					 peek_reg(tracee,
+ 						  MODIFIED,
+ 						  SYSARG_1), original);
+-		if (strcmp
+-		    (original + strlen(original) -
+-		     strlen(DELETED_SUFFIX), DELETED_SUFFIX) == 0)
++		/* Sin ruta (tubería, socket...): no es un enlace falso.
++		 * Antes se leía «original» sin inicializar y fstat() podía
++		 * devolver EPERM al azar (grep, apt...).  */
++		if (status < 0)
++		    return 0;
++		if (strlen(original) >= strlen(DELETED_SUFFIX)
++		    && strcmp(original + strlen(original) -
++			      strlen(DELETED_SUFFIX), DELETED_SUFFIX) == 0)
+ 		    original[strlen(original) -
+ 			     strlen(DELETED_SUFFIX)] = '\0';
+-		if (status < 0)
+-		    return status;
+ 	    } else {
+ 		if (sysnum == PR_fstatat64
+ 		    || sysnum == PR_newfstatat || sysnum == PR_statx)
+@@ -340,6 +362,8 @@ static int handle_sysexit_end(Tracee *tracee)
+ 
+ 	    /* Check if it is a link */
+ 	    status = lstat(original, &statl);
++	    if (status < 0)
++		return 0;	/* No existe en el host: nada que corregir.  */
+ 
+ 	    if (strncmp(name, PREFIX, strlen(PREFIX)) == 0) {
+ 		if (S_ISLNK(statl.st_mode)) {
+@@ -387,11 +411,23 @@ static int handle_sysexit_end(Tracee *tracee)
+ 	    else
+ 		sysarg_stat = SYSARG_2;
+ 
+-	    status =
+-		write_data(tracee,
+-			   peek_reg(tracee, ORIGINAL,
+-				    sysarg_stat), &finalStat,
+-			   sizeof(finalStat));
++	    if (sysnum == PR_statx) {
++		/* El buffer es un struct statx, no un struct stat: escribir
++		 * aquí un struct stat entero lo dejaba con basura (ls -l,
++		 * stat...).  El núcleo ya dio el resultado del fichero final;
++		 * solo se corrige stx_nlink (u32 en el desplazamiento 16).  */
++		uint32_t nlink = finalStat.st_nlink;
++
++		status = write_data(tracee,
++				    peek_reg(tracee, ORIGINAL, sysarg_stat) + 16,
++				    &nlink, sizeof(nlink));
++	    } else {
++		status =
++		    write_data(tracee,
++			       peek_reg(tracee, ORIGINAL,
++					sysarg_stat), &finalStat,
++			       sizeof(finalStat));
++	    }
+ 	    if (status < 0)
+ 		return status;
+ 
+@@ -620,6 +656,23 @@ link2symlink_callback(Extension *extension, ExtensionEvent event,
+ 	}
+ 
+     case TRANSLATED_PATH:
++	/* Los syscalls que quitan, mueven o enlazan un *nombre* tienen que ver
++	 * el enlace falso tal cual: si se traduce a su fichero .l2s, unlink()
++	 * borra el contenido (el original) y decrement_link_count() y
++	 * move_and_symlink_path() ya no reconocen el enlace.  Igual que Termux
++	 * (proot 5.1.107.102), que tampoco traduce estas rutas.  */
++	switch (get_sysnum(TRACEE(extension), ORIGINAL)) {
++	case PR_unlink:
++	case PR_unlinkat:
++	case PR_link:
++	case PR_linkat:
++	case PR_rename:
++	case PR_renameat:
++	case PR_renameat2:
++	    return 0;
++	default:
++	    break;
++	}
+ 	translated_path((char *) data1);
+ 	return 0;
+ 

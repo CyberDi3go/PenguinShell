@@ -1,0 +1,99 @@
+Parche: proot-hostname-audit.patch
+Autor: Terminal Launcher contributors
+Fecha: 2026-11-26 
+Base: proot-me/proot v5.5.0, commit 25dc6a3134891f98a79f57ce1c2c1b23ff15cad1, con los parches
+      sigsys, quiet-child-signal, net-guard, link2symlink-names y fake-setuid ya aplicados.
+      Va el sexto.
+Licencia: GPLv2+ (igual que proot)
+Ficheros modificados: src/syscall/exit.c, src/syscall/enter.c
+
+Qué hace:
+- Nombre de equipo: proot lee la variable PROOT_HOSTNAME al arrancar y la quita del entorno
+  (el guest no la hereda).  Solo vale un nombre RFC 1123 (a-z, 0-9 y guion, 1 a 63, sin guion
+  al principio ni al final); si no, se ignora.  uname(2) devuelve ese nodename, y con él
+  uname -n y hostname.  Funciona en arm64 y x86_64, sin -k, y uname ya estaba en el filtro
+  seccomp de proot.
+- socket(AF_NETLINK, ..., NETLINK_AUDIT) devuelve -EPROTONOSUPPORT: libaudit (sudo, su) lo toma
+  como «sin soporte de auditoría» y deja de avisar «unable to send audit message» en cada orden.
+diff --git a/src/syscall/enter.c b/src/syscall/enter.c
+--- a/src/syscall/enter.c
++++ b/src/syscall/enter.c
+@@ -277,6 +277,11 @@ static int net_guard_enter(Tracee *tracee)
+ 	if ((domain == AF_INET || domain == AF_INET6 || domain == AF_PACKET)
+ 	    && net_guard_is_off())
+ 	    return -EACCES;
++	/* Auditoría del núcleo (sudo, su, login con libaudit): sin permiso en
++	 * Android, y sudo avisa en cada orden «unable to send audit message».
++	 * Con EPROTONOSUPPORT libaudit lo toma como «sin soporte» y calla.  */
++	if (domain == AF_NETLINK && (int) peek_reg(tracee, CURRENT, SYSARG_3) == 9 /* NETLINK_AUDIT */)
++	    return -EPROTONOSUPPORT;
+ 	return 0;
+     }
+ 
+diff --git a/src/syscall/exit.c b/src/syscall/exit.c
+--- a/src/syscall/exit.c
++++ b/src/syscall/exit.c
+@@ -45,6 +45,53 @@
+ #include "extension/extension.h"
+ #include "arch.h"
+ 
++/* Nombre de equipo de Terminal Launcher (GPLv2+): uname(2), y con él hostname(1),
++ * devuelve el nombre de PROOT_HOSTNAME en vez del del sistema Android.  La variable
++ * se lee antes de main() y se quita del entorno (el guest no la hereda).  Solo vale
++ * un nombre RFC 1123 (a-z, 0-9 y guion, 1 a 63, sin guion al principio ni al final);
++ * si no, se ignora y el guest ve el del sistema.  */
++#include <ctype.h>		/* isalnum(3), */
++#include <sys/utsname.h>	/* struct utsname, */
++static char tl_hostname[64];
++
++static bool tl_hostname_valid(const char *name)
++{
++    size_t i, len = strlen(name);
++
++    if (len < 1 || len > 63 || name[0] == '-' || name[len - 1] == '-')
++	return false;
++    for (i = 0; i < len; i++) {
++	char c = name[i];
++	if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-'))
++	    return false;
++    }
++    return true;
++}
++
++static void __attribute__((constructor)) tl_hostname_init(void)
++{
++    const char *value = getenv("PROOT_HOSTNAME");
++
++    if (value != NULL && tl_hostname_valid(value))
++	strcpy(tl_hostname, value);
++    unsetenv("PROOT_HOSTNAME");
++}
++
++/* uname(2) ya ha vuelto con éxito: se cambia solo el campo nodename.  */
++static void tl_uname_exit(Tracee *tracee)
++{
++    struct utsname utsname;
++    word_t address = peek_reg(tracee, ORIGINAL, SYSARG_1);
++
++    if (tl_hostname[0] == '\0' || (int) peek_reg(tracee, CURRENT, SYSARG_RESULT) < 0)
++	return;
++    if (read_data(tracee, &utsname, address, sizeof(utsname)) < 0)
++	return;
++    memset(utsname.nodename, 0, sizeof(utsname.nodename));
++    strcpy(utsname.nodename, tl_hostname);
++    (void) write_data(tracee, address, &utsname, sizeof(utsname));
++}
++
+ /**
+  * Translate the output arguments of the current @tracee's syscall in
+  * the @tracee->pid process area. This function sets the result of
+@@ -63,6 +110,9 @@ void translate_syscall_exit(Tracee *tracee)
+ 	goto end;
+     }
+ 
++    if (tracee->status >= 0 && get_sysnum(tracee, ORIGINAL) == PR_uname)
++	tl_uname_exit(tracee);
++
+     status = notify_extensions(tracee, SYSCALL_EXIT_START, 0, 0);
+     if (status < 0) {
+ 	poke_reg(tracee, SYSARG_RESULT, (word_t) status);

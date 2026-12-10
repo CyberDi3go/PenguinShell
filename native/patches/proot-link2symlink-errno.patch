@@ -1,0 +1,90 @@
+Parche: proot-link2symlink-errno.patch
+Autor: Terminal Launcher contributors
+Fecha: 2026-11-26 
+Base: proot-me/proot v5.5.0, commit 25dc6a3134891f98a79f57ce1c2c1b23ff15cad1, con los nueve
+      parches anteriores de native/patches/ ya aplicados (en el orden de build-native.sh). Va el décimo.
+Licencia: GPLv2+ (igual que proot)
+Ficheros modificados: src/extension/link2symlink/link2symlink.c
+
+Qué arregla (--link2symlink):
+- move_and_symlink_path() y decrement_link_count() devolvían el -1 de lstat/rename/unlink tal cual
+  como «-errno», es decir -EPERM.  link() de un fichero que no existe daba EPERM en vez de ENOENT.
+  dpkg-statoverride (postinst de dbus) hace link(statoverride, statoverride-old) y solo tolera ENOENT:
+  «error creating new backup file '/var/lib/dpkg/statoverride-old': Operation not permitted» y dbus
+  quedaba sin configurar.  Ahora esas llamadas devuelven -errno de verdad.
+diff --git a/src/extension/link2symlink/link2symlink.c b/src/extension/link2symlink/link2symlink.c
+index 74f9bbe..6797324 100644
+--- a/src/extension/link2symlink/link2symlink.c
++++ b/src/extension/link2symlink/link2symlink.c
+@@ -184,7 +184,7 @@ static int move_and_symlink_path(Tracee *tracee, Reg sysarg, Reg newarg)
+ 	return -ENAMETOOLONG;
+ 
+     /* Sanity check: directories can't be linked.  */
+-    status = lstat(original, &statl);
++    status = (lstat(original, &statl) < 0) ? -errno : 0;
+     if (status < 0)
+ 	return status;
+     if (S_ISDIR(statl.st_mode))
+@@ -234,7 +234,7 @@ static int move_and_symlink_path(Tracee *tracee, Reg sysarg, Reg newarg)
+ 
+ 	strcpy(final, intermediate);
+ 	strcat(final, ".0002");
+-	status = rename(original, final);
++	status = (rename(original, final) < 0) ? -errno : 0;
+ 	if (status < 0)
+ 	    return status;
+ 
+@@ -262,12 +262,12 @@ static int move_and_symlink_path(Tracee *tracee, Reg sysarg, Reg newarg)
+ 	strncpy(new_final, final, strlen(final) - 4);
+ 	snprintf(new_final + strlen(final) - 4, 5, "%04d", link_count);
+ 
+-	status = rename(final, new_final);
++	status = (rename(final, new_final) < 0) ? -errno : 0;
+ 	if (status < 0)
+ 	    return status;
+ 	strcpy(final, new_final);
+ 	/* Symlink the intermediate to the final file.  */
+-	status = unlink(intermediate);
++	status = (unlink(intermediate) < 0) ? -errno : 0;
+ 	if (status < 0)
+ 	    return status;
+ 	status = relative_symlink(final, intermediate);
+@@ -365,7 +365,7 @@ static int decrement_link_count(Tracee *tracee, Reg sysarg)
+     }
+ 
+     /* Check if it is a converted link already.  */
+-    status = lstat(original, &statl);
++    status = (lstat(original, &statl) < 0) ? -errno : 0;
+     if (status < 0)
+ 	return 0;
+ 
+@@ -399,14 +399,14 @@ static int decrement_link_count(Tracee *tracee, Reg sysarg)
+ 	strncpy(new_final, final, strlen(final) - 4);
+ 	snprintf(new_final + strlen(final) - 4, 5, "%04d", link_count);
+ 
+-	status = rename(final, new_final);
++	status = (rename(final, new_final) < 0) ? -errno : 0;
+ 	if (status < 0)
+ 	    return status;
+ 
+ 	strcpy(final, new_final);
+ 
+ 	/* Symlink the intermediate to the final file.  */
+-	status = unlink(intermediate);
++	status = (unlink(intermediate) < 0) ? -errno : 0;
+ 	if (status < 0)
+ 	    return status;
+ 
+@@ -415,10 +415,10 @@ static int decrement_link_count(Tracee *tracee, Reg sysarg)
+ 	    return status;
+     } else {
+ 	/* If it is the last, delete the intermediate and final */
+-	status = unlink(intermediate);
++	status = (unlink(intermediate) < 0) ? -errno : 0;
+ 	if (status < 0)
+ 	    return status;
+-	status = unlink(final);
++	status = (unlink(final) < 0) ? -errno : 0;
+ 	if (status < 0)
+ 	    return status;
+     }
