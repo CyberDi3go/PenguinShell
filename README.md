@@ -1,301 +1,380 @@
-# PenguinShell
+<h1 align="center">🐧 Penguin Shell</h1>
+<p align="center"><b>2.0 BETA　 /　 48　 ·　 ANDROID 10+　 ·　 ARM64</b></p>
+<p align="center"><a href="README.md">Español</a>　 /　 <a href="README.en.md">English guide</a>　 ·　 <a href="RELEASE.md">Verificación · Verification</a></p>
 
-[Español](#español) | [English](#english)
+**Abre tus apps de Android, escribe órdenes en la terminal y trabaja en un escritorio Xfce desde la misma pantalla de inicio.** La APK incluye Debian 13 y puedes preparar el escritorio sin conexión.
 
-[![Android](https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white)](#requisitos)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)](#compilar-desde-el-c%C3%B3digo)
-[![minSdk](https://img.shields.io/badge/minSdk-29-555555)](#requisitos)
-[![status](https://img.shields.io/badge/status-beta-yellow)](#estado-de-la-beta)
-[![license](https://img.shields.io/badge/license-GPLv3-blue)](#licencia)
+<p align="center">
+  <a href="docs/guide/home.png"><img src="docs/guide/home.png" width="29%" alt="Inicio con widgets"></a>
+  <a href="docs/guide/terminal.png"><img src="docs/guide/terminal.png" width="29%" alt="Terminal"></a>
+  <a href="docs/guide/drawer.png"><img src="docs/guide/drawer.png" width="29%" alt="Cajón de aplicaciones"></a>
+</p>
 
----
+<p align="center"><b>Inicio</b>　 ·　 <b>Terminal</b>　 ·　 <b>Cajón</b><br><sub>Abre cada captura a tamaño completo. Las vistas de Android usan datos de prueba de la 48. El escritorio Xfce se capturó en una sesión anterior del emulador.</sub></p>
 
-## Español
+[Instalación](#primer-inicio)　·　[Móvil](#móvil)　·　[Widgets](#widgets)　·　[Monitor](#monitor-de-rendimiento)　·　[Gestos](#gestos-de-terminal)　·　[Comandos](#manual-de-comandos)　·　[Xfce](#control-del-escritorio)　·　[Archivos](#pasar-un-archivo-entre-android-y-linux)　·　[Copias](#guardar-tus-archivos-fuera-del-móvil)
 
-<a id="estado-de-la-beta"></a>
+> Esta rama presenta la guía y las huellas de la beta 48. El código de la rama estable corresponde a la edición anterior.
 
-**PenguinShell** es un launcher para Android con aspecto de terminal: una pantalla negra, un prompt y órdenes. Sirve para abrir aplicaciones por su nombre y, si quieres, instalar un **Debian 13** real (bash, apt y paquetes) dentro de la app, sin root. La interfaz está en inglés. El prompt por defecto es `user@android`. La versión actual es **1.0.0-beta**.
+## Primer inicio
 
-### Capturas
+1. Comprueba el nombre, el SHA-256 y la firma de la [APK completa](RELEASE.md). Instálala y ábrela como cualquier otra app. Si ya usas Penguin Shell, [revisa primero la actualización](#actualizar-desde-la-33-hasta-la-47).
+2. Escribe una orden de la tabla y pulsa Intro. Para Linux reserva **3 GiB libres** después de instalar. Espera mientras se extrae Debian y crea una cuenta local con contraseña propia.
+3. En `settings` abre **Inicio predeterminado** y elige qué ver al pulsar Inicio. Para usar Penguin Shell como launcher del sistema escribe `setdefault` y confirma en Android. Puedes probarla antes de cambiar el inicio.
 
-<table align="center">
-  <tr>
-    <td align="center" valign="top">
-      <img src="https://github.com/user-attachments/assets/50dc75a5-fbd3-48b8-b927-a7b2578a6d20" width="250" alt="Pantalla de inicio de PenguinShell">
-      <br>
-      <sub>Inicio</sub>
-    </td>
-    <td align="center" valign="top">
-      <img src="https://github.com/user-attachments/assets/9f1082b4-6e3c-4cd1-b58d-cb62299492ac" width="250" alt="Debian Linux dentro de PenguinShell">
-      <br>
-      <sub>Linux</sub>
-    </td>
-    <td align="center" valign="top">
-      <img src="https://github.com/user-attachments/assets/dfe48020-4b5e-4141-9860-745eee3ef3bd" width="250" alt="Editor nano en PenguinShell">
-      <br>
-      <sub>Editor</sub>
-    </td>
-  </tr>
-</table>
+| Quiero… | Escribo en Penguin Shell | Para volver |
+|---|---|---|
+| Lanzar aplicaciones flotantes | `movil` | Icono de Terminal |
+| Usar Debian en consola | `linux` | `exit` en Bash |
+| Abrir el escritorio | `xfce` | Más → Sesión → Volver al inicio |
+| Localizar una opción | `settings` | Listo |
+| Tomar notas o verificar un archivo | `panel` | Atrás |
 
-### Instalación
+> **Para salir a otro launcher** mantén tres dedos en la terminal durante 0,8 s o escribe `home`. Guarda el trabajo antes de cerrar las sesiones de Linux.
 
-<a id="requisitos"></a>
+## Móvil
 
-Hace falta **Android 10** o posterior, en un teléfono de **64 bits** (arm64). La interfaz de la app está en inglés.
+| En Inicio | Con el dedo | Con teclado |
+|---|---|---|
+| Ver todas las apps | Desliza ↑ desde un hueco | Ctrl + D |
+| Buscar sin abrir el cajón | Desliza ↓ desde un hueco | Ctrl + F |
+| Abrir una app | Toca su icono | Flechas o Tab e Intro |
+| Abrir opciones | Mantén hasta completar el aro | Mayús + Intro o Menú |
+| Salir del cajón | Desliza ↓ o pulsa Atrás | Esc |
 
-1. Descarga el APK desde la página **[Releases](https://github.com/CyberDi3go/PenguinShell/releases)** de este repositorio.
-2. Instálalo. Si Android lo pide, permite orígenes desconocidos solo para esa instalación.
-3. Ábrelo y **prueba la salida de emergencia** antes de usarlo como pantalla de inicio: escribe `exit`, mantén tres dedos o mantén la esquina superior derecha.
-4. Para dejarlo como launcher, fíjalo en los ajustes del sistema o escribe `setdefault`.
-5. Si quieres Linux, escribe `linux install`, espera a que se descargue y verifique Debian (unos 50 MB) y luego escribe `linux`.
+<p align="center">
+  <a href="docs/guide/search.png"><img src="docs/guide/search.png" width="29%" alt="Búsqueda rápida"></a>
+  <a href="docs/guide/actions.png"><img src="docs/guide/actions.png" width="29%" alt="Acciones de una app de prueba"></a>
+  <a href="docs/guide/monitor.png"><img src="docs/guide/monitor.png" width="29%" alt="Monitor con valores de ejemplo"></a>
+</p>
 
-### Guía rápida
+### Prueba el giro de la beta 48
 
-**Primeros pasos**
+Activa **Ajustes → Móvil → Movimiento → Gravedad**. Abre el cajón y lanza un icono agarrándolo un poco por encima del centro. Repite desde abajo para invertir el sentido del giro. Los roces también lo hacen girar. Al frenarse conserva el ángulo final. Los widgets permanecen legibles.
 
-- Escribe `help start` para ver la guía de la propia app, `help` para listar las órdenes y `help gestures` para los gestos (`help inicio` y `help gestos` también valen).
-- Escribe el nombre de una aplicación para abrirla (por ejemplo `Chrome`). Si no estás seguro, `apps` las lista y `open` las abre por nombre.
-- Desliza a la derecha o pulsa Tab para completar. Si aparece una predicción de app, eso rellena el nombre exacto; Intro la abre.
-- `settings` abre la pantalla de ajustes. `set` sin argumentos lista las claves.
+Deja el móvil quieto, ligeramente inclinado, hasta que se asiente el montón. El cajón filtra pequeñas oscilaciones del sensor y deja de recalcular los contactos una vez en reposo. Inclina el teléfono hacia el otro lado para que vuelvan a rodar. Si quieres probar solo la inclinación, baja **Sensibilidad al agitar** a cero.
 
-**Gestos**
+### Inicio y aspecto
 
-Los deslizamientos funcionan en cualquier parte de la pantalla, con el teclado abierto o cerrado.
+Escribe `movil` en la línea de Penguin Shell o pulsa **Ajustes → Inicio predeterminado → Abrir Móvil ahora**. Para abrir siempre en esta pantalla al arrancar, elige **Móvil** en ese mismo apartado. **Ctrl + Mayús + M** alterna entre Móvil y Terminal cuando el indicador está disponible.
 
-| Gesto | Qué hace |
+La hora, la batería y las notificaciones de Android se ven por defecto. Para ocultarlas en el inicio táctil y el cajón, desactiva **Ajustes → Móvil → Pantalla → Barra de estado de Android**. Al ocultarlas, los iconos pueden tocar el borde superior de la pantalla. Rodean los recortes de cámara que Android comunique a la aplicación. La barra de búsqueda del cajón conserva su zona de escritura.
+
+En la misma pantalla, **Barra de navegación de Android** controla la barra inferior. Comparte la preferencia con **Ocultar navegación** de la terminal, con el sentido inverso. Las cuatro combinaciones de visibilidad son independientes. Al volver con Atrás, cerrar el teclado o regresar de un menú, el launcher recupera el estado elegido. Un [gesto del sistema desde el borde](https://developer.android.com/develop/ui/views/layout/immersive) puede mostrar brevemente las barras encima de la pantalla.
+
+Las apps llevan el mismo reflejo, sombra interior y borde fino que las acciones del launcher. El efecto se calcula al preparar la imagen y se conserva en memoria. Los iconos adaptativos usan un único recorte circular en los dos estilos. Si una aplicación ya incluye un fondo cuadrado redondeado con margen transparente, el launcher ajusta ese fondo al disco cuando detecta una zona central rellena. Protege las siluetas, las letras y las insignias del perfil de trabajo. El aro al arrastrar y el progreso de pulsación larga recorren el borde del propio icono.
+
+Al entrar en Móvil se preparan primero las favoritas y después el resto del catálogo, por lotes en segundo plano. El inicio, el cajón y la búsqueda reutilizan las mismas imágenes. Si abres el cajón inmediatamente después de arrancar, las apps pendientes se distinguen por su inicial y un color. Cada imagen ocupa su lugar cuando Android la entrega. La carga se suspende al dejar Móvil y se conservan las imágenes válidas mientras vive esa pantalla. El presupuesto de píxeles de las apps es de 12 MiB, o 5 MiB en equipos de poca memoria. Las iniciales temporales usan hasta 512 KiB.
+
+En **Ajustes → Móvil → Fondo de Móvil** puedes elegir **Negro**, **Terminal**, **Foto**, **Niebla**, **Dunas**, **Órbita** o **Aurora**. Los cuatro paisajes incluyen un tema opcional para el acento y el desenfoque de los menús. Elegir el fondo por sí solo conserva esos ajustes. Aurora mueve tres luces difuminadas en un ciclo de 84 segundos. Se detiene al abrir el cajón, al perder el foco y cuando Android activa el ahorro de batería. La opción inicial es Negro. Terminal comparte el fondo de esa interfaz. Con Foto, elige una imagen de tu galería y ajusta el desenfoque de 0 a 32 y la oscuridad de 0 a 90 %. Pon ambos a cero para ver la imagen nítida y sin atenuación, salvo la pequeña zona de contraste de la barra de estado cuando se muestra.
+
+Android da acceso a la foto elegida. Penguin Shell guarda una copia privada optimizada, sin conservar los metadatos de la foto original. Admite imágenes de hasta 16 MiB. Puedes cambiar de fondo y recuperar la copia. **Eliminar copia** solo borra la imagen que Móvil ha guardado en la aplicación.
+
+- Desliza **hacia abajo** en un hueco entre los iconos o pulsa **Ctrl + F** para buscar sin abrir el cajón. Verás hasta cinco sugerencias locales a medida que escribes. Puedes usar iniciales, omitir tildes o equivocarte en una letra. Toca el resultado, o elígelo con las flechas y pulsa Intro. Una pulsación larga muestra sus opciones.
+- Desliza **hacia arriba** en un hueco o pulsa **Ctrl + D** para abrir el cajón. Las favoritas viajan hasta su nueva posición y el resto aparece desde donde empezaste el gesto. En **Ajustes → Móvil → Gestos y accesos** puedes activar la lupa y los nueve puntos por separado. Ambos vienen ocultos.
+- Dentro del cajón, desliza hacia arriba otra vez o usa **Ctrl + F** para filtrar los iconos flotantes. Desliza hacia abajo en un hueco o pulsa Atrás para cerrar la búsqueda y volver del cajón a las favoritas.
+- La **espiral** abre Debian con Xfce. **Terminal** vuelve al indicador de órdenes. La **llave inglesa** abre los ajustes. En el inicio pueden flotar hasta doce favoritas junto a estos accesos.
+- Toca una aplicación para abrirla. **Arrastra y suelta** con impulso para lanzarla. Todos los iconos pueden chocar entre sí y rebotar en los bordes. Un segundo dedo cancela el gesto. Un lanzamiento descentrado añade giro. Los roces transfieren parte del impulso a los otros iconos.
+- En **Ajustes → Móvil**, arrastra un icono de la vista previa para probar la intensidad. La muestra se detiene a los cuatro segundos y no utiliza el acelerómetro. **Luz en movimiento** añade una estela de color al lanzar un icono y un destello en el punto de contacto. Puedes desactivarla con `set icon-light off`. El ahorro de batería prescinde de estos efectos.
+- **Mantén pulsada** una aplicación hasta completar el anillo para añadirla a favoritas, ocultarla, abrir su información o consultar la tienda de origen. Si la app es desinstalable, **Desinstalar** abre directamente la confirmación de Android. Puedes cancelar sin perder la posición en el cajón. La tienda solo se abre si Android identifica un instalador compatible del perfil personal.
+- En **Ajustes → Móvil**, prueba el tamaño entre 28 y 80 dp (80 dp de fábrica, se conserva tu elección al actualizar) y la intensidad entre el 60 y el 140 %. Todos los iconos tienen fondo circular. **Simplificar iconos** separa el símbolo cuando es legible y elige un color de fondo a juego. En **Aplicaciones → Ocultas** puedes volver a mostrar las aplicaciones.
+- El inicio táctil se abre en vertical. Con **Rotación automática** sigue la orientación permitida por Android. En ventanas múltiples y pantallas grandes el sistema puede decidir la orientación. Al pasar al escritorio o a la terminal se restaura la orientación anterior.
+- En reposo los iconos flotan despacio. Girar lentamente el teléfono deja que sigan a su ritmo. Una sacudida o un toque seco en la carcasa les da impulso y después vuelven a flotar despacio. Activa **Gravedad** para que se acumulen y rueden al inclinar el teléfono. Al girar el móvil, la gravedad sigue la inclinación física incluso con la rotación de pantalla bloqueada. En plano se detiene el empuje. Una sacudida les da impulso. Sin acelerómetro se conservan el movimiento y los lanzamientos con el dedo.
+- En **Ajustes → Móvil → Movimiento → Sensibilidad al agitar**, el valor inicial es el 100 %. Si saltan al caminar, prueba el 70 %. Al 0 % se desactivan los impulsos de sacudidas y golpes. La gravedad por inclinación y los lanzamientos con el dedo se conservan. En Flotar al 0 % se desconecta el acelerómetro. El 150 % recupera la sensibilidad de la 44. También puedes usar `set shake-sensitivity 70` o restablecerla con `set shake-sensitivity default`.
+- **Ajustes → Móvil → Movimiento → Vibración al chocar** añade un toque al rebotar contra un borde u otro icono. Viene desactivada. Los roces suaves y los golpes seguidos se filtran. La respuesta depende de la vibración táctil de Android y del dispositivo.
+- Los iconos apuntan a 60 FPS al moverse y 30 al flotar, según la pantalla. En **Ajustes → Móvil → Movimiento** puedes activar **Reducir FPS con ahorro de batería** para bajar a 30 y 15 FPS respectivamente al entrar en ahorro. Activa **Pausar con ahorro de batería** si prefieres que se detengan. La exploración táctil de accesibilidad y la desactivación de animaciones mantienen los iconos quietos.
+- Con teclado, mueve la selección con las flechas o Tab y pulsa Intro para abrir. Usa Mayús + Intro, la tecla Menú o clic secundario para ver las opciones. Esc cierra la búsqueda o el cajón.
+
+## Terminal y escritorio
+
+La terminal arranca con el indicador de órdenes sobre fondo negro, sin cabecera ni barra inferior. **Mantén dos dedos en la terminal o escribe `settings`** para abrir los ajustes.
+
+- Abre el escritorio con `xfce`, `debian-ui` o **Ajustes → Linux → Abrir Xfce**.
+- En **Ajustes → Inicio predeterminado**, elige **Terminal**, **Móvil** o **Xfce** para el arranque y el botón **Inicio**. Si Penguin Shell es el launcher predeterminado de Android, pulsa Inicio para regresar a ese destino. Volver desde **Recientes** conserva la pantalla en la que estabas. Inicio conserva las sesiones y el borrador de la terminal. Si ya enviaste la orden `movil`, al volver verás la línea de entrada vacía. Las solicitudes de credenciales y los avisos de consola requieren tu intervención.
+- En Xfce, pulsa el [icono de deslizadores](#control-del-escritorio) para abrir **Más**. Para regresar a Móvil o Terminal, usa **Volver al inicio**. Si la sesión sigue activa, escribe `xfce` para recuperar las ventanas.
+
+## Penguin Proyectos
+
+Busca **Penguin Proyectos** en `xfce buscar` o escribe `ps-archivos --proyectos` en la terminal de Xfce. Tras actualizar, guarda tu trabajo y vuelve a iniciar la sesión del escritorio para cargar los menús nuevos.
+
+- Pulsa **+ Proyecto** para crear un espacio con un README y las carpetas Documentos, Recursos y Entregas. Una estrella fija la carpeta al principio. **Abrir** inicia el gestor de archivos y una terminal en ella.
+- Abre un documento desde Archivos y pulsa **Editar**. Tras confirmar, Penguin guarda y verifica una copia local antes de abrir el original con Mousepad. Actualiza la lista con **F5** después de guardar los cambios.
+- Con **Ctrl + H** puedes revisar versiones, comparar textos y recuperar una copia en tu carpeta personal. Las versiones son manuales y se guardan **sin cifrar**. Conserva también una copia de seguridad independiente.
+
+## Penguin Archivos en Xfce
+
+En el launcher escribe `xfce buscar` y busca **Penguin Archivos**. También puedes ejecutar `ps-archivos` en la terminal de Xfce. En **Texto**, salta a una coincidencia con **F3**. Desde la vista de un archivo, **Proyecto** abre la carpeta y una terminal en ella. Marca dos textos para compararlos o crea un ZIP de una selección de documentos. El ZIP se verifica y se guarda **sin cifrar** en la carpeta personal.
+
+Para disponer de las mismas operaciones desde Debian sin escritorio, elige **Guía → Guardar comando para Debian**. Ejecuta `~/.local/bin/ps-archivos ayuda`.
+
+| Atajo en Penguin Archivos | Acción |
+|---|---|
+| Ctrl + 1 a 4 · Ctrl + F · F5 | Cambiar de sección, filtrar y actualizar |
+| F3 · Mayús + F3 | Coincidencia siguiente o anterior |
+| Espacio · Ctrl + D · Ctrl + B | Marcar, comparar o preparar un ZIP |
+| F8 · Esc | Cubrir el contenido de esta herramienta o volver atrás |
+
+**Duplicados** agrupa archivos por tamaño y SHA-256. Conserva los originales. F8 solo cubre la vista de Archivos y Proyectos. Las otras ventanas y las capturas del sistema siguen disponibles.
+
+## Buscar un ajuste
+
+Escribe `settings` en la terminal y pulsa Intro. Con un teclado físico, **Ctrl+F** activa la búsqueda en la página inicial de Ajustes. Busca `zip exportar` y pulsa **Intro** o toca **Linux** para ir a la tarjeta de exportación. Si hay varios resultados, elige uno. También puedes usar Intro del teclado numérico. Para crear el archivo debes confirmar la acción por separado. Al volver, puedes continuar desde la consulta anterior. **Tab** mueve el foco de un control al siguiente.
+
+## Widgets
+
+En **Ajustes → Móvil → Widgets** puedes activar el reloj y la fecha, la batería y su temperatura, la música y dos grupos independientes de rendimiento. Elige **CPU y RAM del móvil**, **CPU y RAM del launcher** o ambos. Si ya tenías activado el grupo de recursos de la 46, verás los dos grupos hasta que desactives alguno. En una instalación nueva todos los widgets están apagados.
+
+Las esferas mantienen su tamaño al tocarlas. Puedes arrastrarlas y lanzarlas. Los tres botones de música controlan el reproductor activo. Para ver el tiempo u otros datos, pulsa **Añadir widget de Android**, elige una app y acepta la autorización que muestre Android. Puedes añadir hasta dos. En Inicio verás sus vistas previas. En **Ajustes → Móvil → Widgets** pulsa **Usar** junto al nombre de la app para acceder a sus controles.
+
+## Monitor de rendimiento
+
+Activa **Monitor de rendimiento** en Ajustes o búscalo por `debug`, `cpu` o `ram`. El panel aparece sobre Terminal, Móvil, Xfce y los ajustes de Penguin Shell. Arrástralo hacia un lateral y tócalo para alternar entre la tabla compacta y la vista detallada. Ambas muestran las dos fuentes por separado.
+
+- **Móvil** muestra la RAM usada y, al desplegar el panel, la capacidad que Android comunica. La usada es la diferencia entre la memoria total y la disponible. La CPU global se calcula sobre todos los núcleos. Si el sistema impide leer sus contadores, aparece **N/D**.
+- **Launcher** muestra el consumo del proceso Android de Penguin Shell. Un núcleo ocupado equivale al 100 % y varios pueden superarlo. El gráfico conserva las últimas 24 lecturas de CPU del launcher. **RAM · RSS** incluye páginas compartidas. El montón **Java** se solapa con esa memoria. Los procesos de Debian quedan fuera de la lectura del launcher.
+- Una raya indica que falta una lectura. La CPU necesita dos muestras. El panel toma una cada 1,5 s abierto o cada 3 s plegado. Con ahorro pasa a 4 y 6 s respectivamente. Los widgets reutilizan las muestras del monitor. Con el monitor apagado, solo leen los grupos visibles cada 4 s o cada 12 s en ahorro tras la primera medición. Al salir de la aplicación el muestreo se detiene.
+
+## Aplicaciones, documentos y herramientas
+
+En **Ajustes → Aplicaciones** puedes ordenar favoritas y recuperar las ocultas. **Ajustes → Archivos** abre directamente el intercambio de documentos y el verificador de SHA-256.
+
+Para consultar las herramientas del escritorio, mantén pulsado **Más** en la barra de Xfce. En la terminal principal del launcher escribe `panel` o pulsa **Ctrl + Mayús + P** con un teclado físico.
+
+| Pestaña | Qué puedes hacer |
 | --- | --- |
-| Deslizar → | Completar (Tab). Si hay una predicción de app, rellena el nombre; Intro la abre. |
-| Deslizar ← | Borra toda la línea de órdenes. |
-| Deslizar ↑ / ↓ | Recorre el historial. |
-| Mantener una línea de salida | La copia. |
-| Mantener la línea de órdenes | Pega (nunca ejecuta). |
-| Mantener dos dedos | Abre la paleta de órdenes. |
-| Mantener un dedo quieto unos 3 s | Limpia la pantalla (como `clear`). Si se suelta antes, se copia o se pega. |
-| Doble toque en la salida | Salta al final y sigue la salida nueva. |
-| Pellizco en la salida | Cambia el tamaño de letra (`set font`, de 10 a 28). |
-| Mantener tres dedos 0,8 s, o la esquina superior derecha 1,5 s | Salida de emergencia a otro launcher. |
+| Apps | Busca aplicaciones visibles del móvil y destinos de Xfce. Desplaza la fila horizontal o escribe `xfce` para ver la lista. Para abrir un programa de Linux, toca el resultado o elígelo con las flechas y pulsa Intro. |
+| Notas | Anota una idea, crea una tarea o marca una como hecha. Pulsa el lápiz para corregir una entrada, pulsa **Ctrl + S** para guardar o usa **Copiar como tarea** si quieres conservar también la nota original. El cuaderno usa las listas de `notes` y `todo` del launcher. Cada borrador se mantiene al cambiar de pestaña. Guarda el texto antes de cerrar el panel o abandonar la aplicación. |
+| Cálculo | Toca un ejemplo y edítalo. `12 GiB / 100 Mbps` estima un tiempo de transferencia ideal. Prueba también `chmod 750`, `0xff` y `unix 1700000000`. Puedes consultar otra pestaña sin perder el cálculo. La expresión se descarta al cerrar el panel. Los cálculos de permisos son informativos. |
+| Salida | Busca texto literal entre las últimas 500 líneas de la terminal principal. Elige **Solo errores** para ver los que marca el launcher. **Actualizar** toma otra muestra. Puedes ampliar una coincidencia y copiar solo esa línea. |
+| Archivos | Entra en una carpeta de Debian, importa o exporta un documento y comprueba su SHA-256. En **Verificar SHA-256** puedes comparar dos archivos locales de Android. |
 
-En programas a pantalla completa (nano, vim, etc.) los deslizamientos no hacen nada. Atrás envía Ctrl+C; dos veces en 2 segundos detiene el programa; tres veces lo mata. La fila de teclas extra (Ctrl adhesivo y, con Linux, los controles de pestaña) aparece solo encima del teclado.
+**Ctrl + 1** a **Ctrl + 5** cambia de pestaña. También puedes abrir una directamente con `panel notas`, `panel calculo`, `panel salida` o `panel archivos`. Usa `panel verificar` para abrir directamente el verificador. En el cuaderno, **Ctrl + F** busca y **Ctrl + N** vuelve a la entrada. En Salida, **Ctrl + R** actualiza. La vista de salida excluye las líneas marcadas como órdenes y limita el texto a 128 Ki caracteres y 4096 por línea. Los programas pueden imprimir datos privados. Revisa lo que vas a copiar.
 
-**Órdenes más útiles**
+Los programas de LibreOffice necesitan [instalación previa](#libreoffice-y-tab). El primer uso de un destino de Xfce puede iniciar la preparación local de Debian.
 
-`help <orden>` muestra el uso y `man <orden>` el manual. Con Linux instalado, las órdenes que también existen en Debian se ejecutan allí; el equivalente de la app queda como `<orden>-android` (por ejemplo, `fastfetch-android`).
+## Pasar un archivo entre Android y Linux
 
-| Orden | Qué hace |
+Entra en **Ajustes → Archivos** o escribe `panel archivos` en la terminal principal. En **Intercambio**, `~/` es la carpeta personal del usuario de Debian. Si todavía no hay un usuario, abre `linux` y termina la configuración.
+
+1. Abre, por ejemplo, **Documentos** y pulsa **Importar desde Android**. Elige un documento local. Si ya existe, se añade un número al nombre. Pulsa **Actualizar** o **F5** para recoger cambios de otros programas.
+2. Toca el archivo. **Copiar ruta** prepara un único argumento para Bash, incluso si hay espacios o comillas. Pega la ruta tras una orden escrita por ti. El launcher nunca la ejecuta automáticamente.
+3. Para sacar un archivo creado en Debian, guarda los cambios en el editor y pulsa **Guardar en Android**. Entra en la carpeta de Debian y toca el archivo. El selector de Android te permite elegir el nombre y la carpeta de destino. Espera a que aparezca **Copia guardada en Android**. El original se conserva en Debian. También puedes tocar primero el archivo y elegir esa opción en su menú.
+4. Para verificar el resultado, pulsa **SHA-256** en el archivo de Debian y elige **Comparar con Android o una huella**. Selecciona la copia de Android, pega la huella o elige un fichero `.sha256` con una sola suma de hasta 4 KiB. También puedes comprobar dos archivos de Android sin abrir Debian. El selector solo da acceso a los documentos que elijas.
+
+El listado omite entradas ocultas, enlaces simbólicos y nombres no compatibles. Muestra hasta 2000 elementos por carpeta y admite hasta 32 niveles. Para transferir muchos documentos a la vez usa **Ajustes → Linux → Carpeta personal → Exportar carpeta ZIP**.
+
+## Actualizar desde la 33 hasta la 47
+
+Guarda el trabajo, cierra las sesiones y haz una copia privada antes de actualizar. La 48 conserva el paquete y el certificado de las compilaciones 33 a 47. Consulta el alcance de las pruebas en [las notas](RELEASE.md). **Conserva la instalación existente**. Si Android pide desinstalar o muestra un conflicto de firma, detén la instalación y comprueba qué versión y paquete usas.
+
+## Si vienes de la 32
+
+La firma de las compilaciones 33 a 48 difiere de la 32. **Android la instala por separado**. La 32 mantiene sus datos. Los iconos de ambas instalaciones pueden mostrar el mismo nombre.
+
+1. En la 32 guarda los documentos, cierra Xfce y las sesiones de Linux. En **Ajustes → Linux → Copia de seguridad → Exportar**, guarda el TAR.GZ en una ubicación privada fuera de la aplicación. La copia contiene datos sin cifrar. El ZIP de documentos puede servir de segunda copia. **El TAR.GZ de Debian no incluye las listas de notas y tareas del launcher.** Si las usas, consulta `notes` y `todo` en la 32 y conserva su contenido por separado en un lugar privado.
+2. Instala la 48 y ábrela desde el instalador. Comprueba que `panel` abre las herramientas. Antes de empezar a trabajar en el nuevo Debian entra en **Ajustes → Linux → Copia de seguridad → Importar**. Elige el TAR.GZ de confianza. La restauración sustituye el Debian del destino.
+3. Comprueba tu usuario, los archivos y los programas. Pasa al cuaderno las notas y tareas que necesites. Conserva la 32 y la copia hasta haber revisado todo. El fondo personal y algunas preferencias visuales se guardan por separado.
+
+La edición pública anterior puede tener otra identidad de Android. Conserva la instalación original hasta comprobar la migración.
+
+Para una **instalación nueva**, reserva 3 GiB libres después de instalar para el primer inicio de Debian. Puedes abrir la app sin elegirla como pantalla de inicio de Android.
+
+Al entrar por primera vez en Xfce deja la aplicación abierta mientras verifica y extrae la imagen incluida, incluso sin red. Elige un usuario y una contraseña nueva para Debian. El visor se conecta automáticamente. Abre las aplicaciones desde el menú **Debian**.
+
+## Gestos de terminal
+
+| Gesto en la terminal principal | Resultado |
+|---|---|
+| Desliza → | Acepta la sugerencia o completa con Tab |
+| Desliza ← | Borra la línea de entrada entera |
+| Desliza ↑ o ↓ sobre la entrada | Recupera la orden anterior o siguiente |
+| Mantén la entrada | Pega para revisar antes de pulsar Intro |
+| Mantén una línea de salida | Copia esa línea |
+| Toca dos veces la salida | Salta al final y sigue el texto nuevo |
+| Pellizca sobre la salida | Cambia la letra. `set font default` la restablece |
+| Mantén dos dedos | Abre los ajustes y la paleta |
+| Mantén tres dedos 0,8 s o la esquina superior derecha 1,5 s | Abre el selector de inicio de Android |
+
+## Editar una orden
+
+Toca la línea de comandos para colocar el cursor. En vertical, toca el lado izquierdo del fondo para mostrar u ocultar el teclado. **Con texto escrito, toca la mitad derecha fuera del editor para enviar Intro**. Funciona con el teclado abierto o cerrado. Un toque sobre un enlace abre el enlace. Si hay una selección, el primer toque fuera la descarta. Para revisar una orden antes de enviarla, toca dentro del campo de edición.
+
+Con un ratón puedes seleccionar texto en la línea sin activar el gesto táctil de borrado. **Ctrl+C** copia la selección del editor. Al pegar varias líneas en el indicador de Penguin Shell, los saltos se convierten en espacios. Revisa la orden completa antes de pulsar Intro. Un programa que controla directamente la terminal de Debian puede tratar el pegado de otra forma.
+
+## Personalizar la terminal
+
+En **Ajustes → Fondo** puedes cambiar el acento y graduar el desenfoque de los paneles. El fondo inicial es liso. También puedes elegir Aurora, un patrón de luz o una foto. **Temas** cambia los colores del indicador, las órdenes y la salida.
+
+Para abrir el selector de inicio de Android en caso de emergencia, mantén pulsada la esquina superior derecha durante 1,5 segundos o mantén tres dedos sobre la pantalla durante 0,8 segundos.
+
+## Zoom y monitor CRT
+
+La línea de entrada mide los caracteres con la fuente y el zoom actuales. Si hay sitio para un carácter y el cursor, puedes empezar a escribir junto al indicador. Si usas un nombre largo, activa **Ajustes → Opciones de terminal → Prompt corto**. Verás el directorio y un signo como `~ ›`. Se mantiene el símbolo `#` para root. Las entradas anteriores conservan su formato.
+
+Para probar el barrido, escribe `theme amber-crt`. En **Ajustes → Fondo → Monitor CRT**, elige **Líneas CRT** para el tema actual. La intensidad y la velocidad tienen tres niveles cada una y se comparten entre temas. La vista previa muestra una pasada.
+
+## Reducir el consumo
+
+El barrido CRT se limita a unos 15 fotogramas por segundo y se pausa en segundo plano, al perder el foco, con el ahorro de batería o al desactivar las animaciones. Para quitar la trama, desactiva **Líneas CRT** en el tema que estés usando.
+
+La terminal evita animar el cursor cuando el teclado está oculto. Los fondos no tienen un bucle de movimiento permanente. En **Fondo** puedes dejar el desenfoque del menú a cero y desactivar el movimiento. En Android 10 y 11 el menú emplea materiales opacos.
+
+En **Xfce → Más → Pantalla** elige **Ahorro** para reducir el ritmo de actualización de inmediato. El visor deja de recibir fotogramas al pasar a segundo plano. Los programas pueden seguir trabajando dentro de Debian. Para liberar más recursos, guarda los documentos y elige **Más → Sesión → Cerrar Xfce**.
+
+## Manual de comandos
+
+Escribe `help` para consultar las órdenes disponibles y `man fav` para ver la sintaxis de una. Prueba `apps cam` para filtrar por nombre, `fav` para ver favoritas o `shortcuts maps` si tienes esa app instalada. `help gestos` y `help linux` abren las ayudas específicas.
+
+El launcher comprueba primero sus órdenes, después los ejecutables de Linux y por último las aplicaciones. Usa `which nombre` si hay coincidencias. `open nombre` y `@nombre` eligen Android. `!pwd` ejecuta `pwd` en Linux. En Bash, Tab completa y dos pulsaciones muestran las opciones. Un programa interactivo recibe sus propias teclas.
+
+| Área | Órdenes |
+|---|---|
+| Aplicaciones | `apps` `open` `fav` `tag` `hide` `unhide` `shortcuts` `uninstall` |
+| Android | `wifi` `bluetooth` `nfc` `volume` `brightness` `torch` `settings` `setdefault` `home` `call` `search` `browse` `share` `notif` `screenshot` |
+| Sistema | `battery` `device` `df` `free` `uptime` `uname` `top` `htop` `btop` `fastfetch` `doctor` |
+| Herramientas | `notes` `todo` `notify` `timer` `stopwatch` `cal` `date` `calc` `clip` `qr` |
+| Texto y azar | `echo` `base64` `rev` `seq` `uuidgen` `rand` `coin` `dice` |
+| Entorno | `set` `config` `theme` `font` `username` `hostname` `whoami` `alias` `unalias` `export` `unset` `env` `history` `palette` `clear` `type` `which` `linux` `tab` |
+| Extras | `cowsay` `figlet` `fortune` `sl` `cmatrix` `pipes` `cbonsai` `tty-clock` |
+| Ayuda | `help` `man` `licenses` `crashlog` |
+
+En Debian, `sudo -i` solicita tu contraseña y abre una sesión de administración dentro de PRoot. `exit` vuelve al usuario normal. En el indicador del **launcher**, `home`, `android` y `exit` abren el selector de inicio. `set linux idle 10` fija diez minutos de reposo de la terminal de Linux. Puedes elegir de 1 a 30 en Ajustes.
+
+## Órdenes rápidas
+
+| Orden en Penguin Shell | Acción |
 | --- | --- |
-| `help` / `help start` / `help gestures` | Lista de órdenes, primeros pasos y gestos. |
-| Nombre de una app, o `open Chrome` / `apps` | Abre o lista aplicaciones. `open` y `@app` siempre abren la app; `!cmd` siempre se ejecuta en Linux. |
-| `set` / `theme` / `set theme <id>` | Ajustes y temas. `set <clave> <valor>` cambia una opción; `set <clave> default` la restaura; `theme list` muestra los temas. |
-| `linux install` / `linux` | Descarga Debian y abre bash. |
-| `tab new` / `tab list` / `tab <n>` / `tab close` | Terminales Debian adicionales (hasta 8; también con «+», «n/N» y «×» en la fila de teclas). |
-| `palette` | Paleta de órdenes (también manteniendo dos dedos). |
-| `config show` / `config export` / `config import` | Ver, guardar o cargar el fichero de configuración. La importación muestra un resumen de cambios y no se aplica hasta confirmar. |
-| `exit` / `home` / `android` | Sale a otro launcher. También vale la salida de emergencia (tres dedos o la esquina superior derecha). |
-| `crashlog` | Muestra el último registro local de fallo (no se envía a ningún sitio). `crashlog clear` lo borra. |
+| `linux` | Abre la consola de Debian. |
+| `movil`, `móvil`, `oled` o `interfaz movil` | Abre la pantalla táctil. |
+| `xfce` o `debian-ui` | Inicia Xfce o recupera las ventanas abiertas. |
+| `xfce archivos` o `xfce documentos` | Abre la carpeta personal o la de documentos en Thunar. |
+| `xfce descargas` o `xfce escritorio` | Abre la carpeta de descargas o la del escritorio en Thunar. |
+| `xfce terminal` o `xfce editor` | Abre una terminal gráfica o Mousepad. |
+| `xfce writer`, `xfce calc`, `xfce impress`, `xfce draw` | Abre el módulo indicado de LibreOffice si está instalado. |
+| `xfce fotos` o `xfce pdf` | Abre el visor de imágenes o muestra opciones para abrir un PDF. |
+| `xfce buscar`, `xfce ajustes`, `xfce procesos`, `xfce calculadora` | Abre una utilidad del escritorio. |
+| `xfce status` | Consulta si la sesión sigue viva. |
+| `xfce stop` | Pide confirmación para cerrar Xfce. Guarda primero los documentos. |
+| `xfce help` | Muestra la ayuda. |
+| `linux red off` y `linux red on` | Controla la creación de nuevas conexiones de Linux. Las ya abiertas pueden continuar hasta cerrar las sesiones. |
 
-**Temas**
+Pulsa Tab para completar una orden. Por ejemplo, `xfce wr` se completa como `xfce writer`. Los accesos de aplicaciones se ejecutan una sola vez cuando aparece la primera imagen.
 
-Se cambian con `theme`, `theme list` o `set theme <id>`. El tema por defecto es **Carbon**. Todos usan fondo negro puro (`#000000`): `carbon` (por defecto), `amber-crt`, `green-crt`, `crimson`, `electric`, `matrix`, `ice`, `blaze`, `toxic` y `silver`.
+Usa estas órdenes en el indicador de Penguin Shell, fuera de editores, programas interactivos o peticiones de contraseña. El emulador de terminal de Xfce ejecuta Bash directamente.
 
-### Linux en el móvil
+## Si el escritorio no aparece
 
-En esta edición puedes tener un Debian 13.8 real dentro de la app, con bash, apt y paquetes de verdad, sin root en el teléfono. Se descarga solo cuando escribes `linux install` (unos 50 MB, con comprobación SHA-256). Después, `linux` abre bash.
+- **La terminal pide instalar Linux.** Comprueba que has escrito `xfce` en la línea de Penguin Shell o elige **Ajustes → Linux → Abrir Xfce**.
+- **La preparación de Debian se ha interrumpido.** Comprueba el espacio libre. Abre la aplicación de nuevo. Si aparece el aviso de inicio interrumpido, escribe `xfce` para volver a intentarlo y deja que termine la preparación.
+- **Has vuelto a la terminal y quieres recuperar las ventanas.** Ejecuta `xfce status` y luego `xfce`. Si la sesión sigue en marcha, accederás de nuevo al mismo escritorio.
+- **Falta Writer o Calc.** La instalación de LibreOffice es opcional. Consulta [cómo instalar LibreOffice](#libreoffice-y-tab).
 
-Puedes tener hasta 8 terminales a la vez (`tab new`). Hay una carpeta compartida con el sistema en `/mnt/shared`, sin permiso de almacenamiento. Para instalar conjuntos de paquetes: `linux setup` y, ya dentro de Debian, `tl-setup basic`, `tl-setup sysadmin` o `tl-setup dev`. Otras órdenes útiles: `linux limits`, `linux red on|off` (red del entorno), `linux passwd` (con Linux parado), y `linux reset` / `linux remove` (piden confirmación).
+## Temas y ajustes del launcher
 
-**Límites, en pocas palabras:** Debian corre aislado (proot), no es un Linux con control total del teléfono. No hay systemd, no se pueden abrir puertos por debajo de 1024, y `sudo` es root solo dentro de Debian, no del teléfono. `ping` y `traceroute` pueden fallar; `nmap` funciona en modo connect (`-sT`). Android puede detener la sesión si el teléfono entra en reposo profundo. `linux limits` lo explica con más detalle.
+Prueba a escribir `letra tamaño`, `zip exportar` o `color prompt`. El panel muestra el nombre del ajuste dentro de su sección. Puedes cambiar el orden de las palabras y omitir las tildes. En una ventana amplia, las opciones de inicio y las secciones aparecen en paralelo.
 
-### Problemas conocidos
+Al entrar en una sección y volver, se conservan la búsqueda y la posición. **Esc** o **Atrás** limpian primero la búsqueda de la página actual, si la hay. **Listo** cierra Ajustes.
 
-- En esta beta, **nano y vim pueden no mostrar el teclado** en algunos teléfonos, o resultar difíciles de usar o de cerrar. Atrás envía Ctrl+C; dos veces en 2 segundos detiene el programa; tres veces lo mata. Si algo queda bloqueado, usa la salida de emergencia. Tras un fallo, `crashlog` muestra el último registro local.
-- Aplican los límites de Linux descritos arriba.
-- Android puede detener la sesión en reposo profundo, aunque un servicio en primer plano intenta mantenerla mientras se usa.
-- Solo se admite Debian. Si quedara una instalación antigua de Ubuntu o Fedora en el dispositivo, no se arranca; `linux legacy` informa y `linux legacy remove` la borra (Debian no se toca).
+- **Aplicaciones** respeta las apps ocultas. Abre la app con un toque o pulsa la estrella para fijarla. Ordena las aplicaciones por nombre, uso reciente o frecuencia. Usa **Ordenar favoritas** para moverlas o retirarlas.
+- **Opciones de terminal** reúne identidad, color del prompt, gestos, teclado e historial. Desactiva **Sugerencias al escribir** para ocultar el texto predictivo. Tab sigue disponible.
+- **Linux** muestra el estado, el espacio ocupado y el tiempo de reposo. También permite importar y exportar copias con el selector de Android. Protege esas copias como protegerías tus documentos.
 
-### Privacidad y permisos
+En **Temas** hay 38 estilos prediseñados y 3 ranuras personales. Fija los que más uses para verlos juntos. En **Mis temas → Personalizar colores** elige una de las tres ranuras, ponle nombre, selecciona los colores y pulsa **Guardar y aplicar**. Los identificadores son `studio-1`, `studio-2` y `studio-3`. El comando `theme` utiliza los colores de fábrica para las muestras de esas ranuras. El editor refleja los colores guardados.
 
-No hay analítica, publicidad ni telemetría. La app solo declara estos permisos:
+Las fotos pueden ocupar hasta 16 MiB. El movimiento opcional se activa al enviar una orden. El efecto se detiene después de 680 ms. En Android 10 y 11 el desenfoque se aproxima reduciendo la resolución. Para leer texto sobre fotos claras, aumenta la oscuridad. El control **Desenfoque** modifica tanto el menú como la barra de Xfce. Las personalizaciones visuales y la foto se guardan aparte de las copias de configuración de la terminal.
 
-| Permiso | Para qué |
-| --- | --- |
-| `INTERNET` | Descargar Debian cuando escribes `linux install`, y la red de los programas Linux (apt, curl, etc.). |
-| `FOREGROUND_SERVICE` y `FOREGROUND_SERVICE_SPECIAL_USE` | Mantener viva la sesión de Debian mientras está abierta. El servicio no está exportado. |
+## Guardar tus archivos fuera del móvil
 
-No se piden permisos de almacenamiento, SMS, contactos ni localización. La configuración se guarda en el almacenamiento privado de la app; exportarla o importarla es una acción tuya (`config export` / `config import`). La descarga de Debian se hace por HTTPS y se verifica la suma SHA-256.
+La terminal de Debian y Xfce comparten la carpeta personal. Guarda y cierra los documentos que estén cambiando y abre **Ajustes → Linux**. Si estás en Xfce, pulsa **Más → Volver al inicio** y abre los ajustes desde la llave inglesa o con `settings`.
 
-### Compilar desde el código
+| Objetivo | Opción | Qué se guarda |
+| --- | --- | --- |
+| Abrir documentos en otro equipo | Archivos de Linux → Exportar archivos | Un ZIP con los archivos y carpetas visibles de tu directorio personal. Puedes mantener Xfce abierto. |
+| Restaurar Debian | Copia de seguridad → Exportar | Un archivo tar.gz con el entorno y los ajustes incluidos en la copia. Guarda tu trabajo y cierra Xfce primero. |
 
-Hace falta **JDK 21**, el **Android SDK** con la plataforma API 36 y el contenedor de Gradle del repositorio (Gradle 8.14.3).
+Ambas opciones abren el selector de Android. Durante la exportación se muestra la cantidad de datos escritos en el destino. Al comprimir se desconoce el tamaño final. Si pulsas **Cancelar exportación**, espera a que termine el cierre y descarta el archivo incompleto. Puedes iniciar una nueva exportación en otro destino. La restauración pide confirmación y sustituye los datos de Debian.
 
-El repositorio no incluye algunos archivos binarios necesarios para compilar. Hay que añadirlos o regenerarlos:
+**Los archivos se guardan sin cifrar.** Elige un destino privado y comprueba la copia antes de borrar nada. La copia completa puede contener claves, historial y datos de programas. El ZIP excluye entradas ocultas, enlaces simbólicos y archivos especiales. Puede contener información confidencial en documentos visibles. No incluye los archivos de otras cuentas, la carpeta de root ni las ubicaciones externas.
 
-- Fuentes JetBrains Mono: `jetbrains_mono_regular.ttf` y `jetbrains_mono_bold.ttf` en `app/src/main/res/font/` (descarga oficial de JetBrains Mono). Sin estas fuentes el proyecto no compila.
-- Bibliotecas nativas de proot y talloc (arm64) en `app/src/full/jniLibs/arm64-v8a/` (`libproot.so`, `libproot-loader.so`, `libtalloc.so`, `libtlpty.so`), o regenerarlas con `native/build-native.sh` (requiere el NDK 29.0.14206865).
-- `gradle/wrapper/gradle-wrapper.jar`, o regenerarlo con `gradle wrapper --gradle-version 8.14.3`.
+Si aparece un error, descarta el archivo incompleto. Comprueba el espacio, guarda los cambios y prueba de nuevo. La copia completa conserva los enlaces de Debian. Si Android impide leer alguno de ellos, la copia se detiene. Puedes exportar por separado los documentos visibles en formato ZIP. El exportador admite hasta 50.000 entradas, 64 niveles y 8 MiB en nombres. Por compatibilidad, evita barras invertidas, dos puntos, caracteres de control o nombres que no sean UTF-8 válido.
 
-```bash
-# APK de depuración de la edición Full (con Linux)
-./gradlew :app:assembleFullDebug
-# Salida: app/build/outputs/apk/full/debug/app-full-debug.apk
+## Instalar aplicaciones de Debian
 
-# Pruebas unitarias de la edición Full
-./gradlew :app:testFullReleaseUnitTest
+Abre el icono de terminal del panel de Xfce o escribe `linux` en Penguin Shell. Con conexión a Internet puedes probar lo siguiente.
 
-# Sabor Play (misma base de launcher, sin Linux ni permiso de Internet)
-./gradlew :app:assemblePlayDebug
+```sh
+sudo apt install tree
+tree --version
 ```
 
-Una build de publicación se obtiene con `./gradlew :app:assembleFullRelease` (APK sin firmar). Hay que alinearla y firmarla con `apksigner` (v2 y v3). El script `compilar-full-release.sh` automatiza ese paso: se copia `release.env.example` a `release.env` (este archivo no se versiona) y se apunta a un almacén de claves propio. El repositorio no incluye claves ni contraseñas.
+Usa la contraseña de tu cuenta de Debian. Es normal que el terminal no muestre caracteres mientras la escribes. Si el catálogo está vacío, el primer `sudo apt install nombre` interactivo lo descarga desde los repositorios configurados. Revisa las dependencias y el tamaño antes de aceptar. La aplicación no instala paquetes al arrancar, ni activa la red por su cuenta.
 
-### Licencia
+Para actualizar el catálogo manualmente usa `sudo apt update`. Las órdenes con opciones, instalaciones de archivos locales y `apt-get` conservan el comportamiento de Debian. Si falla la descarga, comprueba la conexión y el estado de `linux red` en Penguin Shell. No desactives la verificación de firmas.
 
-Copyright (C) 2026 PenguinShell contributors.
+### LibreOffice y Tab
 
-Este proyecto se distribuye bajo la **GNU General Public License v3.0 o posterior**. El texto completo está en [LICENSE](LICENSE). Las notas de terceros (proot, JetBrains Mono, ZXing y el resto) están en [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+En la terminal de Xfce escribe `sudo apt install libreoffice-wri` y pulsa Tab. Bash utiliza los nombres de Debian ARM64 integrados hasta disponer de índices locales. Al actualizar APT, la primera consulta reconstruye la caché. Los nombres son sugerencias. APT decide qué paquetes se pueden instalar y valida los repositorios.
 
-Autor del repositorio: [CyberDi3go](https://github.com/CyberDi3go).
+Si aún no usas LibreOffice, puedes instalar los cuatro módulos con este comando. Comprueba el espacio necesario antes de confirmar. Si ya tienes los módulos que necesitas, no hace falta volver a instalarlos.
 
----
-
-## English
-
-**PenguinShell** is an Android home screen with a terminal look: a black display, a prompt, and commands. It opens apps by name and, if you want, can install a real **Debian 13** environment (bash, apt, and packages) inside the app, without root. The app UI is in English. The default prompt is `user@android`. The current version is **1.0.0-beta**.
-
-### Screenshots
-
-<table align="center">
-  <tr>
-    <td align="center" valign="top">
-      <img src="https://github.com/user-attachments/assets/50dc75a5-fbd3-48b8-b927-a7b2578a6d20" width="250" alt="PenguinShell home screen">
-      <br>
-      <sub>Home</sub>
-    </td>
-    <td align="center" valign="top">
-      <img src="https://github.com/user-attachments/assets/9f1082b4-6e3c-4cd1-b58d-cb62299492ac" width="250" alt="Debian Linux inside PenguinShell">
-      <br>
-      <sub>Linux</sub>
-    </td>
-    <td align="center" valign="top">
-      <img src="https://github.com/user-attachments/assets/dfe48020-4b5e-4141-9860-745eee3ef3bd" width="250" alt="nano editor in PenguinShell">
-      <br>
-      <sub>Editor</sub>
-    </td>
-  </tr>
-</table>
-
-### Installation
-
-You need **Android 10** or later, on a **64-bit** (arm64) phone. The app UI is in English.
-
-1. Download the APK from this repository’s **[Releases](https://github.com/CyberDi3go/PenguinShell/releases)** page.
-2. Install it. If Android asks, allow unknown sources for that install only.
-3. Open it and **try the emergency exit** before using it as your home screen: type `exit`, hold three fingers, or hold the top-right corner.
-4. To set it as the launcher, use system settings or type `setdefault`.
-5. For Linux, type `linux install`, wait until Debian is downloaded and verified (about 50 MB), then type `linux`.
-
-### Quick guide
-
-**First steps**
-
-- Type `help start` for the in-app guide, `help` to list commands, and `help gestures` for gestures (`help inicio` and `help gestos` also work).
-- Type an app name to open it (for example `Chrome`). If you are not sure, `apps` lists them and `open` launches by name.
-- Swipe right or press Tab to complete. On an app prediction, that fills the exact name; Enter opens it.
-- `settings` opens the settings screen. `set` with no arguments lists the keys.
-
-**Gestures**
-
-Swipes work anywhere on the screen, with the keyboard open or closed.
-
-| Gesture | What it does |
-| --- | --- |
-| Swipe → | Complete (Tab). On an app prediction, fills the name; Enter opens it. |
-| Swipe ← | Clears the whole command line. |
-| Swipe ↑ / ↓ | Moves through history. |
-| Hold an output line | Copies it. |
-| Hold the command line | Pastes (never runs the line). |
-| Hold two fingers | Opens the command palette. |
-| Hold one finger still for about 3 s | Clears the screen (like `clear`). Release earlier and the usual hold applies (copy or paste). |
-| Double-tap the output | Jumps to the end and follows new output. |
-| Pinch the output | Changes the font size (`set font`, 10 to 28). |
-| Hold three fingers for 0.8 s, or the top-right corner for 1.5 s | Emergency exit to another launcher. |
-
-In full-screen programs (nano, vim, and similar) swipes do nothing. Back sends Ctrl+C; twice within 2 seconds stops the program; three times kills it. The extra-keys row (sticky Ctrl and, with Linux, tab controls) appears only above the keyboard.
-
-**Most useful commands**
-
-`help <command>` shows usage, and `man <command>` opens the manual. Once Linux is installed, names that also exist in Debian run there; the built-in counterpart is `<command>-android` (for example, `fastfetch-android`).
-
-| Command | What it does |
-| --- | --- |
-| `help` / `help start` / `help gestures` | Command list, first steps, and gestures. |
-| An app name, or `open Chrome` / `apps` | Opens or lists apps. `open` and `@app` always open the app; `!cmd` always runs in Linux. |
-| `set` / `theme` / `set theme <id>` | Settings and themes. `set <key> <value>` changes an option; `set <key> default` restores it; `theme list` shows the themes. |
-| `linux install` / `linux` | Downloads Debian and opens bash. |
-| `tab new` / `tab list` / `tab <n>` / `tab close` | Extra Debian terminals (up to 8; also «+», «n/N», and «×» on the extra-keys row). |
-| `palette` | Command palette (also a two-finger hold). |
-| `config show` / `config export` / `config import` | View, save, or load the configuration file. Import shows a summary of changes and applies only after confirmation. |
-| `exit` / `home` / `android` | Leaves for another launcher. The emergency exit also works (three fingers or the top-right corner). |
-| `crashlog` | Prints the last local crash record (nothing is sent anywhere). `crashlog clear` deletes it. |
-
-**Themes**
-
-Change them with `theme`, `theme list`, or `set theme <id>`. The default is **Carbon**. Every theme uses a pure-black background (`#000000`): `carbon` (default), `amber-crt`, `green-crt`, `crimson`, `electric`, `matrix`, `ice`, `blaze`, `toxic`, and `silver`.
-
-### Linux on the phone
-
-This build can run a real Debian 13.8 environment inside the app, with bash, apt, and real packages, and with no root on the phone. It is downloaded only when you type `linux install` (about 50 MB, SHA-256 verified). Then `linux` opens bash.
-
-You can have up to 8 terminals at once (`tab new`). There is a shared folder with the system at `/mnt/shared`, and no storage permission. For package sets: `linux setup`, and inside Debian `tl-setup basic`, `tl-setup sysadmin`, or `tl-setup dev`. Other useful commands: `linux limits`, `linux red on|off` (guest networking), `linux passwd` (Linux must be stopped), and `linux reset` / `linux remove` (these require confirmation).
-
-**Limits, in plain words:** Debian runs in isolation (proot); it is not a Linux system with full control of the phone. There is no systemd, ports below 1024 cannot be opened, and `sudo` is root only inside Debian, not of the phone. `ping` and `traceroute` may fail; `nmap` works for TCP connect scans (`-sT`). Android may stop the session if the phone goes into deep sleep. `linux limits` explains this in more detail.
-
-### Known issues
-
-- In this beta, **nano and vim may not show the keyboard** on some phones, or may be hard to use or leave. Back sends Ctrl+C; twice within 2 seconds stops the program; three times kills it. If something remains stuck, use the emergency exit. After a failure, `crashlog` prints the last local record.
-- The Linux limits described above apply.
-- Android may still stop the session in deep sleep, even though a foreground service tries to keep it running while you use it.
-- Only Debian is supported. Old Ubuntu or Fedora installs left on the device are never started; `linux legacy` reports them, and `linux legacy remove` deletes them (Debian is left untouched).
-
-### Privacy and permissions
-
-There is no analytics, advertising, or telemetry. The app declares only these permissions:
-
-| Permission | Purpose |
-| --- | --- |
-| `INTERNET` | Download Debian when you type `linux install`, and networking for Linux programs (apt, curl, and so on). |
-| `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_SPECIAL_USE` | Keep the Debian session alive while it is open. The service is not exported. |
-
-The app does not request storage, SMS, contacts, or location permissions. Settings are stored in the app’s private storage; exporting or importing them is something you do on purpose (`config export` / `config import`). The Debian download uses HTTPS and the SHA-256 checksum is verified.
-
-### Build from source
-
-You need **JDK 21**, the **Android SDK** with API 36, and the Gradle wrapper in this repository (Gradle 8.14.3).
-
-The repository does not include some binary files needed to compile. Add or regenerate them:
-
-- JetBrains Mono fonts: `jetbrains_mono_regular.ttf` and `jetbrains_mono_bold.ttf` in `app/src/main/res/font/` (official JetBrains Mono download). Without these fonts the project will not compile.
-- proot and talloc native libraries (arm64) in `app/src/full/jniLibs/arm64-v8a/` (`libproot.so`, `libproot-loader.so`, `libtalloc.so`, `libtlpty.so`), or regenerate them with `native/build-native.sh` (requires NDK 29.0.14206865).
-- `gradle/wrapper/gradle-wrapper.jar`, or regenerate it with `gradle wrapper --gradle-version 8.14.3`.
-
-```bash
-# Full debug APK (includes Linux)
-./gradlew :app:assembleFullDebug
-# Output: app/build/outputs/apk/full/debug/app-full-debug.apk
-
-# Full unit tests
-./gradlew :app:testFullReleaseUnitTest
-
-# Play flavor (same launcher core, no Linux, no INTERNET permission)
-./gradlew :app:assemblePlayDebug
+```sh
+sudo apt install libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw libreoffice-gtk3 fonts-liberation
 ```
 
-A release build is produced with `./gradlew :app:assembleFullRelease` (unsigned APK). Align it and sign it with `apksigner` (v2 and v3). `compilar-full-release.sh` automates that step: copy `release.env.example` to `release.env` (this file is not versioned) and point it at your own keystore. The repository does not include keys or passwords.
+Cuando termine la instalación de los paquetes, cierra Xfce y vuelve a abrirlo para activar también los accesos `lowriter`, `localc`, `loimpress` y `lodraw`. Ejecuta `libreoffice` en la terminal de Xfce. Si hay Writer, se abrirá un documento nuevo. Para probar un documento existente, elige un ODT válido con contenido. Un archivo vacío con extensión ODT carece de la estructura de un documento de Writer.
 
-### License
+Las aplicaciones instaladas se abren desde el menú de Xfce o desde su terminal. Para usar un perfil independiente, consulta las opciones de `ps-open`.
 
-Copyright (C) 2026 PenguinShell contributors.
+### Abrir archivos desde Xfce
 
-This project is released under the **GNU General Public License v3.0 or later**. The full text is in [LICENSE](LICENSE). Third-party notices (proot, JetBrains Mono, ZXing, and others) are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+En la terminal **de Xfce**, `ps-open` elige el programa compatible por la extensión. Las rutas pueden incluir espacios. Usa un archivo existente de tu carpeta personal. Las carpetas se abren en Thunar, los PDF en Zathura, las imágenes en Ristretto y los textos en Mousepad.
 
-Repository author: [CyberDi3go](https://github.com/CyberDi3go).
+```bash
+ps-open "$HOME/Documentos/Notas de clase.pdf"
+ps-open "$HOME/Descargas"
+ps-open --help
+```
+
+Para un documento de LibreOffice puedes usar `ps-open --basic "Informe.odt"` tras cerrarlo en el perfil habitual. La orden rechaza enlaces web, lanzadores .desktop y destinos fuera de tu carpeta personal.
+
+## Control del escritorio
+
+<p align="center">
+  <a href="docs/guide/xfce.png"><img src="docs/guide/xfce.png" width="92%" alt="Panel superior de Xfce y escritorio Debian"></a>
+</p>
+
+Desliza dos dedos juntos para desplazarte en vertical u horizontal. Si has ampliado la imagen, desplazas el encuadre. Para recuperar la vista completa pulsa **Más → Pantalla → Ajustar a la pantalla**.
+
+Xfce ocupa la pantalla hasta los cuatro bordes. Para ver las barras de Android, desliza el dedo desde un borde. La preferencia de navegación de la terminal se restablece al salir del escritorio. Con la barra flotante o plegada, solo el teclado acoplado necesita espacio propio. La barra fija reserva el espacio que ocupa.
+
+La cámara puede ocultar parte de la imagen. Si queda cerca de un extremo del panel superior original de Xfce, Penguin Shell adapta ese panel para dejar accesibles sus botones. Al girar el móvil se vuelve a calcular la posición. Un panel personalizado conserva sus propios ajustes.
+
+Los fondos incluidos se centran y recortan para cada orientación. En vertical se ve menos de los lados del dibujo. Para cambiar el fondo, usa **Más → Pantalla**. Si elegiste una imagen propia desde Xfce, puedes ajustar su encuadre en **Configuración del escritorio** de Xfce.
+
+**Panel táctil** es la opción inicial. Desliza un dedo para mover el puntero y toca para hacer clic. Toca con dos dedos para el clic derecho. Para redimensionar una ventana, coloca el puntero en una esquina y mantén un dedo quieto en el panel hasta que se active el arrastre. Desliza y suelta. También puedes tocar dos veces y arrastrar en el segundo toque. Si cuesta acertar en el borde, selecciona la ventana y pulsa **Más → Sesión → Redimensionar** (Alt + F8). Si prefieres pulsar directamente sobre cada botón, elige **Más → Controles → Toque directo**. Tu elección se guarda en el móvil.
+
+### Barra flotante
+
+La barra de Xfce mide 144 × 36 dp más la reserva del borde de Android. Cada botón tiene una zona táctil de 48 × 48 dp.
+
+- **Teclado** muestra u oculta el teclado de Android. Con el teclado acoplado, la barra se adapta al espacio disponible. Deslízala para ver más teclas. Puedes combinar Ctrl, Alt y Shift. Un segundo toque en el modificador lo desactiva.
+- Mantén pulsado **Más** o entra en **Más → Sesión → Buscar apps y programas** para buscar aplicaciones del móvil. Las favoritas aparecen primero. Puedes escribir parte del nombre o del paquete. Toca un resultado para abrirlo. Con el campo de búsqueda activo, **↑** y **↓** resaltan una aplicación e **Intro** la abre. Si escribes de nuevo, se borra la selección. Sin selección, Intro abre una única coincidencia inequívoca. **Esc** cierra el buscador. Regresa desde las aplicaciones recientes para retomar la sesión mientras siga activa.
+- **Deslizadores** abre el menú **Más**. La flecha del extremo pliega la barra hacia la esquina inferior elegida. Toca la pestaña inferior para recuperarla. Tanto la barra abierta como la pestaña plegada se apoyan en el borde elegido. Los botones quedan al alcance del dedo incluso con navegación por gestos. Respeta el espacio de la cámara si invade la pantalla. En **Controles** puedes cambiarla de lado y elegir Flotante, Oculta o Fija.
+
+### Menú Más
+
+- **Sesión** reúne Ventanas, Archivos, Consola y las demás acciones del escritorio, los atajos de teclado y el cierre con confirmación. **Consola** abre una ventana de terminal dentro de Xfce. **Volver al inicio** regresa a Penguin Shell.
+- **Pantalla** ofrece tamaño, encuadre, fondo y rendimiento. Puedes cambiar en directo el límite de actualizaciones por segundo del visor. **Ahorro** permite hasta 12, **Equilibrio** hasta 30 y **Fluido** hasta 60. La carga de trabajo y la capacidad del dispositivo determinan el ritmo real. Separa dos dedos para ampliar y usa **Ajustar a la pantalla** para recuperar el encuadre.
+- **Controles** permite cambiar el puntero, la barra y el número de toques para abrir archivos. Ratón y teclado externos se conectan por Android. El sistema puede reservar combinaciones.
+
+Cuando abres otra app, el visor conserva el último fotograma y el zoom en memoria. Tras terminar la imagen en curso deja de pedir actualizaciones. Al volver, espera a que se estabilice la ventana antes de pedir otro tamaño. Si cambia la resolución, conserva la imagen anterior hasta recibir todos los píxeles de la nueva. Si Android finaliza el proceso habrá que volver a conectar. Los programas de Debian pueden continuar ejecutándose mientras Android mantenga vivo el proceso. Guarda los documentos antes de cerrar Xfce. Los portapapeles de Android y de Xfce se mantienen separados.
+
+## Qué incluye
+
+Xfce con Xfwm, panel, escritorio, ajustes, Thunar, Mousepad, Xfce Terminal, Ristretto, Zathura para PDF, Xarchiver, calculadora y gestor de tareas. Bash, APT, Python 3, Git, curl, Nano y Vim básico. Aplicaciones y componentes de Debian `main`. El escritorio se inicia en español. Parte de la terminal original conserva sus textos en inglés.
+
+El escritorio usa renderizado por software, sin compositor, dos hilos de renderizado para Mesa, actualizaciones incrementales con un límite inicial de 30 imágenes por segundo y un tamaño de imagen adaptado al área visible. El diseño prioriza el consumo en reposo. Las cifras de autonomía dependen del teléfono y de las aplicaciones abiertas.
+
+Debian comparte el kernel de Android mediante PRoot. No hay arranque propio de systemd, acceso directo a la GPU ni puente de audio. Los atajos genéricos de Xfce de navegador y correo necesitan que instales aplicaciones compatibles. Evita programas que exijan desactivar medidas de aislamiento. El gestor de energía de Android puede cerrar procesos en segundo plano.
+
+[Volver al inicio](#primer-inicio) · [English guide](README.en.md) · [Verificación de la beta](RELEASE.md)
