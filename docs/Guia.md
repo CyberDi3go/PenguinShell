@@ -1,6 +1,6 @@
 # Penguin Shell · Guía de uso
 
-[Portada](../README.md) · [English guide](Guide.md) · [Compilación 48](../RELEASE.md)
+[Portada](../README.md) · [English guide](Guide.md) · [Verificar la beta](../RELEASE.md)
 
 La interfaz está en español. Las capturas de Android usan datos de prueba. La de Xfce procede de una sesión anterior del emulador.
 
@@ -8,7 +8,7 @@ La interfaz está en español. Las capturas de Android usan datos de prueba. La 
 
 ## Primer inicio
 
-1. Comprueba el nombre, el SHA-256 y la firma de la APK con la [ficha de verificación](../RELEASE.md). Instálala y ábrela como cualquier otra app. Si ya usas Penguin Shell, [revisa primero la actualización](#actualizar-desde-la-33-hasta-la-47).
+1. Comprueba el nombre, el SHA-256 y la firma de la APK con la [ficha de verificación](../RELEASE.md). Instálala y ábrela como cualquier otra app. Si ya usas Penguin Shell, [consulta cómo conservar tus archivos](#si-ya-usas-penguin-shell).
 2. Escribe una orden de la tabla y pulsa Intro. Para Linux reserva **3 GiB libres** después de instalar. Espera mientras se extrae Debian y crea una cuenta local con contraseña propia.
 3. En `settings` abre **Inicio predeterminado** y elige qué ver al pulsar Inicio. Para usar Penguin Shell como launcher del sistema escribe `setdefault` y confirma en Android. Puedes probarla antes de cambiar el inicio.
 
@@ -38,7 +38,7 @@ La interfaz está en español. Las capturas de Android usan datos de prueba. La 
   <a href="guide/monitor.png"><img src="guide/monitor.png" width="29%" alt="Monitor con valores de ejemplo"></a>
 </p>
 
-### Prueba el giro de la beta 48
+### Prueba el giro de los iconos
 
 Activa **Ajustes → Móvil → Movimiento → Gravedad**. Abre el cajón y lanza un icono agarrándolo un poco por encima del centro. Repite desde abajo para invertir el sentido del giro. Los roces también lo hacen girar. Al frenarse conserva el ángulo final. Los widgets permanecen legibles.
 
@@ -70,7 +70,7 @@ Android da acceso a la foto elegida. Penguin Shell guarda una copia privada opti
 - En **Ajustes → Móvil**, prueba el tamaño entre 28 y 80 dp (80 dp de fábrica, se conserva tu elección al actualizar) y la intensidad entre el 60 y el 140 %. Todos los iconos tienen fondo circular. **Simplificar iconos** separa el símbolo cuando es legible y elige un color de fondo a juego. En **Aplicaciones → Ocultas** puedes volver a mostrar las aplicaciones.
 - El inicio táctil se abre en vertical. Con **Rotación automática** sigue la orientación permitida por Android. En ventanas múltiples y pantallas grandes el sistema puede decidir la orientación. Al pasar al escritorio o a la terminal se restaura la orientación anterior.
 - En reposo los iconos flotan despacio. Girar lentamente el teléfono deja que sigan a su ritmo. Una sacudida o un toque seco en la carcasa les da impulso y después vuelven a flotar despacio. Activa **Gravedad** para que se acumulen y rueden al inclinar el teléfono. Al girar el móvil, la gravedad sigue la inclinación física incluso con la rotación de pantalla bloqueada. En plano se detiene el empuje. Una sacudida les da impulso. Sin acelerómetro se conservan el movimiento y los lanzamientos con el dedo.
-- En **Ajustes → Móvil → Movimiento → Sensibilidad al agitar**, el valor inicial es el 100 %. Si saltan al caminar, prueba el 70 %. Al 0 % se desactivan los impulsos de sacudidas y golpes. La gravedad por inclinación y los lanzamientos con el dedo se conservan. En Flotar al 0 % se desconecta el acelerómetro. El 150 % recupera la sensibilidad de la 44. También puedes usar `set shake-sensitivity 70` o restablecerla con `set shake-sensitivity default`.
+- En **Ajustes → Móvil → Movimiento → Sensibilidad al agitar**, el valor inicial es el 100 %. Si saltan al caminar, prueba el 70 %. Al 0 % se desactivan los impulsos de sacudidas y golpes. La gravedad por inclinación y los lanzamientos con el dedo se conservan. En Flotar al 0 % se desconecta el acelerómetro. El máximo es el 150 %. También puedes usar `set shake-sensitivity 70` o restablecerla con `set shake-sensitivity default`.
 - **Ajustes → Móvil → Movimiento → Vibración al chocar** añade un toque al rebotar contra un borde u otro icono. Viene desactivada. Los roces suaves y los golpes seguidos se filtran. La respuesta depende de la vibración táctil de Android y del dispositivo.
 - Los iconos apuntan a 60 FPS al moverse y 30 al flotar, según la pantalla. En **Ajustes → Móvil → Movimiento** puedes activar **Reducir FPS con ahorro de batería** para bajar a 30 y 15 FPS respectivamente al entrar en ahorro. Activa **Pausar con ahorro de batería** si prefieres que se detengan. La exploración táctil de accesibilidad y la desactivación de animaciones mantienen los iconos quietos.
 - Con teclado, mueve la selección con las flechas o Tab y pulsa Intro para abrir. Usa Mayús + Intro, la tecla Menú o clic secundario para ver las opciones. Esc cierra la búsqueda o el cajón.
@@ -112,7 +112,7 @@ Escribe `settings` en la terminal y pulsa Intro. Con un teclado físico, **Ctrl+
 
 ## Widgets
 
-En **Ajustes → Móvil → Widgets** puedes activar el reloj y la fecha, la batería y su temperatura, la música y dos grupos independientes de rendimiento. Elige **CPU y RAM del móvil**, **CPU y RAM del launcher** o ambos. Si ya tenías activado el grupo de recursos de la 46, verás los dos grupos hasta que desactives alguno. En una instalación nueva todos los widgets están apagados.
+En **Ajustes → Móvil → Widgets** puedes activar el reloj y la fecha, la batería y su temperatura, la música y dos grupos independientes de rendimiento. Elige **CPU y RAM del móvil**, **CPU y RAM del launcher** o ambos. En una instalación nueva todos los widgets están apagados.
 
 Las esferas mantienen su tamaño al tocarlas. Puedes arrastrarlas y lanzarlas. Los tres botones de música controlan el reproductor activo. Para ver el tiempo u otros datos, pulsa **Añadir widget de Android**, elige una app y acepta la autorización que muestre Android. Puedes añadir hasta dos. En Inicio verás sus vistas previas. En **Ajustes → Móvil → Widgets** pulsa **Usar** junto al nombre de la app para acceder a sus controles.
 
@@ -153,19 +153,16 @@ Entra en **Ajustes → Archivos** o escribe `panel archivos` en la terminal prin
 
 El listado omite entradas ocultas, enlaces simbólicos y nombres no compatibles. Muestra hasta 2000 elementos por carpeta y admite hasta 32 niveles. Para transferir muchos documentos a la vez usa **Ajustes → Linux → Carpeta personal → Exportar carpeta ZIP**.
 
-## Actualizar desde la 33 hasta la 47
+## Si ya usas Penguin Shell
 
-Guarda el trabajo, cierra las sesiones y haz una copia privada antes de actualizar. La 48 conserva el paquete y el certificado de las compilaciones 33 a 47. Consulta el alcance de las pruebas en [las notas](../RELEASE.md). **Conserva la instalación existente**. Si Android pide desinstalar o muestra un conflicto de firma, detén la instalación y comprueba qué versión y paquete usas.
+**Si vienes de la edición pública 1.x**, esta beta se instala como una aplicación independiente. Puedes probarla sin cambiar tu launcher habitual. Android mantiene separados los datos de las dos instalaciones.
 
-## Si vienes de la 32
+1. Guarda tus documentos y exporta los que quieras conservar desde la app anterior. Copia por separado las notas y tareas importantes.
+2. Instala la APK de la beta. Ábrela desde el instalador para distinguirla de la versión anterior. Escribe `linux` y crea tu cuenta de Debian.
+3. En la terminal de Penguin Shell escribe `panel archivos`. Elige una carpeta y pulsa **Importar desde Android**. Abre los documentos para comprobar que se han copiado bien.
+4. Conserva la instalación anterior y la copia de tus archivos hasta verificar la migración. Puedes elegir qué app abre el botón Inicio con `setdefault`.
 
-La firma de las compilaciones 33 a 48 difiere de la 32. **Android la instala por separado**. La 32 mantiene sus datos. Los iconos de ambas instalaciones pueden mostrar el mismo nombre.
-
-1. En la 32 guarda los documentos, cierra Xfce y las sesiones de Linux. En **Ajustes → Linux → Copia de seguridad → Exportar**, guarda el TAR.GZ en una ubicación privada fuera de la aplicación. La copia contiene datos sin cifrar. El ZIP de documentos puede servir de segunda copia. **El TAR.GZ de Debian no incluye las listas de notas y tareas del launcher.** Si las usas, consulta `notes` y `todo` en la 32 y conserva su contenido por separado en un lugar privado.
-2. Instala la 48 y ábrela desde el instalador. Comprueba que `panel` abre las herramientas. Antes de empezar a trabajar en el nuevo Debian entra en **Ajustes → Linux → Copia de seguridad → Importar**. Elige el TAR.GZ de confianza. La restauración sustituye el Debian del destino.
-3. Comprueba tu usuario, los archivos y los programas. Pasa al cuaderno las notas y tareas que necesites. Conserva la 32 y la copia hasta haber revisado todo. El fondo personal y algunas preferencias visuales se guardan por separado.
-
-La edición pública anterior puede tener otra identidad de Android. Conserva la instalación original hasta comprobar la migración.
+**Si ya probaste una edición experimental**, haz una copia de seguridad antes de instalar. Android podría reconocer el mismo paquete. Si pide desinstalar o muestra un conflicto de firma, cancela y revisa la [ficha de verificación](../RELEASE.md).
 
 Para una **instalación nueva**, reserva 3 GiB libres después de instalar para el primer inicio de Debian. Puedes abrir la app sin elegirla como pantalla de inicio de Android.
 

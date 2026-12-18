@@ -1,6 +1,6 @@
 # Penguin Shell · User guide
 
-[Overview](../README.en.md) · [Guía en español](Guia.md) · [Build 48](../RELEASE.md)
+[Overview](../README.en.md) · [Guía en español](Guia.md) · [Verify the beta](../RELEASE.md)
 
 The app interface is in Spanish. This guide keeps button names as shown on screen. Android screenshots use sample data. The Xfce image comes from an earlier emulator session.
 
@@ -199,7 +199,9 @@ Choose **Editar** to confirm a verified local copy before editing the original i
 
 **Save work and close Linux sessions first.** Under **Ajustes → Linux**, use **Carpeta personal → Exportar carpeta ZIP** for visible personal documents or **Copia de seguridad → Exportar** for the full Debian TAR.GZ. Keep archives and manual versions private. They are unencrypted. Save launcher notes and tasks separately. Check the export before removing any installation.
 
-Builds 33–47 use the same package and certificate as 48. Install over the existing copy. Cancel if Android asks you to uninstall. Build 32 had a different identity. Keep it installed while exporting Debian, importing into the new installation and checking your files. An older public app may also have a different identity.
+**Coming from the public 1.x release?** This beta installs as a separate app. Keep your previous installation and export your documents first. Android keeps both apps' data separate. Start `linux` in the beta, set up Debian, then use `panel archivos` and **Importar desde Android** to bring your files across. Check the copies before removing anything.
+
+**Already using an experimental build?** Back up your work before installing. Android may recognize the package. If it asks you to uninstall or reports a signature conflict, cancel and [check the package and certificate](../RELEASE.md).
 
 Debian uses Android's kernel through PRoot. It runs with software rendering, without a separate systemd boot, direct GPU access or an audio bridge. The app includes Bash, APT, Python 3, Git, curl, Nano, Vim and Xfce tools. Android can reclaim background processes. Save open documents regularly.
 

@@ -1,13 +1,13 @@
 <h1 align="center">🐧 Penguin Shell</h1>
 <p align="center"><b>Tu pantalla de inicio, una terminal y un escritorio Linux en Android.</b></p>
-<p align="center"><code>2.0.0 Beta · 48</code>　 <code>Android 10+</code>　 <code>ARM64</code>　 <code>Sin root</code></p>
+<p align="center"><code>2.0.0 Beta</code>　 <code>Android 10+</code>　 <code>ARM64</code>　 <code>Sin root</code></p>
 <p align="center"><b>Español</b>　·　<a href="README.en.md">English</a>　·　<a href="docs/Guia.md">Guía de uso</a>　·　<a href="https://github.com/CyberDi3go/PenguinShell/releases">Releases</a>　·　<a href="RELEASE.md">Verificar la APK</a></p>
 
 <p align="center">
   <a href="docs/guide/home.png"><img src="docs/guide/home.png" width="20%" alt="Inicio de Android con iconos flotantes y widgets de batería, música y rendimiento"></a>
   <a href="docs/guide/xfce.png"><img src="docs/guide/xfce.png" width="77%" alt="Escritorio Debian con Xfce y accesos al terminal, archivos y editor"></a>
 </p>
-<p align="center"><sub>Inicio táctil con datos de prueba de la 48 y escritorio Xfce en una sesión anterior del emulador. Pulsa cualquier captura para ampliarla.</sub></p>
+<p align="center"><sub>Inicio táctil con datos de ejemplo y escritorio Xfce en una sesión anterior del emulador. Pulsa cualquier captura para ampliarla.</sub></p>
 
 Abre una app con un toque, escribe `linux` para entrar en Bash o ejecuta `xfce` para trabajar con ventanas. **Debian 13 viene dentro de la APK** y se prepara sin conexión. La consola y el escritorio comparten tu carpeta personal. Puedes empezar un archivo en Nano, abrirlo en Mousepad y exportarlo a Android.
 
@@ -28,14 +28,14 @@ Abre una app con un toque, escribe `linux` para entrar en Bash o ejecuta `xfce` 
 
 ## Instalar la beta
 
-1. Necesitas **Android 10 o superior**, un dispositivo **ARM64** y **3 GiB libres** después de instalar para extraer Debian. Si vienes de otra versión, revisa [cómo actualizar](docs/Guia.md#actualizar-desde-la-33-hasta-la-47) o [cómo migrar desde la 32](docs/Guia.md#si-vienes-de-la-32).
-2. En [Releases](https://github.com/CyberDi3go/PenguinShell/releases) busca **2.0.0 Beta · 48**. El instalador se llama `Penguin-Shell-2.0-arm64-48.apk`. Si solo ves archivos de código fuente, espera a que se publique la APK de la 48. [Comprueba la firma y el SHA-256](RELEASE.md).
+1. Necesitas **Android 10 o superior**, un dispositivo **ARM64** y **3 GiB libres** después de instalar para extraer Debian. Si vienes de Penguin Shell 1.x, [conserva tus archivos antes de cambiar](docs/Guia.md#si-ya-usas-penguin-shell).
+2. En [Releases](https://github.com/CyberDi3go/PenguinShell/releases) busca **2.0.0 Beta**. El instalador se llama `Penguin-Shell-2.0.0-beta-arm64.apk`. Si solo ves archivos de código fuente, espera a que aparezca la APK de la beta. [Comprueba la firma y el SHA-256](RELEASE.md).
 3. Abre la app sin cambiar tu launcher habitual. Escribe `xfce` y deja la app abierta mientras se prepara Debian. Crea tu usuario local y elige una contraseña.
 4. Si quieres usarla como inicio, escribe `settings`, selecciona **Inicio predeterminado** y elige el modo. Con `setdefault` abres el selector de Android. Para volver a elegir launcher escribe `home`.
 
 > La interfaz de la app está en español. La [guía en inglés](docs/Guide.md) conserva los nombres de los botones que aparecen en pantalla.
 
-## Qué cambia en la 48
+## Prueba la gravedad y el giro de los iconos
 
 Activa **Ajustes → Móvil → Movimiento → Gravedad**. Lanza un icono sujetándolo por encima del centro y repite desde abajo. El giro cambia de sentido y el icono conserva su ángulo al parar. Los widgets permanecen derechos. Cuando apoyas el móvil, el cajón filtra las pequeñas oscilaciones del sensor. Inclínalo despacio para que los iconos vuelvan a rodar.
 
@@ -65,4 +65,4 @@ Debian se ejecuta mediante PRoot y comparte el kernel de Android. Xfce usa rende
 
 [Manual completo](docs/Guia.md) · [Gestos](docs/Guia.md#gestos-de-terminal) · [Comandos](docs/Guia.md#manual-de-comandos) · [Instalar programas](docs/Guia.md#instalar-aplicaciones-de-debian) · [Copias de seguridad](docs/Guia.md#guardar-tus-archivos-fuera-del-móvil) · [Pruebas y verificación](RELEASE.md)
 
-Esta rama contiene la documentación de la beta 48. La rama `main` conserva la edición anterior.
+Documentación de la primera beta pública de Penguin Shell 2.0.0. La rama `main` conserva la edición anterior.

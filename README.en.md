@@ -1,13 +1,13 @@
 <h1 align="center">🐧 Penguin Shell</h1>
 <p align="center"><b>An Android home screen, a terminal and a Linux desktop in one app.</b></p>
-<p align="center"><code>2.0.0 Beta · 48</code>　 <code>Android 10+</code>　 <code>ARM64</code>　 <code>No root required</code></p>
+<p align="center"><code>2.0.0 Beta</code>　 <code>Android 10+</code>　 <code>ARM64</code>　 <code>No root required</code></p>
 <p align="center"><a href="README.md">Español</a>　·　<b>English</b>　·　<a href="docs/Guide.md">User guide</a>　·　<a href="https://github.com/CyberDi3go/PenguinShell/releases">Releases</a>　·　<a href="RELEASE.md">Verify the APK</a></p>
 
 <p align="center">
   <a href="docs/guide/home.png"><img src="docs/guide/home.png" width="20%" alt="Floating Android icons with battery, music and performance widgets"></a>
   <a href="docs/guide/xfce.png"><img src="docs/guide/xfce.png" width="77%" alt="Debian desktop with the Xfce panel and shortcuts to the terminal, file manager and editor"></a>
 </p>
-<p align="center"><sub>Home uses sample data from build 48. Xfce is shown in an earlier emulator session. Select any screenshot to open it at full size.</sub></p>
+<p align="center"><sub>Home uses sample data. Xfce is shown in an earlier emulator session. Select any screenshot to open it at full size.</sub></p>
 
 Tap an app, type `linux` to open Bash or run `xfce` for a windowed desktop. **The APK includes Debian 13**, so you can set it up offline. The console and the desktop share a home directory. Start a file in Nano, open it in Mousepad and export it to Android.
 
@@ -29,13 +29,13 @@ Tap an app, type `linux` to open Bash or run `xfce` for a windowed desktop. **Th
 ## Install the beta
 
 1. You need **Android 10 or later**, **ARM64** and **3 GiB free** after installation to unpack Debian. If you have an earlier build, [read the upgrade guide](docs/Guide.md#backups-and-updates) first.
-2. Look for **2.0.0 Beta · 48** under [Releases](https://github.com/CyberDi3go/PenguinShell/releases). The installer is `Penguin-Shell-2.0-arm64-48.apk`. If only source archives appear, wait for the build 48 APK. [Check the signature and SHA-256](RELEASE.md).
+2. Look for **2.0.0 Beta** under [Releases](https://github.com/CyberDi3go/PenguinShell/releases). The installer is `Penguin-Shell-2.0.0-beta-arm64.apk`. If only source archives appear, wait for the beta APK. [Check the signature and SHA-256](RELEASE.md).
 3. Open the app while keeping your current launcher. Run `xfce`, leave the app open during extraction and create a local account with a new password.
 4. Type `settings` and choose a mode under **Inicio predeterminado**. Run `setdefault` to open Android's home app picker. Type `home` to choose another launcher later.
 
 > The app interface is in Spanish. The [English guide](docs/Guide.md) keeps the button labels as they appear on screen.
 
-## What's new in build 48
+## Try gravity and icon spin
 
 Turn on **Ajustes → Móvil → Movimiento → Gravedad**. Grab an icon just above its center and flick it sideways. Try again from below to reverse the spin. Icons keep their angle when they stop, while widgets stay upright. Set the phone down to let the pile settle. The drawer filters small sensor fluctuations but responds when you slowly tilt the phone.
 
@@ -65,4 +65,4 @@ Debian runs through PRoot and shares the Android kernel. Xfce uses software rend
 
 [Full manual](docs/Guide.md) · [Gestures](docs/Guide.md#terminal-gestures) · [Commands](docs/Guide.md#command-directory) · [Install programs](docs/Guide.md#install-debian-applications) · [Backups](docs/Guide.md#backups-and-updates) · [Tests and verification](RELEASE.md)
 
-This branch contains the documentation for beta 48. The `main` branch still contains the previous edition.
+This branch documents the first public beta of Penguin Shell 2.0.0. The `main` branch still contains the previous edition.
