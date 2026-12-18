@@ -1,0 +1,37 @@
+# Cross-answers de talloc 2.5.0 para aarch64-linux-android29 (NDK r29, bionic).
+# Escritas por el Equipo APK (APK-BUILD) el 24-nov-2026 a partir de la documentación de bionic
+# y de los encabezados del NDK. No vienen de Termux ni de ningún otro proyecto.
+# Formato de samba_cross.py: «pregunta: OK | NO | "salida"». Las líneas con # se ignoran.
+
+# uname del destino. talloc solo lo usa para informar; Android es un kernel Linux.
+Checking uname sysname type: "Linux"
+Checking uname machine type: "aarch64"
+Checking uname release type: "android"
+Checking uname version type: "android"
+
+# ld.lld (NDK) soporta rpath y --version-script. La versión de símbolos se mantiene;
+# build-native.sh enlaza además con --undefined-version, porque lld rechaza los símbolos
+# locales que el script de waf da por existentes (_end, _edata, __bss_start).
+rpath library support: OK
+-Wl,--version-script support: OK
+
+# No hay getconf en el destino. En arm64 off_t ya es de 64 bits, así que no hacen falta
+# banderas de LFS; _FILE_OFFSET_BITS=64 y _LARGE_FILES se aceptan sin efecto.
+Checking getconf LFS_CFLAGS: NO
+Checking for large file support without additional flags: OK
+Checking for -D_FILE_OFFSET_BITS=64: OK
+Checking for -D_LARGE_FILES: OK
+
+# bionic implementa strtoll conforme a C99 (desbordamiento -> LLONG_MAX/MIN y ERANGE).
+Checking correct behavior of strtoll: OK
+# bionic tiene strptime funcional (<time.h>).
+Checking for working strptime: OK
+# vsnprintf de bionic es C99 (devuelve la longitud necesaria con un búfer corto o NULL).
+Checking for C99 vsnprintf: OK
+# mmap(MAP_SHARED) y mremap existen en bionic (Linux).
+Checking for HAVE_SHARED_MMAP: OK
+Checking for HAVE_MREMAP: OK
+# Linux tiene caché de páginas coherente entre mmap y read/write.
+Checking for HAVE_INCOHERENT_MMAP: NO
+# mkstemp de bionic crea con O_EXCL y permisos 0600.
+Checking for HAVE_SECURE_MKSTEMP: OK

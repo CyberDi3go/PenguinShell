@@ -1,0 +1,94 @@
+/*
+ * Terminal Launcher
+ * Copyright (C) 2026 Terminal Launcher contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+package io.github.cyberdi3go.penguinshell.commands
+
+import io.github.cyberdi3go.penguinshell.core.AppMatcher
+import io.github.cyberdi3go.penguinshell.core.AppTags
+import io.github.cyberdi3go.penguinshell.core.Command
+import io.github.cyberdi3go.penguinshell.core.CommandContext
+import io.github.cyberdi3go.penguinshell.core.CommandResult
+import io.github.cyberdi3go.penguinshell.core.TextLayout
+
+/** 1.2.10: grupos de apps. `apps @games` filtra por grupo. */
+class TagCommand : Command {
+    override val name = "tag"
+    override val aliases = listOf("tags")
+    override val summary = "Group apps: tag games add steam, apps @games"
+    override val usage = "tag [group [add|rm <app> | del]]"
+    override val manual = """
+        |tag — app groups
+        |
+        |  tag                     list groups
+        |  tag games               apps in the group
+        |  tag games add steam     add an app (a few letters are enough)
+        |  tag games rm steam      remove it
+        |  tag games del           delete the group
+        |  apps @games             same as 'tag games'
+        |Group names: 1-24 of a-z 0-9 _ -. Saved in backups.
+    """.trimMargin()
+
+    override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
+        val tags = ctx.store.tags()
+        if (args.isEmpty()) {
+            if (tags.isEmpty()) return CommandResult.info("(no groups) Try: tag games add <app>")
+            val installed = ctx.apps().mapTo(HashSet()) { it.packageName }
+            return CommandResult.ok(*tags.toSortedMap().map { (g, l) -> "$g (${countInstalled(l, installed)})" }.toTypedArray())
+        }
+        val group = AppTags.normName(args[0]) ?: return CommandResult.error("tag: invalid group name (1-24 of a-z 0-9 _ -)")
+        val sub = args.getOrNull(1)?.lowercase()
+        val query = args.drop(2).joinToString(" ").trim()
+        return when (sub) {
+            null -> list(group, tags[group], ctx)
+            "add" -> {
+                val app = pick(query, ctx) ?: return notOne(query, ctx)
+                ctx.store.addTag(group, app.packageName)?.let { CommandResult.error(it) }
+                    ?: CommandResult.info("${app.label} added to $group.")
+            }
+            "rm", "remove" -> {
+                val pkg = (pick(query, ctx)?.packageName ?: query.takeIf { AppTags.validPackage(it) })
+                    ?: return notOne(query, ctx)
+                if (ctx.store.removeTag(group, pkg)) CommandResult.info("Removed from $group.")
+                else CommandResult.error("tag: not in $group")
+            }
+            "del", "delete" -> if (ctx.store.deleteTagGroup(group)) CommandResult.info("Group $group deleted.")
+                else CommandResult.error("tag: no group $group")
+            else -> CommandResult.error("Usage: $usage")
+        }
+    }
+
+    private fun pick(q: String, ctx: CommandContext): AppMatcher.App? {
+        if (q.isEmpty()) return null
+        return (AppMatcher.resolve(q, ctx.apps()) as? AppMatcher.Match.One)?.app
+    }
+
+    private fun notOne(q: String, ctx: CommandContext): CommandResult {
+        if (q.isEmpty()) return CommandResult.error("Usage: $usage")
+        val m = AppMatcher.resolve(q, ctx.apps())
+        return if (m is AppMatcher.Match.Many) {
+            CommandResult.error("tag: several apps match '${q.take(30)}': " + m.apps.take(5).joinToString(", ") { it.label })
+        } else CommandResult.error("tag: no app matches '${q.take(30)}'")
+    }
+
+    companion object {
+        /** Lista el grupo con el mismo formato que `apps`. Las apps desinstaladas se omiten. */
+        fun list(group: String, pkgs: List<String>?, ctx: CommandContext): CommandResult {
+            if (pkgs.isNullOrEmpty()) return CommandResult.error("tag: no group $group")
+            val byPkg = ctx.apps().associateBy { it.packageName }
+            val apps = pkgs.mapNotNull { byPkg[it] }.sortedBy { it.label.lowercase() }
+            if (apps.isEmpty()) return CommandResult.info("($group: no installed apps)")
+            return CommandResult.ok(*rows(apps, ctx.columns).toTypedArray())
+        }
+
+        /** 1.2.11: solo cuentan las apps instaladas (si no hay lista de apps, todas). */
+        fun countInstalled(pkgs: List<String>, installed: Set<String>): Int =
+            if (installed.isEmpty()) pkgs.size else pkgs.count { it in installed }
+
+        fun rows(apps: List<AppMatcher.App>, c: Int): List<String> {
+            val labelW = if (c <= 0) 28 else apps.maxOf { it.label.length }.coerceIn(8, maxOf(8, minOf(28, c / 2 - 2)))
+            return apps.flatMap { TextLayout.row(it.label, it.packageName, labelW, c) }
+        }
+    }
+}

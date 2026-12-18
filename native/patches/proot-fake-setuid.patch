@@ -1,0 +1,321 @@
+Parche: proot-fake-setuid.patch
+Autor: Terminal Launcher contributors
+Fecha: 2026-11-26 (, revisión 2)
+Base: proot-me/proot v5.5.0, commit 25dc6a3134891f98a79f57ce1c2c1b23ff15cad1, con los parches
+      sigsys, quiet-child-signal, net-guard y link2symlink-names ya aplicados.  Va el quinto.
+Licencia: GPLv2+ (igual que proot)
+Ficheros modificados: src/extension/fake_id0/fake_id0.c, src/extension/extension.h,
+                      src/tracee/event.c
+
+Qué hace (sudo -i y su dentro de proot, sin permisos de Android):
+- El filtro seccomp de zygote responde SIGSYS a setuid, setgid, setreuid, setregid, setresuid,
+  setresgid, setfsuid y setfsgid, y PRoot no ve la llamada.  proot-android-sigsys.patch las
+  daba por buenas (resultado 0) sin cambiar nada, así que sudo (setuid root) nunca llegaba a
+  tener euid 0 ni a bajar o subir de usuario.  Ahora el manejador de SIGSYS llama a
+  fake_id0_emulate_trapped(), que aplica la misma emulación de fake_id0 (macros SETXID,
+  SETREXID, SETRESXID y SETFSXID, con sus -EPERM) sobre la identidad falsa del tracee.
+- Sin fake_id0 (sin -0/-i): 0 solo si la llamada no cambia ningún id (todos los argumentos
+  son -1, en 32 o 64 bits, o iguales a los ids reales del proceso, como setuid(getuid())
+  o setresuid(-1,-1,-1)); cualquier otro valor devuelve -EPERM.  El parche sigsys original
+  devolvía 0 siempre (incluso para setuid(0)).  setgroups sigue en 0, como en ese parche
+  (glibc lo llama al arrancar).
+- fake_id0.c: los macros leen los argumentos con get_arg() y devuelven con set_result(), que
+  usan los registros del tracee (camino normal) o los argumentos del SIGSYS (camino nuevo).
+- event.c: el manejador es válido en arm64 (Android) y, solo para probar en un PC, x86_64.
+- fake_id0 ya hacía euid=suid=0 al ejecutar un binario setuid (sudo, su): no se toca.
+- Root sigue sin ser root del móvil: es una identidad falsa dentro de proot.
+diff --git a/src/extension/extension.h b/src/extension/extension.h
+--- a/src/extension/extension.h
++++ b/src/extension/extension.h
+@@ -196,6 +196,8 @@ extern int kompat_callback(Extension * extension, ExtensionEvent event,
+ 			   intptr_t d1, intptr_t d2);
+ extern int fake_id0_callback(Extension * extension, ExtensionEvent event,
+ 			     intptr_t d1, intptr_t d2);
++extern bool fake_id0_emulate_trapped(Tracee *tracee, word_t kernel_sysnum,
++				     const word_t args[3], word_t *result);
+ extern int care_callback(Extension * extension, ExtensionEvent event,
+ 			 intptr_t d1, intptr_t d2);
+ extern int python_callback(Extension * extension, ExtensionEvent event,
+diff --git a/src/extension/fake_id0/fake_id0.c b/src/extension/fake_id0/fake_id0.c
+--- a/src/extension/fake_id0/fake_id0.c
++++ b/src/extension/fake_id0/fake_id0.c
+@@ -315,6 +315,31 @@ static int handle_sysenter_end(Tracee *tracee, const Config *config)
+ 
+ }
+ 
++/**
++ * Terminal Launcher: en Android el seccomp de zygote responde SIGSYS a setuid,
++ * setresuid... y PRoot nunca ve la llamada.  fake_id0_emulate_trapped() la emula
++ * desde el manejador de SIGSYS con los mismos macros: mientras
++ * @trapped_args no sea NULL, los argumentos salen de ahí y el resultado
++ * se guarda en @trapped_result en vez de en los registros del tracee.
++ */
++static const word_t *trapped_args = NULL;
++static word_t trapped_result;
++
++static word_t get_arg(Tracee *tracee, Reg reg)
++{
++    if (trapped_args != NULL)
++	return trapped_args[reg - SYSARG_1];
++    return peek_reg(tracee, ORIGINAL, reg);
++}
++
++static void set_result(Tracee *tracee, word_t value)
++{
++    if (trapped_args != NULL)
++	trapped_result = value;
++    else
++	poke_reg(tracee, SYSARG_RESULT, value);
++}
++
+ /**
+  * Copy config->@field to the tracee's memory location pointed to by @sysarg.
+  */
+@@ -328,7 +353,7 @@ static int handle_sysenter_end(Tracee *tracee, const Config *config)
+  * Emulate setuid(2) and setgid(2).
+  */
+ #define SETXID(id) do {							\
+-	id ## _t id = peek_reg(tracee, ORIGINAL, SYSARG_1);		\
++	id ## _t id = get_arg(tracee, SYSARG_1);		\
+ 	bool allowed;							\
+ 									\
+ 	/* "EPERM: The user is not privileged (does not have the	\
+@@ -355,7 +380,7 @@ static int handle_sysenter_end(Tracee *tracee, const Config *config)
+ 	config->e ## id  = id;						\
+ 	config->fs ## id = id;						\
+ 									\
+-	poke_reg(tracee, SYSARG_RESULT, 0);				\
++	set_result(tracee, 0);				\
+ 	return 0;							\
+ } while (0)
+ 
+@@ -373,8 +398,8 @@ static int handle_sysenter_end(Tracee *tracee, const Config *config)
+  * Emulate setreuid(2) and setregid(2).
+  */
+ #define SETREXID(id) do {						\
+-	id ## _t r ## id = peek_reg(tracee, ORIGINAL, SYSARG_1);	\
+-	id ## _t e ## id = peek_reg(tracee, ORIGINAL, SYSARG_2);	\
++	id ## _t r ## id = get_arg(tracee, SYSARG_1);	\
++	id ## _t e ## id = get_arg(tracee, SYSARG_2);	\
+ 	bool allowed;							\
+ 									\
+ 	/* "Unprivileged processes may only set the effective user ID	\
+@@ -425,7 +450,7 @@ static int handle_sysenter_end(Tracee *tracee, const Config *config)
+ 		config->r ## id = r ## id;				\
+ 	}								\
+ 									\
+-	poke_reg(tracee, SYSARG_RESULT, 0);				\
++	set_result(tracee, 0);				\
+ 	return 0;							\
+ } while (0)
+ 
+@@ -440,9 +465,9 @@ static int handle_sysenter_end(Tracee *tracee, const Config *config)
+  * Emulate setresuid(2) and setresgid(2).
+  */
+ #define SETRESXID(type) do {						\
+-	type ## id_t r ## type ## id = peek_reg(tracee, ORIGINAL, SYSARG_1);	\
+-	type ## id_t e ## type ## id = peek_reg(tracee, ORIGINAL, SYSARG_2);	\
+-	type ## id_t s ## type ## id = peek_reg(tracee, ORIGINAL, SYSARG_3);	\
++	type ## id_t r ## type ## id = get_arg(tracee, SYSARG_1);	\
++	type ## id_t e ## type ## id = get_arg(tracee, SYSARG_2);	\
++	type ## id_t s ## type ## id = get_arg(tracee, SYSARG_3);	\
+ 	bool allowed;							\
+ 									\
+ 	/* "Unprivileged user processes may change the real UID,	\
+@@ -476,7 +501,7 @@ static int handle_sysenter_end(Tracee *tracee, const Config *config)
+ 	if (!UNSET_ID(s ## type ## id))					\
+ 		config->s ## type ## id = s ## type ## id;		\
+ 									\
+-	poke_reg(tracee, SYSARG_RESULT, 0);				\
++	set_result(tracee, 0);				\
+ 	return 0;							\
+ } while (0)
+ 
+@@ -484,7 +509,7 @@ static int handle_sysenter_end(Tracee *tracee, const Config *config)
+  * Emulate setfsuid(2) and setfsgid(2).
+  */
+ #define SETFSXID(type) do {						\
+-	uid_t fs ## type ## id = peek_reg(tracee, ORIGINAL, SYSARG_1); 	\
++	uid_t fs ## type ## id = get_arg(tracee, SYSARG_1); 	\
+ 	uid_t old_fs ## type ## id = config->fs ## type ## id;		\
+ 	bool allowed;							\
+ 									\
+@@ -501,10 +526,28 @@ static int handle_sysenter_end(Tracee *tracee, const Config *config)
+ 	/* "On success, the previous value of fsuid is returned.  On	\
+ 	 * error, the current value of fsuid is returned." -- man	\
+ 	 * setfsuid */							\
+-	poke_reg(tracee, SYSARG_RESULT, old_fs ## type ## id);		\
++	set_result(tracee, old_fs ## type ## id);		\
+ 	return 0;							\
+ } while (0)
+ 
++enum { SETUID_KIND, SETGID_KIND, SETREUID_KIND, SETREGID_KIND, SETRESUID_KIND,
++       SETRESGID_KIND, SETFSUID_KIND, SETFSGID_KIND };
++
++/* Mismos macros que handle_sysexit_end(); devuelve 0 o -errno.  */
++static int emulate_set_id(Tracee *tracee, Config *config, int kind)
++{
++    switch (kind) {
++    case SETUID_KIND:	SETXID(uid);
++    case SETGID_KIND:	SETXID(gid);
++    case SETREUID_KIND:	SETREXID(uid);
++    case SETREGID_KIND:	SETREXID(gid);
++    case SETRESUID_KIND: SETRESXID(u);
++    case SETRESGID_KIND: SETRESXID(g);
++    case SETFSUID_KIND:	SETFSXID(u);
++    default:		SETFSXID(g);
++    }
++}
++
+ /**
+  * Adjust current @tracee's syscall result according to @config.  This
+  * function returns -errno if an error occured, otherwise 0.
+@@ -912,3 +955,51 @@ int fake_id0_callback(Extension *extension, ExtensionEvent event,
+ 	return 0;
+     }
+ }
++
++/**
++ * Emula un set*id() que el seccomp de Android convirtió en SIGSYS.  @sysnum es
++ * el número del kernel, @args los tres primeros argumentos.  Si el tracee no
++ * lleva fake_id0 o la llamada no es de identidad, devuelve false.  Si no, deja
++ * en @result lo que debe devolver la llamada (0, un valor o -errno).
++ */
++bool fake_id0_emulate_trapped(Tracee *tracee, word_t kernel_sysnum, const word_t args[3], word_t *result)
++{
++    Extension *extension = get_extension(tracee, fake_id0_callback);
++    Config *config;
++    word_t sysnum;
++    int status = 0;
++
++    if (extension == NULL || extension->config == NULL)
++	return false;
++    config = talloc_get_type_abort(extension->config, Config);
++    {
++	/* Del número del kernel al PR_*: se compara con el de cada llamada.  */
++	static const Sysnum ids[] = { PR_setuid, PR_setgid, PR_setreuid, PR_setregid,
++				      PR_setresuid, PR_setresgid, PR_setfsuid, PR_setfsgid };
++	size_t i;
++
++	sysnum = PR_void;
++	for (i = 0; i < sizeof(ids) / sizeof(ids[0]); i++)
++	    if (detranslate_sysnum(get_abi(tracee), ids[i]) == kernel_sysnum)
++		sysnum = ids[i];
++    }
++
++    trapped_args = args;
++    trapped_result = 0;
++    switch (sysnum) {
++    case PR_setuid:	status = emulate_set_id(tracee, config, SETUID_KIND); break;
++    case PR_setgid:	status = emulate_set_id(tracee, config, SETGID_KIND); break;
++    case PR_setreuid:	status = emulate_set_id(tracee, config, SETREUID_KIND); break;
++    case PR_setregid:	status = emulate_set_id(tracee, config, SETREGID_KIND); break;
++    case PR_setresuid:	status = emulate_set_id(tracee, config, SETRESUID_KIND); break;
++    case PR_setresgid:	status = emulate_set_id(tracee, config, SETRESGID_KIND); break;
++    case PR_setfsuid:	status = emulate_set_id(tracee, config, SETFSUID_KIND); break;
++    case PR_setfsgid:	status = emulate_set_id(tracee, config, SETFSGID_KIND); break;
++    default:
++	trapped_args = NULL;
++	return false;
++    }
++    trapped_args = NULL;
++    *result = (status < 0) ? (word_t) (long) status : trapped_result;
++    return true;
++}
+diff --git a/src/tracee/event.c b/src/tracee/event.c
+--- a/src/tracee/event.c
++++ b/src/tracee/event.c
+@@ -226,10 +226,62 @@ static void print_talloc_hierarchy(int signum, siginfo_t *siginfo UNUSED,
+ #include <linux/elf.h>
+ #include <asm/ptrace.h>
+ #include <asm/unistd.h>
++#if defined(__aarch64__)
++/* Android: x0..x2 son los argumentos y x0 el resultado.  */
++typedef struct user_pt_regs tl_regs_t;
++#define TL_ARG(r, i)	((r).regs[i])
++#define TL_RESULT(r)	((r).regs[0])
++#elif defined(__x86_64__)
++/* Solo para probar el parche en un PC x86_64.  */
++#include <sys/user.h>
++typedef struct user_regs_struct tl_regs_t;
++#define TL_ARG(r, i)	((i) == 0 ? (r).rdi : (i) == 1 ? (r).rsi : (r).rdx)
++#define TL_RESULT(r)	((r).rax)
++#else
++#error "tl_handle_android_sigsys: arquitectura no soportada"
++#endif
++/* Sin fake_id0: 0 solo si la llamada no cambia ningún id (todos -1 o iguales
++ * a los actuales, como setuid(getuid()) o setresuid(-1,-1,-1)); si no, -EPERM.
++ * Se comparan con los ids reales del proceso (el tracee no puede haberlos
++ * cambiado: estas llamadas las mata el seccomp).  -1 puede venir en 32 o 64 bits.  */
++static bool tl_uid_nop(word_t want, uid_t current)
++{
++    return want == (word_t) -1 || want == (word_t) (uid_t) -1 || want == (word_t) current;
++}
++
++static long tl_emulate_id_without_fake(int sysno, const word_t args[3])
++{
++    uid_t ruid, euid, suid;
++    gid_t rgid, egid, sgid;
++
++    if (getresuid(&ruid, &euid, &suid) < 0 || getresgid(&rgid, &egid, &sgid) < 0)
++	return -EPERM;
++    switch (sysno) {
++    case __NR_setuid:
++	return (args[0] == (word_t) ruid && args[0] == (word_t) euid && args[0] == (word_t) suid) ? 0 : -EPERM;
++    case __NR_setgid:
++	return (args[0] == (word_t) rgid && args[0] == (word_t) egid && args[0] == (word_t) sgid) ? 0 : -EPERM;
++    case __NR_setreuid:
++	return (tl_uid_nop(args[0], ruid) && tl_uid_nop(args[1], euid)) ? 0 : -EPERM;
++    case __NR_setregid:
++	return (tl_uid_nop(args[0], rgid) && tl_uid_nop(args[1], egid)) ? 0 : -EPERM;
++    case __NR_setresuid:
++	return (tl_uid_nop(args[0], ruid) && tl_uid_nop(args[1], euid) && tl_uid_nop(args[2], suid)) ? 0 : -EPERM;
++    case __NR_setresgid:
++	return (tl_uid_nop(args[0], rgid) && tl_uid_nop(args[1], egid) && tl_uid_nop(args[2], sgid)) ? 0 : -EPERM;
++    case __NR_setfsuid:
++	return (args[0] == (word_t) euid) ? 0 : -EPERM;
++    case __NR_setfsgid:
++	return (args[0] == (word_t) egid) ? 0 : -EPERM;
++    default:
++	return -EPERM;
++    }
++}
++
+ static bool tl_handle_android_sigsys(Tracee *tracee)
+ {
+     siginfo_t si;
+-    struct user_pt_regs regs;
++    tl_regs_t regs;
+     struct iovec iov = { &regs, sizeof(regs) };
+     long result;
+ 
+@@ -245,7 +297,19 @@ static bool tl_handle_android_sigsys(Tracee *tracee)
+     case __NR_setuid: case __NR_setgid:
+     case __NR_setreuid: case __NR_setregid:
+     case __NR_setresuid: case __NR_setresgid:
+-    case __NR_setfsuid: case __NR_setfsgid:
++    case __NR_setfsuid: case __NR_setfsgid: {
++	/* Con fake_id0 (-0, -i) se emula de verdad, para que sudo y su
++	 * cambien la identidad falsa (uid 0 y vuelta).  Sin fake_id0, 0
++	 * solo si no cambia ningún id; si no, -EPERM.  */
++	word_t args[3] = { TL_ARG(regs, 0), TL_ARG(regs, 1), TL_ARG(regs, 2) };
++	word_t emulated;
++
++	if (fake_id0_emulate_trapped(tracee, si.si_syscall, args, &emulated))
++	    result = (long) emulated;
++	else
++	    result = tl_emulate_id_without_fake(si.si_syscall, args);
++	break;
++    }
+     case __NR_setgroups:
+ 	result = 0;
+ 	break;
+@@ -253,7 +317,7 @@ static bool tl_handle_android_sigsys(Tracee *tracee)
+ 	result = -ENOSYS;
+ 	break;
+     }
+-    regs.regs[0] = (__u64) result;
++    TL_RESULT(regs) = (unsigned long long) result;
+     if (ptrace(PTRACE_SETREGSET, tracee->pid, NT_PRSTATUS, &iov) < 0)
+ 	return false;
+     VERBOSE(tracee, 1, "vpid %" PRIu64 ": syscall %d blocked by host seccomp, emulated (%ld)",

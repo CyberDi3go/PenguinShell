@@ -1,0 +1,261 @@
+Parche: proot-link2symlink-at-calls.patch
+Autor: Terminal Launcher contributors
+Fecha: 2026-11-26 
+Base: proot-me/proot v5.5.0, commit 25dc6a3134891f98a79f57ce1c2c1b23ff15cad1, con los ocho
+      parches anteriores de native/patches/ ya aplicados (en el orden de build-native.sh). Va el noveno.
+Licencia: GPLv2+ (igual que proot)
+Ficheros modificados: src/extension/link2symlink/link2symlink.c, src/syscall/enter.c,
+      src/syscall/seccomp.c, src/syscall/sysnums-arm64.h, src/syscall/sysnums-x86_64.h,
+      src/syscall/sysnums.list
+
+Qué arregla (revisión de las syscalls *at, las únicas que hay en arm64):
+- link2symlink, unlinkat(): en arm64 rmdir(2) no existe; glibc hace unlinkat(..., AT_REMOVEDIR).
+  Se descontaba un enlace duro por cada rmdir (que luego falla con ENOTDIR).  dpkg, al quitar el
+  *.dpkg-tmp de una actualización («securely remove»), prueba rmdir() antes de unlink(): el grupo
+  .l2s se borraba y fallaba «unable to securely remove ...dpkg-tmp: No such file or directory»;
+  con dos nombres, el otro se quedaba sin datos.  Con AT_REMOVEDIR ya no se descuenta nada.
+- link2symlink, stat/lstat/fstatat/statx: una cadena .l2s rota devolvía ENOENT al invitado; ahora
+  se deja la respuesta del núcleo (así se puede borrar el nombre colgante).
+- link2symlink, renameat2(): no se vigilaba; ahora descuenta el destino solo con flags == 0
+  (RENAME_NOREPLACE/RENAME_EXCHANGE no borran nada).  rename/renameat/renameat2 entre dos nombres
+  del mismo grupo no descuentan (POSIX: no hace nada).
+- proot, tabla de arm64: faltaba faccessat2 (439), así que sus rutas llegaban al núcleo sin
+  traducir (bash «test -x», faccessat() con flags...).  Añadida.
+- proot: fchmodat2/faccessat2 leían los flags del 3.er argumento (el modo) y no del 4.º.
+- proot: openat2 y execveat no se traducían en ninguna ABI: ahora dan ENOSYS y glibc vuelve a
+  openat()/execve(), que sí se traducen.
+diff --git a/src/extension/link2symlink/link2symlink.c b/src/extension/link2symlink/link2symlink.c
+index fbbd78c..74f9bbe 100644
+--- a/src/extension/link2symlink/link2symlink.c
++++ b/src/extension/link2symlink/link2symlink.c
+@@ -7,7 +7,8 @@
+ 				 * strncmp */
+ #include <sys/types.h>		/* lstat(2), */
+ #include <sys/stat.h>		/* lstat(2), */
+-#include <fcntl.h>		/* AT_FDCWD, */
++#include <fcntl.h>		/* AT_FDCWD, AT_REMOVEDIR, */
++#include <stdbool.h>		/* bool, */
+ #include <errno.h>		/* E*, */
+ #include <limits.h>		/* PATH_MAX, */
+ 
+@@ -293,6 +294,33 @@ static int move_and_symlink_path(Tracee *tracee, Reg sysarg, Reg newarg)
+ }
+ 
+ 
++/*
++ * Terminal Launcher: ¿@old_reg y @new_reg son dos nombres del mismo
++ * grupo .l2s (mismo intermedio)?  rename() entre dos enlaces duros del mismo
++ * fichero no hace nada (POSIX), así que no se descuenta ningún enlace.
++ */
++static bool same_l2s_group(Tracee *tracee, Reg old_reg, Reg new_reg)
++{
++    char a[PATH_MAX], b[PATH_MAX], ia[PATH_MAX], ib[PATH_MAX];
++    struct stat st;
++    const char *name;
++    ssize_t size;
++
++    size = read_string(tracee, a, peek_reg(tracee, CURRENT, old_reg), PATH_MAX);
++    if (size < 0 || size >= PATH_MAX)
++	return false;
++    size = read_string(tracee, b, peek_reg(tracee, CURRENT, new_reg), PATH_MAX);
++    if (size < 0 || size >= PATH_MAX)
++	return false;
++    if (lstat(a, &st) < 0 || !S_ISLNK(st.st_mode) || lstat(b, &st) < 0 || !S_ISLNK(st.st_mode))
++	return false;
++    if (my_readlink(tracee, a, ia) < 0 || my_readlink(tracee, b, ib) < 0)
++	return false;
++    name = strrchr(ia, '/');
++    name = (name == NULL) ? ia : name + 1;
++    return strncmp(name, PREFIX, strlen(PREFIX)) == 0 && strcmp(ia, ib) == 0;
++}
++
+ /*
+  * If path points a file that is a symlink to a file that begins with PREFIX,
+  * let the file be deleted, but also delete the symlink that was created and
+@@ -503,7 +531,7 @@ static int handle_sysexit_end(Tracee *tracee)
+ 
+ 	    size = my_readlink(tracee, original, intermediate);
+ 	    if (size < 0)
+-		return size;
++		return 0;	/* se deja el resultado del núcleo. */
+ 
+ 	    name = strrchr(intermediate, '/');
+ 	    if (name == NULL)
+@@ -515,14 +543,19 @@ static int handle_sysexit_end(Tracee *tracee)
+ 		return 0;
+ 
+ 	  intermediate_proc:
++	    /* Terminal Launcher: una cadena.l2s rota (intermedio o
++	     * final que ya no existe) no es un error del stat del invitado: el
++	     * núcleo ya contestó (el propio enlace con lstat).  Antes salía
++	     * ENOENT y dpkg no podía ni borrar el nombre colgante («unable to
++	     * securely remove ...dpkg-tmp: No such file or directory»).  */
+ 	    size = my_readlink(tracee, intermediate, final);
+ 	    if (size < 0)
+-		return size;
++		return 0;
+ 
+ 	  final_proc:
+ 	    status = lstat(final, &finalStat);
+ 	    if (status < 0)
+-		return status;
++		return 0;
+ 
+ 	    finalStat.st_nlink = atoi(final + strlen(final) - 4);
+ 
+@@ -647,6 +680,8 @@ link2symlink_callback(Extension *extension, ExtensionEvent event,
+ 		 PR_rename, FILTER_SYSEXIT },
+ 		{
+ 		 PR_renameat, FILTER_SYSEXIT },
++		{
++		 PR_renameat2, FILTER_SYSEXIT },
+ 		FILTERED_SYSNUM_END,
+ 	    };
+ 	    extension->filtered_sysnums = filtered_sysnums;
+@@ -664,6 +699,8 @@ link2symlink_callback(Extension *extension, ExtensionEvent event,
+ 		 * link decrement the link count.
+ 		 */
+ 
++		if (same_l2s_group(tracee, SYSARG_1, SYSARG_2))
++		    break;
+ 		status = decrement_link_count(tracee, SYSARG_2);
+ 		if (status < 0)
+ 		    return status;
+@@ -678,6 +715,22 @@ link2symlink_callback(Extension *extension, ExtensionEvent event,
+ 		 * link decrement the link count.
+ 		 */
+ 
++		if (same_l2s_group(tracee, SYSARG_2, SYSARG_4))
++		    break;
++		status = decrement_link_count(tracee, SYSARG_4);
++		if (status < 0)
++		    return status;
++
++		break;
++
++	    case PR_renameat2:
++		/* Terminal Launcher: renameat2(olddirfd, oldpath,
++		 * newdirfd, newpath, flags).  Solo flags == 0 reemplaza
++		 * newpath: con RENAME_NOREPLACE falla si existe y con
++		 * RENAME_EXCHANGE no se borra nada, así que no se descuenta.  */
++		if (peek_reg(tracee, CURRENT, SYSARG_5) != 0
++		    || same_l2s_group(tracee, SYSARG_2, SYSARG_4))
++		    break;
+ 		status = decrement_link_count(tracee, SYSARG_4);
+ 		if (status < 0)
+ 		    return status;
+@@ -710,6 +763,14 @@ link2symlink_callback(Extension *extension, ExtensionEvent event,
+ 		 * file.
+ 		 */
+ 
++		/* Terminal Launcher: en arm64 rmdir(2) no existe y
++		 * glibc hace unlinkat(AT_FDCWD, ruta, AT_REMOVEDIR).  dpkg
++		 * («securely remove» de *.dpkg-tmp) prueba rmdir() antes de
++		 * unlink(): aquí se descontaba un enlace por un rmdir que luego
++		 * falla con ENOTDIR, el grupo .l2s se borraba y el otro nombre
++		 * se quedaba sin datos.  rmdir nunca quita un enlace duro.  */
++		if ((peek_reg(tracee, CURRENT, SYSARG_3) & AT_REMOVEDIR) != 0)
++		    break;
+ 		status = decrement_link_count(tracee, SYSARG_2);
+ 		if (status < 0)
+ 		    return status;
+diff --git a/src/syscall/enter.c b/src/syscall/enter.c
+index b65a7cc..e3274b5 100644
+--- a/src/syscall/enter.c
++++ b/src/syscall/enter.c
+@@ -446,6 +446,15 @@ int translate_syscall_enter(Tracee *tracee)
+ 	status = 0;
+ 	break;
+ 
++    case PR_openat2:
++    case PR_execveat:
++	/* Terminal Launcher: proot no traduce las rutas de estas
++	 * dos; sin esto llegaban tal cual al núcleo (rutas del host).  Con
++	 * ENOSYS glibc y compañía vuelven a openat()/execve(), que sí se
++	 * traducen.  */
++	status = -ENOSYS;
++	break;
++
+     case PR_execve:
+ 	status = translate_execve_enter(tracee);
+ 	break;
+@@ -759,8 +768,12 @@ int translate_syscall_enter(Tracee *tracee)
+     case PR_faccessat2:
+     case PR_futimesat:
+     case PR_mknodat:
+-	flags = syscall_number == PR_fchmodat2
+-	    ? peek_reg(tracee, CURRENT, SYSARG_3)
++	/* Terminal Launcher: flags es el 4.º argumento de
++	 * fchmodat2(dirfd, path, mode, flags) y faccessat2(dirfd, path, mode,
++	 * flags); antes se leía el modo (SYSARG_3) y 0400 se tomaba por
++	 * AT_SYMLINK_NOFOLLOW.  */
++	flags = (syscall_number == PR_fchmodat2 || syscall_number == PR_faccessat2)
++	    ? peek_reg(tracee, CURRENT, SYSARG_4)
+ 	    : 0;
+ 	dirfd = peek_reg(tracee, CURRENT, SYSARG_1);
+ 
+diff --git a/src/syscall/seccomp.c b/src/syscall/seccomp.c
+index e90d364..c37f3a7 100644
+--- a/src/syscall/seccomp.c
++++ b/src/syscall/seccomp.c
+@@ -409,6 +409,8 @@ static FilteredSysnum proot_sysnums[] = {
+     { PR_stat, 0 },
+     { PR_statx, 0 },
+     { PR_faccessat2, 0 },
++    { PR_openat2, 0 },
++    { PR_execveat, 0 },
+     { PR_stat64, 0 },
+     { PR_statfs, 0 },
+     { PR_statfs64, 0 },
+diff --git a/src/syscall/sysnums-arm64.h b/src/syscall/sysnums-arm64.h
+index 6a31db6..fdede36 100644
+--- a/src/syscall/sysnums-arm64.h
++++ b/src/syscall/sysnums-arm64.h
+@@ -263,8 +263,11 @@ static const Sysnum sysnums_arm64[] = {
+     [274] = PR_sched_setattr,
+     [275] = PR_sched_getattr,
+     [276] = PR_renameat2,
++    [281] = PR_execveat,
+     [291] = PR_statx,
+     [425] = PR_io_uring_setup,
+     [435] = PR_clone3,
++    [437] = PR_openat2,
++    [439] = PR_faccessat2,
+     [452] = PR_fchmodat2,
+ };
+diff --git a/src/syscall/sysnums-x86_64.h b/src/syscall/sysnums-x86_64.h
+index e17b927..c0859c9 100644
+--- a/src/syscall/sysnums-x86_64.h
++++ b/src/syscall/sysnums-x86_64.h
+@@ -318,9 +318,11 @@ static const Sysnum sysnums_x86_64[] = {
+     [314] = PR_sched_setattr,
+     [315] = PR_sched_getattr,
+     [316] = PR_renameat2,
++    [322] = PR_execveat,
+     [332] = PR_statx,
+     [425] = PR_io_uring_setup,
+     [435] = PR_clone3,
++    [437] = PR_openat2,
+     [439] = PR_faccessat2,
+     [452] = PR_fchmodat2,
+ };
+diff --git a/src/syscall/sysnums.list b/src/syscall/sysnums.list
+index 281de7d..6b1286e 100644
+--- a/src/syscall/sysnums.list
++++ b/src/syscall/sysnums.list
+@@ -57,6 +57,7 @@ SYSNUM(epoll_wait_old)
+ SYSNUM(eventfd)
+ SYSNUM(eventfd2)
+ SYSNUM(execve)
++SYSNUM(execveat)
+ SYSNUM(exit)
+ SYSNUM(exit_group)
+ SYSNUM(faccessat)
+@@ -215,6 +216,7 @@ SYSNUM(olduname)
+ SYSNUM(open)
+ SYSNUM(open_by_handle_at)
+ SYSNUM(openat)
++SYSNUM(openat2)
+ SYSNUM(pause)
+ SYSNUM(pciconfig_iobase)
+ SYSNUM(pciconfig_read)

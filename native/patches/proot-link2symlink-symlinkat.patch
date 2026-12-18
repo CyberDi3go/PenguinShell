@@ -1,0 +1,58 @@
+Parche: proot-link2symlink-symlinkat.patch
+Autor: Terminal Launcher contributors
+Fecha: 2026-11-26 
+Base: proot-me/proot v5.5.0, commit 25dc6a3134891f98a79f57ce1c2c1b23ff15cad1, con los siete
+      parches anteriores de native/patches/ ya aplicados (en el orden de build-native.sh). Va el octavo.
+Licencia: GPLv2+ (igual que proot)
+Ficheros modificados: src/extension/link2symlink/link2symlink.c
+
+Qué arregla (--link2symlink en arm64):
+- link2symlink convierte linkat(2) en symlink(2) con set_sysnum(PR_symlink).  arm64 (como toda ABI
+  «generic» de Linux) NO tiene symlink(2), solo symlinkat(2): detranslate_sysnum() da
+  SYSCALL_AVOIDER (-1), el kernel se salta la llamada y el enlace duro no se crea nunca.  En arm64
+  x0 es a la vez el primer argumento y el resultado, así que linkat() «devuelve» el puntero que se
+  dejó en x0 (distinto de 0) con un errno viejo: dpkg falla con «error creating hard link
+  './usr/bin/perlthanks': No such file or directory» y apt queda roto.  En x86_64 no pasaba porque
+  link() usa la syscall link(2) y symlink(2) sí existe.
+- Ahora linkat() se convierte en symlinkat(destino, AT_FDCWD, ruta_nueva), que existe en todas las
+  ABI.  Las dos rutas ya vienen canonicalizadas al host, igual que antes.
+diff --git a/src/extension/link2symlink/link2symlink.c b/src/extension/link2symlink/link2symlink.c
+index eb23dc6..fbbd78c 100644
+--- a/src/extension/link2symlink/link2symlink.c
++++ b/src/extension/link2symlink/link2symlink.c
+@@ -7,6 +7,7 @@
+ 				 * strncmp */
+ #include <sys/types.h>		/* lstat(2), */
+ #include <sys/stat.h>		/* lstat(2), */
++#include <fcntl.h>		/* AT_FDCWD, */
+ #include <errno.h>		/* E*, */
+ #include <limits.h>		/* PATH_MAX, */
+ 
+@@ -759,12 +760,22 @@ link2symlink_callback(Extension *extension, ExtensionEvent event,
+ 		if (status < 0)
+ 		    return status;
+ 
+-		poke_reg(tracee, SYSARG_1,
+-			 peek_reg(tracee, CURRENT, SYSARG_2));
+-		poke_reg(tracee, SYSARG_2,
+-			 peek_reg(tracee, CURRENT, SYSARG_4));
++		/* Terminal Launcher: symlinkat y no symlink.
++		 * arm64 (y cualquier ABI «generic») no tiene symlink(2):
++		 * set_sysnum(PR_symlink) daba SYSCALL_AVOIDER, el enlace no se
++		 * creaba nunca y dpkg fallaba con «error creating hard link».
++		 * symlinkat(target, AT_FDCWD, newpath) existe en todas las ABI;
++		 * las dos rutas ya son del host (canonicalizadas).  */
++		{
++		    word_t target = peek_reg(tracee, CURRENT, SYSARG_2);
++		    word_t newpath = peek_reg(tracee, CURRENT, SYSARG_4);
+ 
+-		set_sysnum(tracee, PR_symlink);
++		    poke_reg(tracee, SYSARG_1, target);
++		    poke_reg(tracee, SYSARG_2, (word_t) AT_FDCWD);
++		    poke_reg(tracee, SYSARG_3, newpath);
++		}
++
++		set_sysnum(tracee, PR_symlinkat);
+ 		break;
+ 
+ 	    default:

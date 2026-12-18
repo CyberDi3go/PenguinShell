@@ -3,6 +3,8 @@
 <p align="center"><code>2.0.0 Beta</code>　 <code>Android 10+</code>　 <code>ARM64</code>　 <code>Sin root</code></p>
 <p align="center"><b>Español</b>　·　<a href="README.en.md">English</a>　·　<a href="docs/Guia.md">Guía de uso</a>　·　<a href="https://github.com/CyberDi3go/PenguinShell/releases">Releases</a>　·　<a href="RELEASE.md">Verificar la APK</a></p>
 
+> **Antes de compilar** · Esta guía describe la primera beta pública de Penguin Shell 2.0.0. El código de la app en esta rama corresponde a la edición 1.x. Para probar la beta, usa la APK indicada en [Verificación](RELEASE.md).
+
 <p align="center">
   <a href="docs/guide/home.png"><img src="docs/guide/home.png" width="20%" alt="Inicio de Android con iconos flotantes y widgets de batería, música y rendimiento"></a>
   <a href="docs/guide/xfce.png"><img src="docs/guide/xfce.png" width="77%" alt="Escritorio Debian con Xfce y accesos al terminal, archivos y editor"></a>
@@ -64,5 +66,3 @@ Debian se ejecuta mediante PRoot y comparte el kernel de Android. Xfce usa rende
 ## Guía de uso
 
 [Manual completo](docs/Guia.md) · [Gestos](docs/Guia.md#gestos-de-terminal) · [Comandos](docs/Guia.md#manual-de-comandos) · [Instalar programas](docs/Guia.md#instalar-aplicaciones-de-debian) · [Copias de seguridad](docs/Guia.md#guardar-tus-archivos-fuera-del-móvil) · [Pruebas y verificación](RELEASE.md)
-
-Documentación de la primera beta pública de Penguin Shell 2.0.0. La rama `main` conserva la edición anterior.

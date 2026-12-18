@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PenguinShell</string>
+
+    <!-- Terminal -->
+    <string name="panic_desc">Exit to another launcher</string>
+    <string name="line_copied">Line copied</string>
+    <string name="paste_empty">Nothing to paste</string>
+    <string name="input_desc">Command line</string>
+    <string name="history_prev">Previous history command</string>
+    <string name="history_next">Next history command</string>
+    <string name="settings_extra_keys">Show ctrl mark (long-press Ctrl)</string>
+    <string name="ctrl_armed">Ctrl armed</string>
+    <string name="extra_key_ctrl">Control, sticky</string>
+    <string name="tab_desc">Complete (swipe right or TAB)</string>
+    <string name="back">Back to terminal</string>
+
+    <!-- Safe mode / first run -->
+    <string name="safe_mode_title">Safe mode</string>
+    <string name="safe_mode_body">The terminal could not start normally. Your phone is not locked: you can retry or return to the Android launcher.</string>
+    <string name="safe_mode_restart">Restart terminal</string>
+    <string name="safe_mode_exit">Exit to Android</string>
+    <string name="first_run_title">Preparing Linux environment…</string>
+
+    <!-- Settings -->
+    <string name="settings_title">settings</string>
+    <string name="settings_prompt">Prompt</string>
+    <string name="settings_err_empty">Cannot be empty.</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_font">Font size</string>
+    <string name="settings_default_launcher">Default launcher</string>
+    <string name="settings_emergency">Emergency exit</string>
+    <!-- Phase 2 -->
+    <string name="search_desc">Search history (Ctrl+R)</string>
+    <string name="search_no_match">no matches</string>
+    <string name="palette_desc">Palette</string>
+    <string name="palette_search">search…</string>
+    <string name="palette_no_match">No matches.</string>
+    <string name="manual_empty">No manual entry for this topic. Type \'help\' to list commands.</string>
+    <string name="fav_empty">No favorites yet.</string>
+    <string name="fav_err_long">Too long (max: %1$d).</string>
+    <string name="fav_err_chars">Only letters, numbers, space, dot, hyphen, underscore, and +.</string>
+    <string name="fav_err_dup">Already in favorites.</string>
+    <string name="fav_err_count">Maximum number of favorites reached.</string>
+    <string name="settings_header">Header</string>
+    <string name="settings_wrap">Wrap long lines</string>
+    <string name="settings_favorites">Favorites</string>
+    <string name="settings_export">Export</string>
+    <string name="settings_import">Import</string>
+
+    <!-- Runtime permissions and capture -->
+    <string name="perm_label_notifications">notifications</string>
+    <string name="perm_not_allowed">permission \'%1$s\' is not allowed: the terminal can only request notifications.</string>
+    <string name="perm_unavailable">Permission for %1$s unavailable; will not prompt again.</string>
+    <string name="perm_not_declared">This version of the app does not declare the %1$s permission; cannot request it.</string>
+    <string name="perm_granted">Permission for %1$s granted.</string>
+    <string name="perm_denied">Permission for %1$s denied. Command did not complete.</string>
+    <string name="perm_settings_hint">Android will not ask again. To enable it: System Settings → Apps → PenguinShell → Permissions.</string>
+    <string name="capture_busy">A capture is already in progress.</string>
+    <string name="capture_failed">Could not capture terminal (%1$s).</string>
+    <string name="capture_cancelled">Capture discarded: no destination selected.</string>
+    <string name="capture_saved">Capture saved (%1$s).</string>
+    <string name="capture_write_failed">Could not save capture.</string>
+
+    <!-- 1.1.0 minimal -->
+    <string name="delete_word_desc">Clear the command line (swipe left)</string>
+    <string name="settings_open_desc">Settings</string>
+    <string name="clear_desc">Clear screen (double tap)</string>
+    <string name="palette_copy_line">Copy this line</string>
+    <string name="value_on">on</string>
+    <string name="value_off">off</string>
+    <string name="settings_kiss_hint">Tap a row to insert its command; press Enter to apply.</string>
+    <string name="settings_group_look">appearance</string>
+    <string name="settings_group_file">config file</string>
+    <string name="settings_export_value">save as a text file</string>
+    <string name="settings_import_value">pick a file, preview diff and confirm</string>
+    <string name="settings_emergency_value">3 fingers · exit</string>
+    <string name="confirm_hint">Enter: apply · any other command: cancel</string>
+    <string name="settings_group_favs">favorites</string>
+    <string name="settings_group_system">system</string>
+
+    <!-- 1.2.2+ prompt and overlays -->
+    <string name="settings_user">User</string>
+    <string name="settings_host">Host</string>
+    <string name="settings_save">Save</string>
+    <string name="settings_saved">Saved</string>
+    <string name="settings_err_identity">1–32 chars: letters, digits, . _ -</string>
+    <string name="settings_prompt_color">Prompt color</string>
+    <string name="settings_hide_nav_bar">Hide navigation bar</string>
+    <string name="btop_quit_desc">Quit btop</string>
+    <string name="htop_quit_desc">Quit htop</string>
+    <string name="cmatrix_exit_desc">Exit cmatrix</string>
+    <string name="sl_exit_desc">Exit sl</string>
+    <string name="settings_app_sort">App order</string>
+    <string name="settings_gesture_tap2">Double-tap background</string>
+    <string name="settings_gesture_hold">Long-press background</string>
+    <string name="pipes_exit_desc">Exit pipes</string>
+    <string name="bonsai_exit_desc">Exit cbonsai</string>
+    <string name="ttyclock_exit_desc">Exit tty-clock</string>
+</resources>

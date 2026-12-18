@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FULL (PLAN-2.0.md §7): solo estos tres permisos y el servicio de Linux. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Solo para los procesos de Linux (apt, ping…) y la descarga del rootfs que ordena el usuario. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
+    <!-- §7: sin POST_NOTIFICATIONS en la FULL (lo declara src/main para «notify -t» de la 1.x).
+         PENDIENTE DE DECISIÓN DE ARQUITECTO: quitar esta línea si se quiere el timer con notificación. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" tools:node="remove" />
+
+    <application>
+        <!-- Mantiene viva la sesión de Debian solo mientras está abierta. No exportado. -->
+        <service
+            android:name="io.github.cyberdi3go.penguinshell.full.linux.LinuxService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the user's interactive Debian Linux shell (proot) running while it is open" />
+        </service>
+    </application>
+</manifest>

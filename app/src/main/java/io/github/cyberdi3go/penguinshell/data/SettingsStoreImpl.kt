@@ -1,0 +1,206 @@
+/*
+ * Terminal Launcher
+ * Copyright (C) 2026 Terminal Launcher contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+package io.github.cyberdi3go.penguinshell.data
+
+import androidx.core.content.edit
+import android.content.Context
+import android.util.AtomicFile
+import io.github.cyberdi3go.penguinshell.api.SettingsStore
+import io.github.cyberdi3go.penguinshell.api.TerminalSettings
+import io.github.cyberdi3go.penguinshell.core.NameRules
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONArray
+import java.io.File
+
+/**
+ * Ajustes persistentes en un único archivo de texto legible (`filesDir/config`, formato
+ * `clave = valor`, ver [ConfigParser]), escrito de forma atómica. Hilo seguro.
+ *
+ * - Primera vez en la 1.1.0: se migran los ajustes de SharedPreferences (1.0.x) al archivo.
+ * - Archivo roto al arrancar: valores por defecto, aviso en [consumeStartupWarnings] y el
+ * original se conserva como `config.roto` (no se borra).
+ */
+class SettingsStoreImpl(context: Context) : SettingsStore {
+    private val app = context.applicationContext
+    private val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val file = AtomicFile(File(app.filesDir, CONFIG_FILE))
+ // Estado compartido por proceso: si la UI crea otra instancia, ven el mismo archivo y el mismo flujo.
+    private val lock: Any = LOCK
+    private val warnings: MutableList<String> = WARNINGS
+
+    private val _settings: MutableStateFlow<TerminalSettings> = synchronized(LOCK) {
+        shared ?: MutableStateFlow(load()).also { shared = it }
+    }
+    override val settings: StateFlow<TerminalSettings> = _settings.asStateFlow()
+
+    override fun update(transform: (TerminalSettings) -> TerminalSettings) {
+        synchronized(lock) {
+            val prev = _settings.value
+            val proposed = transform(prev)
+            var next = sanitize(proposed)
+ // un host inválido se rechaza (aviso) y se conserva el valor válido anterior;
+ // nunca se recorta ni se sustituye en silencio por «android».
+            if (io.github.cyberdi3go.penguinshell.core.HostnameRule.normalize(proposed.host) == null) {
+                if (proposed.host != prev.host) {
+                    val why = io.github.cyberdi3go.penguinshell.core.HostnameRule.reject(
+                        proposed.host.trim().lowercase(java.util.Locale.ROOT),
+                    ) ?: "rejected"
+                    warnings += "config: host: invalid name ($why; RFC 1123, 1-63). Keeping '${prev.host}'."
+                }
+                next = next.copy(host = prev.host)
+            }
+            if (next == _settings.value) return
+            _settings.value = next
+            save(next)
+        }
+    }
+
+ /** Avisos del arranque (p. ej. configuración rota). Se devuelven una sola vez. */
+    fun consumeStartupWarnings(): List<String> = synchronized(lock) {
+        val out = warnings.toList()
+        warnings.clear()
+        out
+    }
+
+    private fun save(s: TerminalSettings) {
+        val out = try { file.startWrite() } catch (_: Exception) { return }
+        try {
+            out.write(ConfigParser.render(s).toByteArray(Charsets.UTF_8))
+            file.finishWrite(out)
+        } catch (_: Exception) {
+ // Se mantiene el valor en memoria aunque no se pueda persistir.
+            file.failWrite(out)
+        }
+    }
+
+    private fun load(): TerminalSettings {
+        val base = file.baseFile
+        if (!base.exists()) {
+            val migrated = loadLegacyPrefs()
+            prefs.edit { putBoolean(KEY_HAPTIC_V30, true) } // instalación nueva: ya nace en on
+            save(migrated)
+            return migrated
+        }
+        val result = try {
+            if (base.length() > ConfigParser.MAX_BYTES) {
+                ConfigParser.Result.Fail(listOf("file is too large"))
+            } else {
+                ConfigParser.parse(file.readFully())
+            }
+        } catch (e: Exception) {
+            ConfigParser.Result.Fail(listOf("could not read (${e.javaClass.simpleName})"))
+        }
+        return when (result) {
+ // El archivo guardado no trae alias (viven en LocalStore); si los trajera, se ignoran aquí.
+            is ConfigParser.Result.Ok -> migrateHaptic(sanitize(result.parsed.applyTo(TerminalSettings())))
+            is ConfigParser.Result.Fail -> {
+                val kept = try {
+                    base.copyTo(File(app.filesDir, BROKEN_FILE), overwrite = true); true
+                } catch (_: Exception) { false }
+                warnings += brokenWarning(result.errors.firstOrNull(), kept)
+                sanitize(TerminalSettings())
+            }
+        }
+    }
+
+ /** `haptic` pasa a on por defecto; se migra una sola vez (ver [HapticMigration]). */
+    private fun migrateHaptic(s: TerminalSettings): TerminalSettings {
+        val (value, mark) = io.github.cyberdi3go.penguinshell.core.HapticMigration.apply(s.haptic, prefs.getBoolean(KEY_HAPTIC_V30, false))
+        if (mark) {
+            prefs.edit { putBoolean(KEY_HAPTIC_V30, true) }
+            if (value != s.haptic) save(s.copy(haptic = value))
+        }
+        return s.copy(haptic = value)
+    }
+
+    private fun loadLegacyPrefs(): TerminalSettings = try {
+        sanitize(
+            TerminalSettings(
+                user = prefs.getString(KEY_USER, "user") ?: "user",
+                host = prefs.getString(KEY_HOST, "android") ?: "android",
+                themeId = prefs.getString(KEY_THEME, io.github.cyberdi3go.penguinshell.ui.theme.TerminalThemes.DEFAULT_ID) ?: io.github.cyberdi3go.penguinshell.ui.theme.TerminalThemes.DEFAULT_ID,
+                fontSizeSp = prefs.getFloat(KEY_FONT, 15f),
+                showClock = prefs.getBoolean(KEY_CLOCK, true),
+                showBattery = prefs.getBoolean(KEY_BATTERY, true),
+                showNotifications = prefs.getBoolean(KEY_NOTIF, false),
+                favorites = parseFavs(prefs.getString(KEY_FAVS, null)),
+            ),
+        )
+    } catch (_: Exception) {
+ // Prefs corruptas (p. ej. tipo inesperado): arrancar con valores por defecto.
+        sanitize(TerminalSettings())
+    }
+
+    companion object {
+        private val LOCK = Any()
+        private val WARNINGS = ArrayList<String>()
+        @Volatile private var shared: MutableStateFlow<TerminalSettings>? = null
+
+        private const val PREFS = "terminal_settings"
+        const val CONFIG_FILE = "config"
+        const val BROKEN_FILE = "config.broken"
+        private const val KEY_USER = "user"
+        private const val KEY_HOST = "host"
+        private const val KEY_THEME = "theme"
+        private const val KEY_FONT = "font"
+        private const val KEY_CLOCK = "show_clock"
+        private const val KEY_BATTERY = "show_battery"
+        private const val KEY_NOTIF = "show_notifications"
+        private const val KEY_FAVS = "favorites"
+        private const val KEY_HAPTIC_V30 = "haptic_default_on_v30"
+        const val MAX_FAVS = 50
+
+        fun brokenWarning(firstError: String?, kept: Boolean): String =
+            "config: configuration file is corrupted" +
+                (firstError?.let { " ($it)" } ?: "") +
+                ". Starting with defaults" +
+                (if (kept) "; original kept as $BROKEN_FILE." else ".")
+
+        fun parseFavs(json: String?): List<String> = try {
+            if (json == null) emptyList() else {
+                val a = JSONArray(json)
+                (0 until a.length()).map { a.optString(it) }
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+
+ /** Temas que acepta el motor (la misma lista que pinta la UI, 3 clásicos + 6 OLED). */
+        val THEMES: Set<String> = io.github.cyberdi3go.penguinshell.ui.theme.TerminalThemes.ids.toCollection(LinkedHashSet())
+
+ /** Ids antiguos → nuevos (renombrados → su nombre nuevo; retirados → tema por defecto). Nunca se muestran. */
+        val LEGACY_THEMES: Map<String, String> = io.github.cyberdi3go.penguinshell.ui.theme.TerminalThemes.LEGACY_IDS
+
+ /** Id canónico en inglés, o null si no es un tema conocido. */
+        fun normalizeTheme(id: String?): String? {
+            val k = id?.trim()?.lowercase() ?: return null
+            return (LEGACY_THEMES[k] ?: k).takeIf { it in THEMES }
+        }
+ /** 1.2.2: paleta de colores del prompt (`user@host`). "default" = verde en minimo y tema en el resto. */
+        val PROMPT_COLORS = listOf("default", "green", "white", "cyan", "amber", "blue", "magenta", "red")
+
+ /** Límites defensivos: nada de valores enormes, NaN o vacíos que rompan el prompt. */
+        fun sanitize(s: TerminalSettings): TerminalSettings = s.copy(
+            user = s.user.trim().take(32).let { if (NameRules.isValid(it)) it else "user" },
+ // la misma HostnameRule que `set hostname` (sin recortar). Si no vale,
+ // DEFAULT (el aviso y conservar el anterior se hacen en [update] y al importar).
+            host = io.github.cyberdi3go.penguinshell.core.HostnameRule.normalize(s.host) ?: io.github.cyberdi3go.penguinshell.core.HostnameRule.DEFAULT,
+            themeId = normalizeTheme(s.themeId) ?: io.github.cyberdi3go.penguinshell.ui.theme.TerminalThemes.DEFAULT_ID,
+            fontSizeSp = s.fontSizeSp.let { if (it.isFinite()) it.coerceIn(ConfigSchema.MIN_FONT, ConfigSchema.MAX_FONT) else 15f },
+            favorites = s.favorites.map { it.trim().replace('\n', ' ').replace('\r', ' ').take(200) }
+                .filter { it.isNotEmpty() }.distinct().take(MAX_FAVS),
+            promptStyle = if (s.promptStyle in ConfigSchema.PROMPTS) s.promptStyle else "largo",
+            showNotifications = false, // 1.1.0: sin lector de notificaciones
+            promptColor = s.promptColor.trim().lowercase().takeIf { it in PROMPT_COLORS } ?: "default",
+            scrollback = s.scrollback.coerceIn(ConfigSchema.MIN_SCROLLBACK, ConfigSchema.MAX_SCROLLBACK),
+            gestureDoubleTap = "none",
+            gestureLongPress = s.gestureLongPress.let { if (it == "palette") "copy" else it }.takeIf { it in ConfigSchema.GESTURE_ACTIONS } ?: "copy",
+            appSort = s.appSort.takeIf { it in io.github.cyberdi3go.penguinshell.core.AppPrefs.SORT_MODES } ?: "name",
+        )
+    }
+}

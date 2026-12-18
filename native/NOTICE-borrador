@@ -1,0 +1,51 @@
+PenguinShell FULL: avisos de terceros (borrador de APK-BUILD)
+
+* PRoot 5.5.0 (https://github.com/proot-me/proot), lib/arm64-v8a/libproot.so y libproot-loader.so
+  Copyright (C) the PRoot authors (ver AUTHORS en sus fuentes). Licencia GPL-2.0-or-later
+  (licencias/proot-COPYING-GPL-2.0.txt).
+  VERSIÓN MODIFICADA (GPLv2 §2a): libproot.so se compila desde el tag oficial v5.5.0
+  (commit 25dc6a3134891f98a79f57ce1c2c1b23ff15cad1) con tres parches propios, aplicados en
+  este orden (los dos primeros, del 24 de noviembre de 2026, modifican src/tracee/event.c;
+ el tercero, del 25 de noviembre de 2026, modifica src/syscall/; los tres últimos son ):
+  1. proot-android-sigsys.patch (SHA-256 07672ad720eaa4887f8003e985d8eb5b7b07976caa9eecf9e195b1fa1bc3f660):
+     gestiona el SIGSYS del filtro seccomp de Android emulando el resultado de la llamada
+     bloqueada, e informa del código de salida cuando un proceso invitado muere por una señal.
+  2. proot-quiet-child-signal.patch (SHA-256 7396ac1d774b4acb23169bfdb18fcaf997b644cea21dd06c82407ffe1fc23d77):
+     el aviso de señal solo se imprime para el proceso principal; el de los hijos pasa a
+     modo detallado.
+  3. proot-net-guard.patch (SHA-256 5cb9492c1475235dbf33e639a8e204fc55f5f626e44fbc9edc15aeb45cf234ce):
+     interruptor de red (si existe el fichero indicado en PROOT_NET_OFF_FILE, socket() de
+     AF_INET, AF_INET6 y AF_PACKET devuelve EACCES), bind() solo a direcciones de loopback,
+     listen() de AF_INET/AF_INET6 solo si el socket ya está enlazado a loopback,
+     e io_uring_setup() siempre ENOSYS.
+  4. proot-link2symlink-names.patch (SHA-256 ded321b52e982809a62add6ed5c955f1826fba176085bd8ec33a9527189e312a,
+     26 de noviembre de 2026, modifica src/extension/link2symlink/): los enlaces duros falsos de
+     --link2symlink ya no se traducen al fichero final en unlink, link y rename.
+  5. proot-fake-setuid.patch (SHA-256 dc50faf630bab873751e232865d4a88e4fc071b11ab9689effcbe1d89fa9045f,
+     26 de noviembre de 2026, modifica src/extension/fake_id0/ y src/tracee/event.c): emula la
+     identidad falsa (setuid, setresuid...) cuando el filtro de Android responde SIGSYS.
+     Sin fake_id0, esas llamadas devuelven 0 solo si no cambian ningún id; si no, -EPERM.
+  6. proot-hostname-audit.patch (SHA-256 abdd5e2d335d46ef2e0cc64931a89617e6bd98808fe641b5ee2cf56564a5d4f8,
+     26 de noviembre de 2026, modifica src/syscall/): uname devuelve el nombre de equipo
+     configurado y la auditoría de netlink se declara sin soporte.
+  7. proot-link2symlink-relocatable.patch (SHA-256 1cf79617ee09a1619a513125e1e2a3062d81a328e5da85b958c1dae1f06a61dc,
+     26 de noviembre de 2026, modifica src/extension/link2symlink/): los enlaces duros falsos
+     se guardan con rutas relativas (el rootfs se puede mover) y los absolutos de un rootfs
+     movido se vuelven a encontrar.
+  8. proot-link2symlink-symlinkat.patch (SHA-256 4b8f03ed75b53f6a98fe44bd57c3db7829ee22c371b306e39c3200ea0b12baf9,
+     26 de noviembre de 2026, modifica src/extension/link2symlink/): linkat() se convierte en
+     symlinkat() y no en symlink(2), que no existe en arm64 (el enlace duro no se creaba).
+  9. proot-link2symlink-at-calls.patch (SHA-256 83bf2996de34e6b4ec9e759caf5be86e575bdc244fea7e67a66768b8bfc5f6ae,
+     26 de noviembre de 2026, modifica link2symlink y src/syscall/): unlinkat(AT_REMOVEDIR) (rmdir en arm64) ya no descuenta enlaces duros; una cadena .l2s rota ya no hace fallar stat; renameat2 vigilado; faccessat2 en la tabla de arm64; flags de fchmodat2/faccessat2 en el 4.º argumento; openat2/execveat dan ENOSYS.
+  10. proot-link2symlink-errno.patch (SHA-256 8a719a15fe0ef07f82cf1d0f9d80dae04af078fd36ecc5edfacd29d0cf5c7c3a,
+     26 de noviembre de 2026, modifica link2symlink): link()/rename()/unlink() devuelven -errno de verdad (antes -EPERM): link() de un fichero inexistente daba EPERM y no ENOENT, y dpkg-statoverride (postinst de dbus) fallaba.
+  libproot-loader.so no tiene cambios. Los parches (native/patches/) y la receta de
+  compilación (native/build-native.sh) se distribuyen con el código fuente del proyecto,
+  bajo la misma licencia GPL-2.0-or-later.
+
+* talloc 2.5.0 (https://talloc.samba.org), lib/arm64-v8a/libtalloc.so
+  Copyright (C) Andrew Tridgell, Stefan Metzmacher y el equipo Samba. Licencia LGPL-3.0-or-later
+  (licencias/talloc-LICENSE-LGPL-3.0.txt; la LGPLv3 se apoya en la GPLv3 incluida). Sin modificar.
+
+* Debian GNU/Linux: la app no incluye Debian. El usuario descarga el rootfs oficial
+  (docker-debian-artifacts) al ejecutar «linux install»; cada paquete conserva su licencia.

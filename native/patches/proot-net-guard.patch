@@ -1,0 +1,382 @@
+Parche: proot-net-guard.patch
+Autor: Terminal Launcher contributors
+Fecha: 2026-11-25 (revisión 2: listen)
+Base: proot-me/proot v5.5.0, commit 25dc6a3134891f98a79f57ce1c2c1b23ff15cad1, con
+      proot-android-sigsys.patch y proot-quiet-child-signal.patch ya aplicados. Va el tercero.
+Licencia: GPLv2+ (igual que proot)
+Ficheros modificados: src/syscall/enter.c, src/syscall/exit.c, src/syscall/syscall.h,
+                      src/syscall/seccomp.c, src/syscall/sysnums.list,
+                      src/syscall/sysnums-arm64.h, src/syscall/sysnums-x86_64.h
+
+Qué hace:
+- Interruptor de red: proot lee la variable PROOT_NET_OFF_FILE al arrancar, la quita del
+  entorno (el guest no la hereda) y, si ese fichero existe, socket() con AF_INET, AF_INET6
+  o AF_PACKET devuelve -EACCES. AF_UNIX y AF_NETLINK siguen funcionando. Sin la variable o
+  sin el fichero, la red está encendida. Se comprueba en cada socket(), así que se cambia
+  en caliente. Si la consulta falla por algo distinto de ENOENT, o la ruta no es
+  absoluta, se trata como apagada.
+- bind() de AF_INET y AF_INET6 solo a 127.0.0.0/8, ::1 o ::ffff:127.0.0.0/104; el resto
+  (también 0.0.0.0, :: y AF_UNSPEC) devuelve -EACCES. Siempre activo. La dirección se copia
+  a memoria nueva del tracee antes de la llamada (sin carrera entre comprobar y usar).
+- listen() sobre AF_INET/AF_INET6 solo si el socket ya está enlazado a loopback (127.0.0.0/8,
+  ::1 o ::ffff:127.x); si no, el kernel lo autoenlazaría a 0.0.0.0 o ::. En la entrada,
+  listen() se cambia por getsockname() sobre una zona de la pila del tracee; en la salida,
+  si la dirección es de loopback, o la familia no es INET/INET6 (AF_UNIX...), se encadena
+  el listen() original con sus argumentos. Si no, o si la comprobación falla, -EACCES;
+  EBADF y ENOTSOCK se devuelven tal cual. Nunca se enlaza nada automáticamente y los
+  registros del tracee quedan como estaban (salvo el resultado).
+- io_uring_setup() devuelve siempre -ENOSYS.
+- socket, listen (con parada a la salida) e io_uring_setup entran en el filtro seccomp de
+  proot (bind ya estaba) y la guardia corre antes que las extensiones, también en el
+  modo sin seccomp.
+- sysnums-x86_64.h solo se toca para poder probar el parche en un PC x86_64.
+diff -ruN a/src/syscall/enter.c b/src/syscall/enter.c
+--- a/src/syscall/enter.c
++++ b/src/syscall/enter.c
+@@ -48,6 +48,249 @@
+ #include "path/temp.h"
+ #include "arch.h"
+ 
++/* Guardia de red de Terminal Launcher (GPLv2+).
++ * - Interruptor: si el fichero PROOT_NET_OFF_FILE (ruta absoluta, variable que
++ *   proot lee al arrancar y no pasa al guest) existe, socket() con
++ *   AF_INET, AF_INET6 o AF_PACKET devuelve -EACCES.  Sin la variable, o sin el
++ *   fichero, la red está encendida.  Se consulta en cada socket(), así que se
++ *   puede cambiar en caliente.  Ante cualquier error que no sea ENOENT, apagada.
++ * - bind() de AF_INET/AF_INET6 solo a 127.0.0.0/8, ::1 o ::ffff:127.0.0.0/104;
++ *   cualquier otra dirección (también 0.0.0.0, :: y AF_UNSPEC) devuelve
++ *   -EACCES.  AF_UNIX, AF_NETLINK y el resto de familias no se tocan.  La
++ *   dirección validada se copia a memoria propia del tracee para que el guest
++ *   no pueda cambiarla entre la comprobación y la llamada.
++ * - listen() sobre un socket AF_INET/AF_INET6 solo si ya está enlazado a
++ *   loopback; si no, el kernel lo autoenlazaría a 0.0.0.0 o ::.  En la
++ *   entrada, listen() se cambia por getsockname() sobre la pila del tracee;
++ *   en la salida, si la dirección es de loopback (o la familia no es INET),
++ *   se encadena el listen() original.  Si no, o si la comprobación falla,
++ *   -EACCES; EBADF y ENOTSOCK se devuelven tal cual.  Nunca se enlaza nada.
++ * - io_uring_setup() devuelve siempre -ENOSYS (abriría sockets sin ptrace).  */
++#include <stdlib.h>		/* getenv(3), */
++#include "syscall/chain.h"	/* register_chained_syscall, */
++#include <sys/stat.h>		/* lstat(2), */
++#include <netinet/in.h>		/* sockaddr_in*, IN6_IS_ADDR_*, */
++#include <sys/socket.h>		/* AF_INET, AF_INET6, AF_PACKET, */
++
++static char *net_guard_path = NULL;
++
++/* Se lee antes de main() y se quita del entorno: el guest no la hereda.  */
++static void __attribute__((constructor)) net_guard_init(void)
++{
++    const char *value = getenv("PROOT_NET_OFF_FILE");
++
++    if (value != NULL)
++	net_guard_path = strdup(value);
++    unsetenv("PROOT_NET_OFF_FILE");
++}
++
++static bool net_guard_is_off(void)
++{
++    const char *path = net_guard_path;
++    struct stat st;
++
++    if (path == NULL || path[0] == '\0')
++	return false;
++    if (path[0] != '/')
++	return true;
++    if (lstat(path, &st) == 0)
++	return true;
++    return errno != ENOENT;
++}
++
++static bool net_guard_v4_loopback(uint32_t addr_be)
++{
++    return (ntohl(addr_be) >> 24) == 127;
++}
++
++static int net_guard_bind(Tracee *tracee)
++{
++    word_t address = peek_reg(tracee, CURRENT, SYSARG_2);
++    word_t size = peek_reg(tracee, CURRENT, SYSARG_3);
++    sa_family_t family;
++    word_t copy;
++    int status;
++
++    if (address == 0 || size < sizeof(family))
++	return 0;		/* El kernel da EFAULT/EINVAL.  */
++
++    status = read_data(tracee, &family, address, sizeof(family));
++    if (status < 0)
++	return status;
++
++    /* Un socket AF_INET acepta AF_UNSPEC con 0.0.0.0 como si fuera
++     * AF_INET (compatibilidad del kernel): se rechaza siempre.  */
++    if (family == AF_UNSPEC)
++	return -EACCES;
++
++    if (family == AF_INET) {
++	struct sockaddr_in in4;
++
++	if (size < sizeof(in4))
++	    return -EINVAL;
++	status = read_data(tracee, &in4, address, sizeof(in4));
++	if (status < 0)
++	    return status;
++	if (!net_guard_v4_loopback(in4.sin_addr.s_addr))
++	    return -EACCES;
++
++	copy = alloc_mem(tracee, sizeof(in4));
++	if (copy == 0)
++	    return -EFAULT;
++	status = write_data(tracee, copy, &in4, sizeof(in4));
++	if (status < 0)
++	    return status;
++	poke_reg(tracee, SYSARG_2, copy);
++	poke_reg(tracee, SYSARG_3, sizeof(in4));
++    } else if (family == AF_INET6) {
++	struct sockaddr_in6 in6;
++	const size_t min_size = 24;	/* SIN6_LEN_RFC2133, igual que el kernel.  */
++	size_t n = size < sizeof(in6) ? size : sizeof(in6);
++	uint32_t v4;
++
++	if (size < min_size)
++	    return -EINVAL;
++	memset(&in6, 0, sizeof(in6));
++	status = read_data(tracee, &in6, address, n);
++	if (status < 0)
++	    return status;
++	if (IN6_IS_ADDR_LOOPBACK(&in6.sin6_addr)) {
++	    /* ::1 */
++	} else if (IN6_IS_ADDR_V4MAPPED(&in6.sin6_addr)) {
++	    memcpy(&v4, &in6.sin6_addr.s6_addr[12], sizeof(v4));
++	    if (!net_guard_v4_loopback(v4))
++		return -EACCES;
++	} else
++	    return -EACCES;
++
++	copy = alloc_mem(tracee, sizeof(in6));
++	if (copy == 0)
++	    return -EFAULT;
++	status = write_data(tracee, copy, &in6, sizeof(in6));
++	if (status < 0)
++	    return status;
++	poke_reg(tracee, SYSARG_2, copy);
++	poke_reg(tracee, SYSARG_3, sizeof(in6));
++    }
++    return 0;
++}
++
++/* Zona de pila del tracee para el getsockname() de listen():
++ * struct sockaddr_storage seguido de su socklen_t.  */
++#define NET_GUARD_LISTEN_BUF (sizeof(struct sockaddr_storage) + sizeof(uint32_t))
++
++/* Entrada de listen(): se cambia por getsockname(fd, buf, &len) sobre la
++ * pila del tracee; la salida (net_guard_listen_exit) decide.  */
++static int net_guard_listen(Tracee *tracee)
++{
++    word_t fd = peek_reg(tracee, CURRENT, SYSARG_1);
++    uint32_t size = sizeof(struct sockaddr_storage);
++    word_t buffer;
++    int status;
++
++    buffer = alloc_mem(tracee, NET_GUARD_LISTEN_BUF);
++    if (buffer == 0)
++	return -EACCES;
++    status = write_data(tracee, buffer + sizeof(struct sockaddr_storage),
++			&size, sizeof(size));
++    if (status < 0)
++	return -EACCES;
++
++    set_sysnum(tracee, PR_getsockname);
++    poke_reg(tracee, SYSARG_1, fd);
++    poke_reg(tracee, SYSARG_2, buffer);
++    poke_reg(tracee, SYSARG_3, buffer + sizeof(struct sockaddr_storage));
++    return 0;
++}
++
++/* Salida del getsockname() puesto en lugar de listen().  Si el socket
++ * puede escuchar, se encadena el listen() original con sus argumentos;
++ * si no, se devuelve el error.  Al final proot restaura los registros
++ * originales (salvo el resultado).  */
++void net_guard_listen_exit(Tracee *tracee)
++{
++    word_t result = peek_reg(tracee, CURRENT, SYSARG_RESULT);
++    word_t buffer = peek_reg(tracee, MODIFIED, SYSARG_2);
++    struct sockaddr_storage address;
++    uint32_t size = 0;
++    bool allowed = false;
++    uint32_t v4;
++
++    if (get_sysnum(tracee, ORIGINAL) != PR_listen
++	|| get_sysnum(tracee, MODIFIED) != PR_getsockname)
++	return;
++
++    if ((int) result == -EBADF || (int) result == -ENOTSOCK) {
++	poke_reg(tracee, SYSARG_RESULT, result);
++	return;
++    }
++
++    memset(&address, 0, sizeof(address));
++    if ((int) result == 0
++	&& read_data(tracee, &size, buffer + sizeof(address), sizeof(size)) == 0
++	&& read_data(tracee, &address, buffer,
++		     size < sizeof(address) ? size : sizeof(address)) == 0
++	&& size >= sizeof(sa_family_t)) {
++	switch (address.ss_family) {
++	case AF_INET:
++	    allowed = size >= sizeof(struct sockaddr_in)
++		&& net_guard_v4_loopback(((struct sockaddr_in *) &address)->sin_addr.s_addr);
++	    break;
++
++	case AF_INET6: {
++	    const struct in6_addr *in6 = &((struct sockaddr_in6 *) &address)->sin6_addr;
++
++	    if (size < 24)	/* SIN6_LEN_RFC2133 */
++		break;
++	    if (IN6_IS_ADDR_LOOPBACK(in6))
++		allowed = true;
++	    else if (IN6_IS_ADDR_V4MAPPED(in6)) {
++		memcpy(&v4, &in6->s6_addr[12], sizeof(v4));
++		allowed = net_guard_v4_loopback(v4);
++	    }
++	    break;	/* :: sin enlazar (doble pila o no): no.  */
++	}
++
++	default:
++	    allowed = true;	/* AF_UNIX y demás: sin cambios.  */
++	    break;
++	}
++    }
++
++    if (!allowed
++	|| register_chained_syscall(tracee, PR_listen,
++				    peek_reg(tracee, ORIGINAL, SYSARG_1),
++				    peek_reg(tracee, ORIGINAL, SYSARG_2),
++				    0, 0, 0, 0) < 0)
++	poke_reg(tracee, SYSARG_RESULT, (word_t) -EACCES);
++}
++
++static int net_guard_enter(Tracee *tracee)
++{
++    switch (get_sysnum(tracee, ORIGINAL)) {
++    case PR_io_uring_setup:
++	return -ENOSYS;
++
++    case PR_socket: {
++	int domain = (int) peek_reg(tracee, CURRENT, SYSARG_1);
++
++	if ((domain == AF_INET || domain == AF_INET6 || domain == AF_PACKET)
++	    && net_guard_is_off())
++	    return -EACCES;
++	return 0;
++    }
++
++    case PR_bind:
++	return net_guard_bind(tracee);
++
++    case PR_listen:
++	return net_guard_listen(tracee);
++
++    default:
++	return 0;
++    }
++}
++
+ /**
+  * Translate @path and put the result in the @tracee's memory address
+  * space pointed to by the @reg argument of the current syscall. See
+@@ -179,6 +422,11 @@
+     word_t syscall_number;
+     bool special = false;
+ 
++    /* Antes que las extensiones: nada se salta la guardia de red.  */
++    status = net_guard_enter(tracee);
++    if (status < 0)
++	goto end;
++
+     status = notify_extensions(tracee, SYSCALL_ENTER_START, 0, 0);
+     if (status < 0)
+ 	goto end;
+diff -ruN a/src/syscall/exit.c b/src/syscall/exit.c
+--- a/src/syscall/exit.c
++++ b/src/syscall/exit.c
+@@ -57,6 +57,12 @@
+     word_t syscall_result;
+     int status;
+ 
++    /* Guardia de red: listen() se ha cambiado por getsockname().  */
++    if (tracee->status >= 0 && get_sysnum(tracee, ORIGINAL) == PR_listen) {
++	net_guard_listen_exit(tracee);
++	goto end;
++    }
++
+     status = notify_extensions(tracee, SYSCALL_EXIT_START, 0, 0);
+     if (status < 0) {
+ 	poke_reg(tracee, SYSARG_RESULT, (word_t) status);
+diff -ruN a/src/syscall/seccomp.c b/src/syscall/seccomp.c
+--- a/src/syscall/seccomp.c
++++ b/src/syscall/seccomp.c
+@@ -366,12 +366,14 @@
+     { PR_getpeername, FILTER_SYSEXIT },
+     { PR_getsockname, FILTER_SYSEXIT },
+     { PR_getxattr, 0 },
++    { PR_io_uring_setup, 0 },
+     { PR_inotify_add_watch, 0 },
+     { PR_lchown, 0 },
+     { PR_lchown32, 0 },
+     { PR_lgetxattr, 0 },
+     { PR_link, 0 },
+     { PR_linkat, 0 },
++    { PR_listen, FILTER_SYSEXIT },
+     { PR_listxattr, 0 },
+     { PR_llistxattr, 0 },
+     { PR_lremovexattr, 0 },
+@@ -402,6 +404,7 @@
+     { PR_rmdir, 0 },
+     { PR_setrlimit, FILTER_SYSEXIT },
+     { PR_setxattr, 0 },
++    { PR_socket, 0 },
+     { PR_socketcall, FILTER_SYSEXIT },
+     { PR_stat, 0 },
+     { PR_statx, 0 },
+diff -ruN a/src/syscall/syscall.h b/src/syscall/syscall.h
+--- a/src/syscall/syscall.h
++++ b/src/syscall/syscall.h
+@@ -36,5 +36,6 @@
+ extern void translate_syscall(Tracee * tracee);
+ extern int translate_syscall_enter(Tracee * tracee);
+ extern void translate_syscall_exit(Tracee * tracee);
++extern void net_guard_listen_exit(Tracee * tracee);
+ 
+ #endif				/* SYSCALL_H */
+diff -ruN a/src/syscall/sysnums-arm64.h b/src/syscall/sysnums-arm64.h
+--- a/src/syscall/sysnums-arm64.h
++++ b/src/syscall/sysnums-arm64.h
+@@ -264,6 +264,7 @@
+     [275] = PR_sched_getattr,
+     [276] = PR_renameat2,
+     [291] = PR_statx,
++    [425] = PR_io_uring_setup,
+     [435] = PR_clone3,
+     [452] = PR_fchmodat2,
+ };
+diff -ruN a/src/syscall/sysnums-x86_64.h b/src/syscall/sysnums-x86_64.h
+--- a/src/syscall/sysnums-x86_64.h
++++ b/src/syscall/sysnums-x86_64.h
+@@ -319,6 +319,7 @@
+     [315] = PR_sched_getattr,
+     [316] = PR_renameat2,
+     [332] = PR_statx,
++    [425] = PR_io_uring_setup,
+     [435] = PR_clone3,
+     [439] = PR_faccessat2,
+     [452] = PR_fchmodat2,
+diff -ruN a/src/syscall/sysnums.list b/src/syscall/sysnums.list
+--- a/src/syscall/sysnums.list
++++ b/src/syscall/sysnums.list
+@@ -144,6 +144,7 @@
+ SYSNUM(io_getevents)
+ SYSNUM(io_setup)
+ SYSNUM(io_submit)
++SYSNUM(io_uring_setup)
+ SYSNUM(ioctl)
+ SYSNUM(ioperm)
+ SYSNUM(iopl)

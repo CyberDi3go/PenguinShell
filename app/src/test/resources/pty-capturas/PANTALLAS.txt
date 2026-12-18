@@ -1,0 +1,482 @@
+=== backspace-40x20  (cursor fila 2 col 0)
+|echo ok
+|ok
+
+=== backspace-97x31  (cursor fila 2 col 0)
+|echo ok
+|ok
+
+=== cd-noexiste-40x20-appnl  (cursor fila 3 col 0)
+|cd /noexiste
+|bash: cd: /noexiste: No such file or dir
+|ectory
+
+=== cd-noexiste-40x20-char  (cursor fila 3 col 0)
+|cd /noexiste
+|bash: cd: /noexiste: No such file or dir
+|ectory
+
+=== cd-noexiste-40x20-linea  (cursor fila 3 col 0)
+|cd /noexiste
+|bash: cd: /noexiste: No such file or dir
+|ectory
+
+=== cd-noexiste-97x31-appnl  (cursor fila 2 col 0)
+|cd /noexiste
+|bash: cd: /noexiste: No such file or directory
+
+=== cd-noexiste-97x31-char  (cursor fila 2 col 0)
+|cd /noexiste
+|bash: cd: /noexiste: No such file or directory
+
+=== cd-noexiste-97x31-linea  (cursor fila 2 col 0)
+|cd /noexiste
+|bash: cd: /noexiste: No such file or directory
+
+=== ctrl-l-40x20  (cursor fila 2 col 0)
+|echo hola
+|hola
+
+=== ctrl-l-97x31  (cursor fila 2 col 0)
+|echo hola
+|hola
+
+=== ctrlc-corriendo-40x20-linea  (cursor fila 1 col 2)
+|sleep 30
+|^C
+
+=== ctrlc-corriendo-97x31-linea  (cursor fila 1 col 2)
+|sleep 30
+|^C
+
+=== ctrlc-medias-40x20-char  (cursor fila 1 col 0)
+|echo medio^C
+
+=== ctrlc-medias-40x20-despues  (cursor fila 2 col 0)
+|echo vivo
+|vivo
+
+=== ctrlc-medias-97x31-char  (cursor fila 1 col 0)
+|echo medio^C
+
+=== ctrlc-medias-97x31-despues  (cursor fila 2 col 0)
+|echo vivo
+|vivo
+
+=== echo-ls-40x20-appnl  (cursor fila 2 col 0)
+|echo ls
+|ls
+
+=== echo-ls-40x20-char  (cursor fila 2 col 0)
+|echo ls
+|ls
+
+=== echo-ls-40x20-linea  (cursor fila 2 col 0)
+|echo ls
+|ls
+
+=== echo-ls-97x31-appnl  (cursor fila 2 col 0)
+|echo ls
+|ls
+
+=== echo-ls-97x31-char  (cursor fila 2 col 0)
+|echo ls
+|ls
+
+=== echo-ls-97x31-linea  (cursor fila 2 col 0)
+|echo ls
+|ls
+
+=== false-40x20-appnl  (cursor fila 1 col 0)
+|false
+
+=== false-40x20-char  (cursor fila 1 col 0)
+|false
+
+=== false-40x20-linea  (cursor fila 1 col 0)
+|false
+
+=== false-97x31-appnl  (cursor fila 1 col 0)
+|false
+
+=== false-97x31-char  (cursor fila 1 col 0)
+|false
+
+=== false-97x31-linea  (cursor fila 1 col 0)
+|false
+
+=== flecha-acorta-40x20  (cursor fila 2 col 0)
+|echo a
+|a
+
+=== flecha-acorta-97x31  (cursor fila 2 col 0)
+|echo a
+|a
+
+=== flecha-arriba-40x20-CSI  (cursor fila 2 col 0)
+|echo uno
+|uno
+
+=== flecha-arriba-40x20-SS3  (cursor fila 2 col 0)
+|echo uno
+|uno
+
+=== flecha-arriba-97x31-CSI  (cursor fila 2 col 0)
+|echo uno
+|uno
+
+=== flecha-arriba-97x31-SS3  (cursor fila 2 col 0)
+|echo uno
+|uno
+
+=== flecha-arriba-larga-40x20  (cursor fila 4 col 0)
+|echo abcdefghijabcdefghijabcdefghijabcde
+|fghijabcdefghijabcdefghijabcdefghij
+|abcdefghijabcdefghijabcdefghijabcdefghij
+|abcdefghijabcdefghijabcdefghij
+
+=== flecha-arriba-larga-97x31  (cursor fila 4 col 0)
+|echo abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijab
+|cdefghijabcdefghijabcdefghij
+|abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefg
+|hijabcdefghijabcdefghij
+
+=== grok-40x20-appnl  (cursor fila 2 col 0)
+|grok
+|bash: grok: command not found
+
+=== grok-40x20-char  (cursor fila 2 col 0)
+|grok
+|bash: grok: command not found
+
+=== grok-40x20-linea  (cursor fila 2 col 0)
+|grok
+|bash: grok: command not found
+
+=== grok-97x31-appnl  (cursor fila 2 col 0)
+|grok
+|bash: grok: command not found
+
+=== grok-97x31-char  (cursor fila 2 col 0)
+|grok
+|bash: grok: command not found
+
+=== grok-97x31-linea  (cursor fila 2 col 0)
+|grok
+|bash: grok: command not found
+
+=== intro-vacio-40x20  (cursor fila 0 col 0)
+|(vacía)
+
+=== intro-vacio-97x31  (cursor fila 0 col 0)
+|(vacía)
+
+=== intro-vacio-lf-40x20  (cursor fila 0 col 0)
+|(vacía)
+
+=== intro-vacio-lf-97x31  (cursor fila 0 col 0)
+|(vacía)
+
+=== intro-vacio-tras-orden-40x20-char  (cursor fila 0 col 0)
+|(vacía)
+
+=== intro-vacio-tras-orden-97x31-char  (cursor fila 0 col 0)
+|(vacía)
+
+=== larga-40x20-appnl  (cursor fila 6 col 0)
+|echo 01234567890123456789012345678901234
+|5678901234567890123456789012345678901234
+|5678901234567890123456789
+|0123456789012345678901234567890123456789
+|0123456789012345678901234567890123456789
+|01234567890123456789
+
+=== larga-40x20-char  (cursor fila 6 col 0)
+|echo 01234567890123456789012345678901234
+|5678901234567890123456789012345678901234
+|5678901234567890123456789
+|0123456789012345678901234567890123456789
+|0123456789012345678901234567890123456789
+|01234567890123456789
+
+=== larga-40x20-linea  (cursor fila 6 col 0)
+|echo 01234567890123456789012345678901234
+|5678901234567890123456789012345678901234
+|5678901234567890123456789
+|0123456789012345678901234567890123456789
+|0123456789012345678901234567890123456789
+|01234567890123456789
+
+=== larga-97x31-appnl  (cursor fila 6 col 0)
+|echo 01234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901
+|2345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678
+|90123456789012345678901234567890123456789012345678901
+|0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456
+|7890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123
+|456789012345678901234567890123456789012345678901
+
+=== larga-97x31-char  (cursor fila 6 col 0)
+|echo 01234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901
+|2345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678
+|90123456789012345678901234567890123456789012345678901
+|0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456
+|7890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123
+|456789012345678901234567890123456789012345678901
+
+=== larga-97x31-linea  (cursor fila 6 col 0)
+|echo 01234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901
+|2345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678
+|90123456789012345678901234567890123456789012345678901
+|0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456
+|7890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123
+|456789012345678901234567890123456789012345678901
+
+=== ls-40x20-appnl  (cursor fila 4 col 0)
+|ls
+| Documentos  'nombre con espacios.md'
+| a.txt        script.sh
+| enlace
+
+=== ls-40x20-char  (cursor fila 4 col 0)
+|ls
+| Documentos  'nombre con espacios.md'
+| a.txt        script.sh
+| enlace
+
+=== ls-40x20-linea  (cursor fila 4 col 0)
+|ls
+| Documentos  'nombre con espacios.md'
+| a.txt        script.sh
+| enlace
+
+=== ls-97x31-appnl  (cursor fila 2 col 0)
+|ls
+| Documentos   a.txt   enlace  'nombre con espacios.md'   script.sh
+
+=== ls-97x31-char  (cursor fila 2 col 0)
+|ls
+| Documentos   a.txt   enlace  'nombre con espacios.md'   script.sh
+
+=== ls-97x31-linea  (cursor fila 2 col 0)
+|ls
+| Documentos   a.txt   enlace  'nombre con espacios.md'   script.sh
+
+=== ls-noexiste-40x20-appnl  (cursor fila 3 col 0)
+|ls /noexiste
+|ls: cannot access '/noexiste': No such f
+|ile or directory
+
+=== ls-noexiste-40x20-char  (cursor fila 3 col 0)
+|ls /noexiste
+|ls: cannot access '/noexiste': No such f
+|ile or directory
+
+=== ls-noexiste-40x20-linea  (cursor fila 3 col 0)
+|ls /noexiste
+|ls: cannot access '/noexiste': No such f
+|ile or directory
+
+=== ls-noexiste-97x31-appnl  (cursor fila 2 col 0)
+|ls /noexiste
+|ls: cannot access '/noexiste': No such file or directory
+
+=== ls-noexiste-97x31-char  (cursor fila 2 col 0)
+|ls /noexiste
+|ls: cannot access '/noexiste': No such file or directory
+
+=== ls-noexiste-97x31-linea  (cursor fila 2 col 0)
+|ls /noexiste
+|ls: cannot access '/noexiste': No such file or directory
+
+=== previo-ctrl-a-luego-grok-40x20-char  (cursor fila 2 col 0)
+|grok
+|bash: grok: command not found
+
+=== previo-ctrl-a-luego-grok-40x20-linea  (cursor fila 2 col 0)
+|grok
+|bash: grok: command not found
+
+=== previo-ctrl-a-luego-grok-97x31-char  (cursor fila 2 col 0)
+|grok
+|bash: grok: command not found
+
+=== previo-ctrl-a-luego-grok-97x31-linea  (cursor fila 2 col 0)
+|grok
+|bash: grok: command not found
+
+=== previo-ctrl-r-luego-grok-40x20-char  (cursor fila 0 col 0)
+|(vacía)
+
+=== previo-ctrl-r-luego-grok-40x20-linea  (cursor fila 0 col 0)
+|(vacía)
+
+=== previo-ctrl-r-luego-grok-97x31-char  (cursor fila 0 col 0)
+|(vacía)
+
+=== previo-ctrl-r-luego-grok-97x31-linea  (cursor fila 0 col 0)
+|(vacía)
+
+=== previo-flecha-ctrlAK-luego-grok-40x20-appnl  (cursor fila 2 col 0)
+|grok
+|bash: grok: command not found
+
+=== previo-flecha-ctrlAK-luego-grok-40x20-linea  (cursor fila 2 col 0)
+|grok
+|bash: grok: command not found
+
+=== previo-flecha-ctrlAK-luego-grok-97x31-appnl  (cursor fila 2 col 0)
+|grok
+|bash: grok: command not found
+
+=== previo-flecha-ctrlAK-luego-grok-97x31-linea  (cursor fila 2 col 0)
+|grok
+|bash: grok: command not found
+
+=== previo-flecha-ctrlU-luego-grok-40x20-linea  (cursor fila 2 col 0)
+|grok
+|bash: grok: command not found
+
+=== previo-flecha-ctrlU-luego-grok-97x31-linea  (cursor fila 2 col 0)
+|grok
+|bash: grok: command not found
+
+=== previo-flecha-luego-grok-40x20-char  (cursor fila 2 col 0)
+|lsgrok
+|bash: lsgrok: command not found
+
+=== previo-flecha-luego-grok-40x20-linea  (cursor fila 2 col 0)
+|lsgrok
+|bash: lsgrok: command not found
+
+=== previo-flecha-luego-grok-97x31-char  (cursor fila 2 col 0)
+|lsgrok
+|bash: lsgrok: command not found
+
+=== previo-flecha-luego-grok-97x31-linea  (cursor fila 2 col 0)
+|lsgrok
+|bash: lsgrok: command not found
+
+=== previo-tab-luego-grok-40x20-char  (cursor fila 2 col 0)
+|grok
+|bash: grok: command not found
+
+=== previo-tab-luego-grok-40x20-linea  (cursor fila 2 col 0)
+|grok
+|bash: grok: command not found
+
+=== previo-tab-luego-grok-97x31-char  (cursor fila 2 col 0)
+|grok
+|bash: grok: command not found
+
+=== previo-tab-luego-grok-97x31-linea  (cursor fila 2 col 0)
+|grok
+|bash: grok: command not found
+
+=== read-eco-40x20-char  (cursor fila 3 col 0)
+|read -p 'texto: ' v; echo "len=${#v}"
+|texto: abc123xyz
+|len=9
+
+=== read-eco-97x31-char  (cursor fila 3 col 0)
+|read -p 'texto: ' v; echo "len=${#v}"
+|texto: abc123xyz
+|len=9
+
+=== read-s-40x20-char  (cursor fila 4 col 0)
+|read -s -p 'clave: ' v; echo; echo "len=
+|${#v}"
+|clave:
+|len=9
+
+=== read-s-97x31-char  (cursor fila 3 col 0)
+|read -s -p 'clave: ' v; echo; echo "len=${#v}"
+|clave:
+|len=9
+
+=== resize-40x20-a-97x31-y-vuelta  (cursor fila 5 col 0)
+|echo xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+|echo xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+|xxxxxxxxxxxxxxxxxxxxyy
+|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+|xxxxxxxxxxxxxxxyy
+
+=== resize-40x20-en-prompt-vacio  (cursor fila 0 col 0)
+|(vacía)
+
+=== resize-97x31-a-40x20-y-vuelta  (cursor fila 2 col 0)
+|echo xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxyy
+|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxyy
+
+=== resize-97x31-en-prompt-vacio  (cursor fila 0 col 0)
+|(vacía)
+
+=== root-cd-noexiste-40x20-char  (cursor fila 3 col 0)
+|cd /noexiste
+|-bash: cd: /noexiste: No such file or di
+|rectory
+
+=== root-cd-noexiste-97x31-char  (cursor fila 2 col 0)
+|cd /noexiste
+|-bash: cd: /noexiste: No such file or directory
+
+=== root-exit-40x20-linea  (cursor fila 2 col 0)
+|exit
+|logout
+
+=== root-exit-97x31-linea  (cursor fila 2 col 0)
+|exit
+|logout
+
+=== root-grok-40x20-char  (cursor fila 2 col 0)
+|grok
+|-bash: grok: command not found
+
+=== root-grok-40x20-linea  (cursor fila 2 col 0)
+|grok
+|-bash: grok: command not found
+
+=== root-grok-97x31-char  (cursor fila 2 col 0)
+|grok
+|-bash: grok: command not found
+
+=== root-grok-97x31-linea  (cursor fila 2 col 0)
+|grok
+|-bash: grok: command not found
+
+=== root-ls-40x20-char  (cursor fila 2 col 0)
+|ls
+|datos  notas.txt  run.sh
+
+=== root-ls-40x20-linea  (cursor fila 2 col 0)
+|ls
+|datos  notas.txt  run.sh
+
+=== root-ls-97x31-char  (cursor fila 2 col 0)
+|ls
+|datos  notas.txt  run.sh
+
+=== root-ls-97x31-linea  (cursor fila 2 col 0)
+|ls
+|datos  notas.txt  run.sh
+
+=== tab-completa-40x20  (cursor fila 1 col 0)
+|ls Documentos/
+
+=== tab-completa-97x31  (cursor fila 1 col 0)
+|ls Documentos/
+
+=== tab-lista-40x20  (cursor fila 9 col 0)
+|ls
+|.bash_logout
+|.bashrc
+|.profile
+|Documentos/
+|a.txt
+|enlace
+|nombre con espacios.md
+|script.sh
+
+=== tab-lista-97x31  (cursor fila 3 col 0)
+|ls
+|.bash_logout            .profile                a.txt                   nombre con espacios.md
+|.bashrc                 Documentos/             enlace                  script.sh

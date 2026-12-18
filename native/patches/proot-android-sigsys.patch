@@ -1,0 +1,122 @@
+Parche: proot-android-sigsys.patch
+Autor: Terminal Launcher contributors
+Fecha: 2026-11-24
+Base: proot-me/proot v5.5.0, commit 25dc6a3134891f98a79f57ce1c2c1b23ff15cad1
+Licencia: GPLv2+ (igual que proot)
+Fichero modificado: src/tracee/event.c
+
+Qué hace:
+- En Android, el filtro seccomp que zygote instala en cada app responde con SIGSYS
+  (SECCOMP_RET_TRAP) a las llamadas que no están en su lista blanca (set_robust_list,
+  rseq, setgroups, setresuid...). glibc las usa al arrancar, así que sin este parche
+  cualquier programa de Debian muere nada más empezar.
+- Ante un SIGSYS con si_code == SYS_SECCOMP, emula el resultado (0 para set*id y
+  setgroups, que con -0 ya son ficticios; -ENOSYS para el resto) y suprime la señal.
+- Si un proceso invitado muere por una señal, proot lo avisa por stderr y devuelve
+  128 + número de señal (antes salía en silencio con 255).
+Escrito desde cero; no contiene código de Termux.
+
+diff -ru a/src/tracee/event.c b/src/tracee/event.c
+--- a/src/tracee/event.c	2026-10-02 20:36:17.000000000 +0100
++++ b/src/tracee/event.c	2026-11-24 18:07:06.693122623 +0000
+@@ -211,6 +211,56 @@
+     }
+ }
+ 
++
++/* Android: el filtro seccomp que zygote instala en cada app responde con
++ * SECCOMP_RET_TRAP (SIGSYS) a las llamadas que no están en su lista
++ * blanca (p. ej. set_robust_list, rseq, setgroups, setresuid).  Esa
++ * respuesta tiene prioridad sobre SECCOMP_RET_TRACE, así que PRoot nunca
++ * ve la llamada: el kernel la anula, restaura x0 y manda SIGSYS.  Sin
++ * esto, cualquier programa glibc muere en el arranque.  Se emula el
++ * resultado (0 para los cambios de identidad, que con -0 ya son falsos;
++ * -ENOSYS para el resto) y se suprime la señal.  Devuelve true si la
++ * señal se ha consumido.  Parche propio de Terminal Launcher (GPLv2+). */
++#include <signal.h>
++#include <sys/uio.h>
++#include <linux/elf.h>
++#include <asm/ptrace.h>
++#include <asm/unistd.h>
++static bool tl_handle_android_sigsys(Tracee *tracee)
++{
++    siginfo_t si;
++    struct user_pt_regs regs;
++    struct iovec iov = { &regs, sizeof(regs) };
++    long result;
++
++    memset(&si, 0, sizeof(si));
++    if (ptrace(PTRACE_GETSIGINFO, tracee->pid, NULL, &si) < 0)
++	return false;
++    if (si.si_code != 1 /* SYS_SECCOMP */)
++	return false;
++    if (ptrace(PTRACE_GETREGSET, tracee->pid, NT_PRSTATUS, &iov) < 0)
++	return false;
++
++    switch (si.si_syscall) {
++    case __NR_setuid: case __NR_setgid:
++    case __NR_setreuid: case __NR_setregid:
++    case __NR_setresuid: case __NR_setresgid:
++    case __NR_setfsuid: case __NR_setfsgid:
++    case __NR_setgroups:
++	result = 0;
++	break;
++    default:
++	result = -ENOSYS;
++	break;
++    }
++    regs.regs[0] = (__u64) result;
++    if (ptrace(PTRACE_SETREGSET, tracee->pid, NT_PRSTATUS, &iov) < 0)
++	return false;
++    VERBOSE(tracee, 1, "vpid %" PRIu64 ": syscall %d blocked by host seccomp, emulated (%ld)",
++	    tracee->vpid, si.si_syscall, result);
++    return true;
++}
++
+ static int last_exit_status = -1;
+ 
+ /**
+@@ -435,7 +485,8 @@
+ 	terminate_tracee(tracee);
+     } else if (WIFSIGNALED(tracee_status)) {
+ 	check_architecture(tracee);
+-	VERBOSE(tracee, 1,
++	last_exit_status = 128 + WTERMSIG(tracee_status);
++	note(tracee, WARNING, USER,
+ 		"vpid %" PRIu64 ": terminated with signal %d",
+ 		tracee->vpid, WTERMSIG(tracee_status));
+ 	terminate_tracee(tracee);
+@@ -611,6 +662,11 @@
+ 	    }
+ 	    break;
+ 
++	case SIGSYS:
++	    if (tl_handle_android_sigsys(tracee))
++		signal = 0;
++	    break;
++
+ 	default:
+ 	    /* Deliver this signal as-is.  */
+ 	    break;
+@@ -666,7 +722,8 @@
+ 	terminate_tracee(tracee);
+     } else if (WIFSIGNALED(tracee_status)) {
+ 	check_architecture(tracee);
+-	VERBOSE(tracee, 1,
++	last_exit_status = 128 + WTERMSIG(tracee_status);
++	note(tracee, WARNING, USER,
+ 		"vpid %" PRIu64 ": terminated with signal %d",
+ 		tracee->vpid, WTERMSIG(tracee_status));
+ 	terminate_tracee(tracee);
+@@ -843,6 +900,11 @@
+ 	    }
+ 	    break;
+ 
++	case SIGSYS:
++	    if (tl_handle_android_sigsys(tracee))
++		signal = 0;
++	    break;
++
+ 	default:
+ 	    /* Deliver this signal as-is.  */
+ 	    break;
