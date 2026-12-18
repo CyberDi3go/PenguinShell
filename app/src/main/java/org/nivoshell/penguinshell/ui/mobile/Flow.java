@@ -1,0 +1,1069 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package org.nivoshell.penguinshell.ui.mobile;
+
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+
+/**
+ * Free discs in screen coordinates. All lengths are dp, time is in seconds.
+ * A scene belongs to the UI thread. Only layout or membership changes allocate.
+ */
+public final class Flow {
+    private static final float PI = (float) Math.PI;
+    private static final float MAX_SPEED = 2600f;
+    // dp/s² at full tilt. Keep throws, shake impulses and passive drift independent.
+    private static final float GRAVITY = 2200f;
+    private static final float MIN_IMPACT_SPEED = 70f;
+    private static final float NEIGHBOR_SCALE = 1.24f;
+    private static final int ALL_PAIRS = -1;
+
+    public static final class Item {
+        /** Center, diameter and clockwise angle in radians. */
+        public float x, y, size, a;
+        private final String id;
+        private boolean contact, rebounding, moved;
+        private float pulse, pulseX, pulseY;
+        // Rim speed (radius times angular velocity) is in dp/s. Keep the
+        // physical angular momentum independent of the readable icon angle.
+        private float rim;
+
+        boolean isWidget() { return id.startsWith("@widget/"); }
+        public float velocityX() { return vx; }
+        public float velocityY() { return vy; }
+        /** Impact envelope in [0, 1]. The direction points towards the contact. */
+        public float impactStrength() { return pulse; }
+        public float impactX() { return pulseX; }
+        public float impactY() { return pulseY; }
+
+        private void flash(float strength, float nx, float ny) {
+            if (strength < pulse) return;
+            pulse = strength;
+            pulseX = nx;
+            pulseY = ny;
+        }
+
+        private final float dx, dy, pace;
+        private float vx, vy, startX, startY, oldX, oldY, gridX, gridY, sleepX, sleepY;
+
+        private Item(String id, int index) {
+            this.id = id;
+            // Different headings even for a run of apps with similar package names.
+            double phase = index * 2.39996323 + .51 + .0007 * (id.hashCode() & 1023);
+            dx = (float) Math.cos(phase);
+            dy = (float) Math.sin(phase);
+            pace = 5.9f + 1.05f * (float) Math.cos(phase * 2.718);
+        }
+    }
+
+    private Item[] items = new Item[0];
+    private HashMap<String, Item> byId = new HashMap<>();
+    private Item held;
+    private float width = 432, height = 936, requestedSize = 46;
+    private boolean edgeToEdge;
+    private float[] cutouts, obstacles;
+    private int obstacleEnd;
+    private float top, cameraBand;
+    private float margin, spacing, maxSpeed, gravityScale;
+    private float intensity = 1f, bounce = .86f, contactBounce = .88f;
+    private boolean gravity, frozen, sleeping;
+    private float tiltX, tiltY, stillTime;
+    private int impulse;
+    private float peakImpact;
+    private boolean fast;
+    private boolean sweptPass;
+
+    // Uniform spatial index. A one-cell border removes edge checks in the inner loop.
+    private int[] heads, next;
+    private int stride;
+    private float invCell, skin2, neighbor2;
+    private Item[] pairA, pairB;
+    private int pairCount;
+    private boolean stale;
+    private float travelBound;
+
+    public Item get(String id) { return byId.get(id); }
+
+    public void sync(List<String> ids) {
+        boolean same = ids.size() == items.length;
+        for (int i = 0; same && i < items.length; i++) same = items[i].id.equals(ids.get(i));
+        if (same) return;
+
+        Item[] updated = new Item[ids.size()];
+        HashMap<String, Item> index = new HashMap<>();
+        int added = 0;
+        for (int i = 0; i < updated.length; i++) {
+            String id = ids.get(i);
+            if (id == null || index.containsKey(id)) throw new IllegalArgumentException("Invalid item");
+            Item item = byId.get(id);
+            if (item == null) {
+                item = new Item(id, i);
+                added++;
+            }
+            updated[i] = item;
+            index.put(id, item);
+        }
+        items = updated;
+        byId = index;
+        held = null;
+        layout(added * 2 >= items.length);
+    }
+
+    public void resize(float w, float h) {
+        if (!(w > 0) || !(h > 0) || !Float.isFinite(w) || !Float.isFinite(h)) return;
+        if (width == w && height == h) return;
+        boolean rotate = (width > height) != (w > h);
+        for (Item item : items) {
+            item.x *= w / width;
+            item.y *= h / height;
+        }
+        width = w;
+        height = h;
+        held = null;
+        layout(rotate);
+    }
+
+    /** Local dp rectangles (left, top, right, bottom). Keep the side and bottom
+     * gutters. Only the hidden status bar exposes the physical top edge. */
+    public void setTopEdge(boolean edgeToEdge, float[] cutouts) {
+        if (!edgeToEdge || cutouts == null || cutouts.length < 4) cutouts = null;
+        if (this.edgeToEdge == edgeToEdge && Arrays.equals(this.cutouts, cutouts)) return;
+        this.edgeToEdge = edgeToEdge;
+        this.cutouts = cutouts == null ? null : cutouts.clone();
+        if (items.length == 0) return;
+        fitTop(items[0].size);
+        // An inset change must not reseed or resize a settled pile.
+        wake();
+        stale = true;
+        boolean moved = false;
+        for (Item p : items) {
+            if (p.y >= top && p.y >= cameraBand) continue;
+            float x = p.x, y = p.y;
+            bounds(p);
+            moved |= x != p.x || y != p.y;
+        }
+        if (moved) {
+            resolve(24);
+            peakImpact = 0;
+            for (Item p : items) p.pulse = 0;
+        }
+    }
+
+    private void fitTop(float diameter) {
+        float r = diameter * .5f;
+        top = edgeToEdge ? r : margin;
+        cameraBand = 0;
+        obstacleEnd = 0;
+        if (cutouts == null) return;
+        if (obstacles == null || obstacles.length < cutouts.length) obstacles = new float[cutouts.length];
+        for (int i = 0; i + 3 < cutouts.length; i += 4) {
+            float l = cutouts[i], t = cutouts[i + 1], right = cutouts[i + 2], b = cutouts[i + 3];
+            if (!Float.isFinite(l) || !Float.isFinite(t) || !Float.isFinite(right) || !Float.isFinite(b)) continue;
+            l = Math.max(0, l);
+            t = Math.max(0, t);
+            right = Math.min(width, right);
+            b = Math.min(height - margin - r, b);
+            if (l >= right || t >= b) continue;
+            obstacles[obstacleEnd++] = l;
+            obstacles[obstacleEnd++] = t;
+            obstacles[obstacleEnd++] = right;
+            obstacles[obstacleEnd++] = b;
+            cameraBand = Math.max(cameraBand, b + r);
+        }
+    }
+
+    public void setSize(float diameterDp) {
+        if (!Float.isFinite(diameterDp)) return;
+        float value = clamp(diameterDp, 20, 100);
+        if (requestedSize == value) return;
+        requestedSize = value;
+        layout(false);
+    }
+
+    /** Adjust future forces, preserving positions and momentum in flight. */
+    public void setIntensity(float multiplier) {
+        if (!Float.isFinite(multiplier)) return;
+        intensity = clamp(multiplier, .6f, 1.4f);
+        bounce = .86f + (intensity - 1) * .17f;
+        contactBounce = .88f + (intensity - 1) * .15f;
+    }
+
+    public void setGravity(boolean enabled) {
+        if (enabled == gravity) return;
+        gravity = enabled;
+        peakImpact = 0;
+        wake();
+    }
+
+    /** Stop a preview without disturbing the current layout. A grab or impact
+     * wakes a settled pile. Drift resumes gently from rest on the next step. */
+    public void resetMotion() {
+        held = null;
+        peakImpact = 0;
+        fast = false;
+        for (Item p : items) p.vx = p.vy = p.rim = p.pulse = 0;
+        wake();
+    }
+
+    /** Preserve a touch gutter for small targets. On larger bubbles leave
+     * only a thin gap for the halo, so contact reads as a real collision. */
+    public static float pitch(float diameter) {
+        return diameter * (1f + clamp(.16f - (diameter - 46f) * .0045f, .05f, .16f));
+    }
+
+    /** A fresh sensor subscription is an orientation sample, never a shove. */
+    void rebaseTilt(float tx, float ty) {
+        if (!Float.isFinite(tx) || !Float.isFinite(ty)) return;
+        peakImpact = 0;
+        for (Item p : items) p.pulse = 0;
+        // A delayed accelerometer event can rebase an otherwise stationary
+        // phone. Keep the last sleeping pose as the reference so several tiny
+        // changes can still add up to a real turn.
+        if (gravity && sleeping && sameSlope(tx, ty)) return;
+        tiltX = clamp(tx, -1, 1);
+        tiltY = clamp(ty, -1, 1);
+        wake();
+    }
+
+    boolean sameSlope(float tx, float ty) {
+        float dx = tx - tiltX, dy = ty - tiltY;
+        boolean samePlane = (tx == 0 && ty == 0) == (tiltX == 0 && tiltY == 0);
+        // A crowded pile magnifies small changes in the contact normals.
+        // Compare with the fixed resting slope, not the preceding sample,
+        // so gradual turns still wake it. A flat-to-tilted change is immediate.
+        float threshold = items.length > 40 ? .024f : .012f;
+        return samePlane && dx*dx + dy*dy < threshold * threshold;
+    }
+
+    public boolean isSleeping() { return sleeping; }
+
+    /** Last integrated frame. Does not scan the drawer from the renderer. */
+    public boolean hasFastMotion() { return fast && !sleeping && !frozen; }
+
+    /** Strongest normal approach speed in dp/s since the last read. Drain once
+     * per displayed frame, including when feedback is off. A drag and all its
+     * solver passes share one peak with the following step. */
+    public float consumeImpact() {
+        float speed = peakImpact;
+        peakImpact = 0;
+        return speed;
+    }
+
+    private void impact(Item a, Item b, float speed, float nx, float ny) {
+        if (speed < MIN_IMPACT_SPEED || frozen) return;
+        peakImpact = Math.max(peakImpact, speed);
+        // Gentle drift and static contact pressure have no visual response.
+        float strength = Math.min(1, (speed - MIN_IMPACT_SPEED) / (speed + 220) * 1.22f);
+        a.flash(strength, nx, ny);
+        if (b != null) b.flash(strength, -nx, -ny);
+    }
+
+    private void wake() {
+        sleeping = false;
+        // Allow a slight tilt to build enough momentum before testing for rest.
+        stillTime = -.28f;
+    }
+
+    /** Fit the initial positions and diameters. No body is tied to a cell. */
+    private void layout(boolean reset) {
+        wake();
+        fast = false;
+        int n = items.length;
+        if (n == 0) {
+            peakImpact = 0;
+            heads = next = null;
+            pairA = pairB = null;
+            pairCount = ALL_PAIRS;
+            return;
+        }
+        float pad = Math.min(9, Math.min(width, height) * .04f);
+        float w = width - 2 * pad, h = height - 2 * pad;
+        int cols = 1;
+        float best = 0;
+        for (int c = 1; c <= n; c++) {
+            int rows = (n + c - 1) / c;
+            float cell = Math.min(w / c, h / rows);
+            // Avoid a single file of controls on long phone displays.
+            float score = cell;
+            if (n >= 4 && (c == 1 || rows == 1) && cell > 2 * requestedSize) score *= .65f;
+            if (score > best) {
+                cols = c;
+                best = score;
+            }
+        }
+        int rows = (n + cols - 1) / cols;
+        float rowHeight = h / rows;
+        float size = Math.min(requestedSize, .76f * Math.min(w / cols, rowHeight));
+        margin = pad + size * .5f;
+        fitTop(size);
+        spacing = pitch(size);
+        maxSpeed = Math.min(MAX_SPEED, 94f * spacing);
+        gravityScale = GRAVITY * Math.min(1, (float) Math.sqrt(size / 36));
+        for (int i = 0; i < n; i++) {
+            Item p = items[i];
+            if (reset || p.size == 0) {
+                int row = i / cols;
+                float colWidth = w / Math.min(cols, n - row * cols);
+                p.x = pad + (i % cols + .5f) * colWidth + .34f * (colWidth - spacing) * p.dx;
+                p.y = pad + (row + .5f) * rowHeight + .34f * (rowHeight - spacing) * p.dy;
+                p.vx = gravity ? 0 : p.dx * p.pace;
+                p.vy = gravity ? 0 : p.dy * p.pace;
+                p.rim = 0;
+            }
+            p.size = size;
+            bounds(p);
+        }
+        if (n > 16) {
+            float neighbor = spacing * NEIGHBOR_SCALE;
+            neighbor2 = neighbor * neighbor;
+            float skin = (neighbor - spacing) * .499f;
+            skin2 = skin * skin;
+            float cell = Math.max(neighbor, (float) Math.sqrt(width * height / (3f * n)));
+            cell = Math.max(cell, Math.max(width, height) / (2 * n));
+            invCell = 1 / cell;
+            stride = (int) (width * invCell) + 3;
+            int cells = stride * ((int) (height * invCell) + 3);
+            if (heads == null || heads.length < cells) heads = new int[cells];
+            if (next == null || next.length < n) {
+                next = new int[n];
+                pairA = new Item[8 * n];
+                pairB = new Item[8 * n];
+            } else {
+                Arrays.fill(pairA, null);
+                Arrays.fill(pairB, null);
+            }
+            stale = true;
+        } else {
+            heads = next = null;
+            pairA = pairB = null;
+            pairCount = ALL_PAIRS;
+        }
+        // Keep existing centers across pin edits and small size changes. A large
+        // change can compress an entire pile into one corner, so reseed if needed.
+        if (reset) {
+            if (obstacleEnd != 0) resolve(24);
+        } else if (resolve(16) > .10f * spacing) layout(true);
+        peakImpact = 0;  // Fitting or resizing the scene is silent.
+        for (Item p : items) p.pulse = 0;
+    }
+
+    private static float clamp(float value, float lo, float hi) {
+        return Math.max(lo, Math.min(hi, value));
+    }
+
+    /** A grabbed disc can push its neighbors while the others keep moving. */
+    public void grab(String id) {
+        held = byId.get(id);
+        if (held == null) return;
+        held.vx = held.vy = held.rim = 0;
+        wake();
+    }
+
+    public void drag(float x, float y) { drag(x, y, 1f / 60); }
+
+    /** Elapsed time is measured between touch samples. */
+    public void drag(float x, float y, float elapsedSeconds) {
+        if (held == null || !Float.isFinite(x) || !Float.isFinite(y)) return;
+        x = clamp(x, margin, width - margin);
+        y = clamp(y, top, height - margin);
+        float dx = x - held.x, dy = y - held.y;
+        if (dx == 0 && dy == 0) return;
+        // Sweep across coalesced samples to detect contacts along the entire path.
+        int slices = Math.min(64, (int) (Math.sqrt(dx*dx + dy*dy) / (.45f * spacing)) + 1);
+        float dt = Float.isFinite(elapsedSeconds)
+                ? clamp(elapsedSeconds, 1f / 240, .1f) : 1f / 60;
+        float gain = .6f * intensity / dt;
+        held.vx = dx * gain;
+        held.vy = dy * gain;
+        limitSpeed(held, Math.min(850 * intensity, maxSpeed));
+        // A sweep is clamped before integration, so it never reaches the usual
+        // bounce path. Only movement into the edge contributes to the peak.
+        if (x == margin || x == width - margin) impact(held, null, Math.abs(held.vx), dx < 0 ? -1 : 1, 0);
+        if (y == top || y == height - margin) impact(held, null, Math.abs(held.vy), 0, dy < 0 ? -1 : 1);
+        float startX = held.x, startY = held.y;
+        boolean hitCamera = false;
+        for (int s = 1; s <= slices; s++) {
+            if (hitCamera) {
+                held.x = startX + dx * ((float) s / slices);
+                held.y = startY + dy * ((float) s / slices);
+            } else {
+                held.x += dx / slices;
+                held.y += dy / slices;
+            }
+            if (held.y < cameraBand) hitCamera |= camera(held, 0, !hitCamera);
+            for (Item p : items) if (p != held) collide(held, p, spacing);
+        }
+        for (Item p : items) bounds(p);
+        if (!hitCamera) {
+            held.x = x;
+            held.y = y;
+        }
+        stale = true;
+        held.vx = held.vy = 0;
+        resolve(5);
+    }
+
+    /** Use the release velocity from VelocityTracker converted to dp/s, or zero to cancel. */
+    public void release(float vx, float vy) { release(vx, vy, 0, 0); }
+
+    /** Offset from the original center to the grab point, in dp. A straight
+     * central throw has no spin. An off-center throw carries angular momentum. */
+    public void release(float vx, float vy, float offsetX, float offsetY) {
+        if (held == null) return;
+        float gain = 1f + .7f * (intensity - 1);
+        held.vx = Float.isFinite(vx) ? gain * clamp(vx, -2 * MAX_SPEED, 2 * MAX_SPEED) : 0;
+        held.vy = Float.isFinite(vy) ? gain * clamp(vy, -2 * MAX_SPEED, 2 * MAX_SPEED) : 0;
+        limitSpeed(held, maxSpeed);
+        held.rim = 0;
+        if (Float.isFinite(offsetX) && Float.isFinite(offsetY)) {
+            float x = clamp(offsetX / held.size, -.5f, .5f);
+            float y = clamp(offsetY / held.size, -.5f, .5f);
+            held.rim = clamp(.45f * (x * held.vy - y * held.vx), -2 * held.size, 2 * held.size);
+        }
+        fast = held.vx * held.vx + held.vy * held.vy > 90 * 90 || fast;
+        held = null;
+        wake();
+    }
+
+    /** Instantaneous momentum in dp/s. Modest spread preserves the impact direction. */
+    public void kick(float x, float y) {
+        if (frozen || !Float.isFinite(x) || !Float.isFinite(y)) return;
+        x = clamp(x, -MAX_SPEED, MAX_SPEED);
+        y = clamp(y, -MAX_SPEED, MAX_SPEED);
+        if (x*x + y*y < 1) return;
+        wake();
+        // Impacts into a resting pile are cushioned by the layers of discs.
+        float strength = Math.min(maxSpeed, 30 * spacing);
+        if (gravity && x * tiltX + y * tiltY > 0) strength *= .65f;
+        x *= intensity;
+        y *= intensity;
+        // Variations stay attached to each body. Flipping the spread
+        // every stroke adds an artificial sideways drift during a shake.
+        for (Item p : items) {
+            if (p == held) continue;
+            float power = .985f + .055f * p.dx;
+            float spread = .075f * p.dy;
+            p.vx += power * x - spread * y;
+            p.vy += power * y + spread * x;
+            p.rim += p.size * clamp((p.dy * x - p.dx * y) * .0008f, -1.5f, 1.5f);
+            limitSpeed(p, strength);
+        }
+    }
+
+    /** For a face-on bump use the center of the movable discs. Opposite
+     * displacements cancel, so an impact normal to the screen has no Y bias. */
+    public void kickNormal(float speed) {
+        if (frozen || !(speed > 0) || !Float.isFinite(speed)) return;
+        int count = items.length - (held == null ? 0 : 1);
+        if (count < 1) return;
+        wake();
+        float cx = 0, cy = 0;
+        for (Item p : items) {
+            if (p == held) continue;
+            cx += p.x;
+            cy += p.y;
+        }
+        cx /= count;
+        cy /= count;
+        float far2 = 1;
+        for (Item p : items) {
+            if (p == held) continue;
+            float x = p.x - cx, y = p.y - cy;
+            far2 = Math.max(far2, x*x + y*y);
+        }
+        float scale = Math.min(speed * intensity, Math.min(maxSpeed, 30 * spacing))
+                / (float) Math.sqrt(far2);
+        float twist = (++impulse & 1) == 0 ? .14f : -.14f;
+        for (Item p : items) {
+            if (p == held) continue;
+            float x = count == 1 ? p.dx : p.x - cx;
+            float y = count == 1 ? p.dy : p.y - cy;
+            p.vx += scale * (x - twist * y);
+            p.vy += scale * (y + twist * x);
+            p.rim += twist * 3 * p.size;
+            limitSpeed(p, maxSpeed);
+        }
+    }
+
+    private static void limitSpeed(Item p, float cap) {
+        float speed2 = p.vx*p.vx + p.vy*p.vy;
+        if (speed2 <= cap * cap) return;
+        float scale = cap / (float) Math.sqrt(speed2);
+        p.vx *= scale;
+        p.vy *= scale;
+    }
+
+    /**
+     * Normalized display tilt, positive right and down. A change of orientation
+     * is not a shove. Only the gravity mode follows the projected slope.
+     * Both modes receive discrete linear impulses from TiltInput via kick().
+     */
+    public void step(float dt, float time, float tx, float ty, boolean frozen) {
+        this.frozen = frozen;
+        if (frozen) {
+            peakImpact = 0;
+            fast = false;
+            for (Item p : items) p.pulse = 0;
+        }
+        if (frozen || !(dt >= 1e-6f) || !Float.isFinite(time) || items.length == 0) return;
+        dt = Math.min(.1f, dt);
+        tx = Float.isFinite(tx) ? clamp(tx, -1, 1) : 0;
+        ty = Float.isFinite(ty) ? clamp(ty, -1, 1) : 0;
+        if (sleeping) {
+            if (sameSlope(tx, ty)) return;
+            wake();
+        }
+        if (gravity && items.length > 40 && sameSlope(tx, ty)) {
+            // Keep the force constant between meaningful sensor changes.
+            tx = tiltX;
+            ty = tiltY;
+        }
+        tiltX = tx;
+        tiltY = ty;
+
+        float peak2 = 0;
+        float fade = (float) Math.exp(-16 * dt);
+        for (Item p : items) {
+            p.startX = p.x;
+            p.startY = p.y;
+            if (p.pulse > 0) p.pulse = p.pulse > .012f ? p.pulse * fade : 0;
+            if (p != held) peak2 = Math.max(peak2, p.vx*p.vx + p.vy*p.vy);
+        }
+
+        fast = peak2 > 90 * 90;
+        // TiltInput supplies the projection of gravity into screen coordinates.
+        // Never add a constant screen-down force. Flat phones have no slope.
+        float force = gravity ? gravityScale * intensity : 0;
+        float ax = force * tx, ay = force * ty;
+        float slope = (float) Math.sqrt(ax*ax + ay*ay);
+        float peak = (float) Math.sqrt(peak2) + dt * slope;
+        // A compressed drawer needs smaller gravity steps to dissipate
+        // contact jitter and sleep. A slow drift only needs one solve.
+        // Allow millisecond clock rounding near an exact display period,
+        // without relaxing the limit on travel through another disc.
+        int cadence = gravity ? (items.length > 40 ? 120 : 90) : fast ? 30 : 15;
+        int timeSlices = (int) Math.ceil(dt * cadence - .12f);
+        int motionSlices = (int) Math.ceil(dt * peak / (.4f * spacing));
+        int slices = Math.min(24, Math.max(1, Math.max(timeSlices, motionSlices)));
+        float h = dt / slices;
+        // Two waves at different rates keep the slow current from tracing one
+        // repeating path. Compute them once per frame, even for large drawers.
+        float sx = gravity ? 0 : (float) (.72 * Math.sin(.43f * time) + .40 * Math.sin(.81f * time));
+        float sy = gravity ? 0 : (float) (.72 * Math.cos(.43f * time) + .40 * Math.cos(.77f * time));
+        float damping = gravity ? (slope == 0 ? 1.65f : .74f) : 1.92f;
+        float retain = (float) Math.exp(-damping * h);
+        float gain = (1 - retain) / damping;
+        float rimRetention = (float) Math.exp(-(gravity ? 1.6f : 3.8f) * h);
+        boolean swept = peak * h > spacing * .035f;
+        float maxTravel = peak * h * 2;
+        travelBound = spacing * spacing + maxTravel * maxTravel;
+
+        for (int s = 0; s < slices; s++) {
+            for (Item p : items) {
+                if (p == held) continue;
+                float vx = p.vx, vy = p.vy;
+                p.contact = p.rebounding = false;
+                p.oldX = p.x;
+                p.oldY = p.y;
+                p.rim *= rimRetention;
+                if (gravity) {
+                    p.vx = vx * retain + ax * gain;
+                    p.vy = vy * retain + ay * gain;
+                } else {
+                    drift(p, h, retain, p.dx * sx + p.dy * sy, p.dx * sy - p.dy * sx);
+                }
+                limitSpeed(p, maxSpeed);
+                p.x += h * .5f * (vx + p.vx);
+                p.y += h * .5f * (vy + p.vy);
+                if (p.x < margin || p.x > width - margin || p.y < top || p.y > height - margin) {
+                    bounceAtEdges(p, h);
+                }
+                if (p.y < cameraBand) camera(p, h, false);
+                checkGrid(p);
+            }
+            sweptPass = swept;
+            // Solve ordinary contacts cheaply. A throw into a packed drawer
+            // gets extra passes before pressure can build up over substeps.
+            float overlap = resolve(gravity && items.length <= 40 ? 5 : 3);
+            if (overlap > spacing * .13f) overlap = resolve(4);
+            // A whole drawer driven into the exposed edge can compress
+            // faster than a final projection can unstack it at low refresh.
+            if (edgeToEdge && overlap > spacing * .16f && items.length > 200 && s + 1 < slices) {
+                resolve(12, spacing * .94f);
+            }
+            if (s == slices - 1 && overlap > Math.min(spacing * .09f, .65f * (spacing - items[0].size))) {
+                relievePressure();
+            }
+            if (gravity) supportStack(h);
+        }
+        finish(dt);
+    }
+
+    /** Restore the visible gaps first. Reopening the entire gutter in one
+     * frame would disturb the whole stack. If the finger pins a disc in a
+     * corner, let the grabbed disc yield slightly to the reaction force. */
+    private void relievePressure() {
+        // Larger icons have less spare space. Keep the pressure projection
+        // outside the actual disc even when a finger pins a stack to a wall.
+        float outer = Math.max(spacing * .905f, items[0].size * 1.025f);
+        float inner = Math.max(spacing * .89f, items[0].size * 1.021f);
+        float residual = resolve(18, outer);
+        if (residual > .04f * spacing) residual = resolve(24, inner);
+        if (residual <= .02f * spacing) return;
+        if (held == null) {
+            if (resolve(36, Math.max(inner, spacing * .895f)) > .02f * spacing && edgeToEdge) {
+                resolve(48, outer);
+            }
+            return;
+        }
+        Item finger = held;
+        held = null;
+        resolve(obstacleEnd == 0 && outer < spacing * .95f ? 12 : 40, outer);
+        held = finger;
+        held.vx = held.vy = held.rim = 0;
+    }
+
+    /** A resting pile is supported by contacts. Suppress stored pressure
+     * while preserving the rebound if an impact already reversed direction. */
+    private void supportStack(float h) {
+        for (Item p : items) {
+            if (!p.contact || p.rebounding || p == held) continue;
+            float mx = (p.x - p.oldX) / h, my = (p.y - p.oldY) / h;
+            // A packed drawer can transmit a subpixel correction all the
+            // way through a column. Dissipate micro-slip on supported discs
+            // only. Free fall, releases and rebounds keep their momentum.
+            if (items.length > 40 && mx*mx + my*my < 64f && p.vx*p.vx + p.vy*p.vy < 900f) {
+                p.vx = p.vy = 0;
+                if (Math.abs(p.rim) < 8f) p.rim = 0;
+                continue;
+            }
+            // Never turn a position correction into speed on a stopped axis.
+            if (p.vx != 0 && (p.vx*mx >= 0 || Math.abs(p.vx) < MIN_IMPACT_SPEED)) p.vx += .83f * (mx - p.vx);
+            if (p.vy != 0 && (p.vy*my >= 0 || Math.abs(p.vy) < MIN_IMPACT_SPEED)) p.vy += .83f * (my - p.vy);
+            limitSpeed(p, maxSpeed);
+        }
+    }
+
+    private void finish(float dt) {
+        boolean quiet = gravity && held == null;
+        // Measure motion over a half-second window. Contact corrections can
+        // move a settled center by a fraction of a dp in either direction.
+        float rest2 = Math.min(2.56f, spacing * spacing * .0049f);
+        for (Item p : items) {
+            if (p == held) continue;
+            if (gravity) {
+                if (stillTime <= 0) {
+                    p.sleepX = p.x;
+                    p.sleepY = p.y;
+                } else {
+                    float dX = p.x - p.sleepX, dY = p.y - p.sleepY;
+                    if (dX*dX + dY*dY > rest2) quiet = false;
+                    // A supported disc can jitter within its rest radius. Use
+                    // the same window for spin, independent of display rate.
+                    else if (stillTime > .14f) p.rim = 0;
+                }
+            }
+            // Drag slows angular velocity, never pulls artwork toward a
+            // reference angle. Tangential impacts can start a new spin.
+            p.a += clamp(2 * p.rim / p.size, -5, 5) * dt;
+            if (p.a > PI) p.a -= 2 * PI;
+            if (p.a < -PI) p.a += 2 * PI;
+        }
+        stillTime = (stillTime < 0 || quiet) ? stillTime + dt : 0;
+        if (stillTime > .50f) {
+            resolve(8);
+            sleeping = true;
+            peakImpact = 0;
+            for (Item p : items) p.vx = p.vy = p.rim = p.pulse = 0;
+        }
+    }
+
+    // Keep quick throws straight. Blend gentle turns back in as they coast
+    // toward cruising speed on the heading left by their last impact.
+    private void drift(Item p, float h, float retain, float wave, float tide) {
+        float speed = (float) Math.sqrt(p.vx*p.vx + p.vy*p.vy);
+        if (speed < .01f) {
+            p.vx = p.dx;
+            p.vy = p.dy;
+            speed = 1;
+        }
+        float pace = intensity * p.pace * (1 + .11f * tide) * Math.min(1, .50f + p.size / 80);
+        float drag = retain + (1 - retain) * (pace / speed);
+        float turn = h * .31f * wave * Math.min(1, 2 * pace / speed);
+        float vx = p.vx;
+        p.vx = vx * drag - p.vy * turn;
+        p.vy = p.vy * drag + vx * turn;
+    }
+
+    /** A disk has I = m r² / 2. Tangential slip is the difference
+     * between contact point velocities, not just center velocities. The
+     * factor 1/3 converts slip to a no-slip impulse, capped by Coulomb friction. */
+    private static float grip(float slip, float normalImpulse) {
+        float limit = .105f * normalImpulse;
+        return clamp(slip / 3, -limit, limit);
+    }
+
+    private float wall(Item p, float nx, float ny, float speed, float h) {
+        boolean arrived = nx != 0 ? p.startX != (nx < 0 ? margin : width - margin)
+                                   : p.startY != (ny < 0 ? top : height - margin);
+        return reflect(p, nx, ny, speed, h, arrived);
+    }
+
+    private float reflect(Item p, float nx, float ny, float speed, float h, boolean arrived) {
+        if (speed <= 0) return 0;
+        float e = gravity ? .68f * bounce * clamp((speed - 36) / 80, 0, 1) : bounce;
+        if (speed >= MIN_IMPACT_SPEED) {
+            p.rebounding = true;
+            if (arrived) impact(p, null, speed, nx, ny);
+        }
+        float impulse = (1 + e) * speed;
+        float slip = nx * p.vy - ny * p.vx + p.rim;
+        float friction = grip(gravity && speed < 38 ? slip * 4f * h : slip, impulse);
+        p.vx -= impulse * nx - friction * ny;
+        p.vy -= impulse * ny + friction * nx;
+        p.rim -= 2 * friction;
+        return e;
+    }
+
+    /** Reflect only post-contact travel. A shallow bank converts a small
+     * portion of tangential velocity into spin instead of clipping the path. */
+    private void bounceAtEdges(Item p, float h) {
+        float x = clamp(p.x, margin, width - margin);
+        float y = clamp(p.y, top, height - margin);
+        p.contact = true;
+        // A disc resting against a wall still needs stack support along the
+        // wall. Skip that filter only when there was an actual rebound.
+        if (x != p.x) {
+            float n = p.x < x ? -1 : 1;
+            float e = wall(p, n, 0, n * p.vx, h);
+            if (e > 0) p.rebounding = true;
+            p.x = clamp(x + (x - p.x) * e, margin, width - margin);
+            if (gravity) p.vy *= 1 - 1.9f * h * Math.abs(tiltX);
+        }
+        if (y != p.y) {
+            float n = p.y < y ? -1 : 1;
+            float e = wall(p, 0, n, n * p.vy, h);
+            if (e > 0) p.rebounding = true;
+            p.y = clamp(y + (y - p.y) * e, top, height - margin);
+            if (gravity) p.vx *= 1 - 1.9f * h * Math.abs(tiltY);
+        }
+    }
+
+    private void bounds(Item p) {
+        float x = clamp(p.x, margin, width - margin);
+        float y = clamp(p.y, top, height - margin);
+        if (p != held) {
+            if (x != p.x) {
+                float n = p.x < x ? -1 : 1;
+                wall(p, n, 0, n * p.vx, 0);
+            }
+            if (y != p.y) {
+                float n = p.y < y ? -1 : 1;
+                wall(p, 0, n, n * p.vy, 0);
+            }
+        }
+        p.x = x;
+        p.y = y;
+        if (p.y < cameraBand) camera(p, 0, false);
+    }
+
+    /** The closest point on a cutout gives a radial normal at its corners.
+     * The same contact friction as the walls lets a bank turn into a roll. */
+    private boolean camera(Item p, float h, boolean drag) {
+        float r = p.size * .5f;
+        boolean hit = false;
+        for (int i = 0; i < obstacleEnd; i += 4) {
+            float l = obstacles[i], t = obstacles[i+1], right = obstacles[i+2], b = obstacles[i+3];
+            if (p.x <= l - r || p.x >= right + r || p.y <= t - r || p.y >= b + r) continue;
+            float dx = clamp(p.x, l, right) - p.x, dy = clamp(p.y, t, b) - p.y;
+            float d2 = dx*dx + dy*dy;
+            if (d2 >= r*r) continue;
+            float d = (float) Math.sqrt(d2);
+            float nx = d > 0 ? dx / d : 0, ny = d > 0 ? dy / d : 0;
+            float depth = r - d;
+            float x = p.x - nx * depth, y = p.y - ny * depth;
+            if (d == 0 || x < margin || x > width - margin || y < top) {
+                // A resize, a direct grab or a narrow gap to a screen edge
+                // can put the nearest exit outside the usable surface.
+                float side = Math.max(l - p.x, Math.max(p.x - right, 0));
+                float cap = (float) Math.sqrt(Math.max(0, r*r - side*side));
+                x = p.x;
+                y = b + cap;
+                if (t - cap >= top && p.y < (b + t) * .5f) y = t - cap;
+                float above = Math.max(t - p.y, Math.max(p.y - b, 0));
+                float offset = (float) Math.sqrt(Math.max(0, r*r - above*above));
+                float left = l - offset, rightEdge = right + offset;
+                if (left >= margin && p.x - left < Math.abs(y - p.y)) {
+                    x = left;
+                    y = p.y;
+                }
+                if (rightEdge <= width - margin && rightEdge - p.x < Math.abs(x - p.x) + Math.abs(y - p.y)) {
+                    x = rightEdge;
+                    y = p.y;
+                }
+                nx = (clamp(x, l, right) - x) / r;
+                ny = (clamp(y, t, b) - y) / r;
+                depth = 0;
+            }
+            // Adjacent lenses may leave a gap narrower than the disc. Use
+            // the local lower envelope rather than bouncing between exits.
+            if (obstacleEnd > 4 && insideOtherCutout(x, y, r, i)) {
+                x = p.x;
+                y = b + (float) Math.sqrt(Math.max(0, r*r - dx*dx));
+                for (int j = 0; j < obstacleEnd; j += 4) {
+                    float side = clamp(x, obstacles[j], obstacles[j+2]) - x;
+                    if (Math.abs(side) < r) {
+                        y = Math.max(y, obstacles[j+3] + (float) Math.sqrt(r*r - side*side));
+                    }
+                }
+                depth = nx = 0;
+                ny = -1;
+            }
+            float speed = nx * p.vx + ny * p.vy;
+            if (p == held) {
+                if (drag && !hit) impact(p, null, speed, nx, ny);
+            } else {
+                p.contact = true;
+                // Let a slow side scrape share the stack support filter. The
+                // other faces already resolve vertical support like a wall.
+                if (speed >= 38 || Math.abs(ny) > .01f) p.rebounding = true;
+                float e = reflect(p, nx, ny, speed, h, true);
+                // A quarter turn can press a straight row into the side of
+                // the notch. Divert a little pressure around the lower lip.
+                if (gravity && h > 0 && speed > 0 && speed < 38 && Math.abs(ny) < .01f
+                        && tiltX * nx > 4 * Math.abs(tiltY) && p.vy < 65) {
+                    p.vy += .38f * speed;
+                }
+                if (h > 0 && e > 0) {
+                    float reflectedX = clamp(x - nx * e * depth, margin, width - margin);
+                    float reflectedY = clamp(y - ny * e * depth, top, height - margin);
+                    if (obstacleEnd == 4 || !insideOtherCutout(reflectedX, reflectedY, r, i)) {
+                        x = reflectedX;
+                        y = reflectedY;
+                    }
+                }
+            }
+            p.x = x;
+            p.y = y;
+            hit = true;
+        }
+        return hit;
+    }
+
+    private boolean insideOtherCutout(float x, float y, float r, int skip) {
+        for (int i = 0; i < obstacleEnd; i += 4) {
+            if (i == skip) continue;
+            float dx = clamp(x, obstacles[i], obstacles[i+2]) - x;
+            float dy = clamp(y, obstacles[i+1], obstacles[i+3]) - y;
+            if (dx*dx + dy*dy < .99999f * r*r) return true;
+        }
+        return false;
+    }
+
+    private void checkGrid(Item p) {
+        if (stale || heads == null) return;
+        float dx = p.x - p.gridX, dy = p.y - p.gridY;
+        if (dx*dx + dy*dy > skin2) stale = true;
+    }
+
+    /** Neighbor list with a safety band. While neither endpoint has crossed
+     * half the band, a pair omitted on the last build cannot be touching. */
+    private void preparePairs() {
+        if (heads == null || !stale) return;
+        Arrays.fill(heads, -1);
+        pairCount = 0;
+        for (int i = 0; i < items.length; ++i) {
+            Item a = items[i];
+            a.gridX = a.x;
+            a.gridY = a.y;
+            int cell = stride * (1 + (int) (a.y * invCell)) + 1 + (int) (a.x * invCell);
+            for (int row = cell - stride; row <= cell + stride; row += stride) {
+                for (int k = row - 1; k <= row + 1; k++) {
+                    for (int j = heads[k]; j >= 0; j = next[j]) {
+                        Item b = items[j];
+                        float dx = b.x - a.x, dy = b.y - a.y;
+                        if (dx*dx + dy*dy >= neighbor2) continue;
+                        if (pairCount == pairA.length) {
+                            // Pathological compression during resize. No dynamic
+                            // growth in a frame and no dropped contacts.
+                            pairCount = ALL_PAIRS;
+                            return;
+                        }
+                        pairA[pairCount] = a;
+                        pairB[pairCount++] = b;
+                    }
+                }
+            }
+            next[i] = heads[cell];
+            heads[cell] = i;
+        }
+        stale = false;
+    }
+
+    private float resolve(int passes) { return resolve(passes, spacing); }
+
+    private float resolve(int passes, float distance) {
+        float error = 0;
+        for (int pass = 0; pass < passes; pass++) {
+            error = 0;
+            preparePairs();
+            if (pairCount == ALL_PAIRS) {
+                for (int i = 0; i < items.length; i++) {
+                    for (int j = 0; j < i; j++) error = Math.max(error, collide(items[i], items[j], distance));
+                }
+            } else {
+                for (int k = 0; k < pairCount; k++) {
+                    error = Math.max(error, collide(pairA[k], pairB[k], distance));
+                }
+            }
+            sweptPass = false;
+            if (error == 0) break;
+            for (Item p : items) {
+                if (!p.moved) continue;
+                p.moved = false;
+                bounds(p);
+                checkGrid(p);
+            }
+            if (error <= distance * .016f) break;
+        }
+        return error;
+    }
+
+    /** Resolve equal masses, treating a grabbed body as immovable during contact. */
+    private float collide(Item a, Item b, float distance) {
+        float dx = b.x - a.x, dy = b.y - a.y;
+        float d2 = dx*dx + dy*dy;
+        if (sweptPass && d2 < travelBound && !a.contact && !b.contact && held != a && held != b) {
+            if (sweep(a, b, dx, dy, d2, distance)) return .03f * distance;
+        }
+        if (d2 >= distance * distance) return 0;
+        return intersect(a, b, dx, dy, d2, distance);
+    }
+
+    /** Solve the relative segment against the contact circle, measuring t
+     * backwards from the end of the substep. This catches shallow hits even
+     * when both samples lie outside the circle. Only the first clean contact
+     * of each disc uses the swept path; stacks use position constraints. */
+    private boolean sweep(Item a, Item b, float dx, float dy, float d2, float distance) {
+        float ux = (a.x - a.oldX) - (b.x - b.oldX);
+        float uy = (a.y - a.oldY) - (b.y - b.oldY);
+        float travel2 = ux*ux + uy*uy;
+        if (travel2 < 1e-6f) return false;
+        float dot = dx*ux + dy*uy;
+        float gap = d2 - distance*distance;
+        if (dot + travel2 <= 0 || (gap >= 0 && dot >= 0)) return false;
+        float disc = dot*dot - travel2*gap;
+        if (disc <= 0) return false;
+        float t = ((float) Math.sqrt(disc) - dot) / travel2;
+        if (t <= 0 || t > 1) return false;
+        float nx = (dx + t*ux) / distance, ny = (dy + t*uy) / distance;
+        float closing = nx * (a.vx - b.vx) + ny * (a.vy - b.vy);
+        if (closing <= (gravity ? 38 : 0)) return false;
+        a.contact = b.contact = a.rebounding = b.rebounding = true;
+        a.moved = b.moved = true;
+        strike(a, b, nx, ny, closing, .5f, t * (nx * ux + ny * uy) / closing);
+        return true;
+    }
+
+    private void strike(Item a, Item b, float nx, float ny, float closing, float wa, float remaining) {
+        float wb = 1 - wa;
+        if (closing >= MIN_IMPACT_SPEED) {
+            impact(a, b, closing, nx, ny);
+            a.rebounding = b.rebounding = true;
+        }
+        float restitution = gravity ? .64f * contactBounce * clamp((closing - 38) / 80, 0, 1) : contactBounce;
+        float impulse = closing * (1 + restitution);
+        float tangent = (a.vy - b.vy) * nx - (a.vx - b.vx) * ny;
+        float friction = gravity && closing < 38 ? 0 : grip(tangent + a.rim + b.rim, impulse);
+        float jx = impulse * nx - friction * ny;
+        float jy = impulse * ny + friction * nx;
+        a.vx -= wa * jx;
+        a.vy -= wa * jy;
+        b.vx += wb * jx;
+        b.vy += wb * jy;
+        a.rim -= 2 * wa * friction;
+        b.rim -= 2 * wb * friction;
+        if (remaining > 0) {
+            a.x -= wa * remaining * jx;
+            a.y -= wa * remaining * jy;
+            b.x += wb * remaining * jx;
+            b.y += wb * remaining * jy;
+        }
+    }
+
+    private float intersect(Item a, Item b, float dx, float dy, float d2, float distance) {
+        a.contact = b.contact = a.moved = b.moved = true;
+        float d = (float) Math.sqrt(d2);
+        float inverse = d == 0 ? 0 : 1 / d;
+        float nx = d == 0 ? a.dx : dx * inverse, ny = d == 0 ? a.dy : dy * inverse;
+        float wa = a == held ? 0 : b == held ? 1 : .5f;
+        float wb = 1 - wa;
+        float overlap = (distance - d) * (d < .90f * distance ? 1.50f : gravity ? 1.24f : 1.12f);
+        // A row perfectly aligned on the floor has no sideways normal. When
+        // squeezed, let one disc roll up instead of compressing the whole row.
+        if (d < .92f * distance) {
+            Item free = a == held ? b : a;
+            if (a.y < cameraBand && Math.abs(dy) < .35f * distance) {
+                if (held == null) free = a.y >= b.y ? a : b;
+                free.y += .55f * overlap;
+            } else if (Math.abs(dy) < .01f * distance && (a.y <= top || a.y >= height - margin)) {
+                free.y += a.y <= top ? overlap * .6f : -overlap * .6f;
+            }
+            if (Math.abs(dx) < .01f * distance && (a.x <= margin || a.x >= width - margin)) {
+                free.x += a.x <= margin ? overlap * .6f : -overlap * .6f;
+            }
+        } else if (gravity && held == null) {
+            // After a quarter turn, gravity pushes along the old wall. A
+            // perfectly straight row transmits that pressure to the corner
+            // with almost no overlap. Redirect part of the contact correction
+            // inward on the uphill disc until it can roll around its support.
+            // No position bias once clear of the wall, and no extra impulse.
+            float band = .03f * distance;
+            if (Math.abs(dy) < band && Math.abs(tiltX) > Math.abs(tiltY) * 4) {
+                Item uphill = tiltX * dx > 0 ? a : b;
+                if (uphill.y < top + band) uphill.y += overlap * .2f;
+                else if (uphill.y > height - margin - band) uphill.y -= overlap * .2f;
+            } else if (Math.abs(dx) < band && Math.abs(tiltY) > Math.abs(tiltX) * 4) {
+                Item uphill = tiltY * dy > 0 ? a : b;
+                if (uphill.x < margin + band) uphill.x += overlap * .2f;
+                else if (uphill.x > width - margin - band) uphill.x -= overlap * .2f;
+            }
+        }
+        a.x -= wa * overlap * nx;
+        a.y -= wa * overlap * ny;
+        b.x += wb * overlap * nx;
+        b.y += wb * overlap * ny;
+        float closing = nx * (a.vx - b.vx) + ny * (a.vy - b.vy);
+        if (closing > 0) strike(a, b, nx, ny, closing, wa, 0);
+        if (held == a || held == b) slideAroundFinger(held == a ? b : a, distance);
+        return overlap;
+    }
+
+    /** At a wall, a direct push can trap an icon between two immovable
+     * contacts. Move it along the wall to the closest free tangent instead. */
+    private void slideAroundFinger(Item p, float distance) {
+        float x = clamp(p.x, margin, width - margin);
+        float y = clamp(p.y, top, height - margin);
+        boolean side = x != p.x, floor = y != p.y;
+        if (!side && !floor) return;
+        bounds(p);
+        float dx = x - held.x, dy = y - held.y;
+        float contact2 = distance * distance;
+        if (dx*dx + dy*dy >= contact2) return;
+        if (side) {
+            float offset = (float) Math.sqrt(contact2 - dx*dx);
+            if (dy < 0 || (dy == 0 && y > height / 2)) offset = -offset;
+            if (held.y + offset < top || held.y + offset > height - margin) offset = -offset;
+            if (held.y + offset >= top && held.y + offset <= height - margin) {
+                p.y = held.y + offset;
+                return;
+            }
+        }
+        if (floor) {
+            float offset = (float) Math.sqrt(contact2 - dy*dy);
+            if (dx < 0 || (dx == 0 && x > width / 2)) offset = -offset;
+            if (held.x + offset < margin || held.x + offset > width - margin) offset = -offset;
+            p.x = clamp(held.x + offset, margin, width - margin);
+        }
+    }
+}

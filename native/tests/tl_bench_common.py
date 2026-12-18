@@ -5,7 +5,7 @@ import os, re, subprocess, sys, base64, shutil, tarfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
-LINUXDIR = os.path.join(REPO, 'app/src/full/java/io/github/cyberdi3go/penguinshell/full/linux')
+LINUXDIR = os.path.join(REPO, 'app/src/full/java/org/nivoshell/penguinshell/full/linux')
 GUEST_PATH = '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
 USER = 'prueba'
 HOST = 'debian'

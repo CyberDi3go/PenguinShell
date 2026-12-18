@@ -1,4 +1,4 @@
-import io.github.cyberdi3go.penguinshell.full.pty.TlPty;
+import org.nivoshell.penguinshell.full.pty.TlPty;
 import java.io.*;
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;

@@ -7,27 +7,36 @@ plugins {
     alias(libs.plugins.paparazzi)
 }
 
+// Stable update channel for private previews. The .experimental suffix is an
+// installed application ID, not a version. Never derive it from versionName.
+val isolatedPreview = providers.gradleProperty("isolatedPreview").orNull == "true"
+
 android {
-    namespace = "io.github.cyberdi3go.penguinshell"
+    namespace = "org.nivoshell.penguinshell"
     compileSdk = 36
+    buildToolsVersion = "36.0.0"
+    androidResources { noCompress += "tgz" }
  // NDK oficial r29 (sdkmanager), para la receta nativa de la FULL (native/build-native.sh).
     ndkVersion = "29.0.14206865"
 
     defaultConfig {
-        applicationId = "io.github.cyberdi3go.penguinshell"
+        applicationId = "org.nivoshell.penguinshell.xfce"
         minSdk = 29
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.0.0-beta"
+        versionCode = 48
+        versionName = "2.0"
     }
 
  // PLAN-2.0.md §6/§7.1: variantes FULL (GitHub, Linux con proot) y PLAY (sin red ni Linux).
     flavorDimensions += "distribucion"
     productFlavors {
         create("full") {
+            // Keep this ID across updates. Increment versionCode instead.
+            applicationIdSuffix = if (isolatedPreview) ".experimental" else ".lab"
+            manifestPlaceholders["mobileLabel"] = "@string/app_name"
             dimension = "distribucion"
-            versionCode = 4
-            versionName = "1.0.0-beta"
+            versionCode = 48
+            versionName = "2.0"
  // proot, talloc y tlpty solo se compilan para arm64-v8a.
             ndk {
                 abiFilters += "arm64-v8a"
@@ -101,7 +110,16 @@ kotlin {
     }
 }
 
+// Start Paparazzi's existing JVM agent with the test worker. Restricted
+// hosts may not allow a second JVM to attach after the worker has started.
+val paparazziAgent = configurations.create("paparazziAgent") {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+    isTransitive = false
+}
+
 dependencies {
+    add(paparazziAgent.name, "net.bytebuddy:byte-buddy-agent:1.18.7")
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.foundation)
@@ -119,9 +137,15 @@ dependencies {
 // ./gradlew test -Pdesign o :app:recordPaparazziDebug -Pdesign).
 // Evita el fallo intermitente de layoutlib en los tests normales.
 tasks.withType<Test>().configureEach {
-    if (!project.hasProperty("design")) {
+    if (System.getenv("CI") == "true") reports.html.required.set(false)
+    if (project.hasProperty("design")) {
+        val agentFiles = paparazziAgent
+        jvmArgumentProviders.add(CommandLineArgumentProvider {
+            listOf("-javaagent:${agentFiles.singleFile.absolutePath}")
+        })
+    } else {
         filter {
-            excludeTestsMatching("io.github.cyberdi3go.penguinshell.ui.snap.*")
+            excludeTestsMatching("org.nivoshell.penguinshell.ui.snap.*")
         }
     }
 }

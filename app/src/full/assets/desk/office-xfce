@@ -1,0 +1,85 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Also used by Thunar and Debian .desktop entries (Exec=libreoffice ...).
+set -eu
+umask 077
+# A login shell in xfce4-terminal has deliberately dropped the desktop
+# identity. Restore it only for GUI clients, never for sudo or the parent shell.
+case "${XDG_RUNTIME_DIR-}" in
+  /mnt/desk/r.??????)
+    if [[ -f $XDG_RUNTIME_DIR/passwd && -f $XDG_RUNTIME_DIR/group && -z ${LD_PRELOAD-} ]]; then
+        export NSS_WRAPPER_PASSWD="$XDG_RUNTIME_DIR/passwd" NSS_WRAPPER_GROUP="$XDG_RUNTIME_DIR/group"
+        export LD_PRELOAD=/usr/local/lib/ps-session.so:/usr/lib/aarch64-linux-gnu/libnss_wrapper.so:/usr/local/lib/ps-accept.so
+    fi ;;
+esac
+# ps-open belongs only to this desktop session. No URI handlers, .desktop
+# launchers, shell parsing or automatic retries with a second Office profile.
+name=${0##*/}
+if [[ $name == ps-open ]]; then
+    usage='Uso: ps-open [--basic] archivo
+Abre carpetas, PDF, imágenes, texto o documentos de Office de tu carpeta personal.
+Usa --basic solo con Office, tras cerrar el documento en el perfil habitual.'
+    if [[ ${1-} == --help ]]; then printf '%s\n' "$usage"; exit 0; fi
+    basic=0
+    if [[ ${1-} == --basic ]]; then basic=1; shift; fi
+    if (( $# != 1 )); then printf '%s\n' "$usage" >&2; exit 2; fi
+    if ! IFS= read -r -d '' file < <(realpath -ze -- "$1" 2>/dev/null) ||
+        [[ $file != "$HOME" && $file != "$HOME/"* ]] || [[ ! -r $file ]]; then
+        echo 'Elige una ruta accesible dentro de tu carpeta personal de Debian.' >&2
+        exit 1
+    fi
+    if [[ -d $file ]]; then
+        viewer=thunar
+    elif [[ -f $file ]]; then
+        case "${file,,}" in
+            *.pdf) viewer=zathura ;;
+            *.png|*.jpg|*.jpeg|*.bmp|*.gif|*.webp|*.tif|*.tiff) viewer=ristretto ;;
+            *.txt|*.md|*.log|*.json|*.ini) viewer=mousepad ;;
+            *.odt|*.doc|*.docx|*.rtf) viewer=lowriter ;;
+            *.ods|*.xls|*.xlsx|*.csv) viewer=localc ;;
+            *.odp|*.ppt|*.pptx) viewer=loimpress ;;
+            *.odg) viewer=lodraw ;;
+            *) echo 'Formato no compatible. Prueba «Abrir con» en Archivos.' >&2; exit 2 ;;
+        esac
+    else
+        echo 'Elige un archivo normal o una carpeta.' >&2
+        exit 1
+    fi
+    case "$viewer" in
+        lo*) name=$viewer; set -- "$file"
+             if (( basic )); then export PS_OFFICE_RECOVERY=1; fi ;;
+        *) if (( basic )); then printf '%s\n' "$usage" >&2; exit 2; fi
+           exec "$viewer" "$file" ;;
+    esac
+fi
+case "$name" in
+    lowriter|localc|loimpress|lodraw)
+        if [[ ! -x /usr/bin/$name || ! -x /usr/bin/libreoffice ]]; then
+            echo "Falta el componente. Instálalo con sudo apt install libreoffice-${name#lo}" >&2
+            exit 127
+        fi
+        set -- "--${name#lo}" "$@" ;;
+esac
+if [[ ! -x /usr/bin/libreoffice ]]; then
+    echo "Instala LibreOffice en Debian con sudo apt install libreoffice" >&2
+    exit 127
+fi
+export SAL_DISABLESKIA=1 SAL_DISABLE_OPENCL=1 SAL_DISABLEGL=1
+if [[ ${PS_OFFICE_RECOVERY-} == 1 ]]; then
+    # No splash helper or reuse of the default profile. Keep document locking.
+    export SAL_USE_VCLPLUGIN=gen
+    binary=/usr/lib/libreoffice/program/soffice.bin
+    for pass in 1 2 3; do
+        code=0
+        "$binary" "-env:UserInstallation=file://$HOME/.config/penguinshell-office" --nologo "$@" || code=$?
+        case "$code" in 79|81) continue ;; *) exit "$code" ;; esac
+    done
+    exit "$code"
+fi
+# A bare launch should open a visible document even on minimal installations.
+if (( $# == 0 )); then
+    for part in writer calc impress draw; do
+        if [[ -x /usr/bin/lo$part ]]; then set -- "--$part"; break; fi
+    done
+fi
+exec /usr/bin/libreoffice --nologo "$@"

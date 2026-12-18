@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1920" viewBox="0 0 1920 1920">
+ <defs>
+  <linearGradient id="a" x2="0" y2="1"><stop stop-color="#301b47"/><stop offset=".6" stop-color="#f19b8b"/><stop offset="1" stop-color="#ffc291"/></linearGradient>
+  <linearGradient id="b" x2=".6" y2="1"><stop stop-color="#ffbf86"/><stop offset=".55" stop-color="#bd455e"/><stop offset="1" stop-color="#442346"/></linearGradient>
+  <linearGradient id="c" x2=".3" y2="1"><stop stop-color="#a44057"/><stop offset=".36" stop-color="#592746"/><stop offset="1" stop-color="#1b1534"/></linearGradient>
+ </defs>
+ <path fill="url(#a)" d="M0 0H1920V1920H0Z"/>
+ <circle fill="#ffddb1" cx="868" cy="892" r="146"/>
+ <path fill="#c35962" d="M0 940Q160 840 390 866T1120 1000T1920 790V1920H0Z"/>
+ <path fill="url(#b)" d="M0 822C794 780 672 1141 1920 1100V1920H0"/>
+ <path fill="url(#b)" d="M1920 812C1240 711 1341 1246 0 1204V1920H1920"/>
+ <path fill="url(#c)" d="M0 864C379 928 600 1357 1920 1337V1920H0"/>
+ <path fill="#211332" d="M1920 1220Q1598 1152 1199 1410T0 1713V1920H1920"/>
+</svg>

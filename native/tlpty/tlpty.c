@@ -2,7 +2,7 @@
  * libtlpty.so — pty propio de Terminal Launcher FULL (PLAN-2.0.md §2 y §7).
  * Copyright (C) 2026 Terminal Launcher contributors. Licencia: GPL-3.0-or-later.
  *
- * Implementa por JNI la API io.github.cyberdi3go.penguinshell.full.pty.TlPty:
+ * Implementa por JNI la API org.nivoshell.penguinshell.full.pty.TlPty:
  *   spawn(path, argv, envp, cwd, rows, cols) -> int[]{masterFd, pid}
  *   resize(fd, rows, cols), waitFor(pid) -> int, signal(pid, sig), close(fd)
  *   echoOn(fd) -> 1 eco encendido, 0 apagado, -1 error (tcgetattr sobre el maestro)
@@ -93,7 +93,7 @@ fail:
 }
 
 JNIEXPORT jintArray JNICALL
-Java_io_github_cyberdi3go_penguinshell_full_pty_TlPty_spawn(JNIEnv *env, jclass clazz,
+Java_org_nivoshell_penguinshell_full_pty_TlPty_spawn(JNIEnv *env, jclass clazz,
         jstring jpath, jobjectArray jargv, jobjectArray jenvp, jstring jcwd, jint rows, jint cols) {
     (void)clazz;
     jintArray result = NULL;
@@ -150,7 +150,7 @@ out:
 }
 
 JNIEXPORT void JNICALL
-Java_io_github_cyberdi3go_penguinshell_full_pty_TlPty_resize(JNIEnv *env, jclass clazz,
+Java_org_nivoshell_penguinshell_full_pty_TlPty_resize(JNIEnv *env, jclass clazz,
         jint fd, jint rows, jint cols) {
     (void)clazz;
     struct winsize ws = { .ws_row = (unsigned short)rows, .ws_col = (unsigned short)cols };
@@ -158,7 +158,7 @@ Java_io_github_cyberdi3go_penguinshell_full_pty_TlPty_resize(JNIEnv *env, jclass
 }
 
 JNIEXPORT jint JNICALL
-Java_io_github_cyberdi3go_penguinshell_full_pty_TlPty_waitFor(JNIEnv *env, jclass clazz, jint pid) {
+Java_org_nivoshell_penguinshell_full_pty_TlPty_waitFor(JNIEnv *env, jclass clazz, jint pid) {
     (void)env; (void)clazz;
     int st;
     for (;;) {
@@ -173,19 +173,19 @@ Java_io_github_cyberdi3go_penguinshell_full_pty_TlPty_waitFor(JNIEnv *env, jclas
 }
 
 JNIEXPORT void JNICALL
-Java_io_github_cyberdi3go_penguinshell_full_pty_TlPty_signal(JNIEnv *env, jclass clazz, jint pid, jint sig) {
+Java_org_nivoshell_penguinshell_full_pty_TlPty_signal(JNIEnv *env, jclass clazz, jint pid, jint sig) {
     (void)env; (void)clazz;
     if (pid > 0) kill(-pid, sig);                   /* al grupo entero (setsid => pgid == pid) */
 }
 
 JNIEXPORT void JNICALL
-Java_io_github_cyberdi3go_penguinshell_full_pty_TlPty_close(JNIEnv *env, jclass clazz, jint fd) {
+Java_org_nivoshell_penguinshell_full_pty_TlPty_close(JNIEnv *env, jclass clazz, jint fd) {
     (void)env; (void)clazz;
     if (fd >= 0) close(fd);
 }
 
 JNIEXPORT jint JNICALL
-Java_io_github_cyberdi3go_penguinshell_full_pty_TlPty_echoOn(JNIEnv *env, jclass clazz, jint fd) {
+Java_org_nivoshell_penguinshell_full_pty_TlPty_echoOn(JNIEnv *env, jclass clazz, jint fd) {
     (void)env; (void)clazz;
     struct termios t;
     if (fd < 0 || tcgetattr(fd, &t) != 0) return -1;

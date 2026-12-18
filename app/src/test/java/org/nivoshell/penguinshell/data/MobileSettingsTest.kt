@@ -1,0 +1,118 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package org.nivoshell.penguinshell.data
+
+import org.junit.Assert.*
+import org.junit.Test
+import org.nivoshell.penguinshell.api.TerminalSettings
+import org.nivoshell.penguinshell.commands.SetCommand
+
+class MobileSettingsTest {
+    private fun load(text: String, base: TerminalSettings = TerminalSettings()): TerminalSettings {
+        val ok = ConfigParser.parse(text) as ConfigParser.Result.Ok
+        return SettingsStoreImpl.sanitize(ok.parsed.applyTo(base))
+    }
+
+    @Test fun upgradingKeepsFavoritesAndLeavesMotionOnInBatterySaver() {
+        val settings = load("fav = app.notes\napp-sort = frequent\nanim = on")
+        assertEquals(listOf("app.notes"), settings.favorites)
+        assertEquals("frequent", settings.appSort)
+        assertTrue(settings.anim)
+        assertEquals(80, settings.mobileIconSize)
+        assertFalse(settings.mobileSearchButton)
+        assertFalse(settings.mobileDrawerButton)
+        assertFalse(settings.mobileReduceFps)
+        assertEquals(100, settings.mobileIntensity)
+        assertEquals(100, settings.mobileShakeSensitivity)
+        assertTrue(settings.mobileMinimalIcons)
+        assertTrue(settings.mobileStatusBar)
+        assertFalse(settings.mobileCollisionHaptics)
+        assertTrue(settings.mobileMotionLight)
+        assertFalse(settings.mobileGravity)
+        assertFalse(settings.mobileAutoRotate)
+        assertFalse(settings.mobilePauseOnSaver)
+    }
+
+    @Test fun mobileChoicesSurviveRestartAndPartialConfigurationImports() {
+        val altered = TerminalSettings(
+            mobileDrawerButton = true, mobileSearchButton = true, mobileReduceFps = true,
+            mobileShakeSensitivity = 68,
+            mobileIconSize = 53, mobileIntensity = 128, mobileGravity = true, mobileAutoRotate = true,
+            mobilePauseOnSaver = true, mobileMinimalIcons = false, mobileStatusBar = false,
+            mobileCollisionHaptics = true, mobileMotionLight = false,
+            favorites = listOf("app.music", "app.photos")
+        )
+        assertEquals(altered, load(ConfigParser.render(altered)))
+        assertEquals(altered.copy(mobileGravity = false), load("icon-gravity = off", altered))
+        val reset = SetCommand.change(altered, "icon-size", "default") as SetCommand.Outcome.Changed
+        assertEquals(altered.copy(mobileIconSize = 80), reset.next)
+    }
+
+    @Test fun gesturesRemainAvailableAndControlsAreIndependent() {
+        val old = load("icon-size = 44")
+        assertEquals(44, old.mobileIconSize)
+        assertEquals(old.copy(mobileSearchButton = true), load("search-button = on", old))
+        assertEquals(old.copy(mobileDrawerButton = true), load("drawer-button = on", old))
+        assertEquals(old.copy(mobileReduceFps = true), load("saver-fps = on", old))
+    }
+
+    @Test fun mobileStatusBarIsIndependentOfTheTerminalHeaderAndNavigation() {
+        val base = TerminalSettings(showHeader = true, hideNavBar = false, mobileAutoRotate = true)
+        val hidden = load("mobile-status = off", base)
+        assertEquals(base.copy(mobileStatusBar = false), hidden)
+        assertEquals(hidden, load("mobile-rotate = on", hidden))
+        val reset = SetCommand.change(hidden, "mobile-status", "default") as SetCommand.Outcome.Changed
+        assertEquals(base, reset.next)
+    }
+
+    @Test fun collisionHapticsAreOptInAndDoNotEnableTerminalFeedback() {
+        val base = TerminalSettings(haptic = false, mobileGravity = true)
+        val enabled = load("icon-haptics = on", base)
+        assertEquals(base.copy(mobileCollisionHaptics = true), enabled)
+        assertEquals(enabled.copy(haptic = true), load("haptic = on", enabled))
+        val reset = SetCommand.change(enabled, "icon-haptics", "default") as SetCommand.Outcome.Changed
+        assertEquals(base, reset.next)
+    }
+
+    @Test fun lightCanBeTurnedOffWithoutLosingHapticsOrMotion() {
+        val base = TerminalSettings(mobileCollisionHaptics = true, mobileGravity = true)
+        val plain = load("icon-light = off", base)
+        assertEquals(base.copy(mobileMotionLight = false), plain)
+        val reset = SetCommand.change(plain, "icon-light", "default") as SetCommand.Outcome.Changed
+        assertEquals(base, reset.next)
+    }
+
+    @Test fun shakeSensitivityCanBeMutedAndRestoredIndependently() {
+        val base = TerminalSettings(mobileGravity = true, mobileIntensity = 128)
+        for (v in listOf(0, 1, 50, 75, 100, 150)) {
+            val changed = load("shake-sensitivity = $v", base)
+            assertEquals(base.copy(mobileShakeSensitivity = v), changed)
+            assertEquals(changed, load(ConfigParser.render(changed)))
+        }
+        for (v in listOf("-1", "151", "80.2", "NaN", "2147483648")) {
+            assertTrue(ConfigParser.parse("shake-sensitivity = $v") is ConfigParser.Result.Fail)
+        }
+        val muted = SettingsStoreImpl.sanitize(base.copy(mobileShakeSensitivity = -1))
+        assertEquals(base.copy(mobileShakeSensitivity = 0), muted)
+        assertEquals(150, SettingsStoreImpl.sanitize(base.copy(mobileShakeSensitivity = 200)).mobileShakeSensitivity)
+        val reset = SetCommand.change(muted, "shake-sensitivity", "default") as SetCommand.Outcome.Changed
+        assertEquals(base, reset.next)
+    }
+
+    @Test fun invalidSettingsAreRejectedAndRawImportsAreBounded() {
+        for (speed in listOf(60, 91, 100, 140)) assertEquals(speed, load("icon-intensity = $speed").mobileIntensity)
+        for (speed in listOf("59", "141", "infinity", "89.9", "2147483648")) {
+            assertTrue(ConfigParser.parse("icon-intensity = $speed") is ConfigParser.Result.Fail)
+        }
+        assertEquals(140, SettingsStoreImpl.sanitize(TerminalSettings(mobileIntensity = 900)).mobileIntensity)
+        assertEquals(60, SettingsStoreImpl.sanitize(TerminalSettings(mobileIntensity = -42)).mobileIntensity)
+        for (size in listOf(28, 29, 44, 80)) assertEquals(size, load("icon-size = $size").mobileIconSize)
+        for (bad in listOf("icon-size = 27", "icon-size = 81", "icon-size = 40.5", "icon-size = NaN",
+            "icon-gravity = sometimes", "mobile-rotate = 4", "pause-saver = -1", "simple-icons = ?",
+            "icon-light = auto", "mobile-status = 2", "mobile-status = on\nmobile-status = off", "icon-haptics = 3",
+            "icon-size = 44\nicon-size = 55")) {
+            assertTrue(bad, ConfigParser.parse(bad) is ConfigParser.Result.Fail)
+        }
+        assertEquals(28, SettingsStoreImpl.sanitize(TerminalSettings(mobileIconSize = Int.MIN_VALUE)).mobileIconSize)
+        assertEquals(80, SettingsStoreImpl.sanitize(TerminalSettings(mobileIconSize = Int.MAX_VALUE)).mobileIconSize)
+    }
+}

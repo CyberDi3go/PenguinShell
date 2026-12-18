@@ -6,8 +6,8 @@ GPLv3 from https://www.gnu.org/licenses/gpl-3.0.txt). Official license
 texts shipped with this release are in `licenses/` and, in the APK,
 `assets/licenses/`. Run `licenses` or `help licenses` in the app.
 
-The third-party components below keep their own licenses, all compatible
-with GPLv3.
+The third-party components retain their own licenses. Paths shown as
+`licenses/` refer to [the packaged license texts](app/src/main/assets/licenses/).
 
 ## proot 5.5.0 (GPLv2+)
 
@@ -109,17 +109,13 @@ JUnit and Paparazzi are test-only and are not packaged in the APK.
   https://creativecommons.org/licenses/by/3.0/ — text in `licenses/CC-BY-3.0.txt`
 - Reference: https://developer.android.com/distribute/marketing-tools/brand-guidelines
 
-## Debian rootfs (not in the APK)
+## Debian 13 ARM64, Xfce and TigerVNC
 
-The Debian root filesystem is **not** bundled in the APK. It is downloaded
-only when you run `linux install`, over HTTPS, and checked against a
-pinned SHA-256 before extraction.
-
-- Source URL (exact):
-  https://raw.githubusercontent.com/debuerreotype/docker-debian-artifacts/657d5664bd8e7d6833fa48225b8110774cc17666/stable/oci/blobs/rootfs.tar.gz
-- Debian 13.8 (trixie / stable), debuerreotype commit
-  `657d5664bd8e7d6833fa48225b8110774cc17666`
-- SHA-256: `63ba5aa70d470a096482f66a07910982a200272b2853a56198a0d1df543c7be2`
-- Packages inside that image keep their own licenses (typically under
-  `/usr/share/doc/*/copyright` once installed). They are not
-  redistributed by this APK.
+Debian main is distributed as a separate user space alongside the Android app.
+Package versions and source package names are listed in packaging/packages.tsv
+and in /usr/share/penguinshell/packages.tsv. Individual copyright and licence
+files are under /usr/share/doc/*/copyright. See [the Debian source index](packaging/SOURCES.md) and its [file hashes](packaging/source-files.tsv). Source is available via
+https://sources.debian.org/ and https://snapshot.debian.org/package/ by source
+package name and exact source version. The unmodified packages are assembled
+by packaging/Dockerfile. The two compatibility libraries are built from
+packaging/session.c and packaging/accept.c in this repository.

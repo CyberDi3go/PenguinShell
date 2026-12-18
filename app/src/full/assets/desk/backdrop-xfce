@@ -1,0 +1,94 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Keep the original SVG as the preference. Xfdesktop performs the centred
+# cover crop itself, at the display resolution, without per-size raster files.
+set -euo pipefail
+umask 077
+export LC_ALL=C
+
+# The RandR name may change across an upgrade. Workspaces can also be
+# customised independently via Xfce's settings after installation.
+property() { xfconf-query -c xfce4-desktop -p "$1" 2>/dev/null || :; }
+backdrop() {
+    local output workspace=0
+    output=$(xrandr --current | awk '$2=="connected" && !seen++ {print $1}')
+    [[ $output =~ ^[A-Za-z0-9._-]+$ ]] || return 1
+    if [[ $(property /backdrop/single-workspace-mode) == false ]]; then
+        workspace=$(xprop -root _NET_CURRENT_DESKTOP) || return 1
+        workspace=${workspace##* }
+    else
+        workspace=$(property /backdrop/single-workspace-number)
+        workspace=${workspace:-0}
+    fi
+    [[ $workspace =~ ^[0-9]{1,3}$ ]] || return 1
+    base="/backdrop/screen0/monitor$output/workspace$workspace"
+}
+
+# A rotation, keyboard animation or app switch can produce a rapid series
+# of geometry events. Let Xfdesktop repaint normally and only ask it to
+# refresh when no replacement root pixmap arrived after the final resize.
+# No timers run while idle. Stop with the session, even on a closed display.
+watch_geometry() {
+    local owner=$1 line geometry= pending= painted= burst=
+    exec 3< <(exec xprop -root -spy _NET_DESKTOP_GEOMETRY _XROOTPMAP_ID)
+    reader=$!
+    trap 'kill "$reader" 2>/dev/null || :' EXIT
+    trap 'exit 0' TERM INT HUP
+    while :; do
+        if [[ -z $pending ]]; then
+            IFS= read -r -u 3 line || break
+        elif ! IFS= read -r -u 3 -t .38 line; then
+            kill -0 "$owner" 2>/dev/null || break
+            # A pixmap announced after two overlapping resizes can still
+            # belong to the intermediate geometry. Refresh just once.
+            if [[ -n $burst || -z $painted ]]; then
+                timeout 3 xfdesktop --reload >/dev/null 2>&1 || :
+            fi
+            pending= burst=
+            continue
+        fi
+        case "$line" in
+          _NET_DESKTOP_GEOMETRY*' = '*)
+            [[ $geometry != "$line" ]] || continue
+            if [[ -n $geometry ]]; then
+                if [[ -n $pending ]]; then burst=1; fi
+                pending=1
+                painted=
+            fi
+            geometry=$line ;;
+          # Even when the Cairo surface has no X pixmap, Xfdesktop posts
+          # a fresh property event with ID 0 after each completed repaint.
+          _XROOTPMAP_ID*'0x'*) painted=1 ;;
+          _XROOTPMAP_ID*) painted= ;;
+        esac
+    done
+}
+
+marker=$XDG_CONFIG_HOME/xfce4/.penguin-cover-v2
+case ${1-} in
+  watch) watch_geometry "$2"; exit ;;
+  init) [[ ! -e $marker ]] || exit 0 ;;
+  fresh|wall-wallpaper|wall-tide|wall-dusk|wall-aurora|wall-eclipse) ;;
+  *) exit 2 ;;
+esac
+backdrop
+if [[ $1 == fresh ]]; then
+    image=$DESK/wallpaper.svg
+elif [[ $1 == init ]]; then
+    # A missing first-run marker must never replace a personal wallpaper.
+    # Repair the bundled choices only. Respect unrelated Xfce preferences.
+    image=$(property "$base/last-image")
+    case "$image" in
+      "$DESK"/wallpaper.svg|"$DESK"/tide.svg|"$DESK"/dusk.svg|"$DESK"/aurora.svg|"$DESK"/eclipse.svg)
+        if [[ $(property "$base/image-style") == 5 ]]; then touch "$marker"; exit 0; fi ;;
+      *) touch "$marker"; exit 0 ;;
+    esac
+else
+    image="$DESK/${1#wall-}.svg"
+fi
+[[ -r $image ]] || exit 1
+xfconf-query -c xfce4-desktop -p "$base/image-style" -n -t int -s 5
+xfconf-query -c xfce4-desktop -p "$base/last-image" -n -t string -s "$image"
+# Migrate bundled styles once only. Later manual choices in Xfce win,
+# and subsequent launches need no RandR or xfconf calls at all.
+touch "$marker"

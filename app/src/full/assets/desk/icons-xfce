@@ -1,0 +1,37 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Supply missing generic XDG names from the installed Adwaita and Xfce artwork.
+# Never replace a user's own icons.
+set -eu
+target="$XDG_DATA_HOME/icons/hicolor/scalable/apps"
+[[ ! -e $target/.ps-v3 ]] || exit 0
+mkdir -p "$target"
+link_icon() {
+    if [[ -f $2 && ! -e $target/$1.svg && ! -L $target/$1.svg ]]; then
+        ln -s "$2" "$target/$1.svg"
+    fi
+}
+apps=/usr/share/icons/hicolor/scalable/apps
+link_icon utilities-terminal "$apps/org.xfce.terminal.svg"
+link_icon system-file-manager "$apps/org.xfce.thunar.svg"
+link_icon accessories-text-editor "$apps/org.xfce.mousepad.svg"
+link_icon start-here "$apps/org.xfce.panel.applicationsmenu.svg"
+# Symbolic Adwaita icons need a foreground when rendered as regular icons.
+for entry in categories/* legacy/preferences-* actions/system-* legacy/web-browser \
+    mimetypes/x-office-* places/folder-remote; do
+    for icon in /usr/share/icons/Adwaita/symbolic/$entry-symbolic.svg; do
+        [[ -f $icon ]] || continue
+        name=${icon##*/}
+        dest="$target/${name%-symbolic.svg}.svg"
+        if [[ ! -e $dest && ! -L $dest ]]; then
+            (set -C; sed -E 's/#(2e3436|241f31|000000)/#a5e3db/ig;s/currentColor/#a5e3db/g' "$icon" >"$dest")
+        fi
+    done
+done
+for pair in applications-office:x-office-document applications-internet:web-browser \
+    applications-development:applications-engineering applications-other:applications-utilities \
+    applications-accessories:applications-utilities applications-education:applications-science \
+    applications-settings:preferences-system; do
+    link_icon "${pair%:*}" "$target/${pair#*:}.svg"
+done
+touch "$target/.ps-v3"

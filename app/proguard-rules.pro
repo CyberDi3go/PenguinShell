@@ -7,4 +7,4 @@
 -renamesourcefileattribute SourceFile
 
 # punto de extensión del flavor full (CommandExtensions la carga por reflexión).
--keep class io.github.cyberdi3go.penguinshell.flavor.FullExtension { <init>(); }
+-keep class org.nivoshell.penguinshell.flavor.FullExtension { <init>(); }

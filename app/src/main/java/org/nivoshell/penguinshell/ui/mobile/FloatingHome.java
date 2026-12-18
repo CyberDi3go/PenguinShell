@@ -1,0 +1,1023 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package org.nivoshell.penguinshell.ui.mobile;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.view.Display;
+import android.view.HapticFeedbackConstants;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.Surface;
+import android.view.VelocityTracker;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.ViewParent;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityManager;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityNodeProvider;
+import android.widget.Button;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/** One gesture surface. Each world retains its own positions when switching. */
+public final class FloatingHome extends View implements SensorEventListener {
+    public interface Listener {
+        void onTap(String id);
+        void onHold(String id, float xPx, float yPx);
+        default void onBackgroundSwipe(boolean upwards) { }
+    }
+
+    // Outside the package[/activity][@profile] namespace. A widget is a
+    // physics body, never an app that can be launched, hidden or uninstalled.
+    public static final String WIDGET_PREFIX = "@widget/";
+    private static final int NONE = -1;
+    private static final float RAD_TO_DEG = 57.29578f;
+    private final Listener listener;
+    private final SensorManager sensors;
+    private final AccessibilityManager accessibility;
+    private final Flow home = new Flow(), drawer = new Flow();
+    private Flow flow = home;
+    private final TiltInput tilt = new TiltInput();
+    private final ArrayList<String> ids = new ArrayList<>();
+    private final ArrayList<Bitmap> images = new ArrayList<>();
+    private boolean[] upright = new boolean[0];
+    private final ArrayList<Flow.Item> items = new ArrayList<>();
+    private final ArrayList<Flow.Item> departing = new ArrayList<>();
+    private final ArrayList<Bitmap> oldImages = new ArrayList<>();
+    // Cache the shared identity once per navigation, never by hashing 500
+    // package names on each animation frame.
+    private final ArrayList<Flow.Item> origins = new ArrayList<>();
+    private final MotionLight light;
+    private final ThrowVelocity throwVelocity = new ThrowVelocity();
+    private boolean collisionHaptics, motionLight = true;
+    private int accent;
+    private final CollisionFeedback contacts = new CollisionFeedback();
+    private final MobilePacing pacing = new MobilePacing();
+    private Flow previous;
+    // Virtual children already have stable indices. Do not retain a second
+    // hash table of the same package names for accessibility.
+    private String[] labels = new String[0];
+    private int diameterDp = -1, shakePercent = -1;
+    private final float dp;
+    private final int slop, longPress;
+    private final RectF rect = new RectF();
+    private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint ink = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final DrawerReveal reveal = new DrawerReveal();
+
+    private int pressed = NONE, finger = NONE, keyboard = NONE;
+    private int selected = NONE, hovered = NONE;
+    private float downX, downY, startX, startY;
+    private float swipeOriginX = .5f, swipeOriginY = .88f;
+    private boolean drawerSwipe;
+    private static final int OPEN_DRAWER = 0x01020000;
+    private static final int OPEN_SEARCH = 0x01020001;
+    private long downAt, lastTouch, dragAt, releasedAt;
+    // Tiny icons have larger tap targets. A stroke in their transparent margin
+    // must still navigate, even in a very dense app drawer.
+    private int nearby = NONE;
+    private boolean emptyPress, haptics = true, hasSensor, gravityEnabled;
+    private int released = NONE;
+    private float fromScale, releaseScale = 1;
+    private VelocityTracker tracker;
+    private boolean dragging, motionEnabled = true, saving;
+    private boolean usesSensor = true;
+    private boolean attached, paused, running, subscribed, pendingFrame, explore;
+    private long lastFrame, activeUntil, since, nextDisplayCheck;
+    private double seconds;
+    private final AccessibilityManager.TouchExplorationStateChangeListener exploration =
+            enabled -> { cancelPress(); clearVirtualFocus(); keyboard = NONE; refresh(); };
+
+    public FloatingHome(Context c, Listener listener) {
+        super(c);
+        this.listener = listener;
+        sensors = c.getSystemService(SensorManager.class);
+        accessibility = c.getSystemService(AccessibilityManager.class);
+        dp = getResources().getDisplayMetrics().density;
+        light = new MotionLight(dp);
+        slop = ViewConfiguration.get(c).getScaledTouchSlop();
+        longPress = Math.max(490, ViewConfiguration.getLongPressTimeout());
+        setFocusable(true);
+        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+        line.setStyle(Paint.Style.STROKE);
+        line.setStrokeCap(Paint.Cap.ROUND);
+        line.setStrokeWidth(2 * dp);
+    }
+
+    private static Bitmap bitmap(Drawable icon) {
+        return icon instanceof BitmapDrawable ? ((BitmapDrawable)icon).getBitmap() : null;
+    }
+
+    /** Package changes update the scene. Incremental bitmap loads only refresh the artwork. */
+    public void setApps(LinkedHashMap<String,Drawable> entries, boolean expanded) {
+        Flow next = expanded ? drawer : home;
+        boolean switchPage = next != flow;
+        // A new reading or icon batch often changes just one texture. Match
+        // in insertion order without rehashing or copying the whole drawer.
+        // On a mismatch this page is rebuilt below. A page switch always
+        // bypasses this pass to preserve its outgoing artwork for the fade.
+        if (!switchPage && entries.size() == ids.size()) {
+            int i = 0;
+            boolean repaint = false;
+            for (Map.Entry<String,Drawable> entry : entries.entrySet()) {
+                if (!ids.get(i).equals(entry.getKey())) break;
+                Bitmap image = bitmap(entry.getValue());
+                if (images.get(i) != image) {
+                    images.set(i, image);
+                    repaint = true;
+                }
+                ++i;
+            }
+            if (i == ids.size()) {
+                if (repaint) invalidate();
+                return;
+            }
+        }
+        cancelPress();
+        clearVirtualFocus();
+        keyboard = NONE;
+        released = NONE;
+        light.clear();
+        endTransition();
+        if (switchPage && running && motionEnabled && !explore) {
+            previous = flow;
+            for (int i = 0; i < ids.size(); ++i) {
+                if (!entries.containsKey(ids.get(i))) {
+                    departing.add(items.get(i));
+                    oldImages.add(images.get(i));
+                }
+            }
+        }
+        flow = next;
+        if (switchPage) flow.rebaseTilt(tilt.tx, tilt.ty);
+        ids.clear();
+        for (String id : entries.keySet()) ids.add(id);
+        if (labels.length < ids.size()) labels = new String[ids.size()];
+        else java.util.Arrays.fill(labels, null);
+        flow.sync(ids);
+        items.clear();
+        if (upright.length < ids.size()) upright = new boolean[ids.size()];
+        for (int i = 0; i < ids.size(); ++i) {
+            String id = ids.get(i);
+            items.add(flow.get(id));
+            upright[i] = id.startsWith(WIDGET_PREFIX);
+        }
+        if (previous != null) {
+            for (String id : ids) origins.add(previous.get(id));
+            Flow.Item trigger = home.get("drawer");
+            long now = SystemClock.uptimeMillis();
+            if (trigger != null && !drawerSwipe) reveal.start(trigger, expanded, now);
+            else reveal.startAt(swipeOriginX * getWidth() / dp, swipeOriginY * getHeight() / dp, expanded, now);
+            if (!expanded) drawerSwipe = false;
+        }
+        wake(490);
+        images.clear();
+        for (Drawable icon : entries.values()) images.add(bitmap(icon));
+        refresh();
+        invalidate();
+    }
+
+    private void endTransition() {
+        reveal.end();
+        previous = null;
+        origins.clear();
+        departing.clear();
+        oldImages.clear();
+    }
+
+    public void setInteraction(int intensity, boolean haptic) {
+        home.setIntensity(intensity * .01f);
+        drawer.setIntensity(intensity * .01f);
+        haptics = haptic;
+    }
+
+    private boolean reachesTop;
+    private float[] topObstaclesPx;
+
+    /** Insets are pixels. Both worlds integrate positions and velocities in dp. */
+    public void setTopEdge(boolean edgeToEdge, float[] cutoutsPx) {
+        if (!edgeToEdge || (cutoutsPx != null && cutoutsPx.length == 0)) cutoutsPx = null;
+        if (reachesTop == edgeToEdge && java.util.Arrays.equals(topObstaclesPx, cutoutsPx)) return;
+        reachesTop = edgeToEdge;
+        topObstaclesPx = cutoutsPx == null ? null : cutoutsPx.clone();
+        float[] localDp = topObstaclesPx == null ? null : topObstaclesPx.clone();
+        if (localDp != null) {
+            for (int i = 0; i < localDp.length; i++) localDp[i] /= dp;
+        }
+        home.setTopEdge(edgeToEdge, localDp);
+        drawer.setTopEdge(edgeToEdge, localDp);
+        lastFrame = 0;
+        wake(320);
+        if (running) invalidate();
+    }
+
+    public void setMotionLight(boolean enabled) {
+        if (motionLight == enabled) return;
+        motionLight = enabled;
+        if (!enabled) light.clear();
+        invalidate();
+    }
+
+    private boolean lighting() {
+        return motionLight && subscribed && !saving && !explore && keyboard == NONE && selected == NONE;
+    }
+
+    public void setCollisionFeedback(boolean enabled) {
+        if (enabled == collisionHaptics) return;
+        collisionHaptics = enabled;
+        contacts.reset();
+        flow.consumeImpact();
+    }
+
+    public void setLabels(Map<String,String> names) {
+        boolean changed = false;
+        for (int i = 0; i < ids.size(); ++i) {
+            String name = names.get(ids.get(i));
+            if (!java.util.Objects.equals(name, labels[i])) {
+                labels[i] = name;
+                changed = true;
+            }
+        }
+        if (changed) sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
+    }
+
+    public void configure(int diameter, boolean gravity, boolean motion, boolean economy,
+                          int accent, int shakeSensitivity) {
+        // Compose also calls update for label-only and unrelated UI changes.
+        // Keep a sleeping pile asleep unless its presentation really changed.
+        if (diameterDp == diameter && gravityEnabled == gravity && motionEnabled == motion &&
+                saving == economy && this.accent == accent && shakePercent == shakeSensitivity) return;
+        diameterDp = diameter;
+        shakePercent = shakeSensitivity;
+        if (this.accent != accent) {
+            this.accent = accent;
+            line.setColor(accent);
+            light.tint(accent);
+        }
+        home.setSize(diameter);
+        drawer.setSize(diameter);
+        gravityEnabled = gravity;
+        home.setGravity(gravity);
+        drawer.setGravity(gravity);
+        // Flotation without shakes requires the frame clock but no accelerometer.
+        boolean needsSensor = gravity || shakeSensitivity > 0;
+        boolean sensorChange = usesSensor != needsSensor;
+        usesSensor = needsSensor;
+        tilt.setSensitivity(shakeSensitivity);
+        if (sensorChange || motionEnabled != motion || saving != economy) {
+            if (!motion) cancelPress();
+            motionEnabled = motion;
+            saving = economy;
+            if (saving) light.clear();
+            if (sensorChange) {
+                stopSensors();
+            } else if (subscribed && motion) {
+                // A rate change is not a new gesture or a new orientation.
+                unsubscribe();
+            }
+            refresh();
+        }
+        invalidate();
+    }
+
+    public void setPaused(boolean value) {
+        if (paused == value) return;
+        paused = value;
+        refresh();
+    }
+
+    @Override protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
+        cancelPress();
+        light.clear();
+        if (width > 0 && height > 0) {
+            home.resize(width / dp, height / dp);
+            drawer.resize(width / dp, height / dp);
+        }
+        // Opening search may resize the canvas. Only a change of width
+        // invalidates the transition origin.
+        if (previous == null || width != oldWidth || oldHeight <= 0) endTransition();
+        else reveal.y *= height / (float) oldHeight;
+        refresh();
+    }
+
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        attached = true;
+        if (accessibility != null) accessibility.addTouchExplorationStateChangeListener(exploration);
+        refresh();
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        attached = false;
+        if (accessibility != null) accessibility.removeTouchExplorationStateChangeListener(exploration);
+        refresh();
+        super.onDetachedFromWindow();
+    }
+
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        refresh();
+    }
+
+    @Override public void onVisibilityAggregated(boolean visible) {
+        super.onVisibilityAggregated(visible);
+        if (attached) refresh();
+    }
+
+    private boolean talkBack() {
+        return accessibility != null && accessibility.isTouchExplorationEnabled();
+    }
+
+    private void refresh() {
+        explore = talkBack();
+        running = attached && isShown() && hasWindowFocus() && getWindowVisibility() == VISIBLE
+                && getWidth() > 0 && getHeight() > 0 && !paused && !ids.isEmpty();
+        if (!running) {
+            cancelPress();
+            keyboard = NONE;
+            clearVirtualFocus();
+            removeCallbacks(frame);
+            pendingFrame = false;
+        }
+        if (!running || !motionEnabled || explore) {
+            endTransition();
+            light.clear();
+            contacts.reset();
+            flow.consumeImpact();
+            released = NONE;
+            removeCallbacks(frame);
+            pendingFrame = false;
+            lastFrame = 0;
+            stopSensors();
+        } else if (!subscribed) {
+            subscribed = true;
+            Display display = getDisplay();
+            pacing.configure(display == null ? 60 : display.getRefreshRate(), saving);
+            nextDisplayCheck = SystemClock.uptimeMillis() + 1000;
+            since = SystemClock.elapsedRealtimeNanos();
+            try {
+                Sensor sensor = !usesSensor || sensors == null ? null :
+                        sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+                hasSensor = sensor != null && sensors.registerListener(this, sensor, pacing.sensorMicros);
+            } catch (RuntimeException unavailable) {
+                // Inertial gestures and drifting also work on devices without sensors.
+            }
+        }
+        if (running) invalidate();
+    }
+
+    private void unsubscribe() {
+        subscribed = false;
+        if (hasSensor && sensors != null) sensors.unregisterListener(this);
+        hasSensor = false;
+    }
+
+    private void stopSensors() {
+        if (!subscribed) return;
+        unsubscribe();
+        // Preserve the last projection until the first real sensor reading.
+        // A synthetic flat frame would wake every disc on resume.
+        float x = tilt.tx, y = tilt.ty;
+        tilt.reset();
+        tilt.tx = x;
+        tilt.ty = y;
+    }
+
+    @Override public void onAccuracyChanged(Sensor unused, int ignored) { }
+
+    @Override public void onSensorChanged(SensorEvent event) {
+        if (!hasSensor || !subscribed || !running || event.timestamp < since || event.values.length < 3) return;
+        Display display = getDisplay();
+        int rotation = display == null ? Surface.ROTATION_0 : display.getRotation();
+        tilt.sample(event.timestamp,rotation,event.values[0],event.values[1],event.values[2]);
+        if (tilt.rebased) flow.rebaseTilt(tilt.tx,tilt.ty);
+        if (keyboard != NONE || pressed != NONE || selected != NONE) return;
+        if (tilt.kickNormal > 0) {
+            flow.kickNormal(tilt.kickNormal);
+            wake(300);
+        } else if (tilt.kickX != 0 || tilt.kickY != 0) {
+            flow.kick(tilt.kickX,tilt.kickY);
+            wake(300);
+        } else if (gravityEnabled && (flow.isSleeping() ? !flow.sameSlope(tilt.tx, tilt.ty) : tilt.active)) {
+            // In float mode, slow turns have no physical effect. They should
+            // not keep the renderer at its interaction rate either.
+            wake(220);
+        }
+    }
+
+    private void wake(long duration) {
+        long now = SystemClock.uptimeMillis();
+        if (now >= activeUntil) {
+            removeCallbacks(frame);
+            pendingFrame = false;
+            invalidate();
+        }
+        activeUntil = Math.max(activeUntil,now + duration);
+    }
+
+    private final Runnable frame = new Runnable() {
+        @Override public void run() {
+            pendingFrame = false;
+            if (running) invalidate();
+        }
+    };
+
+    @Override protected void onDraw(Canvas canvas) {
+        super.onDraw(canvas);
+        long now = SystemClock.uptimeMillis();
+        boolean moving = running && subscribed && keyboard == NONE && selected == NONE;
+        boolean opening = reveal.update(now);
+        if (!opening && previous != null) endTransition();
+        if (released != NONE && now - releasedAt >= 240) released = NONE;
+        if (moving) {
+            float dt = lastFrame == 0 ? 1f/60 : Math.min(.08f,(now-lastFrame)*.001f);
+            seconds += dt;
+            flow.step(dt,(float) seconds,hasSensor ? tilt.tx : 0f,hasSensor ? tilt.ty : (gravityEnabled ? 1f : 0f),false);
+            float impact = flow.consumeImpact();
+            if (collisionHaptics && !opening && (pressed == NONE || dragging)) {
+                CollisionFeedback.Pulse pulse = contacts.sample(impact, now, saving);
+                if (pulse != CollisionFeedback.Pulse.NONE) {
+                    performHapticFeedback(pulse == CollisionFeedback.Pulse.FIRM
+                            ? HapticFeedbackConstants.VIRTUAL_KEY : HapticFeedbackConstants.CLOCK_TICK);
+                }
+            }
+            lastFrame = now;
+        } else lastFrame = 0;
+        if (opening) {
+            float t = MobilePacing.ease(reveal.progress);
+            if (lighting()) {
+                canvas.save();
+                canvas.translate(reveal.x * dp, reveal.y * dp);
+                light.glow(canvas, (46 + t*76)*dp, (1-t)*.64f);
+                canvas.restore();
+            }
+            line.setAlpha((int)(70 * (1 - t)));
+            float radius = reveal.expanding ? 15 + 75 * t : 80 - 63 * t;
+            canvas.drawCircle(reveal.x * dp, reveal.y * dp, radius * dp, line);
+            line.setAlpha(255);
+            for (int i = 0; i < departing.size(); i++) {
+                Flow.Item old = departing.get(i);
+                reveal.outgoing(old);
+                if (reveal.opacity < .01f) break;
+                // Every outgoing icon follows the same fade curve.
+                if (i == 0) ink.setAlpha(Math.round(reveal.opacity * 255));
+                Bitmap image = oldImages.get(i);
+                if (image == null) continue;
+                float r = .5f * old.size * dp * reveal.scale;
+                float cx = reveal.drawX * dp, cy = reveal.drawY * dp;
+                rect.set(cx-r, cy-r, cx+r, cy+r);
+                // The outgoing page keeps the rotation from its last frame.
+                if (old.a != 0 && !old.isWidget()) {
+                    canvas.save();
+                    canvas.rotate(old.a * RAD_TO_DEG, cx, cy);
+                    canvas.drawBitmap(image, null, rect, ink);
+                    canvas.restore();
+                } else canvas.drawBitmap(image, null, rect, ink);
+            }
+            ink.setAlpha(255);
+        }
+        if (!opening && lighting()) light.draw(canvas,now);
+        for (int i=0; i<ids.size(); i++) {
+            if (i != pressed) drawIcon(canvas,i,now,opening);
+        }
+        if (valid(pressed)) drawIcon(canvas,pressed,now,false);
+        // No idle callbacks when covered, in accessibility mode, or when the pile has settled.
+        if (running && !pendingFrame && (opening || (moving &&
+                (pressed != NONE || released != NONE || now < activeUntil || !flow.isSleeping())))) {
+            pendingFrame = true;
+            // A fast roll or rebound can outlive a finger or sensor timer.
+            boolean fast = opening || pressed != NONE || released != NONE || now < activeUntil
+                    || flow.hasFastMotion();
+            // Refresh rates can change in place. Never schedule work just to poll
+            // the display, particularly when a pile is sleeping.
+            if (now >= nextDisplayCheck) {
+                Display display = getDisplay();
+                pacing.configure(display == null ? 60 : display.getRefreshRate(), saving);
+                nextDisplayCheck = now + 1000;
+            }
+            int delay = fast ? pacing.activeDelay : pacing.idleDelay;
+            if (delay == 0) postOnAnimation(frame);
+            else postOnAnimationDelayed(frame, delay);
+        }
+        // A sleeping pile accrues no simulation debt before its next impulse.
+        if (!pendingFrame) lastFrame = 0;
+    }
+
+    private void drawIcon(Canvas canvas, int i, long now, boolean opening) {
+        Flow.Item item = items.get(i);
+        Bitmap bitmap = images.get(i);
+        if (item == null || bitmap == null) return;
+        float x = item.x, y = item.y, size = item.size * dp;
+        boolean faded = false;
+        if (opening) {
+            positionInTransition(i, item);
+            int alpha = Math.round(reveal.opacity * 255);
+            if (reveal.scale <= .01f || alpha == 0) return;
+            faded = alpha != 255;
+            if (faded) ink.setAlpha(alpha);
+            x = reveal.drawX;
+            y = reveal.drawY;
+            size *= reveal.scale;
+        }
+        float impact = !opening && subscribed && !saving && i != pressed ? item.impactStrength() : 0;
+        // Widget text and playback arrows stay upright even when a throw
+        // imparts spin. Momentum and collision response stay identical.
+        float rotation = upright[i] ? 0 : item.a * RAD_TO_DEG;
+        boolean focused = i == keyboard || i == selected;
+        // Stationary or barely tilting artwork needs one draw, no matrix stack.
+        if (i != pressed && i != released && !focused && impact < .025f && Math.abs(rotation) < .24f) {
+            float half = size*.5f, cx = x*dp, cy = y*dp;
+            rect.set(cx-half,cy-half,cx+half,cy+half);
+            canvas.drawBitmap(bitmap,null,rect,ink);
+            if (faded) ink.setAlpha(255);
+            return;
+        }
+        canvas.save();
+        canvas.translate(x * dp,y * dp);
+        if (i == released) {
+            float t = MobilePacing.ease((now - releasedAt) / 240f);
+            float r = 1 - t;
+            size *= 1 + (releaseScale - 1) * r*r*(3.25f*r - 2.25f);
+            if (lighting()) light.glow(canvas, size*.93f, r*.52f);
+        }
+        if (i == pressed) {
+            size *= pressScale(now);
+            if (lighting()) light.glow(canvas, size*(dragging ? 1.04f : .91f),
+                    MobilePacing.ease((now-downAt)/95f) * (dragging ? .85f : .55f));
+        }
+        if (i == pressed || focused) canvas.save();
+        if (impact >= .025f) {
+            // Compress briefly along the contact normal. The icon is always
+            // drawn from its original bitmap, with a circular resting shape.
+            float axis = (float) Math.atan2(item.impactY(),item.impactX()) * RAD_TO_DEG;
+            canvas.rotate(axis);
+            canvas.scale(1 - .047f*impact, 1 + .035f*impact);
+            if (lighting() && impact >= .10f) light.contact(canvas, size*.5f, impact);
+            rotation -= axis;
+        }
+        if (rotation != 0) canvas.rotate(rotation);
+        float half = size*.5f;
+        rect.set(-half,-half,half,half);
+        canvas.drawBitmap(bitmap,null,rect,ink);
+        if (faded) ink.setAlpha(255);
+        if (i == pressed || focused) {
+            canvas.restore();
+            // Keep feedback flush with the art, including during the press spring.
+            final float rim = Math.max(0, (size - line.getStrokeWidth()) * .5f);
+            if (i == pressed && dragging) {
+                line.setAlpha((int)(135 * MobilePacing.ease((now - dragAt) / 100f)));
+                canvas.drawCircle(0,0,rim,line);
+                line.setAlpha(255);
+            } else if (i == pressed && subscribed && now - downAt > 130) {
+                float progress = Math.min(1f, (now - downAt - 130f) / (longPress - 130f));
+                rect.set(-rim,-rim,rim,rim);
+                canvas.drawArc(rect,-90,360f*progress,false,line);
+            } else if (focused && i != pressed) {
+                canvas.drawCircle(0,0,rim,line);
+            }
+        }
+        canvas.restore();
+    }
+
+    private float pressScale(long now) {
+        // The finger, drag and release share this scale. Widget readings keep
+        // their diameter throughout the gesture, including the release spring.
+        if (upright[pressed]) return 1f;
+        if (!subscribed) return .93f;
+        if (!dragging) return 1f - .075f * MobilePacing.ease((now - downAt) / 95f);
+        return fromScale + (1.09f - fromScale) * MobilePacing.ease((now - dragAt) / 125f);
+    }
+
+    private boolean valid(int i) { return i >= 0 && i < ids.size(); }
+
+    private void positionInTransition(int i, Flow.Item item) {
+        Flow.Item shared = origins.get(i);
+        if (shared != null) reveal.pin(shared, item);
+        else reveal.place(item.x, item.y, i);
+    }
+
+    private int hit(float x, float y) {
+        float nearest = Float.POSITIVE_INFINITY;
+        int result = NONE;
+        for (int i=0; i<ids.size(); i++) {
+            Flow.Item it = items.get(i);
+            if (it == null) continue;
+            float cx = it.x, cy = it.y, size = it.size;
+            if (previous != null) {
+                if (images.get(i) == null) continue;
+                positionInTransition(i, it);
+                cx = reveal.drawX;
+                cy = reveal.drawY;
+                size *= reveal.scale;
+            }
+            float dx=x/dp-cx, dy=y/dp-cy, d=dx*dx+dy*dy;
+            // Do not claim the visible gaps between large favourites.
+            float target = Math.max(24, size * .5f);
+            if (d <= target*target && d < nearest) {
+                nearest = d;
+                result = i;
+            }
+        }
+        return result;
+    }
+
+    private void finishPress(float vx, float vy) {
+        removeCallbacks(hold);
+        finger = NONE;
+        emptyPress = false;
+        nearby = NONE;
+        if (pressed != NONE && subscribed) {
+            releasedAt = SystemClock.uptimeMillis();
+            releaseScale = pressScale(releasedAt);
+            released = pressed;
+        }
+        dragging = false;
+        if (tracker != null) {
+            tracker.recycle();
+            tracker = null;
+        }
+        if (pressed != NONE) {
+            if (vx != 0 || vy != 0) {
+                flow.release(vx,vy,downX/dp-startX,downY/dp-startY);
+                light.release(releasedAt);
+            } else {
+                flow.release(0,0);
+                light.clear();
+            }
+            pressed = NONE;
+            invalidate();
+        }
+    }
+
+    private void cancelPress() { finishPress(0,0); }
+
+    private void track(float x, float y, long at) {
+        if (at < lastTouch) return;
+        float dx = x-downX, dy = y-downY;
+        throwVelocity.add(at, x/dp, y/dp);
+        if (!dragging && dx*dx + dy*dy > slop*slop) {
+            removeCallbacks(hold);
+            if (!subscribed) { cancelPress(); return; }
+            dragAt = at;
+            fromScale = pressScale(at);
+            dragging = true;
+            if (lighting()) light.start(items.get(pressed),at);
+            if (haptics) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+        }
+        if (dragging) {
+            flow.drag(startX+dx/dp,startY+dy/dp,Math.max(1,at-lastTouch) * .001f);
+        }
+        lastTouch = at;
+    }
+
+    private final Runnable hold = new Runnable() {
+        @Override public void run() {
+            if (!running || !valid(pressed)) return;
+            int id = pressed;
+            cancelPress();
+            activate(id,true);
+        }
+    };
+
+    static boolean acceptsTap(String id) {
+        return !id.startsWith(WIDGET_PREFIX) || (WIDGET_PREFIX + "previous").equals(id)
+                || (WIDGET_PREFIX + "play").equals(id) || (WIDGET_PREFIX + "next").equals(id);
+    }
+
+    private boolean activate(int index, boolean menu) {
+        if (!running || !valid(index)) return false;
+        String id = ids.get(index);
+        Flow.Item item = flow.get(id);
+        if (item == null) return false;
+        if (menu) {
+            if (haptics) performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            listener.onHold(id,item.x*dp,item.y*dp);
+        } else {
+            if (!acceptsTap(id)) return false;
+            super.performClick();
+            if ("drawer".equals(id)) drawerSwipe = false;
+            listener.onTap(id);
+        }
+        return true;
+    }
+
+    @Override public boolean performClick() {
+        return activate(keyboard,false);
+    }
+
+    @Override public boolean onTouchEvent(MotionEvent e) {
+        if (!running) return false;
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                cancelPress();
+                keyboard = NONE;
+                if (e.getPointerCount() != 1) return false;
+                // Use the last drawn frame. Advancing to eventTime before picking can
+                // select a neighbour on high density layouts during the final glide.
+                if (previous != null && reveal.progress < .67f) return true;
+                downX = e.getX(); downY = e.getY();
+                pressed = hit(downX,downY);
+                if (pressed != NONE && previous == null && !explore && e.getButtonState() == 0) {
+                    Flow.Item target = items.get(pressed);
+                    float dx = downX / dp - target.x, dy = downY / dp - target.y;
+                    if (dx * dx + dy * dy > target.size * target.size * .25f) {
+                        nearby = pressed;
+                        pressed = NONE;
+                    }
+                }
+                if (previous != null) endTransition();
+                released = NONE;
+                if (pressed == NONE) {
+                    emptyPress = !explore && e.getButtonState() == 0;
+                    downAt = e.getEventTime();
+                    finger = e.getPointerId(0);
+                    invalidate();
+                    return true;
+                }
+                if ((e.getButtonState() & MotionEvent.BUTTON_SECONDARY) != 0) {
+                    int target = pressed;
+                    cancelPress();
+                    return activate(target,true);
+                }
+                finger = e.getPointerId(0);
+                downAt = lastTouch = e.getEventTime();
+                Flow.Item item = flow.get(ids.get(pressed));
+                startX = item.x;
+                startY = item.y;
+                flow.grab(ids.get(pressed));
+                throwVelocity.start(downAt,downX/dp,downY/dp);
+                light.clear();
+                tracker = VelocityTracker.obtain();
+                tracker.addMovement(e);
+                postDelayed(hold, Math.max(0, downAt + longPress - SystemClock.uptimeMillis()));
+                wake(420);
+                invalidate();
+                return true;
+            case MotionEvent.ACTION_MOVE:
+            case MotionEvent.ACTION_UP:
+                if (pressed == NONE && !emptyPress) return true;
+                if (e.getPointerCount() != 1 || e.getPointerId(0) != finger) {
+                    cancelPress();
+                    return true;
+                }
+                float dx = e.getX()-downX, dy = e.getY()-downY;
+                if (emptyPress) {
+                    if (dx*dx + dy*dy > slop*slop) nearby = NONE;
+                    if (e.getActionMasked() == MotionEvent.ACTION_UP) {
+                        int tap = nearby;
+                        finishPress(0,0);
+                        if (tap != NONE) return activate(tap, e.getEventTime()-downAt >= longPress);
+                        if (MobilePacing.swipe(dx,dy,dp,e.getEventTime()-downAt)) {
+                            if (dy < 0 && flow == home) {
+                                swipeOriginX = Math.max(0, Math.min(1, downX / getWidth()));
+                                swipeOriginY = Math.max(0, Math.min(1, downY / getHeight()));
+                                drawerSwipe = true;
+                            }
+                            listener.onBackgroundSwipe(dy < 0);
+                        }
+                    }
+                    return true;
+                }
+                tracker.addMovement(e);
+                // Keep turns in batched finger events. Bound the work on very
+                // dense drawers, leaving the full stream to VelocityTracker.
+                int history = e.getHistorySize();
+                int budget = items.size() > 160 ? 2 : 5;
+                // A short excursion can begin and end between two scheduled samples.
+                // Always see its first slop crossing, even if the pointer has returned
+                // to the centre by ACTION_UP. Keep the same budget for costly drags.
+                int first = 0;
+                if (!dragging && history > budget) {
+                    for (int k = 0; k < history; ++k) {
+                        float hx = e.getHistoricalX(k) - downX;
+                        float hy = e.getHistoricalY(k) - downY;
+                        if (hx*hx + hy*hy <= slop*slop) continue;
+                        track(e.getHistoricalX(k), e.getHistoricalY(k), e.getHistoricalEventTime(k));
+                        if (pressed == NONE) return true;
+                        first = k+1;
+                        --budget;
+                        break;
+                    }
+                }
+                int samples = Math.min(history - first, budget);
+                for (int h = 0; h < samples; h++) {
+                    int k = first + (h+1)*(history-first)/samples - 1;
+                    track(e.getHistoricalX(k),e.getHistoricalY(k),e.getHistoricalEventTime(k));
+                    if (pressed == NONE) return true;
+                }
+                track(e.getX(),e.getY(),e.getEventTime());
+                if (pressed == NONE) return true;
+                if (dragging) invalidate();
+                if (e.getActionMasked() == MotionEvent.ACTION_UP) {
+                    if (dragging) {
+                        tracker.computeCurrentVelocity(1000, 2600*dp);
+                        throwVelocity.finish(tracker.getXVelocity(finger)/dp, tracker.getYVelocity(finger)/dp);
+                        finishPress(throwVelocity.vx,throwVelocity.vy);
+                        wake(320);
+                    } else {
+                        int target = pressed;
+                        cancelPress();
+                        activate(target,e.getEventTime()-downAt >= longPress);
+                    }
+                }
+                return true;
+            default:
+                cancelPress();
+                return true;
+        }
+    }
+
+    /** Arrows follow the current positions, Tab follows stable pin order. */
+    private int neighbor(int key) {
+        boolean reverse = key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_UP;
+        if (!valid(keyboard)) return reverse ? ids.size()-1 : 0;
+        Flow.Item origin = flow.get(ids.get(keyboard));
+        boolean horizontal = key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT;
+        int target = keyboard;
+        float best = Float.POSITIVE_INFINITY;
+        for (int i = 0; i < ids.size(); i++) {
+            if (i == keyboard) continue;
+            Flow.Item item = items.get(i);
+            float dx = item.x - origin.x, dy = item.y - origin.y;
+            float forward = (horizontal ? dx : dy) * (reverse ? -1 : 1);
+            if (forward < 3) continue;
+            float across = horizontal ? dy : dx;
+            float cost = forward * forward + 3 * across * across;
+            if (cost < best) { best = cost; target = i; }
+        }
+        return target;
+    }
+
+    @Override public boolean onKeyDown(int key, KeyEvent event) {
+        if (!running) return super.onKeyDown(key,event);
+        if (key == KeyEvent.KEYCODE_ESCAPE && keyboard != NONE) {
+            keyboard = NONE;
+            invalidate();
+            return true;
+        }
+        if (key == KeyEvent.KEYCODE_TAB || key == KeyEvent.KEYCODE_DPAD_LEFT ||
+                key == KeyEvent.KEYCODE_DPAD_RIGHT || key == KeyEvent.KEYCODE_DPAD_UP ||
+                key == KeyEvent.KEYCODE_DPAD_DOWN) {
+            cancelPress();
+            light.clear();
+            if (key == KeyEvent.KEYCODE_TAB) {
+                int delta = event.isShiftPressed() ? -1 : 1;
+                keyboard = keyboard == NONE ? (delta < 0 ? ids.size()-1 : 0) :
+                        (keyboard + ids.size() + delta) % ids.size();
+            } else keyboard = neighbor(key);
+            invalidate();
+            return true;
+        }
+        if (keyboard != NONE && (key == KeyEvent.KEYCODE_ENTER || key == KeyEvent.KEYCODE_DPAD_CENTER ||
+                key == KeyEvent.KEYCODE_SPACE || key == KeyEvent.KEYCODE_MENU)) {
+            if (event.getRepeatCount() == 0) activate(keyboard,event.isShiftPressed() || key == KeyEvent.KEYCODE_MENU);
+            return true;
+        }
+        return super.onKeyDown(key,event);
+    }
+
+    private String label(int i) {
+        String id = ids.get(i);
+        switch (id) {
+            case "terminal": return "Terminal";
+            case "debian": return "Debian, abrir Xfce";
+            case "wrench": return "Ajustes del launcher";
+            case "drawer": return "Todas las aplicaciones";
+            default: return labels[i] != null ? labels[i] : id;
+        }
+    }
+
+    private static boolean systemAction(String id) {
+        return "drawer".equals(id) || "terminal".equals(id)
+                || "debian".equals(id) || "wrench".equals(id)
+                || "back".equals(id) || "find".equals(id);
+    }
+
+    private boolean app(int i) {
+        return valid(i) && !upright[i] && !systemAction(ids.get(i));
+    }
+
+    private void announce(int i, int type) {
+        ViewParent parent = getParent();
+        if (!valid(i) || parent == null || accessibility == null || !accessibility.isEnabled()) return;
+        AccessibilityEvent ev = AccessibilityEvent.obtain(type);
+        ev.setSource(this,i);
+        ev.setClassName(acceptsTap(ids.get(i)) ? Button.class.getName() : TextView.class.getName());
+        ev.setPackageName(getContext().getPackageName());
+        ev.setContentDescription(label(i));
+        ev.setEnabled(true);
+        parent.requestSendAccessibilityEvent(this,ev);
+    }
+
+    private void clearVirtualFocus() {
+        announce(selected,AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED);
+        announce(hovered,AccessibilityEvent.TYPE_VIEW_HOVER_EXIT);
+        selected = hovered = NONE;
+    }
+
+    @Override public boolean dispatchHoverEvent(MotionEvent e) {
+        if (!running || !talkBack()) return super.dispatchHoverEvent(e);
+        int target = e.getActionMasked() == MotionEvent.ACTION_HOVER_EXIT ? NONE : hit(e.getX(),e.getY());
+        if (target != hovered) {
+            announce(target,AccessibilityEvent.TYPE_VIEW_HOVER_ENTER);
+            announce(hovered,AccessibilityEvent.TYPE_VIEW_HOVER_EXIT);
+            hovered = target;
+        }
+        return true;
+    }
+
+    // The accessible children draw no extra UI. Touch exploration freezes the scene.
+    @Override public AccessibilityNodeProvider getAccessibilityNodeProvider() { return nodes; }
+
+    private final AccessibilityNodeProvider nodes = new AccessibilityNodeProvider() {
+        @Override public AccessibilityNodeInfo createAccessibilityNodeInfo(int id) {
+            if (id == HOST_VIEW_ID) {
+                AccessibilityNodeInfo info = AccessibilityNodeInfo.obtain(FloatingHome.this);
+                onInitializeAccessibilityNodeInfo(info);
+                if (running) {
+                    for (int i=0;i<ids.size();i++) info.addChild(FloatingHome.this,i);
+                    if (flow == home && !ids.contains("drawer"))
+                        info.addAction(new AccessibilityNodeInfo.AccessibilityAction(OPEN_DRAWER,"Abrir el cajón de apps"));
+                    if (!ids.contains("find"))
+                        info.addAction(new AccessibilityNodeInfo.AccessibilityAction(OPEN_SEARCH,"Buscar una aplicación"));
+                }
+                return info;
+            }
+            if (!running || !valid(id)) return null;
+            Flow.Item item = flow.get(ids.get(id));
+            if (item == null) return null;
+            AccessibilityNodeInfo info = AccessibilityNodeInfo.obtain(FloatingHome.this,id);
+            info.setParent(FloatingHome.this);
+            info.setSource(FloatingHome.this,id);
+            boolean clickable = acceptsTap(ids.get(id));
+            info.setClassName(clickable ? Button.class.getName() : TextView.class.getName());
+            info.setPackageName(getContext().getPackageName());
+            info.setContentDescription(label(id));
+            info.setEnabled(true);
+            info.setVisibleToUser(true);
+            info.setClickable(clickable);
+            info.setFocusable(true);
+            info.setAccessibilityFocused(selected == id);
+            if (clickable) info.addAction(AccessibilityNodeInfo.ACTION_CLICK);
+            if (app(id)) {
+                info.setLongClickable(true);
+                info.addAction(AccessibilityNodeInfo.ACTION_LONG_CLICK);
+            }
+            info.addAction(selected == id ? AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS
+                    : AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS);
+            int x = Math.round(item.x*dp), y = Math.round(item.y*dp);
+            int radius = Math.round(Math.max(24,item.size*.53f)*dp);
+            Rect r = new Rect(x-radius,y-radius,x+radius,y+radius);
+            info.setBoundsInParent(r);
+            int[] pos = new int[2];
+            getLocationOnScreen(pos);
+            r.offset(pos[0],pos[1]);
+            info.setBoundsInScreen(r);
+            return info;
+        }
+
+        @Override public AccessibilityNodeInfo findFocus(int focus) {
+            return focus == AccessibilityNodeInfo.FOCUS_ACCESSIBILITY && valid(selected)
+                    ? createAccessibilityNodeInfo(selected) : null;
+        }
+
+        @Override public boolean performAction(int id, int action, Bundle args) {
+            if (!running) return false;
+            if (id == HOST_VIEW_ID) {
+                if (action == OPEN_DRAWER && flow == home) listener.onTap("drawer");
+                else if (action == OPEN_SEARCH) listener.onTap("find");
+                else return FloatingHome.this.performAccessibilityAction(action, args);
+                return true;
+            }
+            if (!valid(id)) return false;
+            if (action == AccessibilityNodeInfo.ACTION_CLICK) return activate(id,false);
+            if (action == AccessibilityNodeInfo.ACTION_LONG_CLICK) return app(id) && activate(id,true);
+            if (action == AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS && selected != id) {
+                announce(selected,AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED);
+                selected = id;
+                announce(id,AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED);
+            } else if (action == AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS && selected == id) {
+                selected = NONE;
+                announce(id,AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED);
+            } else return false;
+            invalidate();
+            return true;
+        }
+    };
+}

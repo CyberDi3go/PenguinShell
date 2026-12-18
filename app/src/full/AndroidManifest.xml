@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- FULL (PLAN-2.0.md §7): solo estos tres permisos y el servicio de Linux. -->
+<!-- Servicios de Linux y funciones específicas del launcher Full. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
@@ -12,10 +12,32 @@
          PENDIENTE DE DECISIÓN DE ARQUITECTO: quitar esta línea si se quiere el timer con notificación. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" tools:node="remove" />
 
-    <application>
+    <!-- Solo permite pedir al desinstalador de Android que muestre la confirmación. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+
+    <!-- Android pide autorización para vincular los widgets elegidos. -->
+    <uses-permission android:name="android.permission.BIND_APPWIDGET" tools:ignore="ProtectedPermissions" />
+
+    <queries>
+        <!-- Incluye proveedores de widgets sin icono en el lanzador. -->
+        <intent>
+            <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.DELETE" />
+            <data android:scheme="package" />
+        </intent>
+    </queries>
+
+    <application android:label="${mobileLabel}" tools:replace="android:label">
+        <activity
+            android:name=".ui.settings.WidgetSetupActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- Mantiene viva la sesión de Debian solo mientras está abierta. No exportado. -->
         <service
-            android:name="io.github.cyberdi3go.penguinshell.full.linux.LinuxService"
+            android:name="org.nivoshell.penguinshell.full.linux.LinuxService"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property

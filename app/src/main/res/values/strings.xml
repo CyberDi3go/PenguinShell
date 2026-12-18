@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">PenguinShell</string>
+    <string name="app_name">Penguin Shell 2.0</string>
 
     <!-- Terminal -->
     <string name="panic_desc">Exit to another launcher</string>
@@ -55,12 +55,7 @@
     <string name="perm_not_declared">This version of the app does not declare the %1$s permission; cannot request it.</string>
     <string name="perm_granted">Permission for %1$s granted.</string>
     <string name="perm_denied">Permission for %1$s denied. Command did not complete.</string>
-    <string name="perm_settings_hint">Android will not ask again. To enable it: System Settings → Apps → PenguinShell → Permissions.</string>
-    <string name="capture_busy">A capture is already in progress.</string>
-    <string name="capture_failed">Could not capture terminal (%1$s).</string>
-    <string name="capture_cancelled">Capture discarded: no destination selected.</string>
-    <string name="capture_saved">Capture saved (%1$s).</string>
-    <string name="capture_write_failed">Could not save capture.</string>
+    <string name="perm_settings_hint">Android will not ask again. To enable it: System Settings → Apps → Penguin Shell 2.0 → Permissions.</string>
 
     <!-- 1.1.0 minimal -->
     <string name="delete_word_desc">Clear the command line (swipe left)</string>

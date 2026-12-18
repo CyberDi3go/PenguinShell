@@ -1,0 +1,143 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+set -euo pipefail
+umask 077
+conf="$XDG_CONFIG_HOME/xfce4/xfconf/xfce-perchannel-xml"
+mkdir -p "$conf"
+install_default() {
+  if [[ ! -e "$conf/$2.xml" && ! -L "$conf/$2.xml" ]]; then
+    cp -n "$DESK/$1.xml" "$conf/$2.xml"
+  fi
+}
+/bin/bash "$DESK/icons-xfce" || :
+install_default panel xfce4-panel
+install_default xsettings xsettings
+install_default xfwm4 xfwm4
+wall_mode=init
+if [[ ! -e "$conf/xfce4-desktop.xml" && ! -L "$conf/xfce4-desktop.xml" ]]; then wall_mode=fresh; fi
+if [[ ! -f "$XDG_CONFIG_HOME/user-dirs.dirs" ]]; then xdg-user-dirs-update || :; fi
+xset s off || :
+xset -dpms 2>/dev/null || :
+unset SESSION_MANAGER
+# Xfdesktop publishes its background properties for the primary monitor.
+# Some private Xvnc servers leave the only virtual output unmarked.
+primary=$(LC_ALL=C xrandr --current | awk '$2=="connected" {n++; name=$1; if($3=="primary") found=1}
+    END {if(n==1 && !found) print name}') || primary=
+if [[ $primary =~ ^[A-Za-z0-9._-]+$ ]]; then xrandr --output "$primary" --primary || :; fi
+# Run only the session services that can operate under PRoot.
+xfsettingsd --no-daemon &
+settings=$!
+declare -A service=(["$settings"]=settings)
+declare -A failures=()
+trap 'kill "${!service[@]}" 2>/dev/null || :' EXIT
+trap 'exit 0' TERM HUP INT
+# Allow a single retry during start-up, without resetting panel preferences or
+# increasing the launch deadline. Keep the two runtime retries independent.
+startup_retry() {
+    local pid=$1 name=$2
+    wait "$pid" 2>/dev/null || :
+    unset 'service[$pid]'
+    [[ -z ${boot_retried[$name]-} ]] || return 1
+    boot_retried[$name]=1
+    sleep .25
+    case "$name" in
+      wm) xfwm4 --compositor=off & wm=$! ;;
+      panel) xfce4-panel --disable-wm-check & panel=$! ;;
+    esac
+    service[$!]=$name
+}
+declare -A boot_retried=()
+xfwm4 --compositor=off --replace &
+wm=$!
+service[$wm]=wm
+for i in {1..100}; do
+    if ! kill -0 "$wm" 2>/dev/null; then startup_retry "$wm" wm; fi
+    if xprop -root _NET_SUPPORTING_WM_CHECK | grep 'window id # 0x' >/dev/null; then break; fi
+    sleep .12
+done
+xprop -root _NET_SUPPORTING_WM_CHECK | grep 'window id # 0x' >/dev/null
+# Only migrate the old built-in icon. Custom panel layouts are left intact.
+if [[ $(xfconf-query -c xfce4-panel -p /plugins/plugin-1 2>/dev/null) == applicationsmenu &&
+      $(xfconf-query -c xfce4-panel -p /plugins/plugin-1/button-icon 2>/dev/null) == start-here ]]; then
+    xfconf-query -c xfce4-panel -p /plugins/plugin-1/button-icon -s /usr/share/pixmaps/debian-logo.png || :
+fi
+xfce4-panel --disable-wm-check &
+panel=$!
+service[$panel]=panel
+# Seed a fresh profile before Xfdesktop starts its first asynchronous draw.
+# This also avoids loading the distribution background just to replace it.
+/bin/bash "$DESK/backdrop-xfce" "$wall_mode" || :
+xfdesktop --disable-wm-check &
+desktop=$!
+service[$desktop]=desktop
+panel_visible() {
+    # Drain xwininfo even with many restored windows (pipefail + grep -q can
+    # otherwise turn a successful match into SIGPIPE).
+    xwininfo -root -tree | grep -i 'xfce4-panel' | grep -E '[0-9]{2,}x[0-9]{2,}' >/dev/null
+}
+for i in {1..100}; do
+    if panel_visible; then break; fi
+    if ! kill -0 "$panel" 2>/dev/null; then startup_retry "$panel" panel; fi
+    sleep .15
+done
+panel_visible
+# A warm start can expose the panel long before Xfdesktop has finished its
+# first 768x1152 raster. A resize at this point can leave that old image
+# cached across the larger desktop. Wait for the primary root pixmap, not
+# a fixed startup delay. Never block a custom desktop without a pixmap.
+first_paint() {
+    local event
+    # Xfdesktop 4.20.1 also uses monitor index -1 on the private display.
+    # It publishes the file property from the same completion callback even
+    # when no X pixmap ID is available for a Cairo image surface.
+    event=$(LC_ALL=C xprop -root -notype XFDESKTOP_IMAGE_FILE_-1 XFDESKTOP_IMAGE_FILE_0 _XROOTPMAP_ID 2>/dev/null) || return 1
+    [[ $event == *'XFDESKTOP_IMAGE_FILE_-1 = "'* ||
+       $event == *'XFDESKTOP_IMAGE_FILE_0 = "'* ||
+       $event =~ _XROOTPMAP_ID[^0-9]*0x[0-9a-fA-F]*[1-9a-fA-F] ]]
+}
+paint=unavailable
+for delay in .05 .08 .12 .16 .24 .32 .45 .60 0; do
+    if first_paint; then paint=painted; break; fi
+    kill -0 "$desktop" 2>/dev/null || break
+    sleep "$delay"
+done
+watch_backdrop() {
+    /bin/bash "$DESK/backdrop-xfce" watch "$desktop" &
+    watcher=$!
+    service[$watcher]=backdrop
+}
+watch_backdrop
+printf '%s\n' "$paint" >"$XDG_RUNTIME_DIR/panel"
+# A panel restart, desktop preference change or crashed WM must not tear
+# down the display and lose unsaved documents. start-xfce separately watches
+# X and D-Bus. Respect normal exits and bound retries per service per session.
+while :; do
+    status=0
+    wait -n -p ended || status=$?
+    if [[ -z ${ended-} ]]; then
+        # All services were closed by the user. X clients can still be open.
+        exec sleep infinity
+    fi
+    name=${service[$ended]-}
+    [[ -n $name ]] || continue
+    unset 'service[$ended]'
+    if [[ $name == desktop && ${service[$watcher]-} == backdrop ]]; then
+        kill "$watcher" 2>/dev/null || :
+    fi
+    [[ $name != backdrop ]] || continue
+    if (( status == 0 || ${failures[$name]:-0} >= 2 )); then continue; fi
+    failures[$name]=$(( ${failures[$name]:-0} + 1 ))
+    sleep "${failures[$name]}"
+    case "$name" in
+      panel) panel_visible && continue
+             xfce4-panel --disable-wm-check & ;;
+      desktop) xfdesktop --disable-wm-check &
+               desktop=$!
+               service[$desktop]=desktop
+               watch_backdrop
+               continue ;;
+      wm) xfwm4 --compositor=off & ;;
+      settings) xfsettingsd --no-daemon & ;;
+    esac
+    service[$!]=$name
+done

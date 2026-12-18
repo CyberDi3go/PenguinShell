@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Nombre visible (sustituye a @string/app_name de src/main). -->
 <resources>
-    <string name="app_name">PenguinShell</string>
+    <string name="app_name">Penguin Shell 2.0</string>
 </resources>

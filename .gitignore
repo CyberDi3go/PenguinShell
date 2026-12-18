@@ -20,3 +20,11 @@ release.env
 captures/
 .externalNativeBuild/
 .cxx/
+app/src/full/assets/debian.tgz*
+*.pem
+*.cms
+
+/packages.tsv
+/packages-built.tsv
+/app/src/full/assets/packages-arm64.txt
+/native/sources/

@@ -1,0 +1,3 @@
+echo $TERM
+[?2004lxterm-256color
+[?2004h

@@ -1,0 +1,140 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+set -euo pipefail
+umask 077
+export DESK=/mnt/desk
+cd "$HOME"
+export LANG=es_ES.UTF-8 DISPLAY=:27 XDG_SESSION_TYPE=x11 XDG_CURRENT_DESKTOP=XFCE
+export XDG_SESSION_DESKTOP=xfce GDK_BACKEND=x11 GIO_USE_VFS=local
+export NO_AT_BRIDGE=1 QT_X11_NO_MITSHM=1 QT_XCB_NO_MITSHM=1 LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2
+# CPU rendering is dependable on a private X display without accelerated GL.
+export SAL_DISABLESKIA=1 SAL_DISABLE_OPENCL=1 SAL_DISABLEGL=1
+export QT_QPA_PLATFORM=xcb QT_QUICK_BACKEND=software GSK_RENDERER=cairo
+export XDG_SESSION_CLASS=user XDG_CACHE_HOME="$HOME/.cache" TMPDIR=/tmp
+export OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2
+rate=20
+if [[ -f "$DESK/rate" ]]; then
+    read -r choice <"$DESK/rate" || :
+    case "$choice" in 12|20|30) rate=$choice ;; esac
+fi
+export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$HOME/.local/share"
+[[ ! -L /tmp/.X11-unix ]] || exit 1
+mkdir -p /tmp/.X11-unix
+mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$HOME/.cache"
+exec 9>"$DESK/lock"
+flock -n 9 || exit 1
+export XDG_RUNTIME_DIR
+XDG_RUNTIME_DIR=$(mktemp -d "$DESK/r.XXXXXX")
+r=$XDG_RUNTIME_DIR
+# Runtime-only launchers. Preserve user overrides under /usr/local/bin.
+mkdir -m 700 "$r/bin"
+install -m 700 "$DESK/office-xfce" "$r/bin/libreoffice"
+ln -s libreoffice "$r/bin/soffice"
+ln -s libreoffice "$r/bin/ps-open"
+# Package shortcuts otherwise bypass the compatibility environment in a
+# terminal. Keep absent modules absent from PATH and leave /usr/bin intact.
+for part in writer calc impress draw; do
+    if [[ -x /usr/bin/lo$part ]]; then ln -s libreoffice "$r/bin/lo$part"; fi
+done
+export PATH="/usr/local/sbin:/usr/local/bin:$r/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+export XAUTHORITY="$r/Xauthority"
+pids=()
+stage() { : >"$DESK/stage-$1"; }
+cleanup() {
+  local result=$?
+  trap - EXIT INT TERM HUP
+  set +e
+  rm -f "$DESK/ready" "$DESK/viewer-key"
+  # Wind down the shell and display before D-Bus. Keep settings writable until
+  # GTK clients have had time to observe the closing display.
+  local i p
+  for ((i=${#pids[@]}-1; i>=0; i--)); do
+    p=${pids[i]}
+    if [[ "$p" != "${ended:-}" ]]; then
+      kill -TERM "$p" 2>/dev/null
+      wait "$p" 2>/dev/null
+    fi
+    if ((i==1)); then sleep .45; fi
+  done
+  sleep .25
+  rm -f "$DESK/display.sock" "$DESK/bus"
+  rm -rf -- "$r"
+  if ((result==0)); then : >"$DESK/complete"; else : >"$DESK/failed"; fi
+}
+trap cleanup EXIT
+trap 'exit 1' INT TERM HUP
+stage bus
+# Real Android credentials for EXTERNAL. Do not copy the host account to Debian.
+dbus_env=()
+accept_env=()
+read -r u g < <(awk '/^Uid:/{u=$2} /^Gid:/{print u,$2}' /proc/self/status)
+if [[ "$u:$g" != "$(id -u):$(id -g)" ]]; then
+  [[ $u =~ ^[0-9]+$ && $g =~ ^[0-9]+$ && $u -ge 10000 && $g -ge 10000 ]] || exit 1
+  sed "s/:1000:1000:/:$u:$g:/" /etc/passwd >"$r/passwd"
+  sed "s/:1000:/:$g:/" /etc/group >"$r/group"
+  dbus_env=("NSS_WRAPPER_PASSWD=$r/passwd" "NSS_WRAPPER_GROUP=$r/group"
+            "LD_PRELOAD=/usr/local/lib/ps-session.so:/usr/lib/aarch64-linux-gnu/libnss_wrapper.so:/usr/local/lib/ps-accept.so")
+fi
+if [[ -f /usr/local/lib/ps-accept.so ]]; then accept_env=(LD_PRELOAD=/usr/local/lib/ps-accept.so); fi
+export DBUS_SESSION_BUS_ADDRESS="unix:path=$DESK/bus"
+env "${dbus_env[@]}" dbus-daemon --session --nofork --nopidfile --address="$DBUS_SESSION_BUS_ADDRESS" 9>&- &
+pids+=($!)
+for i in {1..100}; do [[ -S "$DESK/bus" ]] && break; kill -0 "${pids[0]}"; sleep .1; done
+env "${dbus_env[@]}" timeout 10 gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus --method org.freedesktop.DBus.ListNames >/dev/null
+stage display
+touch "$XAUTHORITY"
+printf 'add %s . %s\n' "$DISPLAY" "$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')" | xauth -q
+key=$(head -c 6 /dev/urandom | base64)
+printf '%s\n' "$key" | tigervncpasswd -f >"$r/pass"
+env "${accept_env[@]}" Xtigervnc "$DISPLAY" -desktop PenguinShell -rendernode "" -auth "$XAUTHORITY" \
+    -nolisten tcp -nolisten local -localhost yes -rfbport -1 -rfbunixpath "$DESK/display.sock" -rfbunixmode 0600 \
+    -SecurityTypes VncAuth -PasswordFile "$r/pass" -geometry 768x1152 -depth 24 -FrameRate "$rate" \
+    -AcceptCutText=0 -SendCutText=0 -AcceptSetDesktopSize=1 -extension MIT-SHM 9>&- &
+pids+=($!)
+for i in {1..100}; do
+  kill -0 "${pids[1]}"
+  if timeout 3 xdpyinfo >/dev/null 2>&1; then break; fi
+  sleep .12
+done
+timeout 4 xdpyinfo >/dev/null
+test -S "$DESK/display.sock"
+stage shell
+env "${dbus_env[@]}" /bin/bash "$DESK/session-xfce" 9>&- &
+pids+=($!)
+for i in {1..160}; do
+  for p in "${pids[@]}"; do kill -0 "$p"; done
+  [[ -f "$r/panel" ]] && break
+  sleep .25
+done
+test -f "$r/panel"
+printf %s "$key" >"$r/key"
+unset key
+mv "$r/key" "$DESK/viewer-key"
+: >"$DESK/ready"
+# Foreground PTY owned by the app. No polling, network control port or guest command evaluation.
+(
+  while IFS= read -r line; do
+    case "$line" in
+      quit)
+        if [[ -n ${inset-} ]]; then
+          env "${dbus_env[@]}" timeout 3 /bin/bash "$DESK/panel-xfce" panel-inset-0-0 </dev/null || :
+        fi
+        exit 0 ;;
+      panel-inset-*)
+        # Serialize just the small, bounded panel changes. An older camera
+        # position must never win a race against a subsequent rotation.
+        if [[ $line =~ ^panel-inset-([0-9]|[12][0-9]|30)-([0-9]|[12][0-9]|30)$ ]]; then
+          env "${dbus_env[@]}" timeout 3 /bin/bash "$DESK/panel-xfce" "$line" </dev/null || :
+          if [[ $line == panel-inset-0-0 ]]; then inset=; else inset=1; fi
+        fi ;;
+      apps|windows|search|files|document|downloads|desktopfolder|console|editor|settings|writer|calc|impress|draw|writer-safe|calc-safe|impress-safe|draw-safe|pdf|images|calculator|tasks|health|wall-wallpaper|wall-tide|wall-dusk|wall-aurora|wall-eclipse|single|double)
+        env "${dbus_env[@]}" /bin/bash "$DESK/actions-xfce" "$line" </dev/null &
+        ;;
+    esac
+  done
+  exit 1
+) <&0 9>&- &
+reader=$!
+pids+=("$reader")
+wait -n -p ended "${pids[@]}" || exit 1
+[[ "$ended" == "$reader" ]]

@@ -8,5 +8,5 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; T=${4:-/tmp/tlpty-winsize}; mkdir -p "$T/cls" "$T/lib"
 JH=$(dirname "$(dirname "$(readlink -f "$(which javac)")")")
 gcc -O2 -Wall -shared -fPIC -I"$JH/include" -I"$JH/include/linux" -o "$T/lib/libtlpty.so" "$HERE/../tlpty/tlpty.c"
-( cd "$HERE/jni" && javac -d "$T/cls" io/github/cyberdi3go/penguinshell/full/pty/TlPty.java TlPtyWinsizeTest.java )
+( cd "$HERE/jni" && javac -d "$T/cls" org/nivoshell/penguinshell/full/pty/TlPty.java TlPtyWinsizeTest.java )
 java --add-opens java.base/java.io=ALL-UNNAMED -Djava.library.path="$T/lib" -cp "$T/cls" TlPtyWinsizeTest "$(readlink -f "$1")" "$(readlink -f "$2")" "$(readlink -f "$3")" "$T/tmp"

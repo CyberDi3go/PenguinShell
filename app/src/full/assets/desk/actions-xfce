@@ -1,0 +1,94 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Invoked through the private PTY with one literal verb. No shell command input.
+set -eu
+umask 077
+cd "$HOME"
+local_folder() {
+    # Respect localised folders and relocated directories, but do not follow
+    # a custom XDG mapping into a different filesystem outside Debian HOME.
+    local dir
+    dir=$(xdg-user-dir "$1" 2>/dev/null) || dir=
+    if [[ $dir == /* && -d $dir ]] && dir=$(realpath -e -- "$dir") &&
+        [[ $dir == "$HOME/"* ]]; then
+        printf '%s\n' "$dir"
+    else
+        printf '%s\n' "$HOME"
+    fi
+}
+open_pdf() {
+    local documents selection file choice=0
+    documents=$(local_folder DOCUMENTS)
+    if command -v zenity >/dev/null; then
+        selection=$(zenity --file-selection --title='Abrir un PDF' --filename="$documents/" \
+            --file-filter='PDF | *.[pP][dD][fF]') || choice=$?
+        if (( choice == 1 )); then return 0; fi # Cancel
+        if (( choice == 0 )); then
+            if [[ $selection == /* ]] && file=$(realpath -e -- "$selection") &&
+                [[ $file == "$HOME/"* && $file == *.[pP][dD][fF] && -f $file && -r $file ]]; then
+                exec zathura "$file"
+            fi
+            exec xmessage -center -buttons 'OK:0' 'Elige un PDF de tu carpeta personal de Debian.'
+        fi
+    fi
+    # The minimal image has Thunar and Zathura but no standalone GTK picker.
+    # Keep direct access to Zathura without starting on a blank page by default.
+    choice=0
+    xmessage -center -title 'Abrir un PDF' \
+        -buttons 'Documentos:10,Descargas:11,Zathura:12' -default Documentos \
+        'Elige una carpeta y abre el PDF desde Archivos.
+En Zathura puedes usar :open para elegir un archivo.' || choice=$?
+    case "$choice" in
+      10) exec thunar "$documents" ;;
+      11) exec thunar "$(local_folder DOWNLOAD)" ;;
+      12) exec zathura ;;
+    esac
+}
+case "$1" in
+  # A customised panel can lack the menu plug-in. Keep an application picker
+  # available even during a panel restart.
+  apps) xfce4-popup-applicationsmenu || exec xfce4-appfinder ;;
+  windows) exec xfce4-popup-windowmenu ;;
+  search) exec xfce4-appfinder ;;
+  files) exec thunar "$HOME" ;;
+  document) exec thunar "$(local_folder DOCUMENTS)" ;;
+  downloads) exec thunar "$(local_folder DOWNLOAD)" ;;
+  desktopfolder) exec thunar "$(local_folder DESKTOP)" ;;
+  console) exec xfce4-terminal --disable-server ;;
+  editor) exec mousepad ;;
+  settings) exec xfce4-settings-manager ;;
+  calculator) exec galculator ;;
+  tasks) exec xfce4-taskmanager ;;
+  images) exec ristretto ;;
+  pdf) open_pdf ;;
+  health)
+    report="Sesión local de Xfce"
+    for test in /proc/version /proc/self/status /dev/shm /tmp; do
+        result=OK
+        if [[ -d $test ]]; then [[ -w $test ]] || result="sin escritura"
+        else head -c 1 "$test" >/dev/null 2>&1 || result="no disponible"; fi
+        report+=$'\n'"$test   $result"
+    done
+    for part in writer calc impress draw; do
+        result="no instalado"
+        [[ ! -x /usr/bin/lo$part ]] || result="disponible"
+        report+=$'\n'"LibreOffice $part   $result"
+    done
+    exec xmessage -center -buttons 'OK:0' "$report" ;;
+  writer|calc|impress|draw|writer-safe|calc-safe|impress-safe|draw-safe)
+    part=${1%-safe}
+    if [[ ! -x /usr/bin/libreoffice || ! -x /usr/bin/lo$part ]]; then
+        exec xmessage -center -buttons 'OK:0' "Instala el componente en la terminal de Xfce:
+sudo apt install libreoffice-$part"
+    fi
+    if [[ $1 == *-safe ]]; then export PS_OFFICE_RECOVERY=1; fi
+    exec "$XDG_RUNTIME_DIR/bin/libreoffice" "--$part" ;;
+  wall-wallpaper|wall-tide|wall-dusk|wall-aurora|wall-eclipse)
+    exec /bin/bash "$DESK/backdrop-xfce" "$1" ;;
+  single|double)
+    value=false
+    [[ $1 != single ]] || value=true
+    xfconf-query -c thunar -p /misc-single-click -n -t bool -s "$value"
+    xfconf-query -c xfce4-desktop -p /desktop-icons/single-click -n -t bool -s "$value" ;;
+  *) exit 2 ;;
+esac

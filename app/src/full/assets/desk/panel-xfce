@@ -1,0 +1,60 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Side camera cutouts. Keep the desktop full size, shorten just the stock
+# top panel and leave the work area, launchers and other panels in place.
+set -euo pipefail
+export LC_ALL=C
+[[ ${1-} =~ ^panel-inset-([0-9]|[12][0-9]|30)-([0-9]|[12][0-9]|30)$ ]] || exit 2
+left=${BASH_REMATCH[1]} right=${BASH_REMATCH[2]}
+# Xfce 4.20 PanelWindow snap positions. A corner ignores the x coordinate.
+# Anchor opposite the cutout; for two cutouts use the top centre and keep
+# both edges clear. Percentages survive subsequent display size changes.
+if (( left && right )); then
+    snap=9 # north centre
+    width=$((100 - 2 * (left > right ? left : right)))
+elif (( left )); then
+    snap=2 # north east
+    width=$((100 - left))
+else
+    snap=6 # north west (default)
+    width=$((100 - right))
+fi
+panel() { xfconf-query -c xfce4-panel "$@"; }
+props=$(panel -lv)
+length= previous= position= locked= size= title= icon= mode=0
+# Parse only fixed, known keys. Never interpret property text as shell input.
+while read -r key value; do
+    case "$key" in
+      /panels/panel-1/length)
+        if [[ $value =~ ^([0-9]+)(\.0+)?$ ]]; then length=${BASH_REMATCH[1]}; fi ;;
+      /panels/panel-1/position) position=$value ;;
+      /panels/panel-1/position-locked) locked=${value,,} ;;
+      /panels/panel-1/size) size=$value ;;
+      /panels/panel-1/mode) mode=$value ;;
+      /plugins/plugin-1/button-title) title=$value ;;
+      /plugins/plugin-1/button-icon) icon=$value ;;
+      /penguinshell/inset) previous=$value ;;
+    esac
+done <<<"$props"
+# A manual edit always wins, even if it happens between two rotations.
+if [[ -n $previous && $previous != "$length,$position" ]]; then
+    panel -p /penguinshell/inset -r
+    exit 0
+fi
+default='p=6;x=0;y=0'
+if [[ -z $previous ]]; then
+    [[ $length == 100 && $position == "$default" && $width != 100 ]] || exit 0
+fi
+if [[ $locked != true || $mode != 0 || $size != 48 ||
+      $title != Debian || $icon != /usr/share/pixmaps/debian-logo.png ]]; then
+    width=100
+fi
+target="p=$snap;x=0;y=0"
+if [[ $width == 100 ]]; then target=$default; fi
+if [[ $width == "$length" && $target == "$position" ]]; then exit 0; fi
+if [[ $width != 100 ]]; then
+    panel -p /penguinshell/inset -n -t string -s "$width,$target"
+fi
+if [[ $length != "$width" ]]; then panel -p /panels/panel-1/length -s "$width"; fi
+if [[ $position != "$target" ]]; then panel -p /panels/panel-1/position -s "$target"; fi
+if [[ $width == 100 ]]; then panel -p /penguinshell/inset -r; fi

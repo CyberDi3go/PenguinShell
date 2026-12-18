@@ -1,5 +1,225 @@
 # Cambios
 
+## Penguin Shell 2.0.0 Beta
+
+[Notas de la beta](docs/Release-2.0.0-beta.md) · [Verificación](RELEASE.md) · [Compilación 48](BUILD.md)
+
+- Los iconos conservan su último ángulo al terminar el giro. Los widgets permanecen derechos.
+- El cajón con gravedad disipa los roces mínimos entre iconos apoyados. Las pequeñas oscilaciones del sensor dejan de reactivar el montón. Un giro gradual sí puede despertarlo.
+- Nuevas pruebas de giro, reposo y reanudación. Guías ilustradas en español e inglés. La interfaz mantiene su idioma actual.
+
+## Penguin Shell 2.0 · Compilación 47
+
+- Los widgets conservan el diámetro al tocarlos y arrastrarlos. La música responde al toque y los controles de widgets de Android están en **Ajustes → Móvil → Widgets → Usar**.
+- El monitor muestra el móvil y el launcher por separado. Sus widgets se activan de forma independiente y comparten las lecturas con el monitor. Si Android restringe la CPU global, se indica N/D.
+- El tamaño de las imágenes se adapta al diámetro elegido. Las actualizaciones de iconos reutilizan la lista existente y evitan redibujar el inicio cuando nada ha cambiado.
+- Las esferas caen más rápido con gravedad y dejan de girar al asentarse contra un borde. Se mantienen los ajustes de sensibilidad, lanzamiento y flotación.
+
+## Penguin Shell 2.0 · Compilación 46
+
+- Las apps y las acciones propias comparten el relieve y el borde. El acabado se integra en la imagen durante la carga para conservar la fluidez de las animaciones.
+- Los widgets se mueven y chocan con las apps. Los datos se pueden ampliar con un toque y cada control de música tiene su propia esfera. El inicio aprovecha también el espacio que antes ocupaba la fila superior.
+- El inicio prepara las imágenes del cajón por adelantado. Se reutilizan las de las favoritas y las de la búsqueda. Si hay una carga en curso, las iniciales permiten distinguir las apps que aún faltan.
+
+## Penguin Shell 2.0 · Compilación 45
+
+- Las sacudidas requieren un movimiento más claro y producen un impulso más suave. El control de sensibilidad es independiente de la intensidad del movimiento. El valor cero mantiene la inclinación y el arrastre. En Flotar también permite apagar el acelerómetro.
+- Los iconos adaptativos usan el contorno circular de Penguin Shell. Se corrigen fondos con márgenes transparentes y el aro al tocar o arrastrar una aplicación.
+- Los widgets del inicio se presentan en círculos individuales. La música tiene tres botones redondos. Los widgets de otras aplicaciones se pueden ampliar para utilizar sus controles.
+- **Móvil → Pantalla** reúne los dos ajustes de las barras de Android. Se refuerza su restauración al pulsar Atrás, cerrar el teclado o volver de un diálogo. Los gestos del sistema pueden mostrar las barras de forma transitoria.
+
+## Penguin Shell 2.0 · Compilación 44
+
+- Flote lento independiente de la inclinación, golpes laterales y frontales, inercia y reposo de la gravedad en cajones densos. Menos distancia visual en los choques.
+- Gestos en el fondo para el cajón y la búsqueda, botones opcionales y un diámetro inicial de 80 dp. Vista previa corregida al redimensionar, pausar y volver a lanzar.
+- Barra compacta de Xfce, buscador al mantener pulsado Más, temas a juego con los cuatro fondos nuevos y luces en movimiento opcionales.
+- Widgets de recursos, hora, batería y música. Compatibilidad con dos widgets de Android instalados.
+- Reducción opcional de FPS con ahorro, límites de refresco según la pantalla, monitor de CPU y RAM con menos consultas y carga de iconos del cajón bajo demanda.
+
+## Penguin Shell 2.0 · Compilación 43
+
+- El teclado predictivo podía volver a escribir `movil` al perder el foco después de abrir la interfaz táctil. El editor de la terminal descarta las ediciones tardías que sustituyan el texto mientras se muestra Móvil o Xfce. Un borrador sin enviar se conserva al volver con Inicio. La finalización de texto por Tab mantiene su ruta independiente.
+
+## Penguin Shell 2.0 · Compilación 42
+
+- Al ocultar la barra de estado en Móvil, los iconos de Inicio y del cajón rebotan en el borde superior. El recorte de cámara se trata como un obstáculo local, con rebote y giro en las esquinas.
+- **Ajustes → Móvil → Fondo de Móvil** permite elegir entre negro, el fondo de la terminal y una foto propia. La vista previa muestra el desenfoque y la oscuridad por separado. Ambos admiten cero.
+- **Ajustes → Archivos → Intercambio** muestra las dos direcciones de copia. Pulsa **Guardar en Android** para elegir un archivo de tu carpeta personal de Debian y guardar una copia local con el selector del sistema.
+
+## Penguin Shell 2.0 · Compilación 41
+
+- El botón Inicio de Android vuelve a Terminal, Móvil o Xfce según la preferencia actual. Recientes conserva la vista en uso. Al recuperar Xfce se reutiliza la sesión que siga activa.
+- Ajustes incluye un monitor opcional de CPU y RAM del proceso Android. Se puede mover de un lado al otro, plegar y consultar en las tres interfaces.
+- La barra de Xfce se alinea con el borde también al desplegarla. El área de gestos desplaza los botones dentro de la barra y el recorte de cámara se comprueba a la altura de los controles.
+- Móvil resuelve los contactos rápidos entre fotogramas, aplica giro a los lanzamientos descentrados y conserva los cambios de dirección del dedo. Un roce breve de ida y vuelta deja de abrir una aplicación por accidente.
+- La gravedad responde antes a inclinaciones pequeñas. El sensor distingue mejor un giro del teléfono de una sacudida. Se evitan reactivaciones por ruido al dejarlo invertido.
+- Nueva vista previa interactiva en Ajustes, iluminación opcional al lanzar y al chocar, iconos del launcher retocados y transiciones del cajón con selección por la posición visible. Las sugerencias conservan la selección al actualizar la lista de aplicaciones.
+
+## Penguin Shell 2.0 · Compilación 40
+
+- En la terminal vertical el teclado puede reducir el espacio visible sin desactivar el gesto de Intro en la mitad derecha. El seguimiento automático de la salida permite tocar el fondo libre para ejecutar una orden.
+- La zona reservada de la esquina superior derecha y el borde del sistema dejan pasar los toques breves. Los arrastres conservan su función. Tocar la línea sigue permitiendo editar el texto.
+
+## Penguin Shell 2.0 · Compilación 39
+
+- La gravedad responde al ángulo físico y deja de empujar los iconos cuando la pantalla queda horizontal. Las filas de iconos ruedan hacia el nuevo borde al girar 90°. La intensidad del movimiento es ajustable.
+- El inicio, el cajón y los controles usan iconos circulares. Las favoritas se desplazan entre las dos vistas. Deslizar hacia arriba sobre un hueco abre el cajón y después el buscador.
+- La lupa de Inicio abre un buscador compacto con sugerencias locales. Se puede usar con Ctrl + F, flechas e Intro.
+- La vibración opcional distingue los rebotes fuertes de los suaves y limita los avisos cuando hay muchas colisiones.
+- La pestaña de Xfce se pliega hasta el borde aunque esté activada la navegación por gestos.
+- La barra de Android se muestra de forma predeterminada en Móvil y se puede ocultar en Pantalla. El fondo de la terminal se puede activar también en el inicio táctil.
+- La pulsación larga permite solicitar la desinstalación de aplicaciones personales mediante la confirmación de Android.
+- Aplicaciones y Archivos tienen acceso directo en Ajustes. Se pueden comparar archivos con una referencia SHA-256 escrita o seleccionada.
+
+## Penguin Shell 2.0 · Compilación 38
+
+- **Móvil** comparte un motor de física entre favoritas y cajón. Los accesos también se pueden lanzar. Hay colisiones, rebotes, movimiento suave en reposo y gravedad opcional. El acelerómetro distingue una inclinación de un impacto.
+- La apertura del cajón parte del icono de nueve puntos. El tamaño se adapta al espacio. La lupa filtra los resultados sin cambiar de pantalla.
+- **Ajustes → Móvil** incorpora una vista previa del tamaño, estilo minimalista, gravedad, rotación y pausa opcional con ahorro. El perfil de ahorro reduce el muestreo y los fotogramas de forma predeterminada.
+- El menú de aplicación añade la tienda de origen al perfil personal. Se conservan las opciones de favoritas, ocultación, información y desinstalación mediante Android.
+- **Xfce** permite mantener pulsado para arrastrar en el panel táctil y redimensionar desde el menú. La pestaña plegada se ancla a la esquina. El visor aplica los perfiles de 12, 30 y 60 actualizaciones por segundo sin reiniciar.
+- Se conserva la imagen de Debian de la 37. Cambia el script de arranque del visor y se mantienen los permisos de Android.
+
+## Penguin Shell 2.0 · Compilación 37
+
+- **Móvil** se abre con `movil`, desde Ajustes o con **Ctrl + Mayús + M**. Puedes elegirlo como inicio junto a Xfce y Terminal.
+- Favoritas con iconos de Android a tamaño uniforme sobre negro. Acelerómetro y giroscopio opcionales, inercia, colisiones y retorno progresivo. El movimiento se detiene durante la selección, en segundo plano y con ahorro de batería.
+- Los cuatro accesos abren la terminal, Xfce, los ajustes y el cajón. Una pulsación de dos segundos en una app abre las opciones de favoritas, ocultación y ficha del sistema.
+- Los iconos se cargan en segundo plano. Los perfiles de trabajo se distinguen del personal y los iconos del cajón se cargan al abrirlo por primera vez.
+- Se conserva la imagen de Debian de la 36, junto con Penguin Archivos y Penguin Proyectos.
+
+## Penguin Shell 2.0 · Compilación 36
+
+- **Penguin Proyectos** permite fijar carpetas e iniciar el gestor y la terminal juntos, crear un proyecto, escribir una nota y preparar tareas o informes.
+- **Versiones** guarda copias manuales, comprueba los datos con SHA-256 y permite comparar y recuperar sin sobrescribir. **Editar** guarda una versión antes de abrir el texto en Mousepad.
+- Nueve órdenes de terminal nuevas con salida JSON. Los listados permiten paginación. La copia opcional del comando de la 35 se conserva.
+- El filtrado de nombres reutiliza un índice en memoria. La búsqueda de texto procesa bloques y la lista descarta selecciones obsoletas aunque se restaure la fecha de modificación.
+- **F8** cubre la ventana. El programa evita abrir el editor o la carpeta si se oculta la ventana mientras termina una operación.
+- Se actualiza el arranque de Xfce y el código de versión. El motor de Android, la imagen de Debian y los permisos permanecen iguales.
+
+## Penguin Shell 2.0 · Compilación 35
+
+- Nueva aplicación de Xfce **Penguin Archivos** con filtros por ruta, tamaño y fecha. Busca texto en archivos UTF-8 y salta entre coincidencias con su contexto.
+- Compara dos versiones, localiza duplicados por SHA-256, contrasta una huella de referencia o abre una carpeta de proyecto junto con su terminal.
+- Crea un ZIP de varios documentos. Antes de publicarlo se vuelve a leer cada entrada y se verifica su contenido. El ZIP se guarda sin cifrar.
+- Usa `ps-archivos` en la terminal de Xfce. La guía permite guardar una copia para ejecutar desde Debian sin escritorio. Hay salida JSON para scripts.
+- Actualización local de la sesión Xfce. Se conserva el código Android compilado de la 34 y se incrementa el código de versión a 35.
+
+## Penguin Shell 2.0 · Compilación 34
+
+- La nueva pestaña **Archivos** permite copiar documentos entre Android y la carpeta personal de Debian desde la terminal o la lupa de Xfce. Entra con `panel archivos` o **Ctrl + 5**. Desde una carpeta pulsa **F5** para actualizarla.
+- En **Intercambio**, elige un archivo de Debian para exportarlo, calcular su SHA-256 o copiar la ruta para Bash. Al importar un archivo repetido se añade un número para conservar ambas copias.
+- **Verificar** comprueba un archivo local frente a una suma de referencia o un segundo archivo. Funciona incluso antes de configurar Debian.
+- El cuaderno permite corregir una nota o una tarea y copiarla a la otra lista. Al editar se conservan el número de la entrada, el estado de la tarea, el filtro y el borrador anterior.
+- La 34 conserva la identidad y firma de la 33. Se instala como actualización sobre ella.
+
+## Penguin Shell 2.0 · Compilación 33
+
+- Centro de trabajo desde la lupa de Xfce, Ajustes, `panel` o Ctrl + Mayús + P en la terminal del launcher. Búsqueda conjunta de aplicaciones del móvil y 16 destinos de escritorio.
+- Cuaderno con notas, tareas, filtros y búsqueda sin tildes. Las ediciones comprueban los índices y el guardado antes de descartar el borrador.
+- Cálculos locales, conversión de unidades, estimación de transferencias, permisos, bases y fechas UTC.
+- Búsqueda y copia de líneas de salida. Se puede limitar la lista a errores marcados por el launcher.
+- La 33 inicia un canal privado con paquete y firma nuevos. Conserva instalada la 32 durante la [migración](docs/Guia.md#si-ya-usas-penguin-shell).
+
+## Penguin Shell 2.0 · Compilación 32
+
+- Xfce aprovecha los cuatro bordes de la pantalla. Los controles flotantes se apartan de la cámara y de los gestos de Android. La barra de navegación vuelve a la terminal según la preferencia guardada.
+- El visor conserva el último fotograma completo al cambiar de resolución. El teclado del buscador deja de influir en el tamaño del escritorio al regresar de una aplicación. Al desplegar el teclado en horizontal, los controles pueden pasar a un lateral sin reducir la imagen anterior. El zoom mantiene el encuadre relativo.
+- Los fondos incluidos utilizan el recorte centrado en vertical y horizontal. Si Xfce no renueva el fondo después de un giro, se solicita un repintado al estabilizarse el tamaño. Se respetan los fondos personales.
+- Ajustes incorpora foco visible, búsqueda con Ctrl+F y navegación hasta la tarjeta que coincide con la consulta. Intro y la tecla equivalente del teclado numérico permiten abrir una coincidencia única. Los controles se adaptan mejor a ventanas estrechas y texto grande.
+- La terminal distingue un toque de un gesto cancelado, respeta la selección al pegar y descarta las respuestas tardías de Tab cuando la línea ha cambiado. Reduce el trabajo de animación durante la salida continua.
+- La copia de Debian revisa cambios en las carpetas y los enlaces durante el recorrido. Usa compresión de nivel 3 para reducir el trabajo del procesador a cambio de archivos algo mayores. La restauración comprueba las entradas y conserva una instalación anterior si la recuperación sigue pendiente.
+- Se mantienen el identificador de aplicación y la firma de Experimental. El código de versión pasa de 31 a 32.
+
+## Penguin Shell 2.0 · Compilación 31
+
+- Xfce mantiene el último fotograma mientras está abierto el buscador. Al regresar se descartan mediciones transitorias y se espera al primer rectángulo de la nueva imagen antes de mostrarla.
+- La lupa usa el editor de Android. Admite flechas e Intro para elegir entre aplicaciones con nombres iguales, un botón de borrar y Esc para volver.
+- Ajustes conserva la posición y la consulta al volver de una sección. Admite búsqueda por palabras, controles de mayor tamaño y dos columnas en pantallas anchas.
+- El editor del launcher separa el pegado de texto del envío. Mejora la selección con ratón, la navegación con caracteres Unicode, el cursor en órdenes largas y la búsqueda en el historial.
+- Las exportaciones ZIP y TAR.GZ muestran bytes escritos y admiten cancelación. Se ha reducido la asignación de memoria al extraer archivos TAR. La recuperación de una restauración interrumpida incluye las marcas de instalación y la cuenta de Debian.
+- Se conserva el identificador de Android, la versión visible y el certificado del canal Experimental.
+
+## Penguin Shell 2.0 · Compilación 30
+
+- Actualización directa de la RC8 de Experimental con la misma identidad y el código de versión 30. Las siguientes entregas de este canal deben incrementar el código y conservar el certificado.
+- Xfce mantiene el visor, el encuadre y la conexión al alternar entre apps. Se pausan las solicitudes de imagen y se descartan mediciones transitorias de la ventana.
+- La barra flotante se queda con teclado, aplicaciones, menú y plegado. El selector de acceso rápido se retira de Controles.
+- La lupa vuelve a consultar el catálogo activo al pulsar Intro y solo abre una coincidencia inequívoca.
+- Los selectores y el tamaño de letra de Ajustes se adaptan a ventanas estrechas. Se refuerzan el foco, el manejo con ratón, la tecla Esc y las etiquetas de accesibilidad.
+- El ZIP de documentos utiliza el selector de Android y separa los archivos visibles de la copia completa de Debian. La copia completa interrumpe la escritura si detecta cambios y conserva los originales cuando la recuperación es ambigua.
+- En Android 13 o posterior se pide al sistema ocultar la captura de la app en Recientes.
+
+## 2.0.0-rc8 · Terminal limpia y controles de Xfce
+
+- La terminal recupera toda la pantalla y el fondo liso. Se eliminan la cabecera, el marco, la marca de agua, el dock y el receptor de batería de la cabecera. Dos dedos o `settings` abren Ajustes.
+- Las barras de Xfce conservan el teclado y el buscador. Se quita el acceso parecido a Intro. **Volver a la terminal** queda identificado con texto dentro de **Más**.
+- La barra se recoge hacia su borde. El menú y las páginas de ajustes tienen transiciones breves que respetan la preferencia de movimiento reducido.
+- **Panel táctil** es el valor inicial. **Toque directo** sigue disponible y la elección se guarda.
+- Ajustes se reduce a cinco secciones y el menú del visor deja de incluir controles específicos de LibreOffice. Los programas de Debian siguen disponibles dentro de Xfce.
+- Al desactivar las sugerencias se ocultan las predicciones en curso y se detiene el cálculo de las nuevas. Tab sigue completando bajo demanda.
+- Tocar la línea para cambiar el cursor queda separado del gesto de Intro. Se ha retirado el interruptor de apertura automática del teclado que no tenía efecto.
+- Instalación independiente de la RC7.
+
+## 2.0.0-rc7 · Terminal y aplicaciones de Android
+
+- La barra de Xfce incorpora una lupa junto al teclado. Filtra por nombre o paquete, prioriza favoritas y permite volver al escritorio desde Android. El índice de apps visibles se prepara fuera del hilo de interfaz y se comparte la lógica de búsqueda con Ajustes.
+- **Inicio predeterminado** separa la elección de Terminal o Interfaz Xfce de la acción de abrir el escritorio en el momento. Las opciones se apilan en ventanas estrechas o con texto grande. Si cancelas el alta de Debian y vuelves a elegir Terminal, el asistente espera hasta que solicites Linux.
+- La entrada calcula el espacio con las medidas reales de la fuente y el zoom. **Prompt corto** se aplica también a las órdenes nuevas.
+- El barrido y las líneas CRT cubren el área de terminal incluida la salida previa. Se puede ajustar la velocidad, regular la intensidad o desactivar las líneas por tema. El barrido se pausa con el ahorro de batería, al perder el foco o al desactivar las animaciones.
+- Edición independiente con certificado nuevo. No sustituye a la RC6.
+
+## 2.0.0-rc6 · Inicio y personalización
+
+- Elige Terminal o Interfaz Xfce como destino al arrancar. Tras una apertura automática interrumpida, el siguiente intento se queda en la terminal para facilitar la recuperación.
+- Launcher de cristal opcional con fondo Aurora, seis acentos, accesos a apps, historial y archivos, y controles que se adaptan al teclado. El asistente de cuenta reorganiza los campos según la pantalla y oculta las contraseñas cuando sales de la app.
+- El visor se pausa en segundo plano. Se evitan redibujados del cursor en reposo y consultas innecesarias al catálogo de aplicaciones.
+- La esquina de salida de emergencia acepta una pulsación larga sin bloquear los toques breves sobre Ajustes o Listo. El cursor queda junto al indicador en más tamaños de pantalla.
+- El teclado conserva los modificadores con la barra oculta. Se corrigen teclas enviadas a una ventana anterior, arrastres involuntarios, cambios de resolución descartados y problemas con el puntero al ampliar.
+- Hay 16 accesos de Xfce desde PenguinShell, incluidos `xfce descargas` y `xfce escritorio`. Desde la terminal gráfica se puede usar `ps-open` con un archivo local. El escritorio intenta recuperar el panel y el gestor de ventanas también al iniciar.
+- Las órdenes enviadas justo cuando Bash vuelve a aceptar texto podían mostrarse dos veces. Se descarta el eco repetido de Readline y se conserva la salida de los programas.
+- La APK firmada actualiza la edición aislada de la RC5. La RC4 sigue siendo independiente.
+
+## 2.0.0-rc5 · Vista previa independiente
+
+- Escribe `xfce` o busca el escritorio en Ajustes. Se añaden 14 accesos con autocompletado, entre ellos `xfce archivos`, `xfce terminal` y `xfce writer`. La guía inicial aparece en español.
+- El botón adicional de la barra flotante permite cambiar de ventana, ir a la terminal gráfica, abrir Archivos o deshacer. Ctrl, Alt y Shift se combinan con la siguiente tecla.
+- Se corrigen teclas retenidas al perder el foco, repetición de teclas con acento, saltos de línea duplicados y arrastres con la rueda. El panel táctil incorpora clic derecho con dos dedos y desplazamiento horizontal.
+- Una caída del panel o del gestor de ventanas deja vivas las aplicaciones. Hay hasta dos reintentos por componente. Se respetan paneles verticales y diseños personalizados.
+- Se amplían los accesos a documentos, PDF y LibreOffice. La copia de Debian indica cuándo es necesario cerrar Xfce. La barra de búsqueda deja más espacio a los resultados en horizontal.
+- Esta APK de pruebas se instala junto a RC4. Usa almacenamiento y certificado independientes.
+
+## 2.0.0-rc4 · Móvil
+
+- Panel único para el gesto de dos dedos, `settings`, `palette` y `menu`. Incluye búsqueda por nombre, favoritos de aplicaciones, controles de terminal y gestión de Debian.
+- Se suman 18 paletas de color y los diseños de fondo Prisma y Halo. Se pueden fijar los temas más usados y ajustar el cristal del menú y de la barra flotante.
+- Barra de teclado a izquierda o derecha, más combinaciones de edición y accesos a la calculadora, las imágenes, los PDF y los procesos.
+- Xfce utiliza memoria compartida privada y una versión de Linux de compatibilidad si Android restringe su lectura. Se unifica el arranque de LibreOffice desde la terminal, el menú y los documentos. Writer, Calc, Impress y Draw disponen de modo básico.
+
+## 2.0.0-rc3 · Móvil
+
+- El launcher sugiere `debian-ui` desde `deb` y acepta `debian xfce`. La terminal de Xfce completa paquetes incluso antes de la primera descarga del catálogo de APT.
+- Ajustes con vista previa, 10 temas nuevos, 3 diseños personales, selector del sistema para la foto, oscuridad, desenfoque y efectos opcionales.
+- Controles flotantes, ocultos o fijos. Accesos a aplicaciones, ventanas y atajos. Modo de un toque para archivos, cuatro fondos adicionales y el logotipo de Debian en el menú.
+- Inicio directo de Writer y Calc si están instalados, con perfil independiente opcional para recuperar una ventana.
+- Conversión RGB565 por tabla y límites de 12, 20 o 30 fps. Actualización de seguridad de Debian para la imagen de nuevas instalaciones.
+
+## 2.0.0-rc2 · Móvil
+
+- El teclado y el escritorio comparten la misma ventana. El visor aprovecha el espacio que queda y mueve la barra al lateral si queda poca altura.
+- En **Más** se elige entre toque directo y panel táctil, con tres tamaños de interfaz y atajos de edición y ventanas. Se recuerdan los ajustes.
+- Android permite capturar tanto el escritorio como la terminal.
+- La terminal gráfica vuelve a usar la identidad de Debian para poder ejecutar sudo. La primera instalación interactiva con APT prepara los índices cuando falten.
+- Se agrupan movimientos consecutivos del puntero sin mezclar pulsaciones ni soltar botones antes de tiempo. El visor espera 100 ms tras el último cambio de tamaño para pedir una nueva resolución.
+
+## 2.0.0-rc1 · Experimental
+
+- Debian 13.8 y Xfce se instalan localmente desde la imagen integrada y verificada.
+- Nueva orden `debian-ui` para abrir, recuperar, consultar y cerrar el escritorio.
+- Visor local con soporte táctil, teclado virtual, teclado físico y ratón.
+- La edición experimental usa su propio paquete Android y almacenamiento independiente.
+- Pruebas sobre la imagen Debian ARM64, inventario de paquetes y validación del APK.
+
 ## 1.0.0-beta
 
 Primera versión pública.
@@ -8,7 +228,3 @@ Primera versión pública.
 - Una línea con argumentos solo abre una app si coincide exactamente con su nombre; si no, se envía a Linux (p. ej. `ip a`).
 - Aviso breve, una sola vez por sesión, cuando Android bloquea netlink (`ip addr`, `ss`).
 - Sin rastreadores ni anuncios; permisos mínimos.
-
-Esquema de versiones: 1.0.0-beta, 1.1.0-beta, 1.2.0-beta… y la primera estable será 1.0.0 (sin «-beta»). Las actualizaciones en Android dependen del versionCode, que siempre crece.
-
-Si tenías instalada una versión de prueba anterior, desinstálala antes.

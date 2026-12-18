@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package org.nivoshell.penguinshell.ui.settings
+
+import org.nivoshell.penguinshell.core.AppMatcher
+
+/** A section is an existing card, never an action. Opening it cannot change a setting. */
+internal enum class StudioSection(val page: StudioPage) {
+    Icons(StudioPage.Mobile), Gestures(StudioPage.Mobile), Widgets(StudioPage.Mobile),
+    Wallpaper(StudioPage.Mobile), Motion(StudioPage.Mobile), Display(StudioPage.Mobile),
+    Reading(StudioPage.Type), Input(StudioPage.Type), Identity(StudioPage.Type),
+    Themes(StudioPage.Look), Custom(StudioPage.Look),
+    Menus(StudioPage.Wall), Crt(StudioPage.Wall), Background(StudioPage.Wall),
+    Session(StudioPage.Linux), Files(StudioPage.Linux), Backup(StudioPage.Linux),
+    Favorites(StudioPage.Apps), Order(StudioPage.Apps), Hidden(StudioPage.Apps),
+    Exchange(StudioPage.Documents), Verify(StudioPage.Documents)
+}
+
+/** Search within one control at a time, showing at most one result per page. */
+internal object StudioSearch {
+    data class Result(val page: StudioPage, val detail: String, val section: StudioSection? = null)
+    data class Destination(val query: String, val result: Result) {
+        fun resolve(current: String): Result? = result.takeIf { query == current }
+    }
+    private val spaces = Regex("""\s+""")
+    private val broadNames = setOf("terminal", "debian", "linux", "xfce", "escritorio", "fondo", "archivos", "tactil")
+    private val titles = StudioPage.entries.associateWith { AppMatcher.norm(it.title) }
+
+    private class Label(val title: String, aliases: String = "") {
+        val words = AppMatcher.norm("$title $aliases").split(spaces)
+    }
+
+    private val controls = mapOf(
+        StudioSection.Icons to listOf(
+            Label("Tamaño de los iconos", "móvil flotantes diámetro cajón"),
+            Label("Simplificar iconos", "móvil redondos círculos minimalistas símbolo original")
+        ),
+        StudioSection.Gestures to listOf(
+            Label("Botón del cajón de apps", "gestos accesos móvil deslizar arriba aplicaciones"),
+            Label("Botón de búsqueda", "gestos accesos móvil deslizar abajo buscar lupa")
+        ),
+        StudioSection.Widgets to listOf(
+            Label("Widgets", "móvil música reproductor tiempo clima reloj memoria RAM CPU temperatura batería")
+        ),
+        StudioSection.Wallpaper to listOf(
+            Label("Fondo de Móvil", "temas paletas ambiente foto imagen galería wallpaper inicio táctil pantalla cajón desenfoque blur oscuridad niebla dunas órbita aurora luces dinámico animado")
+        ),
+        StudioSection.Motion to listOf(
+            Label("Gravedad", "móvil iconos movimiento física inercia inclinación rebote acelerómetro"),
+            Label("Intensidad del movimiento", "móvil iconos fuerza impulso velocidad"),
+            Label("Sensibilidad al agitar", "móvil iconos acelerómetro agitación sacudida impulso golpe vibrar caminar"),
+            Label("Luz en movimiento", "móvil iconos estela reflejo destello iluminación"),
+            Label("Vibración al chocar", "móvil iconos choques colisiones bordes impactos háptica háptico vibrar"),
+            Label("Reducir FPS con ahorro de batería", "móvil fotogramas frecuencia fluidez"),
+            Label("Pausar con ahorro de batería", "móvil iconos modo bajo consumo energía")
+        ),
+        StudioSection.Display to listOf(
+            Label("Barra de estado de Android", "móvil pantalla superior notificaciones hora reloj señal batería mostrar ocultar status bar"),
+            Label("Barra de navegación de Android", "móvil inferior gestos botones atrás volver píldora navigation bar"),
+            Label("Rotación automática", "móvil giro giroscopio orientación pantalla bloquear")
+        ),
+        StudioSection.Reading to listOf(
+            Label("Tamaño de letra", "fuente texto lectura"), Label("Líneas guardadas", "historial"),
+            Label("Ajustar líneas largas"), Label("Sugerencias al escribir"), Label("Prompt corto")
+        ),
+        StudioSection.Input to listOf(
+            Label("Indicador de Ctrl", "control teclado"), Label("Vibración breve"), Label("Ocultar navegación"),
+            Label("Pulsación larga", "gestos copiar limpiar"), Label("Velocidad del historial")
+        ),
+        StudioSection.Identity to listOf(
+            Label("Identidad de la terminal", "usuario equipo hostname"), Label("Color del prompt")
+        ),
+        StudioSection.Themes to listOf(Label("Fijar tema actual", "favoritos")),
+        StudioSection.Custom to listOf(
+            Label("Mis temas", "editor"), Label("Personalizar colores")
+        ),
+        StudioSection.Menus to listOf(
+            Label("Color de acento", "menús"), Label("Animaciones")
+        ),
+        StudioSection.Crt to listOf(
+            Label("Líneas CRT", "monitor velocidad intensidad barrido")
+        ),
+        StudioSection.Background to listOf(
+            Label("Fondo de terminal", "liso aurora luz bruma prisma halo oscuridad"), Label("Desenfoque de la foto"),
+            Label("Movimiento al ejecutar"), Label("Eliminar foto guardada")
+        ),
+        StudioSection.Session to listOf(
+            Label("Reposo de terminal", "inactividad"), Label("Reiniciar terminal Linux")
+        ),
+        StudioSection.Files to listOf(
+            Label("Exportar carpeta ZIP", "archivos de documentos linux xfce personal")
+        ),
+        StudioSection.Backup to listOf(
+            Label("Copia de seguridad", "exportar importar copia restaurar debian backup tar.gz")
+        ),
+        StudioSection.Exchange to listOf(
+            Label("Intercambio con Android", "importar exportar transferir enviar recibir guardar archivos desde a de móvil debian"),
+            Label("Intercambio con Android", "copiar archivos desde a de móvil debian")
+        ),
+        StudioSection.Verify to listOf(
+            Label("Verificar SHA-256", "verificación comprobar comparar hash huella integridad checksum sha256 suma archivo archivos")
+        ),
+        StudioSection.Hidden to listOf(Label("Aplicaciones ocultas", "mostrar recuperar apps ocultar")),
+        StudioSection.Favorites to listOf(Label("Ordenar favoritas", "orden fijar aplicaciones apps")),
+        StudioSection.Order to listOf(
+            Label("Recientes", "ordenar aplicaciones apps"),
+            Label("Frecuentes", "ordenar aplicaciones apps")
+        )
+    ).flatMap { (section, labels) ->
+        labels.map { label -> Result(section.page, label.title, section) to label.words }
+    }.groupBy { it.first.page }
+
+    fun results(query: String, full: Boolean, desktop: DesktopShortcut?): List<Result> {
+        val q = AppMatcher.norm(query).replace(spaces, " ")
+        val pages = StudioPage.destinations(q, full, desktop)
+        if (q.length < 2) return pages.map { Result(it, it.detail) }
+        val terms = q.split(' ')
+        val broad = q in broadNames || q in titles.values
+        return StudioPage.entries.mapNotNull { page ->
+            if (!page.available(full)) return@mapNotNull null
+            val generic = broad || q in titles.getValue(page) || (page == StudioPage.Linux && desktop != null)
+            val match = if (generic) null else controls[page]?.firstOrNull { (_, words) ->
+                terms.all { term -> words.any { word -> word.startsWith(term) } }
+            }?.first
+            match ?: if (page in pages) Result(page, page.detail) else null
+        }
+    }
+
+    /** Never guess while the app list is loading or another kind of result is present. */
+    fun forEnter(query: String, results: List<Result>, appsReady: Boolean, hasOtherResults: Boolean): Result? {
+        if (!appsReady || hasOtherResults || !AppMatcher.isPlainName(query) ||
+            query.count { it.isLetterOrDigit() } < 2) return null
+        // Even a unique query must not reveal hidden apps or the contents of
+        // a private folder just because the user pressed Enter on the keyboard.
+        return results.singleOrNull()?.takeUnless {
+            it.section == StudioSection.Hidden || (it.page == StudioPage.Documents && it.section != StudioSection.Verify)
+        }
+    }
+}
