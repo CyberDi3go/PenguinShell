@@ -1,8 +1,14 @@
-# Penguin Shell 2.0 Beta · 48
+# Penguin Shell 2.0.0 Beta · 48
 
 [Español](README.md) · [English guide](README.en.md)
 
 **Android 10+ · ARM64 · Full · Debian 13 + Xfce**
+
+[Notas de la beta / Release notes](docs/Release-2.0.0-beta.48.md) · [SHA-256](Penguin-Shell-2.0-arm64-48.apk.sha256)
+
+La etiqueta de publicación es `v2.0.0-beta.48`. Android muestra `2.0` y el número de compilación `48`.
+
+The release is labeled `v2.0.0-beta.48`. Android reports version `2.0`, build `48`.
 
 | Verificación / Verification | Valor / Value |
 |---|---|
@@ -11,7 +17,7 @@
 | SHA-256 | `5575e2631ae447782fdfcb1888806296cedcdbb95f14be8fc8b85a1790cd0688` |
 | Certificado / Certificate SHA-256 | `42cbcc8fa5743781b1b4bbbc9b3810c288cda258a328211705879dc7c3d4f3a7` |
 | Debian SHA-256 | `9b22902b0e29ab9d6ca1d749fce38344650e53bca1693c01a6458a5f3b7ccd40` |
-| Android ID | `org.nivoshell.penguinshell.xfce.experimental` |
+| Identificador del paquete / Application ID | `org.nivoshell.penguinshell.xfce.experimental` |
 | versionName · versionCode | 2.0 · 48 |
 
 ```sh

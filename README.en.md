@@ -1,216 +1,68 @@
 <h1 align="center">🐧 Penguin Shell</h1>
-<p align="center"><b>2.0 BETA　 /　 48　 ·　 ANDROID 10+　 ·　 ARM64</b></p>
-<p align="center"><a href="README.md">Español</a>　 /　 <a href="README.en.md">English guide</a>　 ·　 <a href="RELEASE.md">Verificación · Verification</a></p>
-
-**Flick an icon across your home screen, open a shell or pick up a document in Xfce.** Debian 13 comes inside the APK. The interface is currently in Spanish. The labels below match what you see on screen.
-
-<p align="center">
-  <a href="docs/guide/home.png"><img src="docs/guide/home.png" width="29%" alt="Home widgets"></a>
-  <a href="docs/guide/terminal.png"><img src="docs/guide/terminal.png" width="29%" alt="Terminal"></a>
-  <a href="docs/guide/drawer.png"><img src="docs/guide/drawer.png" width="29%" alt="App drawer"></a>
-</p>
-
-<p align="center"><b>Home</b>　 ·　 <b>Terminal</b>　 ·　 <b>App drawer</b><br><sub>Open any screenshot for full resolution. The Android UI uses sample data from the build 48 test suite. Xfce is shown in an earlier emulator session.</sub></p>
-
-[Setup](#first-launch)　·　[Home](#mobile-home)　·　[Widgets](#widgets-and-performance)　·　[Terminal](#terminal-gestures)　·　[Commands](#command-directory)　·　[Xfce](#desktop-controls)　·　[Files](#move-a-file-between-android-and-debian)　·　[Backups](#backups-and-updates)
-
-> This branch contains the guide and checksums for beta 48. The stable branch source belongs to the previous edition.
-
-## First launch
-
-1. Check the full APK against the [file size, SHA-256 and signing certificate](RELEASE.md). Install it on an ARM64 Android 10 or later device. Open it like any app before choosing a default home. Existing users should [check their build first](#backups-and-updates).
-2. At the Penguin Shell prompt type a command from the table and press Enter. Leave **3 GiB free** after installation for Debian. Keep the app open during its first offline extraction. Choose a local username and a new password.
-3. Type `settings`. In **Inicio predeterminado**, choose **Terminal**, **Móvil** or **Xfce**. Use `setdefault` to open Android's home app selection. Once you choose Penguin Shell, Home returns to the selected mode. Recents returns to the last screen. Save documents before closing a session.
-
-| What you want | Type at the launcher prompt | How to return |
-|---|---|---|
-| Floating icons | `movil` (also `móvil`, `oled` or `interfaz movil`) | Tap Terminal |
-| Debian shell | `linux` | Type `exit` in Bash |
-| Xfce desktop | `xfce` or `debian-ui` | Más → Sesión → Volver al inicio |
-| Settings | `settings` | Listo |
-| Notes, calculations or files | `panel` | Back |
-
-> **Switch launchers** by typing `home` at the launcher prompt or holding three fingers on the terminal for 0.8 seconds. Keep your previous home app installed while testing.
-
-## Mobile home
-
-Type `movil` or choose **Ajustes → Inicio predeterminado → Abrir Móvil ahora**. Ctrl + Shift + M switches between Home and Terminal when the prompt is available. The spiral opens Debian with Xfce. The wrench opens settings.
-
-| Goal | Touch | Keyboard or mouse |
-|---|---|---|
-| See all apps | Swipe up from empty space | Ctrl + D |
-| Quick search | Swipe down from empty space | Ctrl + F |
-| Filter inside the drawer | Swipe up again | Ctrl + F |
-| Open an app | Tap its icon | Arrows or Tab, then Enter |
-| Manage an app | Hold until the ring closes | Shift + Enter, Menu or secondary click |
-| Dismiss search or the drawer | Swipe down from a gap or use Back | Esc |
+<p align="center"><b>An Android home screen, a terminal and a Linux desktop in one app.</b></p>
+<p align="center"><code>2.0.0 Beta · 48</code>　 <code>Android 10+</code>　 <code>ARM64</code>　 <code>No root required</code></p>
+<p align="center"><a href="README.md">Español</a>　·　<b>English</b>　·　<a href="docs/Guide.md">User guide</a>　·　<a href="https://github.com/CyberDi3go/PenguinShell/releases">Releases</a>　·　<a href="RELEASE.md">Verify the APK</a></p>
 
 <p align="center">
-  <a href="docs/guide/search.png"><img src="docs/guide/search.png" width="29%" alt="Quick search"></a>
-  <a href="docs/guide/actions.png"><img src="docs/guide/actions.png" width="29%" alt="Sample app actions"></a>
-  <a href="docs/guide/monitor.png"><img src="docs/guide/monitor.png" width="29%" alt="Monitor with example readings"></a>
+  <a href="docs/guide/home.png"><img src="docs/guide/home.png" width="20%" alt="Floating Android icons with battery, music and performance widgets"></a>
+  <a href="docs/guide/xfce.png"><img src="docs/guide/xfce.png" width="77%" alt="Debian desktop with the Xfce panel and shortcuts to the terminal, file manager and editor"></a>
 </p>
+<p align="center"><sub>Home uses sample data from build 48. Xfce is shown in an earlier emulator session. Select any screenshot to open it at full size.</sub></p>
 
-Search suggests up to five local matches. Try initials, omit accents or use the arrow keys to select a result. In **Móvil → Gestos y accesos**, turn on the magnifier and nine-dot drawer buttons separately. The first launch loads favorites first. Temporary initials become icons as Android supplies artwork.
+Tap an app, type `linux` to open Bash or run `xfce` for a windowed desktop. **The APK includes Debian 13**, so you can set it up offline. The console and the desktop share a home directory. Start a file in Nano, open it in Mousepad and export it to Android.
 
-**Pin, hide or remove.** Hold an app to add it to the twelve favorites, hide it, inspect its details or visit a supported store. **Desinstalar** opens Android's confirmation for removable apps. Cancel to keep the app. In **Ajustes → Aplicaciones**, sort by name, recency or frequency, use **Ordenar favoritas** to reorder pins and **Ocultas** to restore hidden apps.
+## Choose a starting point
 
-### Try the new spin
-
-Enable **Ajustes → Móvil → Movimiento → Gravedad**. Grab just above the center of an icon and flick it sideways. Repeat from below the center to reverse the spin. A glancing impact can spin other icons. As motion slows each icon keeps its last angle. Widgets stay upright. A second finger cancels the gesture.
-
-Hold the phone still at an angle and let the pile settle. Small sensor fluctuations are filtered. Tilt the other way to start it moving again. Gravity follows the physical slope even with screen rotation locked. On a flat phone the sideways pull disappears. In **Flotar**, icons drift gently and a shake sends them flying. You can still throw icons without a sensor.
-
-| Setting in Móvil | What to try |
-|---|---|
-| Tamaño · Intensidad | Choose 28–80 dp and 60–140%. Drag the preview to test for four seconds without sensor input. |
-| Simplificar iconos · Luz en movimiento | Try simplified artwork, trails and impact flashes. `set icon-light off` disables lighting. |
-| Sensibilidad al agitar | Start at 100%. Try `set shake-sensitivity 70` when walking. Zero disables shakes while keeping throws and gravity. The maximum is 150%. Use `set shake-sensitivity default` to reset. |
-| Vibración al chocar | Optional haptics for distinct impacts, subject to Android settings. |
-| Pantalla | Toggle status and navigation bars independently. Edge gestures can reveal them temporarily. The navigation setting is shared with Terminal. |
-| Rotación automática | Follow Android orientation where allowed. This setting controls the screen itself. |
-| Fondo de Móvil | Choose Negro, Terminal, Foto, Niebla, Dunas, Órbita or Aurora. A landscape can also supply accent and blur. Aurora pauses in the drawer, when unfocused and in battery saver. |
-
-**Foto** accepts a selected image up to 16 MiB. Adjust blur from 0 to 32 and darkness from 0 to 90%. The launcher keeps an optimized private copy without original metadata. **Eliminar copia** removes that copy. The gallery original stays in place.
-
-## Widgets and performance
-
-Open **Ajustes → Móvil → Widgets**. Enable the clock and date, battery and temperature, music transport, **CPU y RAM del móvil** or **CPU y RAM del launcher**. You can show both. Tapping keeps the size fixed. Drag or throw a widget like an icon. The music buttons control the active player. For up to two external widgets tap **Añadir widget de Android**, choose the provider and follow the system prompt. Home shows previews. Tap **Usar** in widget settings to interact with them.
-
-Search settings for `cpu`, `ram` or `debug` to enable **Monitor de rendimiento**. Drag the overlay to a side and tap it to switch between compact and detailed views. It works across Penguin Shell screens.
-
-| Label | Reading |
-|---|---|
-| Móvil | Used RAM equals total minus available RAM. Detailed view includes capacity. CPU covers all cores. **N/D** means Android restricts the counters. |
-| Launcher | Process CPU uses 100% per busy core, so it can exceed 100%. RSS includes shared pages and overlaps with the Java heap. Debian processes are separate. |
-| — | A reading is pending. CPU needs two samples. The graph holds 24 launcher CPU readings. |
-
-The expanded and collapsed panel sample every 1.5 and 3 seconds, or 4 and 6 seconds in battery saver. Widgets share these readings. With the panel off, visible meters refresh every 4 seconds or 12 in battery saver after the first sample. Sampling pauses outside the app.
-
-**Battery life.** In **Movimiento**, reduce active and drifting targets from 60/30 to 30/15 FPS under battery saver or pause movement entirely. Touch exploration and disabled animations keep icons still. Disable lighting, CRT and menu blur for less work. Close Xfce after saving if Linux programs are still busy.
-
-## Terminal gestures
-
-| On the launcher terminal | Effect |
-|---|---|
-| Tap the input line | Position the cursor |
-| Tap the left background in portrait | Toggle keyboard |
-| Tap the right background with text ready | Submit the command. A link opens its target and an active selection is dismissed first. |
-| Swipe right / left | Complete as with Tab / erase the entire input line |
-| Swipe up / down on input | Previous / next history entry |
-| Hold input / hold output | Paste for review / copy the selected output line |
-| Double-tap output | Jump to the end and follow new output |
-| Pinch output | Resize type. Reset with `set font default` |
-| Hold two fingers | Open settings and palette |
-| Hold three fingers for 0.8 s or top right for 1.5 s | Open the home app chooser |
-
-Select text with a mouse and press Ctrl + C to copy. Pasting several lines at the launcher prompt flattens line breaks. Review before pressing Enter. Interactive Debian programs handle input and pastes themselves.
-
-### Find and customize settings
-
-In `settings` press Ctrl + F and search for `letra tamaño`, `zip exportar` or `color prompt`. Order and accents are optional. Press Enter for a unique result or choose one. Tab moves focus. Back or Esc clears a query first. **Listo** closes settings.
-
-- **Opciones de terminal** controls identity, prompt color, gestures, keyboard and history. **Prompt corto** leaves room for text. Turning off **Sugerencias al escribir** leaves Tab available.
-- **Temas** has 38 presets and three personal slots. Pin a theme or use **Mis temas → Personalizar colores**, name the slot and tap **Guardar y aplicar**. The editor displays your actual colors. The `theme` command previews the stock samples for `studio-1` through `studio-3`.
-- **Fondo** controls accent, menu blur, darkness, photos and movement after a command. Try `theme amber-crt` and **Fondo → Monitor CRT → Líneas CRT**. Set intensity and speed independently. The scan pauses in battery saver and in the background. Visual settings and photos are separate from terminal configuration backups.
-
-## Command directory
-
-Start with `help`, `help gestos`, `help linux` or `man fav`. Try `apps cam` to filter, `fav add Maps` to pin an installed app or `shortcuts maps` to list shortcuts. Use `which name` to check what will run. The launcher checks built-ins, then Linux executables and finally Android apps. Force Android with `open name` or `@name` and Linux with `!pwd`.
-
-| Area | Commands |
-|---|---|
-| Apps | `apps` `open` `fav` `tag` `hide` `unhide` `shortcuts` `uninstall` |
-| Phone | `wifi` `bluetooth` `nfc` `volume` `brightness` `torch` `settings` `setdefault` `home` `call` `search` `browse` `share` `notif` `screenshot` |
-| System | `battery` `device` `df` `free` `uptime` `uname` `top` `htop` `btop` `fastfetch` `doctor` |
-| Productivity | `notes` `todo` `notify` `timer` `stopwatch` `cal` `date` `calc` `clip` `qr` |
-| Text | `echo` `base64` `rev` `seq` `uuidgen` `rand` `coin` `dice` |
-| Shell | `set` `config` `theme` `font` `username` `hostname` `whoami` `alias` `unalias` `export` `unset` `env` `history` `palette` `clear` `type` `which` `linux` `tab` |
-| Fun | `cowsay` `figlet` `fortune` `sl` `cmatrix` `pipes` `cbonsai` `tty-clock` |
-| Help | `help` `man` `licenses` `crashlog` |
-
-**Context matters.** At the launcher, `home`, `exit` and `android` open the home chooser. In Debian, `exit` leaves the current shell. Use `sudo -i` for administrator tasks inside PRoot. This grants no Android privileges. Tab completes commands and files in Bash. Press twice to list options. `set linux idle 10` sets the Linux terminal timeout in minutes, from 1 to 30.
-
-### Tools in one panel
-
-Use `panel` or Ctrl + Shift + P. Ctrl + 1 through 5 choose a tab. When using Xfce, holding **Más** opens the app finder.
-
-| Tab | What to do |
-|---|---|
-| Apps | Search Android apps and desktop destinations. Scroll the shortcut row horizontally. |
-| Notas | Write a note or task, edit with the pencil and mark tasks done. Ctrl + F finds text and Ctrl + N returns to input. |
-| Cálculo | Edit an example such as `12 GiB / 100 Mbps` to estimate transfer time. |
-| Salida | Search recent output, select lines and copy. Ctrl + R refreshes. Review sensitive content first. The view looks back up to 500 lines. |
-| Archivos | Browse, import, export and verify checksums. |
-
-Open a specific tab with `panel notas`, `panel calculo`, `panel salida`, `panel archivos` or `panel verificar`.
-
-## Desktop controls
+| Mode | How to open it | Try this |
+| --- | --- | --- |
+| **Mobile** | `movil` | Flick an icon off-center to spin it. Swipe up from empty space for the drawer or down to search. |
+| **Terminal** | Open Penguin Shell or tap the terminal icon | Run `fastfetch` for a system overview. Enter Debian with `linux` and return to the launcher with `exit`. |
+| **Desktop** | `xfce` | Slide one finger to move the pointer. Tap with two fingers to right-click. A keyboard and mouse work too. |
 
 <p align="center">
-  <a href="docs/guide/xfce.png"><img src="docs/guide/xfce.png" width="92%" alt="Debian desktop with the Xfce panel"></a>
+  <a href="docs/guide/drawer.png"><img src="docs/guide/drawer.png" width="25%" alt="App drawer with 98 sample entries"></a>　
+  <a href="docs/guide/terminal.png"><img src="docs/guide/terminal.png" width="25%" alt="Terminal showing fastfetch with sample device data"></a>　
+  <a href="docs/guide/search.png"><img src="docs/guide/search.png" width="25%" alt="Quick search with favorites"></a>
 </p>
+<p align="center"><sub>App drawer　 ·　 Terminal　 ·　 Quick search</sub></p>
 
-Type `xfce` at the launcher or select **Ajustes → Linux → Abrir Xfce**. Open programs from the **Debian** menu. The following commands run at the **Penguin Shell prompt**. The terminal inside Xfce runs Bash.
+## Install the beta
 
-| After `xfce` | Destination |
-|---|---|
-| `archivos` · `documentos` · `descargas` · `escritorio` | Home, Documents, Downloads or Desktop in Thunar |
-| `terminal` · `editor` · `fotos` · `pdf` | Terminal, Mousepad, image viewer or PDF options |
-| `writer` · `calc` · `impress` · `draw` | Installed LibreOffice module |
-| `buscar` · `ajustes` · `procesos` · `calculadora` | Finder, settings, task manager or calculator |
-| `status` · `stop` · `help` | Session status, confirmed shutdown or help |
+1. You need **Android 10 or later**, **ARM64** and **3 GiB free** after installation to unpack Debian. If you have an earlier build, [read the upgrade guide](docs/Guide.md#backups-and-updates) first.
+2. Look for **2.0.0 Beta · 48** under [Releases](https://github.com/CyberDi3go/PenguinShell/releases). The installer is `Penguin-Shell-2.0-arm64-48.apk`. If only source archives appear, wait for the build 48 APK. [Check the signature and SHA-256](RELEASE.md).
+3. Open the app while keeping your current launcher. Run `xfce`, leave the app open during extraction and create a local account with a new password.
+4. Type `settings` and choose a mode under **Inicio predeterminado**. Run `setdefault` to open Android's home app picker. Type `home` to choose another launcher later.
 
-**Panel táctil** starts in trackpad mode. Slide one finger to move the pointer, tap to click and tap with two fingers for a secondary click. To resize, park the pointer on a corner, hold still, drag and release. Alternatively double-tap and drag on the second tap. **Más → Sesión → Redimensionar** or Alt + F8 helps with thin borders. For direct taps choose **Más → Controles → Toque directo**.
+> The app interface is in Spanish. The [English guide](docs/Guide.md) keeps the button labels as they appear on screen.
 
-Scroll vertically or horizontally with two fingers. Pinch to zoom. Two fingers pan the magnified image. Use **Más → Pantalla → Ajustar a la pantalla** to reset.
+## What's new in build 48
 
-- **Teclado** toggles the Android keyboard. Swipe the key strip to see additional keys. Combine Ctrl, Alt and Shift. Tap a modifier again to release it.
-- **Más** opens the sliders menu. Hold for mobile app search. Type a package or name, choose with arrows and Enter, or use Esc. Return through Recents to resume the desktop.
-- **Sesión** includes windows, files, console, shortcuts, return to Home and confirmed shutdown. **Pantalla** sets size, fit, wallpaper and refresh caps of 12, 30 or 60 FPS for Ahorro, Equilibrio and Fluido.
-- **Controles** sets pointer mode, file opening taps and toolbar side. Choose Flotante, Oculta or Fija. Fold the bar with its arrow and tap the bottom tab to restore it. External keyboards and mice work through Android.
+Turn on **Ajustes → Móvil → Movimiento → Gravedad**. Grab an icon just above its center and flick it sideways. Try again from below to reverse the spin. Icons keep their angle when they stop, while widgets stay upright. Set the phone down to let the pile settle. The drawer filters small sensor fluctuations but responds when you slowly tilt the phone.
 
-The viewer stops requesting frames in the background. Linux programs can continue until Android stops them. Use `xfce status` then `xfce` to reconnect. If first setup was interrupted, check free space, reopen the app and retry `xfce`. Android and Xfce use separate clipboards.
+<table>
+<tr>
+<td width="24%" align="center"><a href="docs/guide/actions.png"><img src="docs/guide/actions.png" alt="Long-press menu for a sample app" width="100%"></a></td>
+<td width="52%" valign="middle">
+<b>Make it yours</b><br><br>
+Hold an app to add it to favorites, hide it or open its details. Adjust gravity, haptics, shake sensitivity and wallpaper blur.<br><br>
+<b>Where is the memory going?</b><br><br>
+View launcher CPU and memory figures separately from system totals. Pick readings to display as widgets and adjust movement when battery saver is on.<br><br>
+<a href="docs/Guide.md#widgets-and-performance">Set up widgets and read the monitor</a>
+</td>
+<td width="24%" align="center"><a href="docs/guide/monitor.png"><img src="docs/guide/monitor.png" alt="Sample CPU and memory readings for the phone and launcher" width="100%"></a></td>
+</tr>
+</table>
 
-### Install Debian applications
+## From phone to desktop
 
-From the Xfce terminal or `linux`, review available space and run the commands you need. The password stays hidden while typing. The first interactive install can populate an empty package index. If downloads fail check `linux red` at the launcher. `linux red on` and `linux red off` control new connections. Existing connections may survive until sessions close.
+- **Open an Android document in Debian.** Run `panel archivos`, import the file through the Android picker and open it with `xfce archivos`. Export it from the panel to send it back. [Move files](docs/Guide.md#move-a-file-between-android-and-debian).
+- **Work with windows.** Start writing with `xfce editor`. Hold **Más** to search for Android apps, then use Recents to return to the desktop. [Desktop controls](docs/Guide.md#desktop-controls).
+- **Keep projects together.** Open Penguin Proyectos in Xfce to organize documents, resources and deliverables. Penguin Archivos can compare text, save versions and find duplicate files by SHA-256. [Projects and versions](docs/Guide.md#projects-and-versions).
 
-```sh
-sudo apt update
-sudo apt install tree
-tree --version
-```
+Debian runs through PRoot and shares the Android kernel. Xfce uses software rendering. This beta has no direct GPU acceleration, audio bridge or separate systemd boot. Save your documents before closing a session. Sensor behavior and power consumption still need tests on physical devices.
 
-LibreOffice is optional. For all four modules use the following command and reopen Xfce after installation.
+## User guide
 
-```sh
-sudo apt install libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw libreoffice-gtk3 fonts-liberation
-```
+[Full manual](docs/Guide.md) · [Gestures](docs/Guide.md#terminal-gestures) · [Commands](docs/Guide.md#command-directory) · [Install programs](docs/Guide.md#install-debian-applications) · [Backups](docs/Guide.md#backups-and-updates) · [Tests and verification](RELEASE.md)
 
-Try `xfce writer` at the launcher or `lowriter`, `localc`, `loimpress` and `lodraw` in Xfce. Open an existing document with `ps-open "Documentos/Report.pdf"` or try `ps-open --help`. Close an office document before using `ps-open --basic "Report.odt"`. The helper accepts local destinations inside your home directory. Thunar, Mousepad, Ristretto and Zathura handle folders, text, images and PDFs.
-
-## Move a file between Android and Debian
-
-1. Open **Ajustes → Archivos** or `panel archivos`. In **Intercambio**, `~/` is your Debian home. Complete `linux` setup first if needed.
-2. Enter **Documentos**, tap **Importar desde Android** and select a file. Duplicate names receive a number. F5 or **Actualizar** picks up external edits. **Copiar ruta** prepares a quoted Bash argument.
-3. Save your changes. Select **Guardar en Android**, pick the Debian file and choose an Android destination. Wait for **Copia guardada en Android**. The original remains.
-4. Choose **SHA-256 → Comparar con Android o una huella** to compare against a file, pasted digest or single-checksum file up to 4 KiB. `panel verificar` can compare two Android files without Debian.
-
-The picker grants access to chosen documents. The browser skips hidden entries, symbolic links and unsupported names. It lists up to 2,000 entries per directory and 32 levels. Export the home ZIP for larger transfers.
-
-### Projects and versions
-
-Open **Penguin Archivos** or **Penguin Proyectos** from `xfce buscar`. Inside Xfce use `ps-archivos` or `ps-archivos --proyectos`. Choose **+ Proyecto** for a README and Documentos, Recursos and Entregas folders. Star a project to pin it. **Abrir** starts a file manager and terminal in the folder.
-
-Choose **Editar** to confirm a verified local copy before editing the original in Mousepad. Save and press F5. Ctrl + H shows manual versions for comparison or recovery. **Duplicados** checks size and SHA-256. Mark files with Space, compare two texts with Ctrl + D or make a verified ZIP with Ctrl + B. Use Ctrl + 1–4 for sections, Ctrl + F for filters, F3 and Shift + F3 for matches, Esc to return. F8 covers only this tool. For console use choose **Guía → Guardar comando para Debian** then run `~/.local/bin/ps-archivos ayuda`.
-
-## Backups and updates
-
-**Save work and close Linux sessions first.** Under **Ajustes → Linux**, use **Exportar carpeta ZIP** for visible personal documents or **Copia de seguridad → Exportar** for the full Debian TAR.GZ. Keep archives and manual versions private. They are unencrypted. Save launcher notes and tasks separately. Check the export before removing any installation.
-
-Builds 33–47 use the same package and certificate as 48. Install over the existing copy. Cancel if Android asks you to uninstall. Build 32 had a different identity. Keep it installed while exporting Debian, importing into the new installation and checking your files. An older public app may also have a different identity.
-
-Debian uses Android's kernel through PRoot. It runs with software rendering, without a separate systemd boot, direct GPU access or an audio bridge. The app includes Bash, APT, Python 3, Git, curl, Nano, Vim and Xfce tools. Android can reclaim background processes. Save open documents regularly.
-
-[Verification and test limits](RELEASE.md) · [Spanish guide](README.md)
+This branch contains the documentation for beta 48. The `main` branch still contains the previous edition.
