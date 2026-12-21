@@ -5,6 +5,8 @@
  */
 package org.nivoshell.penguinshell.core
 
+import org.nivoshell.penguinshell.BuildConfig
+
 object ManualTexts {
     /** Temas de manual que no son una orden. */
     val TOPICS = setOf("gestures", "pipe")
@@ -12,8 +14,8 @@ object ManualTexts {
     fun render(registry: CommandRegistry, topic: String?): String {
         if (topic.isNullOrBlank()) {
             val lines = ArrayList<String>()
-            lines += "Penguin Shell 2.0 Manual"
-            lines += "========================"
+            lines += "Penguin Shell ${BuildConfig.VERSION_NAME} Manual"
+            lines += "=".repeat(lines.first().length)
             lines += ""
             lines += "Type 'man <command>' or pick a topic."
             lines += "Exit: exit | home | android, 3-finger hold, or top-right corner."

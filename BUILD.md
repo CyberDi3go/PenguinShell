@@ -1,8 +1,8 @@
-# Compilar Penguin Shell 2.0.0 Beta
+# Compilar Penguin Shell 2.0.1 Beta
 
 [Inicio](README.md) · [Verificación de la APK](RELEASE.md) · [Cambios](CHANGELOG.md) · [Seguridad](SECURITY.md)
 
-La beta usa la variante **Full** para ARM64. Android muestra la versión `2.0` y el número de compilación `48`. Para compilarla en local, prepara la imagen de Debian con una de las dos opciones siguientes y continúa con [Android](#android). Ejecuta los comandos de Bash desde la raíz de una copia limpia del proyecto.
+La beta usa la variante **Full** para ARM64. Android muestra la versión `2.0.1-beta` y el número de compilación `49`. Para compilarla en local, prepara la imagen de Debian con una de las dos opciones siguientes y continúa con [Android](#android). Ejecuta los comandos de Bash desde la raíz de una copia limpia del proyecto.
 
 El proyecto fija R8 9.1.57 desde Google Maven en `settings.gradle.kts` para procesar los metadatos de Kotlin 2.4. Consulta la [tabla de compatibilidad de Android](https://developer.android.com/build/kotlin-support) y las [instrucciones de R8](https://r8.googlesource.com/r8/+/refs/heads/main/README.md). La dependencia se usa durante la compilación.
 
@@ -20,7 +20,7 @@ Si tienes la [APK de la beta](RELEASE.md), puedes recuperar los mismos recursos 
 
 ```bash
 set -euo pipefail
-APK=Penguin-Shell-2.0.0-beta-arm64.apk
+APK=Penguin-Shell-2.0.1-beta-arm64.apk
 sha256sum --check "$APK.sha256"
 "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK"
 ```
@@ -29,7 +29,7 @@ Una vez verificada, extrae el catálogo, la imagen y la suma de la imagen.
 
 ```bash
 set -euo pipefail
-APK=Penguin-Shell-2.0.0-beta-arm64.apk
+APK=Penguin-Shell-2.0.1-beta-arm64.apk
 A=app/src/full/assets
 unzip -p "$APK" assets/packages-arm64.txt > "$A/packages-arm64.txt"
 unzip -p "$APK" assets/debian.tgz > "$A/debian.tgz"
@@ -125,8 +125,8 @@ La memoria máxima de 40 MiB se aplica a la JVM sintética. El consumo del visor
 
 Para desarrollo local, usa un almacén PKCS12 y un archivo de contraseña propios, ambos fuera del repositorio. Copia `release.env.example` a `release.env` con permisos 0600 y ajusta las rutas y el alias. Conserva las credenciales y sus copias de recuperación fuera de Git y de los artefactos de CI.
 
-- **Copia personal** · Ejecuta `bash compilar-full-release.sh`. El paquete termina en `.lab`, de modo que se instala junto a la beta. El script vuelve a generar el catálogo con `packaging/catalog.sh`, ejecuta las pruebas unitarias y R8, alinea la APK, la firma con v2 y v3 y verifica el resultado en `salida/2.0/`. Con `--checks` también ejecuta lint.
-- **Actualización de la beta** · La opción `--isolated` selecciona el paquete de la beta y exige el certificado original en la verificación final. El nombre de la entrega se fija con `TL_APK_NAME=Penguin-Shell-2.0.0-beta-arm64.apk`. Las claves de publicación quedan fuera del repositorio.
+- **Copia personal** · Ejecuta `bash compilar-full-release.sh`. El paquete termina en `.lab`, de modo que se instala junto a la beta. El script vuelve a generar el catálogo con `packaging/catalog.sh`, ejecuta las pruebas unitarias y R8, alinea la APK, la firma con v2 y v3 y verifica el resultado en `salida/2.0.1-beta/`. Con `--checks` también ejecuta lint.
+- **Actualización de la beta** · La opción `--isolated` selecciona el paquete de la beta y exige el certificado original en la verificación final. El nombre de la entrega se fija con `TL_APK_NAME=Penguin-Shell-2.0.1-beta-arm64.apk`. Las claves de publicación quedan fuera del repositorio.
 
 ## Validación física pendiente
 
@@ -171,7 +171,7 @@ La versión 2.0 mantiene la imagen de Debian ya instalada en el canal de pruebas
 
 `packaging/catalog.sh` extrae nombres de Debian trixie main ARM64. Comprueba el SHA-256 fijado desde el InRelease firmado del 21 de noviembre de 2026 antes de descomprimir y filtrar. Se puede pasar una copia local de Packages.xz como primer argumento. Para renovar la lista, verifica la firma de InRelease con el llavero de Debian y actualiza también la suma de la lista en `packaging/verify.py`. La lista se usa para completar nombres, nunca como fuente de paquetes.
 
-## Regresión de Móvil y Xfce en la compilación 48
+## Regresión de Móvil y Xfce en la compilación 49
 
 1. Prueba en vertical con y sin favoritas. Activa el botón del cajón en Gestos y accesos. Arrastra los nueve puntos a otra esquina antes de abrirlo. Comprueba que la transición sale de su nueva posición y que puedes lanzar cualquier icono, incluida la casa. Repite con las animaciones desactivadas y con TalkBack.
 2. Desliza hacia arriba en el cajón y escribe una parte del nombre de una app. Comprueba que los resultados se amplían al reducir la lista y que borrar la búsqueda recupera el catálogo. Usa Atrás y Ctrl + F. Comprueba que una pulsación larga muestra las opciones y un arrastre nunca abre la app.
@@ -179,7 +179,7 @@ La versión 2.0 mantiene la imagen de Debian ya instalada en el canal de pruebas
 4. Abre una ventana de Xfce sin maximizar. Sitúa el puntero sobre una esquina, mantén pulsado y arrastra. Prueba también el atajo de redimensionado. Pliega la barra a ambos lados con y sin teclado, en vertical y horizontal. Cambia de perfil durante un desplazamiento continuo y mide las actualizaciones en el mismo dispositivo.
 5. Con el launcher en primer plano comprueba la barra de Android, las dos configuraciones de navegación, la vuelta de una aplicación y el fondo opcional. Con una app personal de prueba abre **Desinstalar** y cancela. Repite y acepta solo sobre la app de prueba. Verifica que desaparezca su icono tras la confirmación.
 6. Comprueba los dos bordes físicos al plegar los controles de Xfce con navegación gestual y con tres botones. Repite tras abrir y cerrar el teclado en vertical y horizontal.
-7. En Inicio desliza hacia abajo entre dos iconos. Prueba las sugerencias con iniciales, nombres repetidos, tildes y una errata. Comprueba que las ocultas no aparezcan, que se pueda actuar con pulsación larga y que al reabrir el campo esté vacío. Repite con Ctrl + F, flechas, Intro y Esc.
+7. En Inicio desliza hacia la izquierda y hacia la derecha entre dos iconos. Ambos gestos deben abrir la búsqueda. Prueba las sugerencias con iniciales, nombres repetidos, tildes y una errata. Comprueba que las ocultas no aparezcan, que se pueda actuar con pulsación larga y que al reabrir el campo esté vacío. Repite con Ctrl + F, flechas, Intro y Esc.
 8. En **Móvil → Pantalla** desactiva la barra de Android. Repite las pruebas de inicio y cajón. Actívala de nuevo y comprueba la hora y la posición de los iconos tras girar la pantalla.
 9. Con la vibración del sistema activa, prueba **Vibración al chocar** primero apagada y después encendida. Lanza una app contra otra y contra un borde. Prueba golpes fuertes, roces y una pila en reposo. Repite en ahorro de batería y con la vibración del sistema apagada.
 
@@ -193,7 +193,7 @@ La versión 2.0 mantiene la imagen de Debian ya instalada en el canal de pruebas
 
 16. Con Terminal como destino de Inicio, escribe `movil` con un teclado predictivo. Mientras la palabra siga subrayada, toca la mitad derecha de la salida. Espera al inicio táctil y pulsa Inicio. Comprueba que la orden enviada no reaparezca en el campo. Repite con un borrador real sin enviar, abriendo Móvil desde Ajustes. Ese texto sí debe conservarse. Prueba Tab y el teclado físico.
 
-17. Con los accesos ocultos, prueba ambos gestos sin tocar un icono. Comprueba también un cajón muy denso, el toque corto, el arrastre y Ctrl + D. En Flotar, inclina lentamente el móvil, prueba una sacudida corta y deja que las favoritas recuperen la deriva. En Gravedad, prueba una inclinación estable y el reposo. Compara 60, 90 y 120 Hz, con y sin reducción de FPS y pausa en ahorro.
+17. Con los accesos ocultos, desliza hacia abajo sobre el fondo de Inicio para desplegar las notificaciones. Repite con la barra de estado oculta. Si Android impide abrir el panel, prueba desde el borde superior. Comprueba que deslizar hacia arriba abre el cajón y que un gesto diagonal a 45°, un segundo dedo o arrastrar un icono no abre ningún panel. Comprueba también un cajón muy denso, el toque corto, el arrastre y Ctrl + D. En Flotar, inclina lentamente el móvil, prueba una sacudida corta y deja que las favoritas recuperen la deriva. En Gravedad, prueba una inclinación estable y el reposo. Compara 60, 90 y 120 Hz, con y sin reducción de FPS y pausa en ahorro.
 18. Añade reloj, batería, recursos y música. Lanza cada esfera, cambia de orientación y vuelve desde una aplicación. Cancela el permiso de un widget externo, añade uno de tiempo, cambia su configuración y quítalo. Confirma la ausencia de muestreo en segundo plano.
 19. Con Aurora, comprueba el movimiento solo en Inicio, la pausa al abrir Ajustes y el ahorro de Android. Prueba los temas opcionales y vuelve a tu foto. Mide consumo en el mismo teléfono, brillo y duración con el monitor cerrado y sin cambios de red.
 20. Actualiza la 47 con una nota de prueba y un archivo en Debian. Comprueba sus contenidos y el tamaño guardado de las favoritas sin borrar los datos.
@@ -216,10 +216,11 @@ La versión 2.0 mantiene la imagen de Debian ya instalada en el canal de pruebas
 3. Toca el campo de texto para colocar el cursor. Selecciona texto y toca fuera para quitar la selección. Prueba una línea vacía, una confirmación, una contraseña, un enlace, una pulsación larga y una cancelación. Ninguna debe enviar la orden por accidente.
 4. Comprueba el lado izquierdo y el modo horizontal. Deben conservar sus controles de teclado. Repite en una ventana redimensionable.
 
-La siguiente prueba reproduce eventos táctiles sobre la vista de la terminal. Simula el cambio de altura de la ventana que provoca el teclado, incluido un cambio entre el inicio y el final del toque. Comprueba que la orden se envíe una sola vez. El manejador descarta los fotogramas y registra las acciones sin ejecutar comandos. Con `-Pdesign`, Gradle inicia la JVM de las pruebas con el agente Byte Buddy 1.18.7 de Paparazzi. Así funciona también en equipos donde la JVM de pruebas no permite conectar un agente una vez iniciada. El agente queda fuera de la APK.
+La prueba de Móvil reproduce las cuatro direcciones, una diagonal, cancelaciones y el arrastre de un icono. Comprueba también el filtro y la vuelta desde el cajón. La prueba de Terminal reproduce eventos táctiles sobre la vista de la terminal. Simula el cambio de altura de la ventana que provoca el teclado, incluido un cambio entre el inicio y el final del toque. Comprueba que la orden se envíe una sola vez. El manejador descarta los fotogramas y registra las acciones sin ejecutar comandos. Con `-Pdesign`, Gradle inicia la JVM de las pruebas con el agente Byte Buddy 1.18.7 de Paparazzi. Así funciona también en equipos donde la JVM de pruebas no permite conectar un agente una vez iniciada. El agente queda fuera de la APK.
 
 ```bash
 ./gradlew -PisolatedPreview=true -Pdesign :app:testFullReleaseUnitTest \
+  --tests 'org.nivoshell.penguinshell.ui.snap.MobileTouchReplay' \
   --tests 'org.nivoshell.penguinshell.ui.snap.TerminalTouchReplay'
 ```
 

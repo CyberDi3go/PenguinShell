@@ -1464,7 +1464,7 @@ private fun MobileOptions(
     }
     Glass(StudioSection.Gestures) {
         SectionTitle("Gestos y accesos")
-        Type("Desliza en un hueco entre iconos. Hacia arriba abres el cajón y hacia abajo buscas una app.", 14, mist)
+        Type("Desliza en un hueco del inicio. Hacia arriba abres el cajón y hacia abajo ves las notificaciones de Android. Desliza a la izquierda o a la derecha para buscar una app.", 14, mist)
         Toggle("Botón del cajón de apps", s.mobileDrawerButton) { on ->
             vm.updateSettings { it.copy(mobileDrawerButton = on) }
         }

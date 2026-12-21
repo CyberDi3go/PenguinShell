@@ -27,10 +27,16 @@ La interfaz está en español. Las capturas de Android usan datos de prueba. La 
 | En Inicio | Con el dedo | Con teclado |
 |---|---|---|
 | Ver todas las apps | Desliza ↑ desde un hueco | Ctrl + D |
-| Buscar sin abrir el cajón | Desliza ↓ desde un hueco | Ctrl + F |
+| Ver las notificaciones de Android | Desliza ↓ desde un hueco en Inicio | — |
+| Buscar sin abrir el cajón | Desliza ← o → desde un hueco en Inicio | Ctrl + F |
+| Filtrar dentro del cajón | Desliza ↑ otra vez | Ctrl + F |
 | Abrir una app | Toca su icono | Flechas o Tab e Intro |
 | Abrir opciones | Mantén hasta completar el aro | Mayús + Intro o Menú |
-| Salir del cajón | Desliza ↓ o pulsa Atrás | Esc |
+| Cerrar el filtro o salir del cajón | Desliza ↓ desde un hueco del cajón o pulsa Atrás | Esc |
+
+Si empiezas sobre un icono o un widget, lo arrastras. Para buscar, empieza entre los iconos y lejos de los bordes laterales para evitar el gesto Atrás de Android. Si el móvil impide que Penguin Shell abra el panel de notificaciones, desliza hacia abajo desde el borde superior de la pantalla.
+
+Con un lector de pantalla, la acción **Abrir notificaciones de Android** también está disponible en Inicio.
 
 <p align="center">
   <a href="guide/search.png"><img src="guide/search.png" width="29%" alt="Búsqueda rápida"></a>
@@ -60,9 +66,9 @@ En **Ajustes → Móvil → Fondo de Móvil** puedes elegir **Negro**, **Termina
 
 Android da acceso a la foto elegida. Penguin Shell guarda una copia privada optimizada, sin conservar los metadatos de la foto original. Admite imágenes de hasta 16 MiB. Puedes cambiar de fondo y recuperar la copia. **Eliminar copia** solo borra la imagen que Móvil ha guardado en la aplicación.
 
-- Desliza **hacia abajo** en un hueco entre los iconos o pulsa **Ctrl + F** para buscar sin abrir el cajón. Verás hasta cinco sugerencias locales a medida que escribes. Puedes usar iniciales, omitir tildes o equivocarte en una letra. Toca el resultado, o elígelo con las flechas y pulsa Intro. Una pulsación larga muestra sus opciones.
+- En Inicio, desliza **hacia la izquierda o la derecha** en un hueco entre los iconos o pulsa **Ctrl + F** para buscar sin abrir el cajón. Verás hasta cinco sugerencias locales a medida que escribes. Puedes usar iniciales, omitir tildes o equivocarte en una letra. Toca el resultado, o elígelo con las flechas y pulsa Intro. Una pulsación larga muestra sus opciones.
 - Desliza **hacia arriba** en un hueco o pulsa **Ctrl + D** para abrir el cajón. Las favoritas viajan hasta su nueva posición y el resto aparece desde donde empezaste el gesto. En **Ajustes → Móvil → Gestos y accesos** puedes activar la lupa y los nueve puntos por separado. Ambos vienen ocultos.
-- Dentro del cajón, desliza hacia arriba otra vez o usa **Ctrl + F** para filtrar los iconos flotantes. Desliza hacia abajo en un hueco o pulsa Atrás para cerrar la búsqueda y volver del cajón a las favoritas.
+- Dentro del cajón, los gestos laterales no abren la búsqueda rápida. Desliza hacia arriba otra vez o usa **Ctrl + F** para filtrar los iconos flotantes. Desliza hacia abajo en un hueco o pulsa Atrás para cerrar el filtro. Repite el gesto para volver a las favoritas.
 - La **espiral** abre Debian con Xfce. **Terminal** vuelve al indicador de órdenes. La **llave inglesa** abre los ajustes. En el inicio pueden flotar hasta doce favoritas junto a estos accesos.
 - Toca una aplicación para abrirla. **Arrastra y suelta** con impulso para lanzarla. Todos los iconos pueden chocar entre sí y rebotar en los bordes. Un segundo dedo cancela el gesto. Un lanzamiento descentrado añade giro. Los roces transfieren parte del impulso a los otros iconos.
 - En **Ajustes → Móvil**, arrastra un icono de la vista previa para probar la intensidad. La muestra se detiene a los cuatro segundos y no utiliza el acelerómetro. **Luz en movimiento** añade una estela de color al lanzar un icono y un destello en el punto de contacto. Puedes desactivarla con `set icon-light off`. El ahorro de batería prescinde de estos efectos.

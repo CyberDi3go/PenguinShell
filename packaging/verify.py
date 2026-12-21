@@ -12,10 +12,10 @@ def digest(f):
     with f.open('rb') as r: return hashlib.file_digest(r,'sha256').hexdigest()
 isolated='--isolated' in sys.argv
 package='org.nivoshell.penguinshell.xfce.'+('experimental' if isolated else 'lab')
-label='Penguin Shell 2.0'
+label='Penguin Shell 2.0.1 Beta'
 badging=run(tools/'aapt2','dump','badging',apk)
 print(badging.splitlines()[0])
-assert f"name='{package}' versionCode='48' versionName='2.0'" in badging
+assert f"name='{package}' versionCode='49' versionName='2.0.1-beta'" in badging
 assert "minSdkVersion:'29'" in badging and "targetSdkVersion:'36'" in badging
 assert "application-debuggable" not in badging and "native-code: 'arm64-v8a'" in badging
 assert f"application-label:'{label}'" in badging
@@ -26,7 +26,7 @@ for flag in ('allowBackup','usesCleartextTraffic'):
 assert sum('android:exported(' in l and l.endswith('=true') for l in manifest.splitlines())==1
 perms=set(re.findall(r"uses-permission: name='([^']+)'",badging))
 print('Permissions:',sorted(perms))
-allowed={'android.permission.BIND_APPWIDGET','android.permission.REQUEST_DELETE_PACKAGES','android.permission.INTERNET','android.permission.FOREGROUND_SERVICE','android.permission.FOREGROUND_SERVICE_SPECIAL_USE',package+'.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'}
+allowed={'android.permission.EXPAND_STATUS_BAR','android.permission.BIND_APPWIDGET','android.permission.REQUEST_DELETE_PACKAGES','android.permission.INTERNET','android.permission.FOREGROUND_SERVICE','android.permission.FOREGROUND_SERVICE_SPECIAL_USE',package+'.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'}
 assert perms==allowed and 'android.permission.INTERNET' in perms
 with zipfile.ZipFile(apk) as z:
     assert hashlib.sha256(z.read('assets/packages-arm64.txt')).hexdigest()=='077dd8a80a0f59000ec3a90d626aaae92560eb6943bca5366aa4ebc7de75f4ee'

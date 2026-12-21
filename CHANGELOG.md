@@ -1,8 +1,16 @@
 # Cambios
 
+## Penguin Shell 2.0.1 Beta · Compilación 49
+
+[Notas de la versión](docs/Release-2.0.1-beta.md) · [Verificación](RELEASE.md) · [Compilación](BUILD.md)
+
+- En el inicio de Móvil, desliza hacia abajo entre los iconos para abrir el panel de notificaciones de Android.
+- Desliza hacia la izquierda o la derecha para buscar apps. El gesto hacia arriba mantiene el cajón de aplicaciones.
+- Los deslizamientos diagonales sin una dirección clara se descartan para evitar aperturas accidentales.
+
 ## Penguin Shell 2.0.0 Beta
 
-[Notas de la beta](docs/Release-2.0.0-beta.md) · [Verificación](RELEASE.md) · [Compilación 48](BUILD.md)
+[Notas de la beta](docs/Release-2.0.0-beta.md) · [SHA-256 de la compilación 48](Penguin-Shell-2.0.0-beta-arm64.apk.sha256)
 
 - Los iconos conservan su último ángulo al terminar el giro. Los widgets permanecen derechos.
 - El cajón con gravedad disipa los roces mínimos entre iconos apoyados. Las pequeñas oscilaciones del sensor dejan de reactivar el montón. Un giro gradual sí puede despertarlo.

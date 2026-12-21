@@ -29,17 +29,6 @@ public final class MobilePacingTest {
         }
     }
 
-    @Test public void backgroundSwipesMustBeDeliberateAndRespectDisplayDensity() {
-        for (float dp : new float[]{1, 1.5f, 2, 3.5f}) {
-            assertFalse(MobilePacing.swipe(0, 55 * dp, dp, 100));
-            assertFalse(MobilePacing.swipe(60 * dp, -70 * dp, dp, 300));
-            assertFalse(MobilePacing.swipe(0, 90 * dp, dp, 800));
-            assertFalse(MobilePacing.swipe(0, 90 * dp, dp, -1));
-            assertTrue(MobilePacing.swipe(10 * dp, 65 * dp, dp, 200));
-            assertTrue(MobilePacing.swipe(-10 * dp, -70 * dp, dp, 420));
-        }
-    }
-
     @Test public void pressureAnimationIsMonotonicAndClamped() {
         float before = 0;
         for (int i = -10; i <= 110; i++) {

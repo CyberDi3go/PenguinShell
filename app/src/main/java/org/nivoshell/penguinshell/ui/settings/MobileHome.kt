@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package org.nivoshell.penguinshell.ui.settings
 
+import android.annotation.SuppressLint
+import android.content.Context
 import android.content.pm.ActivityInfo
 import android.content.pm.LauncherApps
 import org.nivoshell.penguinshell.ui.LauncherBackHandler
@@ -53,6 +55,7 @@ import org.nivoshell.penguinshell.data.LocalStore
 import org.nivoshell.penguinshell.ui.LocalAnimationsEnabled
 import org.nivoshell.penguinshell.ui.Screen
 import org.nivoshell.penguinshell.ui.TerminalViewModel
+import org.nivoshell.penguinshell.ui.mobile.BackgroundSwipe
 import org.nivoshell.penguinshell.ui.mobile.FloatingHome
 
 private val destinations = mapOf(
@@ -65,6 +68,28 @@ private class MobileContent(
     val entries: LinkedHashMap<String, Drawable>,
     val labels: Map<String, String>
 )
+
+// Android exposes EXPAND_STATUS_BAR but not a public expansion method for
+// third-party launchers. Some devices hide the method or reject the request.
+internal fun requestNotificationShade(service: () -> Any?): Boolean {
+    return try {
+        val bar = service() ?: return false
+        bar.javaClass.getMethod("expandNotificationsPanel").invoke(bar)
+        true
+    } catch (_: ReflectiveOperationException) {
+        false
+    } catch (_: RuntimeException) {
+        false
+    }
+}
+
+@SuppressLint("WrongConstant")
+private fun showNotifications(context: Context) {
+    if (!requestNotificationShade { context.getSystemService("statusbar") }) {
+        Toast.makeText(context, "Desliza desde el borde superior para ver las notificaciones.",
+            Toast.LENGTH_SHORT).show()
+    }
+}
 
 /** Never turn a package, label, notification or gesture into terminal input. */
 @Composable
@@ -207,14 +232,13 @@ internal fun MobileHome(
             }
         }
     }
-    val swipe by rememberUpdatedState<(Boolean) -> Unit> { upwards ->
-        if (live) {
-            when {
-                upwards && !drawer -> drawer = true
-                upwards -> searching = true
-                drawer -> back()
-                else -> quick = true
-            }
+    val swipe by rememberUpdatedState<(BackgroundSwipe) -> Unit> { action ->
+        if (live) when (action) {
+            BackgroundSwipe.OPEN_DRAWER -> drawer = true
+            BackgroundSwipe.NOTIFICATIONS -> showNotifications(context)
+            BackgroundSwipe.QUICK_SEARCH -> quick = true
+            BackgroundSwipe.FILTER_DRAWER -> searching = true
+            BackgroundSwipe.BACK -> back()
         }
     }
     val currentApps by rememberUpdatedState(apps)
@@ -286,7 +310,7 @@ internal fun MobileHome(
                     factory = { host ->
                         FloatingHome(host, object : FloatingHome.Listener {
                             override fun onTap(id: String) = tap(id)
-                            override fun onBackgroundSwipe(upwards: Boolean) = swipe(upwards)
+                            override fun onBackgroundSwipe(action: BackgroundSwipe) = swipe(action)
                             override fun onHold(id: String, xPx: Float, yPx: Float) = hold(id)
                         }).apply {
                             addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyEdge(this) }

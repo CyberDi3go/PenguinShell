@@ -40,7 +40,7 @@ public final class FloatingHome extends View implements SensorEventListener {
     public interface Listener {
         void onTap(String id);
         void onHold(String id, float xPx, float yPx);
-        default void onBackgroundSwipe(boolean upwards) { }
+        default void onBackgroundSwipe(BackgroundSwipe action) { }
     }
 
     // Outside the package[/activity][@profile] namespace. A widget is a
@@ -88,6 +88,7 @@ public final class FloatingHome extends View implements SensorEventListener {
     private boolean drawerSwipe;
     private static final int OPEN_DRAWER = 0x01020000;
     private static final int OPEN_SEARCH = 0x01020001;
+    private static final int OPEN_NOTIFICATIONS = 0x01020002;
     private long downAt, lastTouch, dragAt, releasedAt;
     // Tiny icons have larger tap targets. A stroke in their transparent margin
     // must still navigate, even in a very dense app drawer.
@@ -783,14 +784,14 @@ public final class FloatingHome extends View implements SensorEventListener {
                         int tap = nearby;
                         finishPress(0,0);
                         if (tap != NONE) return activate(tap, e.getEventTime()-downAt >= longPress);
-                        if (MobilePacing.swipe(dx,dy,dp,e.getEventTime()-downAt)) {
-                            if (dy < 0 && flow == home) {
-                                swipeOriginX = Math.max(0, Math.min(1, downX / getWidth()));
-                                swipeOriginY = Math.max(0, Math.min(1, downY / getHeight()));
-                                drawerSwipe = true;
-                            }
-                            listener.onBackgroundSwipe(dy < 0);
+                        BackgroundSwipe action = BackgroundSwipe.resolve(
+                                dx, dy, dp, e.getEventTime() - downAt, flow == drawer);
+                        if (action == BackgroundSwipe.OPEN_DRAWER) {
+                            swipeOriginX = Math.max(0, Math.min(1, downX / getWidth()));
+                            swipeOriginY = Math.max(0, Math.min(1, downY / getHeight()));
+                            drawerSwipe = true;
                         }
+                        if (action != null) listener.onBackgroundSwipe(action);
                     }
                     return true;
                 }
@@ -954,6 +955,8 @@ public final class FloatingHome extends View implements SensorEventListener {
                     for (int i=0;i<ids.size();i++) info.addChild(FloatingHome.this,i);
                     if (flow == home && !ids.contains("drawer"))
                         info.addAction(new AccessibilityNodeInfo.AccessibilityAction(OPEN_DRAWER,"Abrir el cajón de apps"));
+                    if (flow == home)
+                        info.addAction(new AccessibilityNodeInfo.AccessibilityAction(OPEN_NOTIFICATIONS,"Abrir notificaciones de Android"));
                     if (!ids.contains("find"))
                         info.addAction(new AccessibilityNodeInfo.AccessibilityAction(OPEN_SEARCH,"Buscar una aplicación"));
                 }
@@ -1001,6 +1004,8 @@ public final class FloatingHome extends View implements SensorEventListener {
             if (!running) return false;
             if (id == HOST_VIEW_ID) {
                 if (action == OPEN_DRAWER && flow == home) listener.onTap("drawer");
+                else if (action == OPEN_NOTIFICATIONS && flow == home)
+                    listener.onBackgroundSwipe(BackgroundSwipe.NOTIFICATIONS);
                 else if (action == OPEN_SEARCH) listener.onTap("find");
                 else return FloatingHome.this.performAccessibilityAction(action, args);
                 return true;

@@ -36,7 +36,8 @@ internal object StudioSearch {
         ),
         StudioSection.Gestures to listOf(
             Label("Botón del cajón de apps", "gestos accesos móvil deslizar arriba aplicaciones"),
-            Label("Botón de búsqueda", "gestos accesos móvil deslizar abajo buscar lupa")
+            Label("Botón de búsqueda", "gestos accesos móvil deslizar izquierda derecha lateral horizontal buscar lupa"),
+            Label("Centro de notificaciones", "gestos móvil deslizar abajo Android")
         ),
         StudioSection.Widgets to listOf(
             Label("Widgets", "móvil música reproductor tiempo clima reloj memoria RAM CPU temperatura batería")

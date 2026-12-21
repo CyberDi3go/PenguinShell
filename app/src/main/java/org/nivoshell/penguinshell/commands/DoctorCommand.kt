@@ -5,6 +5,7 @@
  */
 package org.nivoshell.penguinshell.commands
 
+import org.nivoshell.penguinshell.BuildConfig
 import org.nivoshell.penguinshell.core.Command
 import org.nivoshell.penguinshell.core.CommandContext
 import org.nivoshell.penguinshell.core.CommandResult
@@ -16,8 +17,8 @@ class DoctorCommand : Command {
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
         val lines = ArrayList<String>()
-        lines += "Penguin Shell 2.0 — doctor"
-        lines += "---------------------------"
+        lines += "Penguin Shell ${BuildConfig.VERSION_NAME} — doctor"
+        lines += "-".repeat(lines.first().length)
         lines += "Mode: native Android commands and customization (offline)"
         lines += org.nivoshell.penguinshell.core.StartupTrace.line()
         lines += "Registered commands: ${ctx.registry.all().size}"

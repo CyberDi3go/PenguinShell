@@ -23,8 +23,8 @@ android {
         applicationId = "org.nivoshell.penguinshell.xfce"
         minSdk = 29
         targetSdk = 36
-        versionCode = 48
-        versionName = "2.0"
+        versionCode = 49
+        versionName = "2.0.1-beta"
     }
 
  // PLAN-2.0.md §6/§7.1: variantes FULL (GitHub, Linux con proot) y PLAY (sin red ni Linux).
@@ -35,8 +35,8 @@ android {
             applicationIdSuffix = if (isolatedPreview) ".experimental" else ".lab"
             manifestPlaceholders["mobileLabel"] = "@string/app_name"
             dimension = "distribucion"
-            versionCode = 48
-            versionName = "2.0"
+            versionCode = 49
+            versionName = "2.0.1-beta"
  // proot, talloc y tlpty solo se compilan para arm64-v8a.
             ndk {
                 abiFilters += "arm64-v8a"

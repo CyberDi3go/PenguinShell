@@ -29,11 +29,18 @@ Type `movil` or choose **Ajustes → Inicio predeterminado → Abrir Móvil ahor
 | Goal | Touch | Keyboard or mouse |
 |---|---|---|
 | See all apps | Swipe up from empty space | Ctrl + D |
-| Quick search | Swipe down from empty space | Ctrl + F |
+| Open Android notifications | Swipe down from empty space on Home | — |
+| Quick app search | Swipe left or right from empty space on Home | Ctrl + F |
 | Filter inside the drawer | Swipe up again | Ctrl + F |
 | Open an app | Tap its icon | Arrows or Tab, then Enter |
 | Manage an app | Hold until the ring closes | Shift + Enter, Menu or secondary click |
-| Dismiss search or the drawer | Swipe down from a gap or use Back | Esc |
+| Close the filter or the drawer | Swipe down from a gap in the drawer or use Back | Esc |
+
+With a screen reader, the **Abrir notificaciones de Android** action on the home screen also opens the notification panel.
+
+Starting on an icon or widget drags it. To search, start between icons and away from the screen edges to avoid triggering Android’s Back gesture. If your device blocks Penguin Shell from opening the notification shade, swipe down from the top edge of the screen.
+
+Inside the drawer, horizontal swipes have no effect. Swiping down closes the filter first. Swipe down again to return to favorites.
 
 <p align="center">
   <a href="guide/search.png"><img src="guide/search.png" width="29%" alt="Quick search"></a>

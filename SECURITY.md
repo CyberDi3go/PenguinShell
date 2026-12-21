@@ -1,10 +1,12 @@
 # Seguridad y privacidad
 
-**Penguin Shell 2.0.0 Beta · 18 de diciembre de 2026**
+**Penguin Shell 2.0.1 Beta · 21 de diciembre de 2026**
 
 ## Móvil
 
 El movimiento usa el acelerómetro, si está disponible, mientras la pantalla flotante tiene el foco y admite movimiento. Las muestras solo se usan en memoria. El modo Móvil usa el catálogo de aplicaciones lanzables que ya utiliza la terminal. La barra de estado es la del sistema. El launcher no lee las notificaciones. Las pulsaciones abren destinos por su identificador de Android. No se evalúan nombres de apps como órdenes.
+
+Al deslizar hacia abajo en un hueco de Inicio, la edición Full usa `android.permission.EXPAND_STATUS_BAR` para pedir a Android que muestre el panel. El gesto no requiere un servicio de accesibilidad ni da acceso al contenido de los avisos. La llamada a `expandNotificationsPanel` depende de una interfaz no pública que algunos dispositivos restringen. En ese caso puedes deslizar desde el borde superior.
 
 Los widgets se activan individualmente. Los controles de música envían teclas multimedia al sistema. La edición Full declara `android.permission.BIND_APPWIDGET` y consulta proveedores de widgets, incluidos los que no tienen icono. La vinculación normal pasa por el diálogo de Android cuando se requiere autorización. La actividad auxiliar es privada. Al cancelar se libera el identificador reservado. El tiempo y otros contenidos externos los gestiona la aplicación elegida. Penguin Shell no solicita ubicación ni acceso a notificaciones para mostrarlos.
 

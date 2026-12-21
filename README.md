@@ -1,6 +1,6 @@
 <h1 align="center">🐧 Penguin Shell</h1>
 <p align="center"><b>Un launcher para Android con tres modos</b><br>Terminal · Móvil con iconos flotantes · Modo PC con Debian 13 y Xfce</p>
-<p align="center"><code>2.0.0 Beta</code>　 <code>Android 10+</code>　 <code>ARM64</code>　 <code>Sin root</code>　 <code>Creado íntegramente con IA</code></p>
+<p align="center"><code>2.0.1 Beta · compilación 49</code>　 <code>Android 10+</code>　 <code>ARM64</code>　 <code>Sin root</code>　 <code>Creado íntegramente con IA</code></p>
 <p align="center"><b>Español</b>　·　<a href="README.en.md">English</a>　·　<a href="docs/Guia.md">Guía de uso</a>　·　<a href="https://github.com/CyberDi3go/PenguinShell/releases">Releases</a>　·　<a href="RELEASE.md">Verificar la APK</a></p>
 
 <p align="center">
@@ -27,7 +27,7 @@ En ese mismo menú, pulsa **Abrir Móvil ahora** o **Ir a la terminal** para cam
 ## Instalar la beta
 
 1. Necesitas **Android 10 o superior**, un dispositivo **ARM64** y **3 GiB libres** después de instalar para extraer Debian. Si vienes de Penguin Shell 1.x, [conserva tus archivos antes de cambiar](docs/Guia.md#si-ya-usas-penguin-shell).
-2. En [Releases](https://github.com/CyberDi3go/PenguinShell/releases) busca **2.0.0 Beta**. El instalador se llama `Penguin-Shell-2.0.0-beta-arm64.apk`. Si solo ves el código fuente, puedes [compilar la app en local](BUILD.md). [Comprueba la firma y el SHA-256](RELEASE.md).
+2. En [Releases](https://github.com/CyberDi3go/PenguinShell/releases) busca **2.0.1 Beta**. El instalador se llama `Penguin-Shell-2.0.1-beta-arm64.apk`. Si solo ves el código fuente, puedes [compilar la app en local](BUILD.md). [Comprueba la firma y el SHA-256](RELEASE.md).
 3. Abre Penguin Shell para probarlo sin cambiar el launcher de Android. Para usarlo como pantalla de inicio, escribe `setdefault` en Terminal y confirma la selección en Android.
 4. Si quieres usar Debian, escribe `linux` para abrir Bash o `xfce` para entrar en modo PC. La APK incluye **Debian 13**. La primera vez, deja la app abierta mientras se prepara sin conexión y crea tu cuenta local con contraseña.
 
@@ -43,7 +43,17 @@ La terminal del launcher tiene sus propias órdenes. Si entras en Bash con `linu
 
 ## Móvil · Iconos flotantes
 
-Desliza hacia arriba en un hueco para abrir el cajón de aplicaciones o hacia abajo para buscar. Toca un icono para abrir la app. Con un teclado físico, **Ctrl + Mayús + M** alterna entre Móvil y Terminal cuando la línea de órdenes está disponible.
+Empieza el gesto en un hueco entre los iconos de Inicio.
+
+| Desliza | Se abre |
+| --- | --- |
+| ↓ Hacia abajo | Panel de notificaciones de Android |
+| ← Hacia la izquierda o → hacia la derecha | Búsqueda rápida de apps |
+| ↑ Hacia arriba | Cajón de aplicaciones |
+
+Si el móvil bloquea la apertura del panel, desliza hacia abajo desde el borde superior de la pantalla.
+
+Toca un icono para abrir la app o arrástralo para moverlo. Con un teclado físico, **Ctrl + Mayús + M** alterna entre Móvil y Terminal cuando la línea de órdenes está disponible.
 
 <p align="center">
   <a href="docs/guide/drawer.png"><img src="docs/guide/drawer.png" width="30%" alt="Cajón con buscador y 98 aplicaciones de prueba"></a>
@@ -85,7 +95,7 @@ Debian se ejecuta mediante PRoot y comparte el kernel de Android. Xfce usa rende
 
 La variante **Full** incluye Debian 13. Necesitas JDK 21, Android SDK 36, la imagen de Debian y el catálogo de paquetes. La [guía de compilación](BUILD.md) explica cómo extraer los recursos de una APK verificada o generarlos desde cero.
 
-[Notas de la beta](docs/Release-2.0.0-beta.md) · [Historial de cambios](CHANGELOG.md) · [Seguridad y privacidad](SECURITY.md) · [Fuentes de Debian](packaging/SOURCES.md)
+[Notas de la beta](docs/Release-2.0.1-beta.md) · [Historial de cambios](CHANGELOG.md) · [Seguridad y privacidad](SECURITY.md) · [Fuentes de Debian](packaging/SOURCES.md)
 
 ## Licencia
 

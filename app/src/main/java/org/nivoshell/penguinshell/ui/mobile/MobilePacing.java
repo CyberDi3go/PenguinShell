@@ -23,12 +23,6 @@ final class MobilePacing {
         return periods == 1 ? 0 : Math.round((periods - .5f) * 1000 / hz);
     }
 
-    /** A vertical gesture must begin on empty space. Icons retain full two-axis throws. */
-    static boolean swipe(float dx, float dy, float density, long durationMs) {
-        return durationMs >= 0 && durationMs <= 650 && Math.abs(dy) >= 56 * density
-                && Math.abs(dy) > Math.abs(dx) * 1.6f;
-    }
-
     static float ease(float t) {
         t = Math.max(0f, Math.min(1f, t));
         return t*t*(3 - 2*t);

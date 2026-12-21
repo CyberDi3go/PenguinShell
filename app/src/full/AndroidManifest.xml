@@ -12,6 +12,9 @@
          PENDIENTE DE DECISIÓN DE ARQUITECTO: quitar esta línea si se quiere el timer con notificación. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" tools:node="remove" />
 
+    <!-- Desplegar el panel del sistema desde Inicio, sin leer las notificaciones. -->
+    <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+
     <!-- Solo permite pedir al desinstalador de Android que muestre la confirmación. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 

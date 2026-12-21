@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package org.nivoshell.penguinshell.ui.snap
+
+import android.graphics.Rect
+import android.graphics.drawable.ColorDrawable
+import android.view.MotionEvent
+import app.cash.paparazzi.DeviceConfig
+import app.cash.paparazzi.Paparazzi
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.nivoshell.penguinshell.ui.mobile.BackgroundSwipe
+import org.nivoshell.penguinshell.ui.mobile.FloatingHome
+
+/** Replay actual View input. No device status bar, installed apps or sensors are required. */
+class MobileTouchReplay {
+    @get:Rule val paparazzi = Paparazzi(
+        deviceConfig = DeviceConfig.PIXEL_5, theme = "android:Theme.Material.NoActionBar"
+    )
+
+    @Suppress("DEPRECATION")
+    @Test fun onlyUninterruptedBackgroundSwipesNavigate() {
+        val actions = mutableListOf<BackgroundSwipe>()
+        val view = FloatingHome(paparazzi.context, object : FloatingHome.Listener {
+            override fun onTap(id: String) = error("Unexpected tap on $id")
+            override fun onHold(id: String, xPx: Float, yPx: Float) = error("Unexpected hold on $id")
+            override fun onBackgroundSwipe(action: BackgroundSwipe) { actions += action }
+        })
+        val dp = view.resources.displayMetrics.density
+        view.configure(48, false, false, false, 0xff83efd3.toInt(), 100)
+        view.layout(0, 0, (360 * dp).toInt(), (640 * dp).toInt())
+
+        fun page(drawer: Boolean): Rect {
+            view.setApps(linkedMapOf("org.example.test" to ColorDrawable()), drawer)
+            // Layoutlib has no focused Android window. Simulate only its active lifecycle state.
+            FloatingHome::class.java.getDeclaredField("running").apply {
+                isAccessible = true
+                setBoolean(view, true)
+            }
+            return Rect().also {
+                view.accessibilityNodeProvider!!.createAccessibilityNodeInfo(0)!!.getBoundsInParent(it)
+            }
+        }
+
+        fun swipe(icon: Rect, dx: Int, dy: Int, drag: Boolean = false, interrupt: Int? = null) {
+            val x = if (drag) icon.exactCenterX() else 180 * dp
+            val y = if (drag) icon.exactCenterY() else (if (icon.centerY() > 320 * dp) 160 else 480) * dp
+            fun send(action: Int, dt: Long, fraction: Float) {
+                val e = MotionEvent.obtain(1000L, 1000L + dt, action,
+                    x + fraction * dx * dp, y + fraction * dy * dp, 0)
+                try { assertTrue(view.onTouchEvent(e)) } finally { e.recycle() }
+            }
+            send(MotionEvent.ACTION_DOWN, 0, 0f)
+            send(MotionEvent.ACTION_MOVE, 70, .5f)
+            if (interrupt != null) send(interrupt, 85, .6f)
+            send(MotionEvent.ACTION_UP, 150, 1f)
+        }
+
+        val home = page(false)
+        swipe(home, 0, 90)
+        swipe(home, 100, 4)
+        swipe(home, -100, 4)
+        swipe(home, 0, -90)
+        swipe(home, 80, 80)
+        swipe(home, 0, 90, interrupt = MotionEvent.ACTION_CANCEL)
+        swipe(home, 0, 90, interrupt = MotionEvent.ACTION_POINTER_DOWN)
+        swipe(home, 0, 90, drag = true)
+        val drawer = page(true)
+        swipe(drawer, -100, 0)
+        swipe(drawer, 100, 0)
+        swipe(drawer, 0, -90)
+        swipe(drawer, 0, 90)
+        assertEquals(listOf(BackgroundSwipe.NOTIFICATIONS, BackgroundSwipe.QUICK_SEARCH,
+            BackgroundSwipe.QUICK_SEARCH, BackgroundSwipe.OPEN_DRAWER,
+            BackgroundSwipe.FILTER_DRAWER, BackgroundSwipe.BACK), actions)
+    }
+}

@@ -5,6 +5,8 @@
  */
 package org.nivoshell.penguinshell.core
 
+import org.nivoshell.penguinshell.BuildConfig
+
 /** Texto de `help gestos` / `man gestos`, generado desde [GestureMap]. Corto, estilo Arch Wiki. */
 object GestureHelp {
     fun lines(): List<String> {
@@ -37,7 +39,7 @@ object GestureHelp {
 
  /** primeros pasos; las dos primeras líneas son las del primer arranque. */
     fun start(): List<String> = listOf(
-        "Welcome to Penguin Shell 2.0",
+        "Welcome to Penguin Shell ${BuildConfig.VERSION_NAME}",
         "A black screen, one command line. Everything starts with a few words:",
         "",
         "  swipe → completes · ← clears the command line · ↑↓ history (anywhere on the screen)",
