@@ -208,6 +208,7 @@ La versión 2.0 mantiene la imagen de Debian ya instalada en el canal de pruebas
 29. Compara una caída con la misma intensidad y orientación en la 46 y la 47. Comprueba el reposo contra una esquina, la reanudación al invertir el móvil y los gestos de agitar y lanzar en ambos modos.
 30. Lanza una app sujetándola por encima y por debajo del centro. Comprueba el sentido de giro y la conservación del ángulo al asentarse. Verifica que los widgets siguen derechos.
 31. Con el cajón lleno y gravedad, deja el dispositivo inclinado en reposo durante diez segundos. Comprueba la estabilidad. Inclínalo muy despacio y después inviértelo para comprobar que vuelve a moverse.
+32. En Android 13 o posterior, con una instalación nueva, comprueba que no se pide el permiso de notificaciones al arrancar. Ejecuta `notify hola`, acepta el permiso y comprueba que el aviso aparece una sola vez. Prueba `notify -t 1m hola` con la pantalla apagada y `timer 1m`. La alarma es aproximada y puede retrasarse. Repite tras denegar el permiso y comprueba el mensaje de la terminal. Con Linux abierto, revisa su aviso y el botón **Cerrar Linux**.
 
 ## Intro por toque en la terminal
 

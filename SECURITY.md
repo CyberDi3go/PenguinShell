@@ -14,6 +14,8 @@ El monitor y los widgets de rendimiento comparten lecturas en memoria mientras s
 
 La búsqueda de Inicio ordena las aplicaciones visibles en el dispositivo y descarta la consulta al cerrar el panel. Penguin Shell no la envía a ningún servidor ni la guarda en el historial de la terminal. El teclado que uses aplica su propia política de tratamiento de texto.
 
+La edición Full declara `android.permission.POST_NOTIFICATIONS` para los avisos locales de `notify` y `timer`. En Android 13 y posteriores se pide al usar una de esas órdenes, nunca al arrancar. Si lo concedes, Android también puede mostrar el aviso de la sesión de Linux mientras está abierta. Los avisos se crean en el móvil y el permiso no permite leer los de otras aplicaciones.
+
 La vibración opcional de los choques usa la respuesta táctil de Android. Respeta el ajuste del sistema y no solicita un permiso de vibración.
 
 La edición completa declara `android.permission.REQUEST_DELETE_PACKAGES` para abrir la confirmación del desinstalador del sistema. La pulsación larga muestra las opciones. Solo al tocar **Desinstalar** se vuelve a comprobar el identificador de la app, el perfil y las políticas de Android. No se ofrece para el launcher, aplicaciones del sistema ni perfiles de trabajo. Se añade una consulta limitada a los controladores de `ACTION_DELETE` para el esquema `package`.

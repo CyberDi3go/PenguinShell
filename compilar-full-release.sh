@@ -93,7 +93,7 @@ if "$BT/aapt2" dump xmltree "$FINAL" --file AndroidManifest.xml | grep -En "$FOR
   echo "ERROR: permiso o servicio prohibido en el manifiesto final del APK" >&2; rm -f "$FINAL"; exit 1
 fi
 PKG="$("$BT/aapt2" dump packagename "$FINAL")"
-ALLOWED_RE="^uses-permission: name='(android\.permission\.(INTERNET|EXPAND_STATUS_BAR|BIND_APPWIDGET|REQUEST_DELETE_PACKAGES|FOREGROUND_SERVICE|FOREGROUND_SERVICE_SPECIAL_USE)|${PKG//./\\.}\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION)'$"
+ALLOWED_RE="^uses-permission: name='(android\.permission\.(INTERNET|POST_NOTIFICATIONS|EXPAND_STATUS_BAR|BIND_APPWIDGET|REQUEST_DELETE_PACKAGES|FOREGROUND_SERVICE|FOREGROUND_SERVICE_SPECIAL_USE)|${PKG//./\\.}\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION)'$"
 if "$BT/aapt2" dump permissions "$FINAL" | grep '^uses-permission' | grep -Ev "$ALLOWED_RE"; then
   echo "ERROR: permiso no permitido en la FULL (ver arriba)" >&2; rm -f "$FINAL"; exit 1
 fi

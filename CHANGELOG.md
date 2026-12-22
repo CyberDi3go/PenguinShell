@@ -1,5 +1,9 @@
 # Cambios
 
+## Sin publicar
+
+- `notify` y `timer` vuelven a mostrar avisos en la edición Full con Android 13 o posterior. Android pide el permiso de notificaciones la primera vez que usas una de estas órdenes.
+
 ## Penguin Shell 2.0.1 Beta · Compilación 49
 
 [Notas de la versión](docs/Release-2.0.1-beta.md) · [Verificación](RELEASE.md) · [Compilación](BUILD.md)

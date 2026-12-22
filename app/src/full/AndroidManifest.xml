@@ -8,9 +8,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
-    <!-- §7: sin POST_NOTIFICATIONS en la FULL (lo declara src/main para «notify -t» de la 1.x).
-         PENDIENTE DE DECISIÓN DE ARQUITECTO: quitar esta línea si se quiere el timer con notificación. -->
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" tools:node="remove" />
+    <!-- POST_NOTIFICATIONS se hereda de src/main para «notify» y «timer». No lo quites aquí con
+         tools:node="remove": en Android 13+ ninguna de las dos podría mostrar avisos. -->
 
     <!-- Desplegar el panel del sistema desde Inicio, sin leer las notificaciones. -->
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
