@@ -6,6 +6,8 @@ La beta usa la variante **Full** para ARM64. Android muestra la versión `2.0.1-
 
 El proyecto fija R8 9.1.57 desde Google Maven en `settings.gradle.kts` para procesar los metadatos de Kotlin 2.4. Consulta la [tabla de compatibilidad de Android](https://developer.android.com/build/kotlin-support) y las [instrucciones de R8](https://r8.googlesource.com/r8/+/refs/heads/main/README.md). La dependencia se usa durante la compilación.
 
+Consulta también la [guía del código](docs/Arquitectura.md) y las [mediciones reproducibles](docs/Rendimiento.md).
+
 ## Dependencias nativas
 
 Las cuatro bibliotecas ARM64 ya están en el árbol. Compruébalas con `sha256sum --check packaging/native.sha256`. Para reconstruirlas, [el script nativo](native/build-native.sh) obtiene PRoot 5.5.0 y talloc 2.5.0 de sus proyectos originales y verifica sus sumas SHA-256 antes de aplicar los parches. Si hay GPG, comprueba también la firma de talloc. Las pruebas de PRoot descargan el mismo archivo oficial en `native/sources/` en la primera ejecución. Esta caché se genera localmente. Consulta las [fuentes y licencias](THIRD_PARTY_NOTICES.md).
@@ -13,6 +15,18 @@ Las cuatro bibliotecas ARM64 ya están en el árbol. Compruébalas con `sha256su
 ## Imagen de Debian
 
 Git contiene la receta de la imagen, el [inventario de paquetes](packaging/packages.tsv) y el [índice de fuentes de Debian](packaging/SOURCES.md). La compilación Full necesita tres recursos en `app/src/full/assets/` que se preparan localmente.
+
+Si tu copia del código ya incluye los tres recursos, puedes comprobarlos directamente. Si coinciden con la beta, continúa con [Android](#android). En una copia de Git sin estos archivos, elige una de las opciones siguientes.
+
+```bash
+set -euo pipefail
+A=app/src/full/assets
+sha=9b22902b0e29ab9d6ca1d749fce38344650e53bca1693c01a6458a5f3b7ccd40
+test "$(cat "$A/debian.tgz.sha256")" = "$sha"
+echo "$sha  $A/debian.tgz" | sha256sum --check
+echo "077dd8a80a0f59000ec3a90d626aaae92560eb6943bca5366aa4ebc7de75f4ee  $A/packages-arm64.txt" | sha256sum --check
+tar -xzOf "$A/debian.tgz" usr/share/penguinshell/packages.tsv | cmp - packaging/packages.tsv
+```
 
 ### Opción A · Reutilizar la imagen de la beta
 

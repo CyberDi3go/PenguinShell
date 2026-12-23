@@ -1,5 +1,13 @@
 # Cambios
 
+## Cambios sin publicar
+
+- Móvil actualiza cada icono pendiente sin reconstruir el cajón. Durante la flotación lenta, el motor evita repetir comprobaciones entre iconos que siguen lejos.
+- Las búsquedas reutilizan los nombres preparados y comparten la lectura de apps instaladas. Se conservan las prioridades de comandos y las reglas de apertura.
+- La terminal procesa el color y actualiza las líneas de progreso con menos copias de texto. Las pestañas copian solo las filas del historial que necesitan mostrar.
+- En Modo PC, el visor puede copiar bloques de color RGB565 sin convertir cada píxel a 32 bits.
+- Se incluyen una [guía del código](docs/Arquitectura.md), [pruebas de rendimiento](docs/Rendimiento.md) y pruebas de regresión para los tres modos.
+
 ## Penguin Shell 2.0.1 Beta · Compilación 49
 
 [Notas de la versión](docs/Release-2.0.1-beta.md) · [Verificación](RELEASE.md) · [Compilación](BUILD.md)

@@ -97,6 +97,8 @@ The **Full** variant includes Debian 13. To build it, prepare the Debian image a
 
 [Release notes](docs/Release-2.0.1-beta.md) · [Changelog](CHANGELOG.md) · [Security and privacy](SECURITY.md) · [Debian sources](packaging/SOURCES.md)
 
+For development, see the [code map](docs/Arquitectura.md) and [performance tests](docs/Rendimiento.md), both in Spanish.
+
 ## License
 
 Copyright (C) 2026 PenguinShell contributors.

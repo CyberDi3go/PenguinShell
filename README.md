@@ -97,6 +97,8 @@ La variante **Full** incluye Debian 13. Necesitas JDK 21, Android SDK 36, la ima
 
 [Notas de la beta](docs/Release-2.0.1-beta.md) · [Historial de cambios](CHANGELOG.md) · [Seguridad y privacidad](SECURITY.md) · [Fuentes de Debian](packaging/SOURCES.md)
 
+Para modificar el proyecto, consulta el [mapa del código](docs/Arquitectura.md) y las [pruebas de rendimiento](docs/Rendimiento.md).
+
 ## Licencia
 
 Copyright (C) 2026 PenguinShell contributors.
