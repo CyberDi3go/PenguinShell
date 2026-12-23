@@ -12,10 +12,12 @@ internal class VisibleAppIndex(val apps: List<App>) {
     val suggestions by lazy { MobileSuggestions(this) }
 
     private val byPackage = apps.associateBy { it.packageName }
-    private val labels = apps.associate { it.packageName to AppMatcher.norm(it.label) }
+    private val labels = apps.associate { it.packageName to it.normalized }
     private val repeated = labels.values.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
     private val byName = apps.filterNot(::duplicate).associateBy { it.label.lowercase(Locale.ROOT) }
     private val words = labels.mapValues { (_, text) -> text.split(boundary) }
+
+    operator fun contains(app: App) = byPackage[app.packageName] == app
 
     fun duplicate(app: App) = labels.getValue(app.packageName) in repeated
 

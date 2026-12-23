@@ -92,7 +92,9 @@ internal class MobileCatalog<T : Any> {
 
     operator fun get(id: String): T? = ready[id]
 
-    fun current(id: String, appearance: Any): T? = if (appearance == style) ready[id] else null
+    // A favorite can change size before LaunchedEffect has pruned the old plan.
+    fun current(id: String, appearance: Any, edge: Int? = null): T? =
+        if (appearance == style && (edge == null || sizes[id] == edge)) ready[id] else null
 
     fun publish(generation: Long, batch: Map<String, T>): Boolean {
         if (revision != generation || batch.isEmpty() || !allowed.containsAll(batch.keys)) return false

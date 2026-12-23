@@ -58,17 +58,6 @@ import org.nivoshell.penguinshell.ui.TerminalViewModel
 import org.nivoshell.penguinshell.ui.mobile.BackgroundSwipe
 import org.nivoshell.penguinshell.ui.mobile.FloatingHome
 
-private val destinations = mapOf(
-    "terminal" to "Terminal", "debian" to "Debian con Xfce",
-    "wrench" to "Ajustes de Penguin Shell", "drawer" to "Todas las aplicaciones",
-    "back" to "Volver a favoritas", "find" to "Buscar una aplicación"
-)
-
-private class MobileContent(
-    val entries: LinkedHashMap<String, Drawable>,
-    val labels: Map<String, String>
-)
-
 // Android exposes EXPAND_STATUS_BAR but not a public expansion method for
 // third-party launchers. Some devices hide the method or reject the request.
 internal fun requestNotificationShade(service: () -> Any?): Boolean {
@@ -105,7 +94,7 @@ internal fun MobileHome(
     var resumed by remember(owner) { mutableStateOf(owner.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
     val iconCache = remember(context) { MobileCatalog<Drawable>() }
     var revision by remember { mutableIntStateOf(0) }
-    var apps by remember { mutableStateOf(emptyList<App>()) }
+    var index by remember { mutableStateOf(VisibleAppIndex(emptyList())) }
     var drawer by remember(active, vm.mobileHomeTick) { mutableStateOf(false) }
     var quick by remember(active, resumed, vm.mobileHomeTick) { mutableStateOf(false) }
     var selection by remember(active, resumed, vm.mobileHomeTick, revision) { mutableStateOf<App?>(null) }
@@ -153,22 +142,29 @@ internal fun MobileHome(
     LaunchedEffect(active, resumed, revision, settings.appSort) {
         if (active && resumed) {
             vm.onResume()
-            apps = vm.visibleApps()
+            val previous = index
+            val apps = vm.visibleApps()
+            if (previous.apps != apps) {
+                // Parsing names and preparing predictions must not stall the first swipe.
+                val fresh = withContext(Dispatchers.Default) {
+                    VisibleAppIndex(apps).also { it.suggestions }
+                }
+                // A concurrent hide already installed a more recent, filtered index.
+                if (index === previous) index = fresh
+            }
         }
     }
 
-    val index = remember(apps) { VisibleAppIndex(apps) }
     val favorites = remember(index, settings.favorites) {
         index.favorites(settings.favorites).take(FavoriteValidator.MAX_COUNT)
     }
     val economy = powerSaver()
     val animate = motion && !(economy && settings.mobilePauseOnSaver)
-    val selected = selection?.takeIf { it in apps }
+    val selected = selection?.takeIf { it in index }
     val live = active && resumed && selected == null && !removing && !quick
-    // Warm the same bounded catalog used for the drawer and quick search.
-    // Switching surfaces only changes which keys are exposed to Compose.
+    // The drawer, menu and search observe only the icons they actually display.
     val catalog = rememberMobileIcons(index, revision, iconCache, active && resumed,
-        favorites, settings.mobileMinimalIcons, showAll = drawer || quick || selected != null)
+        favorites, settings.mobileMinimalIcons)
     val accent = studio.accentColor
     val density = androidx.compose.ui.platform.LocalDensity.current.density
     val marks = remember(context, density, accent) { mobileMarks(context.resources, accent.toArgb()) }
@@ -185,33 +181,7 @@ internal fun MobileHome(
     val showSearch = settings.mobileSearchButton
     val showDrawer = settings.mobileDrawerButton
     val content = remember(shown, catalog, marks, index, drawer, searching, showSearch, showDrawer, balls) {
-        val entries = linkedMapOf<String, Drawable>()
-        val labels = mutableMapOf<String, String>()
-        fun control(id: String) {
-            entries[id] = marks.getValue(id)
-            labels[id] = destinations.getValue(id)
-        }
-        if (drawer) {
-            control("back")
-            if (!searching && showSearch) control("find")
-        }
-        for (app in shown) {
-            val key = app.packageName
-            entries[key] = catalog[key] ?: continue
-            labels[key] = if (index.duplicate(app)) app.label + ", " + key else app.label
-        }
-        if (!drawer) {
-            control("terminal")
-            control("debian")
-            control("wrench")
-            if (showSearch) control("find")
-            if (showDrawer) control("drawer")
-            for (ball in balls) {
-                entries[ball.id] = ball.icon
-                labels[ball.id] = ball.label
-            }
-        }
-        MobileContent(entries, labels)
+        MobileContent(shown, catalog, marks, index, drawer, searching, showSearch, showDrawer, balls)
     }
     fun back() {
         if (searching) searching = false else drawer = false
@@ -241,10 +211,10 @@ internal fun MobileHome(
             BackgroundSwipe.BACK -> back()
         }
     }
-    val currentApps by rememberUpdatedState(apps)
+    val currentApps by rememberUpdatedState(index)
     val hold by rememberUpdatedState<(String) -> Unit> { id ->
         if (live) {
-            val label = destinations[id] ?: balls.firstOrNull { it.id == id }?.label
+            val label = mobileDestinations[id] ?: balls.firstOrNull { it.id == id }?.label
             if (label != null) Toast.makeText(context, label, Toast.LENGTH_SHORT).show()
             else selection = shown.firstOrNull { it.packageName == id }
         }
@@ -330,11 +300,7 @@ internal fun MobileHome(
                         view.setCollisionFeedback(settings.mobileCollisionHaptics)
                         view.setMotionLight(settings.mobileMotionLight && !economy)
                         applyEdge(view)
-                        if (view.tag !== content) {
-                            view.setApps(content.entries, drawer)
-                            view.setLabels(content.labels)
-                            view.tag = content
-                        }
+                        content.bind(view)
                         view.setPaused(!live)
                         view.importantForAccessibility = if (live) View.IMPORTANT_FOR_ACCESSIBILITY_YES
                             else View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
@@ -353,7 +319,7 @@ internal fun MobileHome(
                 slideOutVertically(tween(155)) { -it / 32 }
                 else ExitTransition.None
         ) {
-            MobileQuickSearch(index, favorites, catalog, accent, animate,
+            MobileQuickSearch(index, favorites, catalog::get, accent, animate,
                 onLaunch = { app ->
                     if (quick && active && resumed && app in currentApps) {
                         quick = false
@@ -373,7 +339,7 @@ internal fun MobileHome(
             val key = selected.packageName
             val favorite = settings.favorites.any { index.favorite(it) == selected }
             androidx.compose.runtime.CompositionLocalProvider(LocalAnimationsEnabled provides animate) {
-                MobileAppMenu(selected, catalog[key], favorite, accent,
+                MobileAppMenu(selected, catalog[selected], favorite, accent,
                     onFavorite = {
                         selection = null
                         if (index.toggleMobile(selected, settings.favorites) == settings.favorites) {
@@ -387,6 +353,9 @@ internal fun MobileHome(
                         }
                     },
                     onHide = {
+                        // Resolve legacy name pins against the page the user actually saw.
+                        // A package callback can rename or remove that row during the IO.
+                        val beforeHide = index
                         selection = null
                         scope.launch {
                             val hidden = withContext(Dispatchers.IO) {
@@ -394,9 +363,13 @@ internal fun MobileHome(
                                 store.hide(key) || key in store.hidden()
                             }
                             if (hidden) {
-                                apps = apps.filterNot { it.packageName == key }
+                                index = VisibleAppIndex(index.apps.filterNot { it.packageName == key })
+                                // Cancel any in-flight enumeration that predates the hide.
+                                revision++
                                 vm.updateSettings { current ->
-                                    current.copy(favorites = current.favorites.filterNot { index.favorite(it) == selected })
+                                    current.copy(favorites = current.favorites.filterNot {
+                                        it == key || beforeHide.favorite(it) == selected
+                                    })
                                 }
                             } else Toast.makeText(context, "No se pudo ocultar la app.", Toast.LENGTH_SHORT).show()
                         }

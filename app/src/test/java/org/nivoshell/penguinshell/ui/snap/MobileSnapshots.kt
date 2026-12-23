@@ -73,7 +73,7 @@ class MobileSnapshots {
         paparazzi.snapshot {
             CompositionLocalProvider(LocalInspectionMode provides true) {
                 Box(Modifier.fillMaxSize().background(Color(0xff09101a))) {
-                    MobileQuickSearch(VisibleAppIndex(apps), apps.take(2), icons,
+                    MobileQuickSearch(VisibleAppIndex(apps), apps.take(2), { icons[it.packageName] },
                         LocalTint.current, false, {}, {}, {})
                 }
             }
@@ -96,7 +96,7 @@ class MobileSnapshots {
                 data.forEach { (w, h, f) ->
                     CompositionLocalProvider(LocalInspectionMode provides true, LocalDensity provides Density(density, f)) {
                         Box(Modifier.size(w.dp, h.dp).background(Color(0xff09101a))) {
-                            MobileQuickSearch(VisibleAppIndex(apps), apps.take(2), icons,
+                            MobileQuickSearch(VisibleAppIndex(apps), apps.take(2), { icons[it.packageName] },
                                 LocalTint.current, false, {}, {}, {})
                         }
                     }
