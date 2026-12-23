@@ -1,6 +1,8 @@
 # Cambios
 
-## Cambios sin publicar
+## Penguin Shell 2.0.2 Beta · Compilación 50
+
+[Notas de la versión](docs/Release-2.0.2-beta.md) · [Verificación](RELEASE.md) · [Compilación](BUILD.md)
 
 - Móvil actualiza cada icono pendiente sin reconstruir el cajón. Durante la flotación lenta, el motor evita repetir comprobaciones entre iconos que siguen lejos.
 - Las búsquedas reutilizan los nombres preparados y comparten la lectura de apps instaladas. Se conservan las prioridades de comandos y las reglas de apertura.
@@ -10,7 +12,7 @@
 
 ## Penguin Shell 2.0.1 Beta · Compilación 49
 
-[Notas de la versión](docs/Release-2.0.1-beta.md) · [Verificación](RELEASE.md) · [Compilación](BUILD.md)
+[Notas de la versión](docs/Release-2.0.1-beta.md) · [SHA-256 de la compilación 49](Penguin-Shell-2.0.1-beta-arm64.apk.sha256)
 
 - En el inicio de Móvil, desliza hacia abajo entre los iconos para abrir el panel de notificaciones de Android.
 - Desliza hacia la izquierda o la derecha para buscar apps. El gesto hacia arriba mantiene el cajón de aplicaciones.

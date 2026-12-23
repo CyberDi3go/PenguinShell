@@ -1,6 +1,6 @@
 # Seguridad y privacidad
 
-**Penguin Shell 2.0.1 Beta · 21 de diciembre de 2026**
+**Penguin Shell 2.0.2 Beta · 23 de diciembre de 2026**
 
 ## Móvil
 

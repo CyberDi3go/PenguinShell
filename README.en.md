@@ -1,6 +1,6 @@
 <h1 align="center">🐧 Penguin Shell</h1>
 <p align="center"><b>One Android launcher, three ways to use it</b><br>Terminal · Mobile with floating icons · PC mode with Debian 13 and Xfce</p>
-<p align="center"><code>2.0.1 Beta · build 49</code>　 <code>Android 10+</code>　 <code>ARM64</code>　 <code>No root required</code>　 <code>Built entirely with AI</code></p>
+<p align="center"><code>2.0.2 Beta · build 50</code>　 <code>Android 10+</code>　 <code>ARM64</code>　 <code>No root required</code>　 <code>Built entirely with AI</code></p>
 <p align="center"><a href="README.md">Español</a>　·　<b>English</b>　·　<a href="docs/Guide.md">User guide</a>　·　<a href="https://github.com/CyberDi3go/PenguinShell/releases">Releases</a>　·　<a href="RELEASE.md">Verify the APK</a></p>
 
 <p align="center">
@@ -27,7 +27,7 @@ To switch between Terminal and Mobile without changing your preference, use **Ab
 ## Install the beta
 
 1. You need **Android 10 or later**, **ARM64** and **3 GiB free** after installation to unpack Debian. If you have an earlier build, [read the upgrade guide](docs/Guide.md#backups-and-updates) first.
-2. Look for **2.0.1 Beta** under [Releases](https://github.com/CyberDi3go/PenguinShell/releases). The installer is `Penguin-Shell-2.0.1-beta-arm64.apk`. If only source archives are available, [build the app locally](BUILD.md). [Check the signature and SHA-256](RELEASE.md).
+2. The **2.0.2 Beta** installer is `Penguin-Shell-2.0.2-beta-arm64.apk`. [Check the signature and SHA-256](RELEASE.md). If you have 2.0.1 Beta installed, open the APK and choose **Update**. If Android rejects the update, keep your current installation and check the certificate. You can also [build the app locally](BUILD.md).
 3. Open Penguin Shell to try it with your current Android launcher still in place. To make Penguin Shell your home app, type `setdefault` in Terminal and confirm in Android.
 4. To use Debian, type `linux` for Bash or `xfce` for PC mode. The APK includes **Debian 13**. On first use, keep the app open during offline setup and create a local account with a password.
 
@@ -95,7 +95,7 @@ Debian runs through PRoot and shares the Android kernel. Xfce uses software rend
 
 The **Full** variant includes Debian 13. To build it, prepare the Debian image and package list, then compile the Android app locally with JDK 21 and Android SDK 36. The [build guide](BUILD.md) covers both extracting the assets from a verified APK and creating them from scratch.
 
-[Release notes](docs/Release-2.0.1-beta.md) · [Changelog](CHANGELOG.md) · [Security and privacy](SECURITY.md) · [Debian sources](packaging/SOURCES.md)
+[Release notes](docs/Release-2.0.2-beta.md) · [Changelog](CHANGELOG.md) · [Security and privacy](SECURITY.md) · [Debian sources](packaging/SOURCES.md)
 
 For development, see the [code map](docs/Arquitectura.md) and [performance tests](docs/Rendimiento.md), both in Spanish.
 
