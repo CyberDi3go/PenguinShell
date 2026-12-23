@@ -16,6 +16,7 @@ import android.text.InputType;
 import android.view.*;
 import android.view.inputmethod.*;
 import java.io.*;
+import java.nio.ByteBuffer;
 import java.nio.file.*;
 import java.util.concurrent.*;
 import java.util.Arrays;
@@ -48,6 +49,7 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
         invalidate();
     }
     private volatile Bitmap image;
+    private final DesktopRaster raster = new DesktopRaster();
     // Keep the previous frame until the server has painted the new desktop.
     private Bitmap pending;
     private boolean monochromeReady;
@@ -226,6 +228,9 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
     }
     @Override public void start(int w,int h) {
         Bitmap next=Bitmap.createBitmap(w,h,Bitmap.Config.RGB_565);
+        // Only the stream thread owns the raster. Publishing pending as image
+        // later changes its visibility, never the bitmap the raster targets.
+        raster.bind(next);
         synchronized(lock) {
             pending=next;
             monochromeReady=false;
@@ -244,6 +249,13 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
     private void scheduleFallback() {
         removeCallbacks(publishFallback);
         postDelayed(publishFallback,displayed?900:1500);
+    }
+    @Override public boolean pixels565(int x, int y, int w, int h, ByteBuffer rgb) {
+        if (!raster.prepare(w, h, rgb)) return false;
+        synchronized (lock) {
+            raster.blit(x, y);
+        }
+        return true;
     }
     @Override public void pixels(int x,int y,int w,int h,int[] pixels) {
         synchronized(lock) { (pending==null?image:pending).setPixels(pixels,0,w,x,y,w,h); }

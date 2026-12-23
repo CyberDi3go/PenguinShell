@@ -2,6 +2,8 @@
 package org.nivoshell.penguinshell.ui.desktop;
 
 import java.io.*;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.Arrays;
 import java.util.BitSet;
 import javax.crypto.Cipher;
@@ -10,17 +12,38 @@ import javax.crypto.spec.SecretKeySpec;
 /** Deliberately small RFB 3.8 client. The transport is a private Unix socket.
  * No external address, clipboard, browser, file transfer, or anonymous security type. */
 final class DesktopWire {
-    // One 256 KiB table per process. No per-frame allocation or channel expansion.
-    private static final int[] ARGB = new int[65536];
+    static final int BLOCK_PIXELS = 32 * 1024;
+
+    // The fallback expands each channel by repeating its most significant bits.
+    // Each input byte contributes independent bits, so two small tables cover
+    // all 65,536 colours in 2 KiB. No table lookup is needed on the packed path.
+    private static final int[] LOW = new int[256];
+    private static final int[] HIGH = new int[256];
     static {
-        for (int c=0; c<ARGB.length; c++) {
-            int rgb=((c & 0xf800)<<8)|((c & 0x07e0)<<5)|((c & 31)<<3);
-            ARGB[c]=0xff000000|rgb|((rgb>>>5)&0x070007)|((rgb>>>6)&0x000300);
+        for (int b = 0; b < 256; b++) {
+            LOW[b] = argb(b);
+            HIGH[b] = argb(b << 8);
         }
+    }
+
+    private static int argb(int rgb565) {
+        int r = rgb565 >>> 11;
+        int g = (rgb565 >>> 5) & 63;
+        int b = rgb565 & 31;
+        return 0xff000000 | ((r << 3 | r >>> 2) << 16)
+                | ((g << 2 | g >>> 4) << 8) | (b << 3 | b >>> 2);
     }
 
     interface Screen {
         void start(int width, int height);
+        /**
+         * Consume a tightly packed little-endian RGB565 block synchronously.
+         * The reader reuses the buffer immediately. Return false to receive
+         * this block via pixels() instead, e.g. for an incompatible stride.
+         */
+        default boolean pixels565(int x, int y, int width, int height, ByteBuffer rgb) {
+            return false;
+        }
         void pixels(int x, int y, int width, int height, int[] pixels);
         void present();
         default void monochromeFrame() {}
@@ -198,17 +221,42 @@ final class DesktopWire {
             coverage.set(offset,offset+w);
         }
     }
-    // Wait for actual desktop content on initial connection.
-    // Keep consuming updates, without presenting an empty buffer.
+    // Count distinct wire values before either delivery path. RGB565 expansion
+    // is one-to-one, so this preserves the original splash-screen threshold.
     private void noteColours(int count) {
-        outer: for (int i=0; i<count && colourCount<firstColours.length; i++) {
-            int value=pixels[i];
-            for(int j=0;j<colourCount;j++) if(firstColours[j]==value) continue outer;
-            firstColours[colourCount++]=value;
+        int last = -1;
+        outer: for (int i = 0; i < count && colourCount < firstColours.length; i++) {
+            int value = (bytes[2 * i] & 255) | ((bytes[2 * i + 1] & 255) << 8);
+            if (value == last) continue; // Long, flat runs on the initial blank screen.
+            last = value;
+            for (int j = 0; j < colourCount; j++) {
+                if (firstColours[j] == value) continue outer;
+            }
+            firstColours[colourCount++] = value;
         }
     }
-    private final byte[] bytes = new byte[65536];
-    private final int[] pixels = new int[32768];
+    private final byte[] bytes = new byte[BLOCK_PIXELS * 2];
+    private final ByteBuffer packed = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+    private final int[] pixels = new int[BLOCK_PIXELS];
+
+    /** Limit memory and time spent under the view's lock to one block of whole rows. */
+    private void readRectangle(int x, int y, int width, int height) throws IOException {
+        int rowsPerBlock = BLOCK_PIXELS / width;
+        for (int row = 0; row < height; row += rowsPerBlock) {
+            int rows = Math.min(height - row, rowsPerBlock);
+            int count = width * rows;
+            in.readFully(bytes, 0, count * 2);
+            packed.clear();
+            packed.limit(count * 2);
+            if (!presented && colourCount < firstColours.length) noteColours(count);
+            if (screen.pixels565(x, y + row, width, rows, packed)) continue;
+
+            for (int i = 0; i < count; i++) {
+                pixels[i] = LOW[bytes[2 * i] & 255] | HIGH[bytes[2 * i + 1] & 255];
+            }
+            screen.pixels(x, y + row, width, rows, pixels);
+        }
+    }
 
     DesktopWire(InputStream input, OutputStream output, Screen screen) {
         this(input,output,screen,new FrameGate());
@@ -302,18 +350,7 @@ final class DesktopWire {
             check(encoding==0 && w>0 && h>0 && x+w<=width && y+h<=height);
             budget -= w*h;
             check(budget>=0);
-            for (int row=0; row<h;) {
-                int rows=Math.min(h-row, pixels.length/w);
-                int count=w*rows;
-                in.readFully(bytes,0,count*2);
-                for (int i=0; i<count; i++) {
-                    int c=(bytes[2*i]&255)|((bytes[2*i+1]&255)<<8);
-                    pixels[i]=ARGB[c];
-                }
-                if (!presented) noteColours(count);
-                screen.pixels(x,y+row,w,rows,pixels);
-                row+=rows;
-            }
+            readRectangle(x, y, w, h);
             cover(x,y,w,h);
         }
         if(coverage!=null && coverage.nextClearBit(0)>=width*height) {
