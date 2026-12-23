@@ -33,6 +33,10 @@ import org.nivoshell.penguinshell.api.PackageInstall
 import org.nivoshell.penguinshell.api.PasswdFlow
 import org.nivoshell.penguinshell.api.ShellSession
 import org.nivoshell.penguinshell.core.EnterAppGhost
+import org.nivoshell.penguinshell.ui.desktop.DesktopCommand
+import org.nivoshell.penguinshell.core.AcceptSuggestion
+import org.nivoshell.penguinshell.core.LineRouter
+import org.nivoshell.penguinshell.core.AppGhost
 import org.nivoshell.penguinshell.ui.linux.LineChunk
 import org.nivoshell.penguinshell.ui.linux.OutputBurst
 import org.nivoshell.penguinshell.ui.linux.LinuxSessionController
@@ -305,7 +309,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var predictionFor by mutableStateOf("")
  /** ghost de app ya calculado (en segundo plano) para [predictedGhostFor], listo para Intro. */
-    private var predictedGhost: org.nivoshell.penguinshell.core.AppGhost.Ghost? = null
+    private var predictedGhost: AppGhost.Ghost? = null
     private var predictedGhostFor: String = ""
  /** app aceptada con Tab/deslizar; Intro la abre mientras el texto no se edite. */
  /** avisos hápticos para la UI (la vista los ejecuta con performHapticFeedback). Nunca bloquea. */
@@ -350,7 +354,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
         clearScreen()
         buzz(org.nivoshell.penguinshell.core.HapticPolicy.Kind.Execute)
     }
-    private var acceptedApp: org.nivoshell.penguinshell.core.AcceptSuggestion.Mark? = null
+    private var acceptedApp: AcceptSuggestion.Mark? = null
         private set
  /** Sube cada vez que el usuario lanza una orden: la lista baja al final. */
     var followTick by mutableIntStateOf(0)
@@ -794,7 +798,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
     }
 
  /** Destino de la línea actual según [LineRouter] (para teñirla antes de pulsar Intro). */
-    var routeTarget by mutableStateOf(org.nivoshell.penguinshell.core.LineRouter.Target.LAUNCHER)
+    var routeTarget by mutableStateOf(LineRouter.Target.LAUNCHER)
         private set
 
     private fun isLauncherCommand(name: String): Boolean = name in listOf("debian-ui", "debian-xfce", "xfce") || launcherRegistry.find(name) != null
@@ -807,19 +811,19 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
 
  /** la palabra solo es orden por estar en el PATH de la distro (no del launcher ni típica de Linux). */
     private fun isGuestOnlyCommand(word: String): Boolean =
-        !isLauncherCommand(word) && word !in org.nivoshell.penguinshell.core.LineRouter.LINUX_COMMON &&
-            word !in org.nivoshell.penguinshell.core.AppGhost.BASH_BUILTINS &&
+        !isLauncherCommand(word) && word !in LineRouter.LINUX_COMMON &&
+            word !in AppGhost.BASH_BUILTINS &&
             (hasGuestCommand(word) || hasGuestCommand(word.lowercase()))
 
  /** la palabra es una orden real fuera del motor: del launcher (UI), del PATH de Linux o típica de Linux. */
     private fun isExternalCommand(word: String): Boolean =
-        isLauncherCommand(word) || org.nivoshell.penguinshell.core.LineRouter.isLinuxName(word, ::hasGuestCommand)
+        isLauncherCommand(word) || LineRouter.isLinuxName(word, ::hasGuestCommand)
 
  /**
  * app predicha en gris en la línea. Solo con la línea en manos del launcher (sin Linux,
  * o bash libre/arrancando, nunca con contraseña, pantalla completa ni confirmación pendiente).
  */
-    private fun appGhost(text: String): org.nivoshell.penguinshell.core.AppGhost.Ghost? {
+    private fun appGhost(text: String): AppGhost.Ghost? {
         if (text.isBlank() || pendingConfirm != null || search != null) return null
         if (linux != null && !localLine()) return null
         if (linuxShellState().root) return null
@@ -827,18 +831,18 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
         return runCatching { eng.predictApp(text, ::isExternalCommand, ::isGuestOnlyCommand) }.getOrNull()
     }
 
-    private fun computeRouteTarget(text: String): org.nivoshell.penguinshell.core.LineRouter.Target {
+    private fun computeRouteTarget(text: String): LineRouter.Target {
         if (StartMode.isMobileCommand(text) && mobilePrompt()) {
-            return org.nivoshell.penguinshell.core.LineRouter.Target.LAUNCHER
+            return LineRouter.Target.LAUNCHER
         }
         if (linux != null) {
             return if (org.nivoshell.penguinshell.ui.terminal.InputRoute.isLauncherControlInSession(text)) {
-                org.nivoshell.penguinshell.core.LineRouter.Target.LAUNCHER
+                LineRouter.Target.LAUNCHER
             } else {
-                org.nivoshell.penguinshell.core.LineRouter.Target.LINUX
+                LineRouter.Target.LINUX
             }
         }
-        if (text.isBlank()) return org.nivoshell.penguinshell.core.LineRouter.Target.LAUNCHER
+        if (text.isBlank()) return LineRouter.Target.LAUNCHER
         return org.nivoshell.penguinshell.ui.terminal.InputRoute.route(text, ::isLauncherCommand, ::hasGuestCommand).target
     }
     private var consecutiveFailures = 0
@@ -888,64 +892,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
             desktopEnabled = ::canRouteDesktop,
             firstWordExtras = { launcherRegistry.names().toList() + (runCatching { engine?.appLabels() }.getOrNull() ?: emptyList()) },
         )
-        viewModelScope.launch {
-            snapshotFlow { input.text }
-                .combine(settings.map { it.showHint }.distinctUntilChanged()) { text, enabled -> text to enabled }
-                .debounce(60)
-                .mapLatest { (text, enabled) ->
-                    // Keep command routing and explicit Tab, but skip predictive work when disabled.
-                    if (!enabled) {
-                        val target = withContext(Dispatchers.Default) { computeRouteTarget(text) }
-                        return@mapLatest listOf(text, emptyList<String>(), null, target, null)
-                    }
- // en la sesión Linux, predicción de la sesión (LÓGICA + historial), sin la del launcher.
-                    val session = linux
-                    if (StartMode.isMobileCommand(text) && mobilePrompt()) {
-                        // Avoid an ambiguous ghost when an app has the same name.
-                        return@mapLatest listOf(text, emptyList<String>(), null,
-                            org.nivoshell.penguinshell.core.LineRouter.Target.LAUNCHER, null)
-                    }
-                    val hint = org.nivoshell.penguinshell.ui.desktop.DesktopCommand.predict(text)
-                    if (hint != null && canRouteDesktop()) {
-                        return@mapLatest listOf(text, listOf(hint), hint,
-                            org.nivoshell.penguinshell.core.LineRouter.Target.LAUNCHER, null)
-                    }
- // la app predicha en gris va primero (es la que abre Intro).
-                    val ghost = withContext(Dispatchers.Default) { appGhost(text) }
-                    val ghostLine = ghost?.takeIf { it.suffix.isNotEmpty() }?.let { text + it.suffix }
-                    val appTarget = org.nivoshell.penguinshell.core.LineRouter.Target.APP
-                    if (session != null) {
-                        withContext(Dispatchers.Default) {
-                            val target = if (ghost != null) appTarget else computeRouteTarget(text)
-                            val pred = ghostLine ?: runCatching { session.predict(text) }.getOrNull()?.let { text + it }
-                            listOf(text, emptyList<String>(), pred, target, ghost)
-                        }
-                    } else withContext(Dispatchers.Default) {
-                        listOf(text, safeSuggest(text), ghostLine ?: safePredict(text), if (ghost != null) appTarget else computeRouteTarget(text), ghost)
-                    }
-                }
-                .collect { res ->
-                    val text = res[0] as String
-                    @Suppress("UNCHECKED_CAST")
-                    suggestions = Suggestions(res[1] as List<String>)
-                    prediction = res[2] as String?
-                    predictionFor = text
-                    routeTarget = res[3] as org.nivoshell.penguinshell.core.LineRouter.Target
-                    @Suppress("UNCHECKED_CAST")
- // holds va contra el input.text actual, no contra el snapshot del debounce (puede llegar tarde).
-                    if (org.nivoshell.penguinshell.core.AcceptSuggestion.holds(acceptedApp, input.text)) {
- // El recálculo puede devolver null (LINUX_COMMON, builtin, caracteres vetados): se conserva la marca.
-                        predictedGhost = acceptedApp!!.ghost
-                        predictedGhostFor = input.text
-                    } else {
-                        acceptedApp = null
-                        if (text == input.text) {
-                            predictedGhost = res[4] as org.nivoshell.penguinshell.core.AppGhost.Ghost?
-                            predictedGhostFor = text
-                        }
-                    }
-                }
-        }
+        observeInput()
         if (guard.previousStartCrashed()) {
             launchPolicy.cancel()
             pendingMobileStart = false
@@ -954,6 +901,69 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
             viewModelScope.launch { loadSettingsOnly() }
         } else {
             startEngine()
+        }
+    }
+
+    /** Una respuesta completa para una sola edición. Evita mezclar datos de dos consultas. */
+    private class InputPreview(
+        val text: String,
+        val target: LineRouter.Target,
+        val suggestions: List<String> = emptyList(),
+        val prediction: String? = null,
+        val ghost: AppGhost.Ghost? = null,
+    )
+
+    private fun observeInput() {
+        viewModelScope.launch {
+            snapshotFlow { input.text }
+                .combine(settings.map { it.showHint }.distinctUntilChanged()) { text, enabled -> text to enabled }
+                .debounce(60)
+                .mapLatest { (text, enabled) -> previewInput(text, enabled) }
+                .collect { preview ->
+                    // La aceptación explícita con Tab sigue teniendo prioridad tras recalcular.
+                    val current = input.text
+                    if (preview.text != current) return@collect
+                    suggestions = Suggestions(preview.suggestions)
+                    prediction = preview.prediction
+                    predictionFor = current
+                    routeTarget = preview.target
+                    val accepted = acceptedApp
+                    if (accepted != null && AcceptSuggestion.holds(accepted, current)) {
+                        predictedGhost = accepted.ghost
+                    } else {
+                        acceptedApp = null
+                        predictedGhost = preview.ghost
+                    }
+                    predictedGhostFor = current
+                }
+        }
+    }
+
+    private suspend fun previewInput(text: String, enabled: Boolean): InputPreview {
+        // Desactivar las pistas conserva el destino de Intro y el completado explícito.
+        if (!enabled) return withContext(Dispatchers.Default) {
+            InputPreview(text, computeRouteTarget(text))
+        }
+        val session = linux
+        if (StartMode.isMobileCommand(text) && mobilePrompt()) {
+            return InputPreview(text, LineRouter.Target.LAUNCHER)
+        }
+        val hint = DesktopCommand.predict(text)
+        if (hint != null && canRouteDesktop()) {
+            return InputPreview(text, LineRouter.Target.LAUNCHER, listOf(hint), hint)
+        }
+        // Una sola ida al trabajador por edición. Ninguna búsqueda de paquetes o de
+        // historial debe bloquear el hilo que está atendiendo la pulsación siguiente.
+        return withContext(Dispatchers.Default) {
+            val ghost = appGhost(text)
+            val ghostLine = ghost?.takeIf { it.suffix.isNotEmpty() }?.let { text + it.suffix }
+            val target = if (ghost != null) LineRouter.Target.APP else computeRouteTarget(text)
+            if (session != null) {
+                val line = ghostLine ?: runCatching { session.predict(text) }.getOrNull()?.let { text + it }
+                InputPreview(text, target, prediction = line, ghost = ghost)
+            } else {
+                InputPreview(text, target, safeSuggest(text), ghostLine ?: safePredict(text), ghost)
+            }
         }
     }
 
@@ -1158,7 +1168,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         if (linux != null && value.text != input.text) runCatching { AppDependencies.linuxProvider.noteTyping() }
-        if (!org.nivoshell.penguinshell.core.AcceptSuggestion.holds(acceptedApp, value.text)) {
+        if (!AcceptSuggestion.holds(acceptedApp, value.text)) {
             acceptedApp = null
         }
         input = value
@@ -1275,7 +1285,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
     private fun applyKeyAction(a: KeyAction) {
         when (a) {
             is KeyAction.Edit -> {
-                if (!org.nivoshell.penguinshell.core.AcceptSuggestion.holds(acceptedApp, a.line.text)) {
+                if (!AcceptSuggestion.holds(acceptedApp, a.line.text)) {
                     acceptedApp = null
                 }
                 input = TextFieldValue(a.line.text, TextRange(a.line.cursor))
@@ -1308,7 +1318,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
     private fun setInput(text: String) {
  // cualquier reescritura que no sea el relleno Tab/deslizar tira la marca,
  // también si el texto coincide (el historial o un setInput externo que dejen «nano»).
-        acceptedApp = org.nivoshell.penguinshell.core.AcceptSuggestion.retain(acceptedApp, text, fromAcceptFill = false)
+        acceptedApp = AcceptSuggestion.retain(acceptedApp, text, fromAcceptFill = false)
         input = TextFieldValue(text, TextRange(text.length))
     }
 
@@ -1535,7 +1545,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
         sharedHistory.record(line)
     }
 
-    private fun openPredictedApp(ghost: org.nivoshell.penguinshell.core.AppGhost.Ghost, line: String) {
+    private fun openPredictedApp(ghost: AppGhost.Ghost, line: String) {
         buzz(org.nivoshell.penguinshell.core.HapticPolicy.Kind.Execute)
         append(TermLine(nextId++, line, LineKind.Command, promptString()))
         setInput("")
@@ -1577,7 +1587,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         if (canRouteDesktop()) {
-            val action = org.nivoshell.penguinshell.ui.desktop.DesktopCommand.parse(line)
+            val action = DesktopCommand.parse(line)
             if (action != null) {
                 setInput("")
                 historyCursor.reset()
@@ -1589,8 +1599,8 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
                     "stop" -> openDesktop(stop = true)
                     "status" -> appendSystem(if (AppDependencies.linuxProvider.currentDesktop() == null)
                         "Xfce apagado." else "Xfce en ejecución. Escribe xfce para volver.")
-                    "help" -> appendSystem(org.nivoshell.penguinshell.ui.desktop.DesktopCommand.help)
-                    else -> launchDesktop(false, org.nivoshell.penguinshell.ui.desktop.DesktopCommand.target(action))
+                    "help" -> appendSystem(DesktopCommand.help)
+                    else -> launchDesktop(false, DesktopCommand.target(action))
                 }
                 return
             }
@@ -1605,7 +1615,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
  // lo escrito no es una orden real y hay app predicha (la gris): Intro la abre.
  // no recalcular el ghost ni pedir apps en el hilo principal.
         if (settings.value.showHint && !skipGhost && pendingConfirm == null && raw == input.text) {
-            when (val action = EnterAppGhost.decide(raw, predictedGhostFor, predictedGhost, EnterAppGhost.mayBeApp(raw, ::isExternalCommand), accepted = acceptedApp.takeIf { org.nivoshell.penguinshell.core.AcceptSuggestion.holds(it, input.text) })) {
+            when (val action = EnterAppGhost.decide(raw, predictedGhostFor, predictedGhost, EnterAppGhost.mayBeApp(raw, ::isExternalCommand), accepted = acceptedApp.takeIf { AcceptSuggestion.holds(it, input.text) })) {
                 is EnterAppGhost.Action.UseCached -> {
                     openPredictedApp(action.ghost, line)
                     return
@@ -1642,7 +1652,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
             }
             val provider = AppDependencies.linuxProvider
             val st = linuxShellState()
-            val route = org.nivoshell.penguinshell.core.LineRouter.decide(line, org.nivoshell.penguinshell.core.LineRouter.Context(
+            val route = LineRouter.decide(line, LineRouter.Context(
                 ::isLauncherCommand, ::hasGuestCommand, { name -> runCatching { engine?.appFor(name) }.getOrNull() != null },
                 org.nivoshell.penguinshell.core.LinuxLauncherHooks.linuxState(provider),
                 rootShell = st.root && st.phase == org.nivoshell.penguinshell.api.LinuxPhase.FREE,
@@ -1652,7 +1662,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
                     st.phase == org.nivoshell.penguinshell.api.LinuxPhase.FREE || st.phase == org.nivoshell.penguinshell.api.LinuxPhase.BUSY,
             ))
             when (route.target) {
-                org.nivoshell.penguinshell.core.LineRouter.Target.LINUX -> {
+                LineRouter.Target.LINUX -> {
                     recordSubmitted(line)
                     runInLinuxShell(route.command, route.rootSwitch)
  // Encolada (Linux arrancando): su línea la pinta LinuxEvent.QueuedRun al salir hacia bash.
@@ -1661,12 +1671,12 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
                         mutateLines { if (lines.getOrNull(echoAt)?.id == echoId) lines.removeAt(echoAt) }
                     return
                 }
-                org.nivoshell.penguinshell.core.LineRouter.Target.NO_LINUX -> {
+                LineRouter.Target.NO_LINUX -> {
                     recordSubmitted(line)
-                    appendError(route.message ?: org.nivoshell.penguinshell.core.LineRouter.NOT_AVAILABLE)
+                    appendError(route.message ?: LineRouter.NOT_AVAILABLE)
                     return
                 }
-                org.nivoshell.penguinshell.core.LineRouter.Target.APP -> {
+                LineRouter.Target.APP -> {
                     recordSubmitted(line)
                     runLine(route.command, isPermissionRetry = false)
                     return
@@ -1831,7 +1841,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
         val route = org.nivoshell.penguinshell.ui.terminal.InputRoute.route(
             text, ::isLauncherCommand, ::hasGuestCommand,
         )
-        if (route.target == org.nivoshell.penguinshell.core.LineRouter.Target.LINUX && route.command.isNotBlank()) {
+        if (route.target == LineRouter.Target.LINUX && route.command.isNotBlank()) {
             val linuxSuffix = runCatching {
                 AppDependencies.linuxProvider.predictor?.predict(route.command, lastLinuxCwd)
             }.getOrNull()?.takeIf { org.nivoshell.penguinshell.ui.linux.CompositeSessionPredictor.isValidSuffix(it) }
@@ -2759,7 +2769,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
         val text = org.nivoshell.penguinshell.core.PasteRules.sanitize(raw) ?: run { showToast(str(R.string.paste_empty)); return }
         val cur = input
         val (t, pos) = org.nivoshell.penguinshell.core.PasteRules.insert(cur.text, cur.selection.start, cur.selection.end, text)
-        acceptedApp = org.nivoshell.penguinshell.core.AcceptSuggestion.retain(acceptedApp, t, fromAcceptFill = false)
+        acceptedApp = AcceptSuggestion.retain(acceptedApp, t, fromAcceptFill = false)
         input = TextFieldValue(t, TextRange(pos))
     }
 
@@ -2807,13 +2817,13 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
  // aceptar la app sugerida en gris rellena SOLO el nombre; Intro es quien la abre.
         val g = predictedGhost.takeIf { hints }
         if (g != null && predictedGhostFor == input.text && input.text.isNotBlank() && pendingConfirm == null && search == null) {
-            val mark = org.nivoshell.penguinshell.core.AcceptSuggestion.mark(g)
+            val mark = AcceptSuggestion.mark(g)
             predictedGhost = mark.ghost
             predictedGhostFor = mark.line
             val before = input.text
             setInput(mark.line) // tira cualquier marca previa; la nueva se fija después, contra input.text
             noteCompletion(before, mark.line)
-            acceptedApp = org.nivoshell.penguinshell.core.AcceptSuggestion.retain(mark, input.text, fromAcceptFill = true)
+            acceptedApp = AcceptSuggestion.retain(mark, input.text, fromAcceptFill = true)
             return
         }
         if (p != null && predictionFor == input.text && p.length > input.text.length && p.startsWith(input.text)) {
