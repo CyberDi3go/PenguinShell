@@ -78,13 +78,11 @@ fun TabTerminalView(
             onSize(cols, rows)
         }
         val version = tab.version
-        val snap = remember(tab, version, theme) {
+        val snap = remember(tab, version, theme, open) {
             val s = tab.screen
             s.locked {
-                val h = historySize()
                 Snapshot(
-                    historyBase = historyDropped,
-                    history = (0 until h).map { i -> historyRow(i)!! },
+                    history = historySnapshot(),
                     grid = mapRows { r -> gridRow(this, r, theme, open) },
                 )
             }
@@ -114,9 +112,13 @@ fun TabTerminalView(
             )
         }
         LazyColumn(state = list, modifier = Modifier.fillMaxSize().then(gestures)) {
-            items(snap.history.size, key = { i -> "h" + (snap.historyBase + i) }) { i ->
-                val (c, a) = snap.history[i]
-                val text = remember(snap.historyBase + i, theme, open) { annotate(c, a, -1, theme, open) }
+            items(snap.history.size, key = { i -> "h" + (snap.history.firstId + i) }) { i ->
+                // La fila archivada conserva su identidad al desplazarse. Solo copiamos sus
+                // celdas cuando entra en la ventana visible o cambian el tema o los enlaces.
+                val text = remember(tab, snap.history.firstId + i, theme, open) {
+                    val (chars, attrs) = snap.history.copyRow(i)
+                    annotate(chars, attrs, -1, theme, open)
+                }
                 BasicText(text, style = gridStyle, maxLines = 1, softWrap = false)
             }
             items(snap.grid.size, key = { r -> "g$r" }) { r ->
@@ -126,16 +128,15 @@ fun TabTerminalView(
     }
 }
 
-private class Snapshot(val historyBase: Long, val history: List<Pair<CharArray, IntArray>>, val grid: List<AnnotatedString>)
+private class Snapshot(val history: VtScreen.HistorySnapshot, val grid: List<AnnotatedString>)
 
 /** Texto plano (sin espacios finales) de la fila [index] de la lista (scrollback primero, luego la rejilla). */
 private fun rowPlain(s: Snapshot, index: Int): String? =
-    if (index < s.history.size) String(s.history[index].first).trimEnd()
+    if (index < s.history.size) s.history.rowText(index)
     else s.grid.getOrNull(index - s.history.size)?.text?.trimEnd()
 
 private fun gridRow(s: VtScreen, r: Int, theme: TerminalTheme, open: androidx.compose.ui.text.LinkInteractionListener?): AnnotatedString {
-    val c = CharArray(s.cols) { s.charAt(r, it) }
-    val a = IntArray(s.cols) { s.attrAt(r, it) }
+    val (c, a) = s.copyRow(r)
     val cursor = if (s.cursorVisible && r == s.cursorRow) s.cursorCol else -1
     return annotate(c, a, cursor, theme, open)
 }

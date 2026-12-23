@@ -6,9 +6,8 @@
 package org.nivoshell.penguinshell.ui.linux
 
 /**
- * 2.0.0-alpha1: quita las secuencias ANSI/VT de la salida de la sesión Linux hasta que llegue
- * libvterm. Lógica pura (JVM). Guarda estado entre trozos: una secuencia partida entre dos
- * llamadas a [feed] se quita igual.
+ * Filtra la salida ANSI/VT del pty. Conserva el estado entre llamadas a [feed] para reconocer
+ * una secuencia incluso cuando sus caracteres llegan en varias lecturas.
  *
  * Se quitan CSI (`ESC [ … final`), OSC/DCS/SOS/PM/APC (hasta BEL o `ESC \`), selección de juego
  * de caracteres (`ESC ( B`…), secuencias ESC sueltas (`ESC 7`, `ESC =`, `ESC # 8`…), C1 de 8 bits
@@ -17,20 +16,20 @@ package org.nivoshell.penguinshell.ui.linux
  * Con [markers] = true, «borrar hasta el final de la línea» (CSI K / 0K) sale como [ERASE_EOL] y
  * «borrar la pantalla» (CSI 2J / 3J) como [CLEAR_SCREEN], para que el ensamblador los aplique.
  *
- * con [onOsc], el contenido de cada OSC (`ESC ]` o 0x9D, hasta BEL, ST o `ESC \`)
+ * Con [onOsc], el contenido de cada OSC (`ESC ]` o 0x9D, hasta BEL, ST o `ESC \`)
  * se entrega entero aunque llegue partido entre trozos (p. ej. OSC 7 con el directorio actual).
  * Nunca sale en el texto. Un OSC de más de [MAX_OSC] caracteres se descarta.
  */
 class AnsiStripper(
     private val markers: Boolean = false,
- /**
- * barra de estado tipo apt (`ESC 7`, `ESC [ fila ; col H|f`, texto, `ESC 8`). Ese
- * texto se pinta en una fila fija abajo, no en el flujo: aquí sale por [onStatus] y nunca se
- * mezcla con la salida. La región de desplazamiento (`ESC [ a ; b r`, `ESC [ r`) no afecta al
- * flujo por líneas. Solo con [markers] = true.
- */
+    /**
+     * Barra de estado tipo apt (`ESC 7`, `ESC [ fila ; col H|f`, texto, `ESC 8`). Ese
+     * texto se pinta en una fila fija abajo, no en el flujo: aquí sale por [onStatus] y nunca se
+     * mezcla con la salida. La región de desplazamiento (`ESC [ a ; b r`, `ESC [ r`) no afecta al
+     * flujo por líneas. Solo con [markers] = true.
+     */
     private val onStatus: ((String) -> Unit)? = null,
- // onOsc sigue siendo el último parámetro: `AnsiStripper(markers = true) { osc -> … }`.
+    // onOsc sigue siendo el último parámetro: `AnsiStripper(markers = true) { osc -> … }`.
     private val onOsc: ((String) -> Unit)? = null,
 ) {
 
@@ -39,18 +38,18 @@ class AnsiStripper(
     private var state = State.Normal
     private val params = StringBuilder()
     private val osc = StringBuilder()
- /** true mientras se guarda el contenido de un OSC (y no se ha pasado de [MAX_OSC]). */
+    /** true mientras se guarda el contenido de un OSC (y no se ha pasado de [MAX_OSC]). */
     private var capturing = false
- /** cursor guardado (`ESC 7` / `CSI s`) y, tras un salto absoluto, texto de la barra de estado. */
+    /** cursor guardado (`ESC 7` / `CSI s`) y, tras un salto absoluto, texto de la barra de estado. */
     private var saved = false
     private var diverting = false
     private val status = StringBuilder()
- /**
- * apt prepara su barra con `\n ESC7 ESC[0;Nr ESC8 ESC[1A`: ese `\n` suelto deja una línea en blanco que
- * el terminal real vuelve a pisar con la subida de cursor. Un `\n` que sigue a otro `\n` (línea en blanco real
- * o la de apt) se retiene hasta ver qué viene: si es «región + subir 1», se descarta; si sale cualquier otra cosa,
- * se emite en su sitio (nunca se pierde salida).
- */
+    /**
+     * apt prepara su barra con `\n ESC7 ESC[0;Nr ESC8 ESC[1A`: ese `\n` suelto deja una línea en blanco que
+     * el terminal real vuelve a pisar con la subida de cursor. Un `\n` que sigue a otro `\n` (línea en blanco real
+     * o la de apt) se retiene hasta ver qué viene: si es «región + subir 1», se descarta; si sale cualquier otra cosa,
+     * se emite en su sitio (nunca se pierde salida).
+     */
     private var heldNl = false
     private var regionSet = false
     private var lastNl = false
@@ -66,7 +65,7 @@ class AnsiStripper(
         return out.toString()
     }
 
- /** Olvida una secuencia a medias (p. ej. al terminar la sesión). */
+    /** Olvida una secuencia a medias (p. ej. al terminar la sesión). */
     fun reset() {
         state = State.Normal
         params.setLength(0)
@@ -77,10 +76,10 @@ class AnsiStripper(
         endDivert(null)
     }
 
- /**
- * Fin de la barra de estado. Con [out] (salto de línea o barra demasiado larga: no era una
- * barra de estado) su texto vuelve al flujo, así nunca se pierde salida.
- */
+    /**
+     * Si se supera el límite o llega un salto de línea, [out] recupera todo el texto
+     * retenido. En caso de restauración del cursor, se entrega la barra a [onStatus].
+     */
     private fun endDivert(out: StringBuilder?) {
         if (!diverting) return
         diverting = false
@@ -124,7 +123,7 @@ class AnsiStripper(
                 '\\' -> endStr()
                 ESC -> state = State.StrEsc
                 else -> {
- // ESC suelto dentro de la cadena: se sigue quitando, pero ese OSC ya no vale.
+                    // Un ESC suelto invalida el OSC sin interrumpir el filtrado.
                     capturing = false
                     osc.setLength(0)
                     state = State.Str
@@ -180,21 +179,35 @@ class AnsiStripper(
 
     private fun csiFinal(c: Char, out: StringBuilder) {
         if (!markers) return
-        val p = params.toString()
- // guardar/restaurar cursor (CSI s / CSI u) y salto absoluto con el cursor guardado.
+        // Leer directamente el parámetro evita construir cadenas por cada cambio de color.
         when (c) {
-            's' -> if (p.isEmpty()) { saved = true; return }
-            'u' -> if (p.isEmpty()) { saved = false; endDivert(null); return }
-            'H', 'f' -> if (saved) { endDivert(null); diverting = true; return }
-            'r' -> { regionSet = p.isNotEmpty(); return }
+            's' -> if (params.isEmpty()) saved = true
+            'u' -> if (params.isEmpty()) {
+                saved = false
+                endDivert(null)
+            }
+            'H', 'f' -> if (saved) {
+                endDivert(null)
+                diverting = true
+            }
+            'r' -> regionSet = params.isNotEmpty()
+            'K', 'J' -> if (!diverting && params.length <= 1) {
+                val mode = params.firstOrNull() ?: '0'
+                when {
+                    mode == '0' -> out.append(ERASE_EOL)
+                    c == 'K' && mode == '1' -> out.append(ERASE_BOL)
+                    c == 'K' && mode == '2' -> out.append(ERASE_LINE)
+                    c == 'J' && (mode == '2' || mode == '3') -> out.append(CLEAR_SCREEN)
+                }
+            }
+            'A', 'B', 'C', 'D', 'G', 'P', '@', 'X' -> if (!diverting) move(c, out)
         }
-        if (diverting) return
- // movimientos de cursor de una línea (readline al recorrer el historial o al
- // pasar de una fila a otra en líneas largas). Se traducen a marcas repetidas, con tope.
-        val n = if (p.isEmpty() || !p.all { it.isDigit() }) 1 else (p.take(5).toInt().coerceIn(1, MAX_MOVE))
+    }
+
+    /** Readline usa estos movimientos al editar una línea que ocupa varias filas. */
+    private fun move(c: Char, out: StringBuilder) {
+        val n = moveCount()
         when (c) {
-            'K' -> when (p) { "", "0" -> out.append(ERASE_EOL); "1" -> out.append(ERASE_BOL); "2" -> out.append(ERASE_LINE) }
-            'J' -> if (p == "2" || p == "3") out.append(CLEAR_SCREEN) else if (p.isEmpty() || p == "0") out.append(ERASE_EOL)
             'A' -> if (heldNl && regionSet && n == 1) { heldNl = false; regionSet = false } else repeat(n) { out.append(CURSOR_UP) }
             'B' -> repeat(n) { out.append(CURSOR_DOWN) }
             'C' -> repeat(n) { out.append(CURSOR_RIGHT) }
@@ -206,13 +219,25 @@ class AnsiStripper(
         }
     }
 
+    // Solo cuentan los primeros cinco dígitos, pero una secuencia
+    // con un separador o signo en cualquier posición equivale a un movimiento.
+    private fun moveCount(): Int {
+        var count = 0
+        for (i in params.indices) {
+            val digit = params[i] - '0'
+            if (digit !in 0..9) return 1
+            if (i < 5) count = count * 10 + digit
+        }
+        return count.coerceIn(1, MAX_MOVE)
+    }
+
     companion object {
         const val ESC = '\u001B'
         const val BEL = '\u0007'
- /** Marcas internas (solo con markers = true). Son C0 que el texto real nunca trae tras pasar el filtro. */
+        /** Marcas internas (solo con markers = true). Son C0 que el texto real nunca trae tras pasar el filtro. */
         const val ERASE_EOL = '\u0001'
         const val CLEAR_SCREEN = '\u0002'
- /** CSI A/B/C, 1K, 2K, P, @ y X (D sale como `\b`; G como `\r` + derechas). */
+        /** CSI A/B/C, 1K, 2K, P, @ y X (D sale como `\b`; G como `\r` + derechas). */
         const val CURSOR_UP = '\u0003'
         const val CURSOR_DOWN = '\u0004'
         const val CURSOR_RIGHT = '\u0005'
@@ -224,10 +249,10 @@ class AnsiStripper(
         private const val MAX_MOVE = 512
         private const val MAX_PARAMS = 64
         const val MAX_OSC = 4096
- /** más que esto no es una barra de estado: vuelve al flujo. */
+        /** más que esto no es una barra de estado: vuelve al flujo. */
         const val MAX_STATUS = 1024
 
- /** Quita todo de un texto completo (sin estado ni marcas). */
+        /** Quita todo de un texto completo (sin estado ni marcas). */
         fun strip(text: String): String = AnsiStripper().feed(text)
     }
 }
