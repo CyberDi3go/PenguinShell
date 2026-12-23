@@ -12,10 +12,10 @@ def digest(f):
     with f.open('rb') as r: return hashlib.file_digest(r,'sha256').hexdigest()
 isolated='--isolated' in sys.argv
 package='org.nivoshell.penguinshell.xfce.'+('experimental' if isolated else 'lab')
-label='Penguin Shell 2.0.1 Beta'
+label='Penguin Shell 2.0.2 Beta'
 badging=run(tools/'aapt2','dump','badging',apk)
 print(badging.splitlines()[0])
-assert f"name='{package}' versionCode='49' versionName='2.0.1-beta'" in badging
+assert f"name='{package}' versionCode='50' versionName='2.0.2-beta'" in badging
 assert "minSdkVersion:'29'" in badging and "targetSdkVersion:'36'" in badging
 assert "application-debuggable" not in badging and "native-code: 'arm64-v8a'" in badging
 assert f"application-label:'{label}'" in badging
