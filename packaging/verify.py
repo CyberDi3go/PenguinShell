@@ -15,7 +15,7 @@ package='org.nivoshell.penguinshell.xfce.'+('beta' if isolated else 'lab')
 label='Penguin Shell 2.1.0 Beta'
 badging=run(tools/'aapt2','dump','badging',apk)
 print(badging.splitlines()[0])
-assert f"name='{package}' versionCode='53' versionName='2.1.0-beta'" in badging
+assert f"name='{package}' versionCode='54' versionName='2.1.0-beta'" in badging
 assert "minSdkVersion:'29'" in badging and "targetSdkVersion:'36'" in badging
 assert "application-debuggable" not in badging and "native-code: 'arm64-v8a'" in badging
 assert f"application-label:'{label}'" in badging

@@ -65,7 +65,7 @@ UNSIGNED="$ROOT/app/build/outputs/apk/full/release/app-full-release-unsigned.apk
 VERSION="$("$BT/aapt2" dump badging "$UNSIGNED" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" | head -1)"
 [ -n "$VERSION" ] || { echo "No se pudo leer versionName" >&2; exit 1; }
 VC="$("$BT/aapt2" dump badging "$UNSIGNED" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p" | head -1)"
-if [ "$VERSION" != "${TL_EXPECT_VERSION:-2.1.0-beta}" ] || [ "$VC" != "${TL_EXPECT_VC:-53}" ]; then
+if [ "$VERSION" != "${TL_EXPECT_VERSION:-2.1.0-beta}" ] || [ "$VC" != "${TL_EXPECT_VC:-54}" ]; then
   echo "ERROR: versión $VERSION ($VC) distinta de la esperada" >&2; exit 1
 fi
 OUTDIR="${TL_OUT_DIR:-$ROOT/salida/$VERSION}"
