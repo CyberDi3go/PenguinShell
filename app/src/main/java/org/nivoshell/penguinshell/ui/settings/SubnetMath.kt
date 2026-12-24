@@ -22,7 +22,7 @@ internal data class Subnet(val address: BigInteger, val prefix: Int, val bits: I
     val broadcast: BigInteger? get() = if (isV4 && prefix < 31) last else null
     val firstHost: BigInteger get() = if (broadcast == null) network else network + BigInteger.ONE
     val lastHost: BigInteger get() = if (broadcast == null) last else last - BigInteger.ONE
-    val hosts: BigInteger get() = if (broadcast == null) span else span - BigInteger.TWO
+    val hosts: BigInteger get() = if (broadcast == null) span else span - 2.toBigInteger()
 
     operator fun contains(other: BigInteger) = other in network..last
 
