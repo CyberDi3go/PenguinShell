@@ -76,14 +76,12 @@ private fun MotionCards(vm: TerminalViewModel, s: TerminalSettings) {
         MobileMotionControls(vm, s)
     }
     Glass {
-        SectionTitle("Efectos")
-        MobileBallControls(vm, s)
-        Toggle("Luz en movimiento", s.mobileMotionLight, "Una estela al lanzar y un destello al chocar.") { on ->
-            vm.updateSettings { it.copy(mobileMotionLight = on) }
+        SectionTitle("Al chocar")
+        MotionSlider("Elasticidad", s.mobileElasticity, ConfigSchema.MOBILE_ELASTICITY,
+            if (s.mobileElasticity == 0) "Rígidos." else "Cuánto se aplastan contra los bordes.") { amount ->
+            vm.updateSettings { it.copy(mobileElasticity = amount) }
         }
-        Toggle("Vibración al chocar", s.mobileCollisionHaptics, "Un toque cuando chocan entre sí o con los bordes.") { on ->
-            vm.updateSettings { it.copy(mobileCollisionHaptics = on) }
-        }
+        Toggle("Vibración al chocar", s.mobileCollisionHaptics) { on -> vm.updateSettings { it.copy(mobileCollisionHaptics = on) } }
     }
     Glass {
         SectionTitle("Con ahorro de batería")
@@ -97,5 +95,12 @@ private fun MotionCards(vm: TerminalViewModel, s: TerminalSettings) {
             SaverMotion.Slow -> "Hasta 30 FPS al moverse y 15 al flotar."
             SaverMotion.Still -> "Los iconos se quedan quietos."
         }, 13, mist)
+    }
+    Glass {
+        SectionTitle("Rendimiento y efectos")
+        Toggle("Máxima fluidez", s.mobileSmooth, if (s.mobileSmooth) "Hasta 120 FPS si tu pantalla lo permite." else "Hasta 60 FPS.") { on ->
+            vm.updateSettings { it.copy(mobileSmooth = on) }
+        }
+        MobileEffects(vm, s)
     }
 }

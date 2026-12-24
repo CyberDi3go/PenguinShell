@@ -78,5 +78,4 @@ private fun DrawerTile(title: String, names: Boolean, chosen: Boolean, letters: 
 internal fun MobileSceneOptions(vm: TerminalViewModel, s: TerminalSettings) {
     SectionTitle("En el inicio")
     Toggle("Reloj grande de fondo", s.mobileClock, "Los iconos rebotan en él.") { on -> vm.updateSettings { it.copy(mobileClock = on) } }
-    Toggle("Sombra bajo los iconos", s.mobileShadow) { on -> vm.updateSettings { it.copy(mobileShadow = on) } }
 }

@@ -20,10 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
@@ -107,13 +105,7 @@ internal fun DesktopAppSearch(
                 keyboard?.hide()
                 page = next
             }
-            val fill = remember(accent, level) {
-                val opacity = if (level > 0 && android.os.Build.VERSION.SDK_INT >= 31) .97f else 1f
-                Brush.linearGradient(listOf(
-                    lerp(Color(0xff152337), accent, .09f).copy(alpha = opacity),
-                    Color(0xff090f1a).copy(alpha = opacity)
-                ))
-            }
+            val fill = Color(0xff12151b).copy(alpha = if (level > 0 && android.os.Build.VERSION.SDK_INT >= 31) .97f else 1f)
             BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding(),
                 contentAlignment = Alignment.Center) {
                 val scale = LocalDensity.current.fontScale
@@ -125,7 +117,7 @@ internal fun DesktopAppSearch(
                     .clickable(remember { MutableInteractionSource() }, indication = null) { close() })
                 Column(
                     Modifier.padding(space).widthIn(max = 660.dp).heightIn(max = 700.dp)
-                        .fillMaxSize().clip(card).background(fill).border(1.dp, accent.copy(.24f), card)
+                        .fillMaxSize().clip(card).background(fill)
                         .semantics { paneTitle = if (filesOnly) "Archivos" else page.label }
                         .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false) } }
                         .onPreviewKeyEvent { event ->
@@ -163,14 +155,14 @@ internal fun DesktopAppSearch(
                             WorkPage.shortcuts.forEach { tab ->
                                 val active = tab == page
                                 Box(Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clip(tile)
-                                    .background(if (active) accent else Color.Transparent)
+                                    .background(if (active) GlassInk.chosen else Color.Transparent)
                                     .studioFocus(tile).pointerHoverIcon(PointerIcon.Hand)
                                     .selectable(active, enabled = !copying, role = Role.Tab) { select(tab) }
                                     .padding(horizontal = when { width < 380.dp -> 4.dp; width < 445.dp -> 8.dp; else -> 13.dp }, vertical = 6.dp),
                                     contentAlignment = Alignment.Center) {
                                     BasicText(tab.label, maxLines = 1, style = TextStyle(
-                                        fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                                        color = if (active) Color(0xff071525) else if (copying) quiet.copy(.5f) else white))
+                                        fontSize = 14.sp, fontWeight = FontWeight.Medium,
+                                        color = if (active) white else if (copying) quiet.copy(.5f) else quiet))
                                 }
                             }
                         }

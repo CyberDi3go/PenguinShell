@@ -53,7 +53,7 @@ internal object StudioSearch {
             Label("Fondo de Móvil", "ambiente foto imagen galería wallpaper android inicio táctil pantalla cajón desenfoque blur oscuridad niebla dunas órbita aurora luces dinámico animado")
         ),
         StudioSection.HomeScene to listOf(
-            Label("Reloj grande de fondo", "móvil inicio hora fecha"), Label("Sombra bajo los iconos", "móvil bolitas relieve")
+            Label("Reloj grande de fondo", "móvil inicio hora fecha")
         ),
         StudioSection.Motion to listOf(
             Label("Cómo se mueven", "móvil iconos bolitas flotar gravedad orden cuadrícula órbita movimiento física inercia inclinación rebote acelerómetro"),
@@ -64,6 +64,7 @@ internal object StudioSearch {
             Label("Intensidad del movimiento", "móvil iconos fuerza impulso velocidad"),
             Label("Sensibilidad al agitar", "móvil iconos acelerómetro agitación sacudida impulso golpe vibrar caminar"),
             Label("Luz en movimiento", "móvil iconos estela reflejo destello iluminación"),
+            Label("Sombra bajo los iconos", "móvil bolitas relieve"),
             Label("Vibración al chocar", "móvil iconos choques colisiones bordes impactos háptica háptico vibrar"),
             Label("Con ahorro de batería", "móvil iconos modo bajo consumo energía reducir fps pausar fotogramas frecuencia fluidez")
         ),

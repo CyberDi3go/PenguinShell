@@ -60,7 +60,7 @@ class StudioNavigationTest {
             "cajón con nombres" to StudioSection.Drawer,
             "letras para saltar" to StudioSection.Drawer,
             "reloj grande" to StudioSection.HomeScene,
-            "sombra" to StudioSection.HomeScene
+            "sombra" to StudioSection.Motion
         )) {
             val result = StudioSearch.results(query, full = true, desktop = null).single()
             assertEquals(query, StudioPage.Mobile, result.page)
