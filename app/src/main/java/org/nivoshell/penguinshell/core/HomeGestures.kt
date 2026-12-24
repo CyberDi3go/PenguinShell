@@ -13,6 +13,8 @@ enum class HomeAction(val token: String, val title: String) {
     Settings("settings", "Ajustes"),
     Monitor("monitor", "Monitor de rendimiento"),
     Profile("profile", "Siguiente perfil"),
+    /** The flash of the phone. Android asks for no permission. */
+    Torch("torch", "Linterna"),
     /** Gather the icons under the finger. It needs a finger that stays down. */
     Magnet("magnet", "Imán de iconos"),
     None("none", "Nada");

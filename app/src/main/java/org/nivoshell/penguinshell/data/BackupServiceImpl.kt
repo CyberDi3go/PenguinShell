@@ -80,6 +80,11 @@ class BackupServiceImpl(
                     .put("mobileHold", s.mobileHold)
                     .put("mobileTintIcons", s.mobileTintIcons)
                     .put("mobileIconPack", s.mobileIconPack)
+                    .put("mobileDrawerStyle", s.mobileDrawerStyle)
+                    .put("mobileLetterRail", s.mobileLetterRail)
+                    .put("mobileShadow", s.mobileShadow)
+                    .put("mobileClock", s.mobileClock)
+                    .put("mobileGroups", s.mobileGroups)
                     .put("favorites", JSONArray(s.favorites)))
                 .put("aliases", JSONObject(store.aliases() as Map<*, *>))
                 .put("notes", JSONArray(store.notes()))
@@ -169,6 +174,11 @@ class BackupServiceImpl(
                         mobileHold = js.optString("mobileHold", cur.mobileHold),
                         mobileTintIcons = js.optBoolean("mobileTintIcons", cur.mobileTintIcons),
                         mobileIconPack = js.optString("mobileIconPack", cur.mobileIconPack),
+                        mobileDrawerStyle = js.optString("mobileDrawerStyle", cur.mobileDrawerStyle),
+                        mobileLetterRail = js.optBoolean("mobileLetterRail", cur.mobileLetterRail),
+                        mobileShadow = js.optBoolean("mobileShadow", cur.mobileShadow),
+                        mobileClock = js.optBoolean("mobileClock", cur.mobileClock),
+                        mobileGroups = js.optString("mobileGroups", cur.mobileGroups),
                         favorites = favs ?: cur.favorites,
                     )
                 }

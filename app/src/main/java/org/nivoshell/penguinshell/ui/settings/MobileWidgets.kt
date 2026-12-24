@@ -94,7 +94,7 @@ private fun rememberWidgetIcon(
 }
 
 @Composable
-private fun rememberClock(active: Boolean): WidgetReading {
+internal fun rememberClock(active: Boolean): WidgetReading {
     val context = LocalContext.current
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(active) {
