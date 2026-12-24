@@ -112,7 +112,7 @@ public final class FloatingHome extends View implements SensorEventListener {
     private boolean attached, paused, running, subscribed, pendingFrame, explore;
     // Finger on the background: hold to gather the icons, let go to scatter them.
     private static final int GATHER_MS = 280;
-    private static final int GATHER_LIMIT = 120;
+    private static final int GATHER_LIMIT = 120, LINK_LIMIT = 80;
     private boolean tapWave, magnet, gathering, smooth, links, steadyPace, askedFast, squeezed;
     private int formation;
     private float softness, holdX, holdY;
@@ -686,7 +686,7 @@ public final class FloatingHome extends View implements SensorEventListener {
 
     /** Everything that lies behind the icons: links, waves and the gathering finger. */
     private void drawField(Canvas canvas, long now, boolean moving) {
-        if (links && flow == home && !explore && ids.size() <= 40) drawLinks(canvas, moving);
+        if (links && flow == home && !explore && ids.size() <= LINK_LIMIT) drawLinks(canvas, moving);
         if (!moving) return;
         thread.setStyle(Paint.Style.STROKE);
         for (int i = 0; i < flow.waveCount(); i++) {
@@ -715,7 +715,7 @@ public final class FloatingHome extends View implements SensorEventListener {
 
     private void drawLinks(Canvas canvas, boolean moving) {
         // Leave the diagonals out of a grid. They would cross behind every icon.
-        float span = formation == Flow.ORDER ? 1.72f : 2.35f;
+        float span = flow.isArranged() && !flow.isOrbiting() ? 1.72f : 2.35f;
         for (int i = 1; i < items.size(); i++) {
             Flow.Item a = items.get(i);
             float reach = a.size * span;

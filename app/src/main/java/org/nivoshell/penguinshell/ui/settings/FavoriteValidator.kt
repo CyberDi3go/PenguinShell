@@ -6,10 +6,12 @@
 package org.nivoshell.penguinshell.ui.settings
 
 import org.nivoshell.penguinshell.R
+import org.nivoshell.penguinshell.data.SettingsStoreImpl
 
 object FavoriteValidator {
     const val MAX_LEN = 48
-    const val MAX_COUNT = 12
+    /** Icons shrink to fit Home, so the only limit is what a saved configuration holds. */
+    const val MAX_COUNT = SettingsStoreImpl.MAX_FAVS
     private val SAFE = Regex("^[\\p{L}\\p{N} ._+-]+$")
 
     /** null si es válido; si no, id del texto de error. */

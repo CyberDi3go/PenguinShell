@@ -139,6 +139,11 @@ class MobileBallReplay {
             scene.step(400)
             scene.draw(name)
         }
+        for ((name, layout) in listOf("llena" to Flow.FREE, "llena-orden" to Flow.ORDER, "llena-orbita" to Flow.ORBIT)) {
+            val scene = Scene(53, layout, links = true)
+            scene.step(400)
+            scene.draw(name)
+        }
         val scene = Scene(13)
         scene.set("gathering", true)
         scene.set("holdX", 190 * scene.dp)

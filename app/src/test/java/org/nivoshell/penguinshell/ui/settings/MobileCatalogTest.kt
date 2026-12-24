@@ -25,6 +25,25 @@ class MobileCatalogTest {
         }
     }
 
+    @Test fun aFullHomeStaysWithinTheBudgetAndGrowsInSteps() {
+        val list = List(300) { App("App $it", "org.app$it") }
+        for (low in listOf(true, false)) for (dpi in listOf(160, 320, 480, 640)) {
+            var before = Int.MAX_VALUE
+            for (count in 0..FavoriteValidator.MAX_COUNT) {
+                val plan = MobileIconPlan(list, list.take(count), dpi, low)
+                assertEquals(count, plan.pins.size)
+                assertTrue(plan.edges.values.sumOf { it * it * 4 } <= (if (low) 5 else 12) * 1024 * 1024)
+                if (count == 0) continue
+                val edge = plan.edges.getValue(list[0].packageName)
+                assertTrue("$edge px", edge <= before && edge >= minOf(96, dpi / 2))
+                if (count % 12 != 1) assertEquals(before, edge)
+                // Home never looks worse than the drawer.
+                assertTrue(edge >= plan.edges.getValue(list.last().packageName))
+                before = edge
+            }
+        }
+    }
+
     @Test fun warmReopenAndPinChangesKeepAllUnaffectedTextures() {
         val list = List(200) { App("App $it", "org.app$it") }
         fun prepare(pin: App): List<String> {

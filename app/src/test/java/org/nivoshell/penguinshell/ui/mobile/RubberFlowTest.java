@@ -46,7 +46,7 @@ public final class RubberFlowTest {
 
     @Test public void randomDragsNeverLeaveTheScreenOrStayOverlapped() {
         Random random = new Random(7);
-        for (int n : new int[]{2, 5, 11, 16, 20}) {
+        for (int n : new int[]{2, 5, 11, 16, 20, 55}) {
             Flow flow = flow(n, 1);
             for (int round = 0; round < 12; round++) {
                 String id = "app-" + random.nextInt(n);
@@ -95,7 +95,7 @@ public final class RubberFlowTest {
     }
 
     @Test public void arrangementsSettleInsideWithoutTouching() {
-        for (int n : new int[]{1, 4, 9, 16, 27}) {
+        for (int n : new int[]{1, 4, 9, 16, 27, 55}) {
             for (int formation : new int[]{Flow.ORDER, Flow.ORBIT}) {
                 Flow flow = flow(n, .8f);
                 run(flow, 30);

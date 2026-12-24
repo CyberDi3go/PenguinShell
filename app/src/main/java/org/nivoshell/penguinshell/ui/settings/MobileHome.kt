@@ -400,7 +400,7 @@ internal fun MobileHome(
                         selection = null
                         if (index.toggleMobile(selected, settings.favorites) == settings.favorites) {
                             val message = if (settings.favorites.size >= FavoriteValidator.MAX_COUNT)
-                                "Ya tienes 12 favoritas. Quita una para añadir otra."
+                                "Ya tienes ${FavoriteValidator.MAX_COUNT} favoritas. Quita una para añadir otra."
                             else "La app no tiene un identificador de favorita compatible."
                             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                         } else {
