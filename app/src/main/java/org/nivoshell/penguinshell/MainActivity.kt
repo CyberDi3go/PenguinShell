@@ -17,10 +17,13 @@
  */
 package org.nivoshell.penguinshell
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.Window
 import android.view.WindowManager
@@ -43,6 +46,7 @@ import org.nivoshell.penguinshell.ui.TerminalApp
 import org.nivoshell.penguinshell.ui.TerminalViewModel
 import org.nivoshell.penguinshell.ui.theme.TerminalThemes
 import kotlinx.coroutines.flow.combine
+import org.nivoshell.penguinshell.ui.desktop.DesktopPads
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -129,6 +133,13 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    // The controllers of the PC mode, whatever part of the screen has the focus.
+    // Nothing is taken from Android while the desktop is not in sight.
+    @SuppressLint("RestrictedApi")
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean = DesktopPads.key(event) || super.dispatchKeyEvent(event)
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean =
+        DesktopPads.motion(event) || super.dispatchGenericMotionEvent(event)
 
     override fun onResume() {
         super.onResume()

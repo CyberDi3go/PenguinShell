@@ -124,7 +124,7 @@ class R39TabsTest {
     }
 
     @Test fun linuxStoppedCuentaPestanas() {
-        assertTrue(fullLinux().contains("!backupRunning && tabInfo.isEmpty() }"))
+        assertTrue(fullLinux().contains("!backupRunning && tabInfo.isEmpty() && !addingPrograms }"))
     }
 
  // ---------------------------------------------------------------- BAJA 5: proot-tmp por pestaña

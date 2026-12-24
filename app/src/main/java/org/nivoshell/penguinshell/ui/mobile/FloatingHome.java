@@ -154,7 +154,8 @@ public final class FloatingHome extends View implements SensorEventListener {
     private long spotAt;
     private static final int SHADOW_EDGE = 96;
     private static Bitmap shade;
-    private final Sparks sparks = new Sparks();
+    private static final float BEHIND = .64f, OVER = .16f;
+    private final TouchLight glow;
     private final Paint thread = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Links bonds;
     private final TextPaint nameInk = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
@@ -179,6 +180,7 @@ public final class FloatingHome extends View implements SensorEventListener {
         accessibility = c.getSystemService(AccessibilityManager.class);
         dp = getResources().getDisplayMetrics().density;
         light = new MotionLight(dp);
+        glow = new TouchLight(dp);
         bonds = new Links(dp);
         buzz = new ImpactBuzz(c);
         slop = ViewConfiguration.get(c).getScaledTouchSlop();
@@ -344,7 +346,7 @@ public final class FloatingHome extends View implements SensorEventListener {
         cancelGesture();
         physics = enabled;
         light.clear();
-        sparks.clear();
+        glow.clear();
         contacts.reset();
         leanX = leanY = leanVx = leanVy = 0;
         home.setPhysics(enabled);
@@ -564,6 +566,7 @@ public final class FloatingHome extends View implements SensorEventListener {
             line.setColor(accent);
             thread.setColor(accent);
             light.tint(accent);
+            glow.tint(accent);
             bonds.tint(accent);
         }
         home.setSize(diameter);
@@ -663,7 +666,7 @@ public final class FloatingHome extends View implements SensorEventListener {
             flow.consumeImpact();
             released = NONE;
             stopFrames();
-            sparks.clear();
+            glow.clear();
             requestPace(false);
             lastFrame = 0;
             stopSensors();
@@ -800,14 +803,12 @@ public final class FloatingHome extends View implements SensorEventListener {
                     tilt.expectEcho(SystemClock.elapsedRealtimeNanos() + ImpactBuzz.echo(pulse) * 1_000_000L);
                 }
             }
-            if (impact > 480 && !opening && lighting())
-                sparks.burst(flow.impactPointX(), flow.impactPointY(), impact);
-            sparks.advance(dt);
+            glow.advance(dt);
             feelSqueeze();
             lastFrame = nanos;
         } else {
             lastFrame = 0;
-            sparks.clear();
+            glow.clear();
             if (running && keyboard == NONE && selected == NONE) flow.rest();
         }
         boolean gliding = false;
@@ -826,12 +827,6 @@ public final class FloatingHome extends View implements SensorEventListener {
                 canvas.translate(reveal.x * dp, reveal.y * dp);
                 light.glow(canvas, (46 + t*76)*dp, (1-t)*.64f);
                 canvas.restore();
-            }
-            if (!calm) {
-                line.setAlpha((int)(70 * (1 - t)));
-                float radius = reveal.expanding ? 15 + 75 * t : 80 - 63 * t;
-                canvas.drawCircle(reveal.x * dp, reveal.y * dp, radius * dp, line);
-                line.setAlpha(255);
             }
             for (int i = 0; i < departing.size(); i++) {
                 Flow.Item old = departing.get(i);
@@ -865,19 +860,16 @@ public final class FloatingHome extends View implements SensorEventListener {
             if (i != pressed && (opening || nearness(items.get(i)) > 0)) drawIcon(canvas,i,now,opening);
         }
         if (valid(pressed)) drawIcon(canvas,pressed,now,false);
-        for (int i = 0; i < sparks.count(); i++) {
-            float heat = sparks.heat(i);
-            thread.setAlpha((int) (235 * heat));
-            canvas.drawCircle(sparks.x(i)*dp, sparks.y(i)*dp, (.5f + 1.4f*heat)*dp, thread);
-        }
+        // Part of the light falls on the icons, or they would look cut out over it.
+        if (moving) glow.draw(canvas, OVER);
         if (!opening) drawName(canvas, now);
         if (leaning) canvas.restore();
         // No idle callbacks when covered, in accessibility mode, or when the pile has settled.
         if (running && !pendingFrame && (opening || gliding || leaning || (moving &&
-                (pressed != NONE || released != NONE || gathering || now < activeUntil || !flow.isSleeping())))) {
+                (pressed != NONE || released != NONE || gathering || glow.isLit() || now < activeUntil || !flow.isSleeping())))) {
             pendingFrame = true;
             // A fast roll or rebound can outlive a finger or sensor timer.
-            boolean fast = opening || gliding || leaning || pressed != NONE || released != NONE || gathering
+            boolean fast = opening || gliding || leaning || pressed != NONE || released != NONE || gathering || glow.isLit()
                     || now < activeUntil || flow.hasFastMotion();
             steadyPace = fast;
             requestPace(fast && smooth && !saving);
@@ -1111,44 +1103,12 @@ public final class FloatingHome extends View implements SensorEventListener {
         }
     }
 
-    /** Everything that lies behind the icons: links, waves and the gathering finger. */
+    /** Everything that lies behind the icons: links and the light of the finger. */
     private void drawField(Canvas canvas, long now, boolean moving) {
         if (links && flow == home && !explore && ids.size() <= LINK_LIMIT) drawLinks(canvas);
         if (!moving) return;
-        thread.setStyle(Paint.Style.STROKE);
-        for (int i = 0; i < flow.waveCount(); i++) {
-            float fade = flow.waveFade(i);
-            thread.setAlpha((int) ((calm ? 70 : 150) * fade * fade));
-            thread.setStrokeWidth((calm ? 1 : 1 + 2.4f * fade) * dp);
-            canvas.drawCircle(flow.waveX(i)*dp, flow.waveY(i)*dp, flow.waveRadius(i)*dp, thread);
-        }
+        glow.draw(canvas, BEHIND);
         if (gathering && links) drawPull(canvas, now);
-        thread.setStyle(Paint.Style.STROKE);
-        if (gathering && calm) {
-            // Two hairlines: one lands around the finger, the other keeps breathing in.
-            float at = now - gatherAt, grow = MobilePacing.ease(at / 260f);
-            thread.setStrokeWidth(dp);
-            thread.setAlpha((int) (105 * grow));
-            canvas.drawCircle(holdX, holdY, (36 + 26 * MobilePacing.rebound(at / 620f)) * dp, thread);
-            float t = at / 1500f % 1;
-            thread.setAlpha((int) (62 * grow * 4 * t * (1 - t)));
-            canvas.drawCircle(holdX, holdY, (36 + 44 * (1 - t) * (1 - t)) * dp, thread);
-        } else if (gathering) {
-            float grow = MobilePacing.ease((now - gatherAt) / 420f);
-            if (lighting()) {
-                canvas.save();
-                canvas.translate(holdX, holdY);
-                light.glow(canvas, (40 + 70*grow)*dp, .75f*grow);
-                canvas.restore();
-            }
-            thread.setStrokeWidth(1.5f * dp);
-            for (int i = 0; i < 3; i++) {
-                float t = ((now - gatherAt) / 900f + i / 3f) % 1;
-                thread.setAlpha((int) (125 * grow * t * (1 - t) * 4));
-                canvas.drawCircle(holdX, holdY, (132 - 112*t)*dp, thread);
-            }
-        }
-        thread.setStyle(Paint.Style.FILL);
     }
 
     private void drawLinks(Canvas canvas) {
@@ -1359,7 +1319,6 @@ public final class FloatingHome extends View implements SensorEventListener {
             float axis = (float) Math.atan2(item.impactY(),item.impactX()) * RAD_TO_DEG;
             canvas.rotate(axis);
             if (softness == 0) canvas.scale(1 - .047f*impact, 1 + .035f*impact);
-            if (lighting() && impact >= .10f) light.contact(canvas, size*.5f, impact);
             rotation -= axis;
         }
         if (rotation != 0) canvas.rotate(rotation);
@@ -1513,6 +1472,7 @@ public final class FloatingHome extends View implements SensorEventListener {
             gathering = true;
             gatherAt = SystemClock.uptimeMillis();
             flow.attract(holdX / dp, holdY / dp);
+            glow.hold(holdX / dp, holdY / dp);
             if (haptics) performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
             wake(400);
             invalidate();
@@ -1523,6 +1483,7 @@ public final class FloatingHome extends View implements SensorEventListener {
         removeCallbacks(gather);
         if (!gathering) return;
         gathering = false;
+        glow.letGo();
         flow.stopAttracting();
         wake(500);
     }
@@ -1715,7 +1676,10 @@ public final class FloatingHome extends View implements SensorEventListener {
                                 if (haptics) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
                                 wake(1000);
                             }
-                        } else flow.attract(holdX/dp, holdY/dp);
+                        } else {
+                            flow.attract(holdX/dp, holdY/dp);
+                            glow.follow(holdX/dp, holdY/dp);
+                        }
                         invalidate();
                         return true;
                     }
@@ -1779,6 +1743,7 @@ public final class FloatingHome extends View implements SensorEventListener {
                         }
                         if (still && tapWave && physics && subscribed) {
                             flow.wave(downX/dp, downY/dp, calm ? 170 : 230);
+                            glow.tap(downX/dp, downY/dp);
                             wake(850);
                             invalidate();
                         }

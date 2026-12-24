@@ -65,7 +65,8 @@ case "$1" in
     [[ $part != admin ]] || part=
     exec xfce4-terminal --disable-server --title='Penguin Administración' \
         -x /bin/bash "$DESK/admin-xfce" ${part:+"$part"} ;;
-  games) exec xfce4-terminal --disable-server --title='Penguin Juegos' -x /bin/bash "$DESK/games-xfce" ;;
+  # The test of the controller, asked from the panel of the app. It shows nothing here.
+  pad) LD_PRELOAD=/usr/local/lib/ps-accept.so exec /usr/bin/python3 -I "$DESK/pad-test.py" >/dev/null 2>&1 ;;
   settings) exec xfce4-settings-manager ;;
   calculator) exec galculator ;;
   tasks) exec xfce4-taskmanager ;;

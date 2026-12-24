@@ -43,8 +43,6 @@ mkdir -m 700 "$r/bin"
 install -m 700 "$DESK/office-xfce" "$r/bin/libreoffice"
 ln -s libreoffice "$r/bin/soffice"
 ln -s libreoffice "$r/bin/ps-open"
-install -m 700 "$DESK/game-xfce" "$r/bin/juego"
-if [[ -x /usr/bin/retroarch ]]; then ln -s juego "$r/bin/retroarch"; fi
 # Package shortcuts otherwise bypass the compatibility environment in a
 # terminal. Keep absent modules absent from PATH and leave /usr/bin intact.
 for part in writer calc impress draw; do
@@ -1094,11 +1092,6 @@ printf '%s\n' '[Desktop Entry]' Type=Application 'Name=Penguin Administración' 
     "Exec=/bin/bash $DESK/actions-xfce admin" Icon=network-server Terminal=false StartupNotify=false \
     'Categories=System;' 'Keywords=Penguin;Shell;SSH;Servidor;Redes;Sonido;Sistemas;' \
     >"$r/share/applications/org.penguinshell.Administracion.desktop" || :
-printf '%s\n' '[Desktop Entry]' Type=Application 'Name=Penguin Juegos' \
-    'Comment=Instala juegos y emuladores de Debian y prueba el mando' \
-    "Exec=/bin/bash $DESK/actions-xfce games" Icon=input-gaming Terminal=false StartupNotify=false \
-    'Categories=Game;' 'Keywords=Penguin;Shell;Juegos;Mando;Emulador;RetroArch;' \
-    >"$r/share/applications/org.penguinshell.Juegos.desktop" || :
 # Links from programs in Debian. A browser installed there comes first.
 rm -f -- "$DESK/links"
 if mkfifo "$DESK/links" 2>/dev/null; then
@@ -1257,7 +1250,7 @@ unset screen same known
       keys-on|keys-off)
         # One at a time, so that a quick close never runs before the opening.
         env "${dbus_env[@]}" timeout 4 /usr/bin/python3 -I "$DESK/arrange.py" "$line" </dev/null || : ;;
-      apps|windows|search|files|document|downloads|desktopfolder|console|editor|settings|writer|calc|impress|draw|writer-safe|calc-safe|impress-safe|draw-safe|pdf|images|calculator|tasks|health|wall-wallpaper|wall-tide|wall-dusk|wall-aurora|wall-eclipse|single|double|admin|ssh|kits|sound|games|grid|quad|style-penguin|style-dark|style-light|buttons-normal|buttons-large)
+      apps|windows|search|files|document|downloads|desktopfolder|console|editor|settings|writer|calc|impress|draw|writer-safe|calc-safe|impress-safe|draw-safe|pdf|images|calculator|tasks|health|wall-wallpaper|wall-tide|wall-dusk|wall-aurora|wall-eclipse|single|double|admin|ssh|kits|sound|pad|grid|quad|style-penguin|style-dark|style-light|buttons-normal|buttons-large)
         env "${dbus_env[@]}" /bin/bash "$DESK/actions-xfce" "$line" </dev/null &
         ;;
     esac

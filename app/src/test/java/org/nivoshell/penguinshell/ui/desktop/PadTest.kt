@@ -31,6 +31,16 @@ class PadTest {
         now.stick(PadState.LX, 3f); assertEquals(32767, now.axes[PadState.LX])
     }
 
+    @Test fun theTestNamesWhatIsHeld() {
+        val pad = PadState()
+        assertTrue(pad.describe().isEmpty())
+        pad.stick(PadState.LX, .1f) // Every stick rests a little off its centre.
+        assertTrue(pad.describe().isEmpty())
+        pad.press(PadState.X, true); pad.stick(PadState.RY, -1f); pad.trigger(PadState.RT, 1f); pad.hat(PadState.HX, 1)
+        assertEquals(listOf("X o □", "Palanca derecha", "R2", "Cruceta"), pad.describe())
+        assertFalse(Rumble().accept(ByteBuffer.allocate(24).order(ByteOrder.LITTLE_ENDIAN).putShort(16, Rumble.EV_TEST.toShort()).putInt(20, 1)))
+    }
+
     @Test fun vibrationIsBoundedAndIgnoresUnknownRequests() {
         val rumble = Rumble()
         fun tell(type: Int, code: Int, value: Int) = rumble.accept(ByteBuffer.allocate(24).order(ByteOrder.LITTLE_ENDIAN)

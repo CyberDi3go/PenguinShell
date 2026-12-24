@@ -118,14 +118,4 @@ final class MotionLight {
         canvas.drawCircle(0,0,1,halo);
         canvas.restore();
     }
-
-    /** At this point the local X axis is aligned with the actual contact normal. */
-    void contact(Canvas canvas, float r, float amplitude) {
-        float width = Math.min(2.1f*dp, r*.12f);
-        float a = 15 + 22*amplitude;
-        float reach = r + width*.45f;
-        stroke.setAlpha((int)(200 * amplitude));
-        stroke.setStrokeWidth(width);
-        canvas.drawArc(-reach,-reach,reach,reach,-a,2*a,false,stroke);
-    }
 }

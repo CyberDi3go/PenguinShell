@@ -52,8 +52,8 @@ Acorrala un icono contra un borde y se aplastará bajo el dedo. Si hay varios en
 
 | En un hueco del inicio | Qué ocurre |
 |---|---|
-| Mantener pulsado | Un imán los junta bajo el dedo |
-| Soltar | Se separan con suavidad |
+| Mantener pulsado | Un imán los junta bajo el dedo, con una luz difusa que lo sigue |
+| Soltar | Se separan con suavidad y la luz se apaga poco a poco |
 
 En **Ajustes → Móvil → Movimiento**, elige cómo se mueven: **Flotar**, **Gravedad**, **Orden** (cuadrícula fija) u **Órbita** (anillos que giran despacio). En Orden y Órbita puedes lanzar un icono y volverá a su sitio. En Orden, déjalo sobre otro para cambiar el orden. Desde ahí también se ajustan la **Elasticidad** y la **Máxima fluidez** de hasta 120 FPS.
 
@@ -61,7 +61,7 @@ En **Ajustes → Móvil → Movimiento**, elige cómo se mueven: **Flotar**, **G
 
 **Conexiones** une los iconos cercanos, y también los une con tu dedo cuando usas el imán. Elige entre **Línea**, **Energía**, **Goma**, **Puntos**, **Constelación** o **Ninguna**. Cada opción se ve en movimiento. Desde el terminal, `set link-style line|elastic|energy|dots|stars` y `set icon-links off`.
 
-Si prefieres más espectáculo, **Efectos** reúne el movimiento vistoso, con rebotes más largos y giro, la onda al tocar el fondo, la luz y la sombra. De serie están activas la onda y la sombra. Desde el terminal, `set icon-lively on`.
+Si prefieres más espectáculo, **Efectos** reúne el movimiento vistoso, con rebotes más largos y giro, la respuesta al tocar el fondo, la luz y la sombra. De serie están activas la sombra y la respuesta al tocar el fondo, que aparta los iconos cercanos y enciende una luz suave. Desde el terminal, `set icon-lively on`.
 
 ### Respuestas en la búsqueda
 
@@ -105,7 +105,7 @@ Android da acceso a la foto elegida. Penguin Shell guarda una copia privada opti
 - Dentro del cajón, desliza hacia arriba o hacia abajo para recorrerlo. La barra de búsqueda está siempre a la vista en la parte de abajo y sube con el teclado. También se abre con un gesto lateral en un hueco o con **Ctrl + F**. Al escribir aparecen antes las apps cuyo nombre empieza por ese texto. Tira hacia abajo desde el principio o pulsa Atrás para cerrar el filtro. Repite el gesto para volver a las favoritas.
 - La **espiral** abre Debian con Xfce. **Terminal** vuelve al indicador de órdenes. La **llave inglesa** abre los ajustes. En el inicio pueden flotar hasta 50 favoritas junto a estos accesos. Si no caben a su tamaño, todos los iconos se reducen por igual.
 - Toca una aplicación para abrirla. **Arrastra y suelta** con impulso para lanzarla. Todos los iconos pueden chocar entre sí y rebotar en los bordes. Un segundo dedo cancela el gesto. Un lanzamiento descentrado añade giro. Los roces transfieren parte del impulso a los otros iconos.
-- En **Ajustes → Móvil → Movimiento**, arrastra un icono de la vista previa para probar la intensidad. La muestra se detiene a los cuatro segundos y no utiliza el acelerómetro. **Luz en movimiento** añade una estela de color al lanzar un icono y un destello en el punto de contacto. Viene apagada. Se activa con `set icon-light on`. El ahorro de batería prescinde de estos efectos.
+- En **Ajustes → Móvil → Movimiento**, arrastra un icono de la vista previa para probar la intensidad. La muestra se detiene a los cuatro segundos y no utiliza el acelerómetro. **Luz en movimiento** añade una estela suave de color al lanzar un icono. Viene apagada. Se activa con `set icon-light on`. El ahorro de batería prescinde de ella.
 - **Mantén pulsada** una aplicación hasta completar el anillo para añadirla a favoritas, ocultarla, abrir su información o consultar la tienda de origen. Si la app es desinstalable, **Desinstalar** abre directamente la confirmación de Android. Puedes cancelar sin perder la posición en el cajón. La tienda solo se abre si Android identifica un instalador compatible del perfil personal.
 - El mismo menú enseña hasta cuatro **accesos rápidos** de la app, como «Escribir» en el correo. Android solo los entrega a la pantalla de inicio predeterminada.
 - **Grupos.** En el menú de una app, elige **Poner en un grupo** y escribe un nombre. En el inicio aparece una bolita con sus apps. Tócala para abrirlas y mantenla pulsada o pulsa **Editar** para cambiar el nombre o las apps. **Quitar del inicio** conserva el grupo en el cajón con nombres. Son los mismos grupos que usa la orden `tag` del terminal. Caben hasta 12 en el inicio.
@@ -341,7 +341,6 @@ Mira puertos solo en equipos tuyos o para los que tengas permiso.
 | `xfce fotos` o `xfce pdf` | Abre el visor de imágenes o muestra opciones para abrir un PDF. |
 | `xfce buscar`, `xfce ajustes`, `xfce procesos`, `xfce calculadora` | Abre una utilidad del escritorio. |
 | `xfce mosaico` o `xfce terminales` | Reparte las ventanas abiertas o abre cuatro terminales en cuadrícula. |
-| `xfce juegos` | Instala juegos y emuladores de Debian y prueba el mando. |
 | `xfce ssh`, `xfce administrar`, `xfce sonido` | Conecta a un servidor, abre las herramientas de administración o abre el volumen. |
 | `xfce status` | Consulta si la sesión sigue viva. |
 | `xfce stop` | Pide confirmación para cerrar Xfce. Guarda primero los documentos. |
@@ -509,11 +508,11 @@ Abre **Más → Sesión → Servidores SSH** o escribe `xfce ssh`. El menú **Pe
 
 Android no concede acceso de administrador a la red. Las funciones de nmap y mtr que lo exigen pueden fallar.
 
-### Juegos y mandos
+### Mando, teclado y ratón
 
-Conecta el mando a Android por Bluetooth o por cable. Sirven DualSense, DualShock 4, Xbox 360 por cable, Xbox One, Xbox Series y casi cualquier otro que Android reconozca, hasta cuatro a la vez. No hay que instalar nada en Debian. Todos los juegos lo ven como un mando de Xbox 360, el que mejor conocen, así que los botones de la pantalla serán los de Xbox. El juego puede hacer vibrar los mandos a los que Android llega.
+Conecta el mando a Android por Bluetooth o por cable. Sirven DualSense, DualShock 4, Xbox 360 por cable, Xbox One, Xbox Series y casi cualquier otro que Android reconozca, hasta cuatro a la vez. No hay que instalar ni configurar nada en Debian, y puedes conectarlo antes o después de abrir un programa. Los programas lo ven como un mando de Xbox 360, el que mejor conocen, así que los botones de la pantalla serán los de Xbox. También pueden hacer vibrar los mandos a los que Android llega.
 
-Con el mando en **Automático**, los botones van al juego que esté abierto. Si no hay ninguno, mueven el escritorio:
+Con el mando en **Automático**, los botones van al programa que lo use. Si no hay ninguno, mueven el escritorio:
 
 | Mando | En el escritorio |
 | --- | --- |
@@ -524,11 +523,13 @@ Con el mando en **Automático**, los botones van al juego que esté abierto. Si 
 | Cruceta, Start, Select | Flechas, Intro y Escape. |
 | LB · RB | Página anterior · siguiente. |
 
-Cámbialo en **Más → Control → Mando**. **Solo puntero** ayuda con los juegos que no usan mando.
+Cámbialo en **Más → Control → Mando**. **Solo puntero** ayuda con los programas que no usan mando.
 
-**Más → Sesión → Juegos y mando**, o `xfce juegos`, abre un menú con grupos para instalar: consolas clásicas (RetroArch), más consolas (ares y PCSX-R), aventuras y MS-DOS (ScummVM y DOSBox), Freedoom, plataformas, estrategia y SuperTuxKart. Todo sale de los repositorios oficiales de Debian y APT enseña el tamaño y pide confirmación antes de descargar. RetroArch y Freedoom quedan listos para el mando. En ares y PCSX-R se elige la primera vez qué hace cada botón. Los programas que leen `/dev/input/js0` o preguntan a udev, como Mednafen, no ven el mando. También puedes **probar el mando** y ver qué recibe Debian. Desde una terminal, abre los juegos con `juego programa`.
+**Si no responde**, pulsa **Probar el mando** en esa misma página. Enseña por separado si Android lo reconoce, si llegan los botones, si Debian los recibe y qué programa lo está usando, así que se ve dónde se corta. Cada programa decide qué hace cada botón y suele tenerlo en sus opciones. En SuperTuxKart, por ejemplo, se acelera con Y (el triángulo) y se frena con X (el cuadrado). Los pocos programas que solo buscan `/dev/input/js0` o preguntan a udev no lo ven.
 
-Debian dibuja con el procesador, sin el chip gráfico. Las consolas clásicas, las aventuras, MS-DOS, la estrategia y los juegos en 2D son los más adecuados. El 3D sencillo va justo. Steam, los juegos de Windows y el 3D moderno no son viables: para esos, juega a distancia desde un PC con Steam Link o Moonlight en Android.
+El teclado y el ratón conectados a Android funcionan sin más, también en una pantalla externa. Cuando un programa oculta el puntero para girar la vista, el ratón, el panel táctil y la palanca mandan solo la distancia, así que la vista gira sin tope en los bordes. Para recuperar la flecha de Android, toca la pantalla o abre **Más**.
+
+Debian dibuja con el procesador, sin el chip gráfico. Los programas en 2D van bien y el 3D sencillo va justo. Steam, los programas de Windows y el 3D moderno no son viables dentro de Debian.
 
 **Steam Controller.** El de 2015 y el de 2026 funcionan por cable o con su receptor USB. Si tu Android no los reconoce por sí solo, Penguin Shell pide permiso para usar ese aparato. Por Bluetooth se comportan como un ratón y un teclado. Esta parte está sin probar con un mando real y es experimental.
 

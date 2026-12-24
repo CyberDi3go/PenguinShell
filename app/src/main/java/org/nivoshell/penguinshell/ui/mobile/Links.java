@@ -51,31 +51,31 @@ public final class Links {
     }
 
     /**
-     * Everything in pixels. [near] fades a connection that is about to break, [flash] is the last
-     * blow on either end and [seed] keeps neighbours out of step. A still scene passes a fixed time.
+     * Everything in pixels. [near] fades a connection that is about to break, [blow] is the last
+     * hit on either end, which only shakes the rubber thread, and [seed] keeps neighbours out of step. A still scene passes a fixed time.
      */
-    public void draw(Canvas canvas, float x0, float y0, float x1, float y1, float near, float flash, double time, int seed) {
+    public void draw(Canvas canvas, float x0, float y0, float x1, float y1, float near, float blow, double time, int seed) {
         float dx = x1 - x0, dy = y1 - y0, length = (float) Math.sqrt(dx*dx + dy*dy);
         if (near <= .02f || length < 2 * dp) return;
         float phase = seed * .37f % 1;
         switch (style) {
-            case ELASTIC: elastic(canvas, x0, y0, x1, y1, length, near, flash, time, phase); break;
-            case ENERGY: energy(canvas, x0, y0, dx, dy, near, flash, time, phase, seed); break;
-            case DOTS: dots(canvas, x0, y0, dx, dy, length, near, flash, time, phase); break;
-            case STARS: stars(canvas, x0, y0, dx, dy, near, flash, time, phase); break;
+            case ELASTIC: elastic(canvas, x0, y0, x1, y1, length, near, blow, time, phase); break;
+            case ENERGY: energy(canvas, x0, y0, dx, dy, near, time, phase, seed); break;
+            case DOTS: dots(canvas, x0, y0, dx, dy, length, near, time, phase); break;
+            case STARS: stars(canvas, x0, y0, dx, dy, near, time, phase); break;
             default:
                 ink.setStyle(Paint.Style.STROKE);
-                ink.setStrokeWidth((1.1f + 1.2f * flash) * dp);
-                color(tint, near * (.34f + .5f * flash));
+                ink.setStrokeWidth(1.1f * dp);
+                color(tint, near * .34f);
                 canvas.drawLine(x0, y0, x1, y1, ink);
         }
     }
 
     /** A rubber thread. It hangs while the icons are close, tightens as they part and rings after a blow. */
     private void elastic(Canvas canvas, float x0, float y0, float x1, float y1, float length,
-                         float near, float flash, double time, float phase) {
+                         float near, float blow, double time, float phase) {
         float slack = near * Math.min(34 * dp, length * .5f);
-        float ring = (float) Math.sin(time * 34 + phase * 6.28) * flash * 16 * dp;
+        float ring = (float) Math.sin(time * 34 + phase * 6.28) * blow * 16 * dp;
         float breathe = (float) Math.sin(time * 1.3 + phase * 6.28) * 2.4f * dp;
         float nx = -(y1 - y0) / length, ny = (x1 - x0) / length;
         float cx = (x0 + x1) * .5f + nx * (ring + breathe), cy = (y0 + y1) * .5f + ny * (ring + breathe) + slack;
@@ -92,10 +92,10 @@ public final class Links {
     }
 
     /** A beam with a soft halo and a pulse that runs along it. */
-    private void energy(Canvas canvas, float x0, float y0, float dx, float dy, float near, float flash,
+    private void energy(Canvas canvas, float x0, float y0, float dx, float dy, float near,
                         double time, float phase, int seed) {
         float x1 = x0 + dx, y1 = y0 + dy;
-        float beat = .82f + .18f * (float) Math.sin(time * 2.1 + phase * 6.28) + flash;
+        float beat = .82f + .18f * (float) Math.sin(time * 2.1 + phase * 6.28);
         ink.setStyle(Paint.Style.STROKE);
         ink.setStrokeWidth(8 * dp);
         color(tint, .09f * near * beat);
@@ -120,29 +120,29 @@ public final class Links {
 
     /** Beads that walk from one icon to the other and grow in the middle. */
     private void dots(Canvas canvas, float x0, float y0, float dx, float dy, float length,
-                      float near, float flash, double time, float phase) {
+                      float near, double time, float phase) {
         int count = Math.max(3, Math.min(9, Math.round(length / (11 * dp))));
         float walk = (float) ((time * .5 + phase) % 1);
         ink.setStyle(Paint.Style.STROKE);
         for (int i = 0; i < count; i++) {
             float t = (i + walk) / count, middle = Math.min(1, 5 * t * (1 - t));
-            ink.setStrokeWidth((2.1f + 1.9f * middle + 2.4f * flash) * dp);
-            color(tint, near * middle * (.72f + .28f * flash));
+            ink.setStrokeWidth((2.1f + 1.9f * middle) * dp);
+            color(tint, near * middle * .72f);
             canvas.drawPoint(x0 + dx * t, y0 + dy * t, ink);
         }
     }
 
     /** The map of a constellation: a faint line and small stars that twinkle at their own pace. */
-    private void stars(Canvas canvas, float x0, float y0, float dx, float dy, float near, float flash,
+    private void stars(Canvas canvas, float x0, float y0, float dx, float dy, float near,
                        double time, float phase) {
         ink.setStyle(Paint.Style.STROKE);
         ink.setStrokeWidth(.8f * dp);
-        color(pale, near * (.26f + .5f * flash));
+        color(pale, near * .26f);
         canvas.drawLine(x0, y0, x0 + dx, y0 + dy, ink);
         for (int i = 0; i < 3; i++) {
             float t = .18f + .32f * i + .10f * (float) Math.sin(phase * 40 + i * 2.1);
             float light = .45f + .55f * (float) Math.pow(.5 + .5 * Math.sin(time * (1.1 + .4 * i) + phase * 19 + i * 2.4), 2);
-            float x = x0 + dx * t, y = y0 + dy * t, r = (i == 1 ? 5.4f : 3.4f) * dp * (.6f + .4f * light + .7f * flash);
+            float x = x0 + dx * t, y = y0 + dy * t, r = (i == 1 ? 5.4f : 3.4f) * dp * (.6f + .4f * light);
             ink.setStyle(Paint.Style.FILL);
             color(pale, near * light);
             // Four points with thin waists.
