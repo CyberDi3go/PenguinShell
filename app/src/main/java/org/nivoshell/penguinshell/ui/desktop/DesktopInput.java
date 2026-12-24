@@ -95,6 +95,35 @@ final class DesktopInput {
         return (float)(Math.min(3.0,1.05+travel/14)/density);
     }
 
+    /** Pictures that really arrived in the busiest second of the last minute. */
+    static final class FrameMeter {
+        private static final long SECOND=1_000_000_000L;
+        private final int[] counts=new int[60];
+        private final long[] ends=new long[60];
+        private long start;
+        private int count,next;
+        synchronized void mark(long now) {
+            if(count==0 || now-start>=SECOND) {
+                close();
+                start=now;
+            }
+            count++;
+        }
+        private void close() {
+            if(count==0) return;
+            counts[next]=count;
+            ends[next]=start+SECOND;
+            next=(next+1)%counts.length;
+            count=0;
+        }
+        synchronized int peak(long now) {
+            if(count>0 && now-start>=SECOND) close();
+            int best=0;
+            for(int i=0;i<counts.length;i++) if(counts[i]>best && now-ends[i]<60*SECOND) best=counts[i];
+            return best;
+        }
+    }
+
     /** Zoom at a moment of an animation from 0 to 1. Even steps look faster
      * when small, so advance by ratio and slow down at the end. */
     static float glide(float from,float to,float t) {

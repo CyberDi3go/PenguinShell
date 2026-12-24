@@ -57,6 +57,9 @@ internal class PanelActions(
     val leave: () -> Unit,
     val stop: () -> Unit,
     val dismiss: () -> Unit,
+    /** Hertz of the screen, and pictures per second that Debian reached lately. */
+    val hertz: Int = 60,
+    val reached: () -> Int = { 0 },
 )
 
 private const val SUPER = 0xffeb
@@ -259,9 +262,16 @@ private fun ScreenPage(options: DesktopOptions, act: PanelActions) {
             }
         }
     }
-    Section("Fluidez", "Hasta ${DesktopWire.FrameGate.framesPerSecond(options.speed)} imágenes por segundo" +
-        "${if (options.speed == 1) ", y 60 mientras tocas o escribes" else ""}. Cuantas más, más batería.") {
-        Choices(listOf("Ahorro", "Equilibrio", "Fluido"), options.speed) { options.speed = it }
+    val reached = remember { act.reached() }
+    Section("Fluidez") {
+        Choices(listOf("Ahorro", "Equilibrio", "Fluido", "Máximo"), options.speed) { options.speed = it }
+        Label("Hasta ${DesktopWire.FrameGate.framesPerSecond(options.speed, act.hertz)} imágenes por segundo" + when (options.speed) {
+            0 -> ". La que menos batería gasta."
+            1 -> ", y 60 mientras tocas o escribes."
+            2 -> "."
+            else -> ", los hercios de tu pantalla. Gasta más batería, y lo que se alcanza depende del programa."
+        } + if (reached > 0) " En el último minuto ha llegado a $reached." else "",
+            13, muted, align = TextAlign.Start, modifier = Modifier.padding(horizontal = 3.dp))
         Toggle("Pantalla siempre encendida", "Solo mientras ves el escritorio.", options.awake) { options.awake = it }
     }
     Action("Todos los ajustes de Xfce", modifier = Modifier.fillMaxWidth()) { act.guest("settings") }

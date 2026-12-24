@@ -32,7 +32,7 @@ internal class DesktopOptions(private val prefs: SharedPreferences) {
     var scale by Choice("scale", 0, -1..1)
     var trackpad by Switch("trackpad", PocketLayout.DEFAULT_TRACKPAD)
     var dock by Choice("dock", 0, 0..2)
-    var speed by Choice("speed", 1, 0..2)
+    var speed by Choice("speed", 1, 0..DesktopWire.FrameGate.SCREEN)
     var left by Switch("left", false)
     var clipboard by Switch("clipboard", false)
     var awake by Switch("awake", false)

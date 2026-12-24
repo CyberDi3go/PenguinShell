@@ -42,7 +42,7 @@ These are the default gestures. Holding an empty spot gathers the icons. In **M�
 
 Starting on an icon or widget drags it. To search, start between icons and away from the screen edges to avoid triggering Android’s Back gesture. If your device blocks Penguin Shell from opening the notification shade, swipe down from the top edge of the screen.
 
-Inside the drawer, horizontal swipes have no effect. Swiping down closes the filter first. Swipe down again to return to favorites.
+Inside the drawer, horizontal swipes turn the page. Swiping down closes the filter first. Swipe down again to return to favorites.
 
 <p align="center">
   <a href="guide/search.png"><img src="guide/search.png" width="29%" alt="Quick search"></a>
@@ -58,7 +58,7 @@ Search suggests up to five local matches. Try initials, omit accents or use the 
 
 **Groups.** Choose **Poner en un grupo** in the menu of an app and type a name. Home gets one ball with its apps inside. Tap it to open them. Hold it or press **Editar** to change the name or the apps. These are the same groups as the `tag` command, with room for 12 on Home.
 
-**Drawer.** It is a roomy grid with app names and your groups on top. Pull it down to close it. In **Ajustes → Móvil → Cajón** you can switch to loose balls, spread over pages that turn with a sideways swipe. In both, slide along the **letters** at the right edge to reach an app. From the terminal, use `set drawer-style balls` and `set letter-rail off`.
+**Drawer.** The balls sit in tidy pages. Swipe sideways on an empty spot to turn the page and down to close it. In **Ajustes → Móvil → Cajón** you can switch to a grid with app names and your groups on top. In both, slide along the **letters** at the right edge to reach an app. From the terminal, use `set drawer-style names` and `set letter-rail off`.
 
 **Large clock and flashlight.** `set home-clock on` puts a large clock on Home and the icons stay below it. Pick **Linterna** as a gesture or search for it. It needs no permission and never opens the camera.
 
@@ -210,11 +210,11 @@ Scroll vertically or horizontally with two fingers. Pinch to zoom. Two fingers p
 
 Swipe three fingers left or right to change workspace, up for the window list and down to show the desktop. In trackpad mode a three-finger tap is a middle click. The S Pen points at the exact spot in both modes and its side button is a secondary click.
 
-- **Teclado** toggles the Android keyboard. Swipe the key strip to see additional keys. Combine Ctrl, Alt and Shift. Tap a modifier again to release it. **Copiar** and **Pegar** move text between Debian and Android. **Fn** shows F1 to F12. Hold an arrow to repeat it.
+- **Teclado** toggles the Android keyboard. A window that would end up behind it moves up or shrinks, and returns afterwards. Swipe the key strip to see additional keys. Combine Ctrl, Alt and Shift. Tap a modifier again to release it. **Copiar** and **Pegar** move text between Debian and Android. **Fn** shows F1 to F12. Hold an arrow to repeat it.
 - **Más** opens the sliders menu. Hold for mobile app search. Type a package or name, choose with arrows and Enter, or use Esc. Return through Recents to resume the desktop.
 - **Sesión** opens app search, the Xfce menu, files, a terminal or **4 terminales** in a grid, along with the administration tools, copy and paste, **Mis textos** and confirmed shutdown. **Captura** saves a picture of the desktop in Pictures/Xfce. The house icon returns home.
 - **Ventanas** places the active window in a half, a corner or full screen. **En mosaico** tiles every open window. It can also pin a window on top, minimize it or move it to another of the three workspaces.
-- **Pantalla** sets size, orientation for PC mode only, style (Penguin, Oscuro, Claro), wallpaper and refresh caps of 12, 30 or 60 FPS for Ahorro, Equilibrio and Fluido. While you touch or type, the first two rise to 24 and 60. **Lupa** magnifies around the pointer. **Más espacio** can reach 1920 × 1080 on an external display.
+- **Pantalla** sets size, orientation for PC mode only, style (Penguin, Oscuro, Claro), wallpaper and refresh caps of 12, 30 or 60 FPS for Ahorro, Equilibrio and Fluido. While you touch or type, the first two rise to 24 and 60. **Máximo** follows the refresh rate of your screen, such as 120 Hz. Debian draws without the GPU, so the rate you reach depends on the phone and on how much of the screen changes. The best recent rate is shown below the option. **Lupa** magnifies around the pointer. **Más espacio** can reach 1920 × 1080 on an external display.
 - **Control** sets pointer mode, speed and size, scroll direction, file opening taps, toolbar side, clipboard, links and sound. Choose Flotante, Oculta or Fija. Fold the bar with its arrow and tap the bottom tab to restore it. External keyboards and mice work through Android.
 
 The viewer stops requesting frames in the background. Linux programs can continue until Android stops them. Use `xfce status` then `xfce` to reconnect. If first setup was interrupted, check free space, reopen the app and retry `xfce`.

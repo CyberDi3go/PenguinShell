@@ -83,8 +83,18 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
     }
     private int frameWidth, frameHeight;
 
-    public void preferences(boolean relative, int mode, int speed) {
-        frames.setSpeed(speed);
+    private final DesktopInput.FrameMeter meter=new DesktopInput.FrameMeter();
+    /** Pictures per second reached lately, or 0 if nothing moved. */
+    public int recentRate() { return meter.peak(System.nanoTime()); }
+    private boolean askedFast;
+    public void preferences(boolean relative, int mode, int speed, int screen) {
+        frames.setSpeed(speed,screen);
+        // Only counts while this view draws, so a still desktop lets the screen rest.
+        boolean fast=speed==DesktopWire.FrameGate.SCREEN;
+        if(fast!=askedFast && android.os.Build.VERSION.SDK_INT>=35) {
+            askedFast=fast;
+            setRequestedFrameRate(fast ? screen : View.REQUESTED_FRAME_RATE_CATEGORY_DEFAULT);
+        }
         if (trackpad!=relative) {
             cancelGesture();
             trackpad=relative;
@@ -505,6 +515,7 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
 
     @Override public void present() {
         boolean firstFrame;
+        meter.mark(System.nanoTime());
         synchronized(lock) {
             firstFrame=pending!=null;
             if(firstFrame) { image=pending; pending=null; monochromeReady=false; }

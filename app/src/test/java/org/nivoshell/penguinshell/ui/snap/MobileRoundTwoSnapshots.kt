@@ -14,11 +14,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
+import com.android.resources.Density
 import org.junit.Rule
 import org.junit.Test
 import org.nivoshell.penguinshell.core.AppMatcher.App
@@ -100,6 +102,23 @@ class MobileRoundTwoSnapshots {
     @Test fun ballDrawerWithLetter() = scene(false) {
         Balls(AppLetters.sorted(apps).take(22).associateTo(LinkedHashMap()) { it.packageName to icons.getValue(it.packageName) }, true) { setDrawerInset(28); setSpotlight(AppLetters(apps)['C']) }
         LetterRail(AppLetters(apps).all, accent, false, false, Modifier.align(Alignment.CenterEnd).padding(vertical = 36.dp)) {}
+    }
+
+    @Test fun ballDrawerPage() = ballPage()
+    @Test fun ballDrawerPageOnANarrowPhone() {
+        paparazzi.unsafeUpdateConfig(DeviceConfig.PIXEL_5.copy(screenWidth = 1080, screenHeight = 2316, xdpi = 450, ydpi = 450, density = Density.create(450)))
+        ballPage()
+    }
+
+    private fun ballPage() = scene(false) {
+        val screen = LocalConfiguration.current
+        val page = drawerPage(screen.screenWidthDp, screen.screenHeightDp)
+        Balls(AppLetters.sorted(apps).take(page).associateTo(LinkedHashMap()) { it.packageName to icons.getValue(it.packageName) }, true) {
+            setDrawerCapacity(page)
+            setDrawerInset(28)
+        }
+        LetterRail(AppLetters(apps).all, accent, false, false, Modifier.align(Alignment.CenterEnd).padding(vertical = 36.dp)) {}
+        PageDots(4, 0, Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp)) {}
     }
 
     @Test fun sheetsAboveTheKeyboard() = scene(true) {

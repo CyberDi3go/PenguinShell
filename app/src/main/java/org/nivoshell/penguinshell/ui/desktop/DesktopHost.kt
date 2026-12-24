@@ -484,6 +484,18 @@ private fun Desktop(vm: TerminalViewModel, ime:Boolean, level:Int, accent:Color)
         // Android 13 and later already confirm every copy by themselves.
         copy={ view?.copyToAndroid { if(android.os.Build.VERSION.SDK_INT<33) notice="Copiado en Android" } },
         paste={ if(view?.pasteFromAndroid()==false) notice="No hay texto copiado en Android" })
+    val display=LocalView.current.display
+    val hertz=remember(display) { DesktopWire.FrameGate.screenRate(display?.run {
+        // The current mode can be a slow one while nothing moves.
+        supportedModes.filter { it.physicalWidth==mode.physicalWidth && it.physicalHeight==mode.physicalHeight }
+            .maxOfOrNull { it.refreshRate } ?: refreshRate
+    } ?: 60f) }
+    // Debian prepares pictures at 60 Hz unless the user wants the pace of the screen.
+    val pace=if(options.speed==DesktopWire.FrameGate.SCREEN) hertz else 60
+    var paced by remember(session) { mutableIntStateOf(60) }
+    LaunchedEffect(session,connected,pace) {
+        if(connected && pace!=paced) { session?.write("rate-$pace\n"); paced=pace }
+    }
     // The phone goes back to its own orientation as soon as Xfce is out of sight.
     val activity=LocalActivity.current
     DisposableEffect(activity,options.orientation) {
@@ -606,7 +618,7 @@ private fun Desktop(vm: TerminalViewModel, ime:Boolean, level:Int, accent:Color)
                             it.setHostActive(active)
                             it.setControlsOpen(controlsOpen)
                             it.setSearching(searching)
-                            it.preferences(options.trackpad,options.scale,options.speed)
+                            it.preferences(options.trackpad,options.scale,options.speed,hertz)
                             it.touch(options.pointerFactor,options.pointerScale,options.invertScroll,options.clickFeedback,animate)
                             it.setClipboardSharing(options.clipboard)
                             it.keepScreenOn=options.awake
@@ -702,7 +714,8 @@ private fun Desktop(vm: TerminalViewModel, ime:Boolean, level:Int, accent:Color)
                             texts={ menu=false; openPhoneApps(true) }, picture=::picture,
                             magnify={ done(); view?.magnify() }, fit={ done(); view?.restoreView() },
                             search={ menu=false; openPhoneApps() }, leave=::leave,
-                            stop={ vm.confirmStop=true }, dismiss=::done))
+                            stop={ vm.confirmStop=true }, dismiss=::done,
+                            hertz=hertz, reached={ view?.recentRate() ?: 0 }))
                     }
                 }
             }
