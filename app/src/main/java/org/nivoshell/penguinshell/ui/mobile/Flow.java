@@ -286,7 +286,7 @@ public final class Flow {
         for (Item p : items) p.skin.clear();
     }
 
-    /** Room for this many discs in fixed rows and columns, filled from the top left.
+    /** Room for this many discs in fixed rows and columns, filled from the first one.
      * A page with a few apps then keeps the places of a full one. 0 centers a compact grid. */
     public void setShelf(int capacity) {
         if (shelf == capacity) return;
@@ -407,13 +407,14 @@ public final class Flow {
         float pad = margin - items[0].size * .5f;
         float w = width - 2 * pad, h = Math.max(1, floor - roof);
         if (formation == ORDER && shelf >= n) {
-            int across = Math.max(1, Math.min((int) (w / (spacing * 1.04f)), (int) Math.ceil(Math.sqrt(shelf * w / h) - .15)));
+            int across = Math.max(1, Math.min((int) (w / (spacing * 1.04f)), (int) Math.ceil(Math.sqrt(shelf * w / h))));
             int down = (shelf + across - 1) / across;
             if (down == 1 || h / (down - 1) >= spacing * 1.02f) {
                 float stepX = w / across, stepY = down == 1 ? 0 : Math.min(h / (down - 1), stepX * 1.5f);
+                float first = roof + (h - stepY * (down - 1)) * .5f;
                 for (int i = 0; i < n; i++) {
                     items[i].homeX = pad + (i % across + .5f) * stepX;
-                    items[i].homeY = roof + i / across * stepY;
+                    items[i].homeY = first + i / across * stepY;
                     items[i].homeVx = items[i].homeVy = 0;
                 }
                 arranged = true;

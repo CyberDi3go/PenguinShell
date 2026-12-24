@@ -152,7 +152,7 @@ internal fun LetterRail(
 
 /** Balls on one page of the floating drawer: four by five on a phone, more on a tablet. */
 internal fun drawerPage(widthDp: Int, heightDp: Int): Int =
-    ((widthDp - 28).coerceAtLeast(200) / 92 * ((heightDp - 90).coerceAtLeast(150) / 132)).coerceIn(6, 60) - 2
+    ((widthDp - 28).coerceAtLeast(200) / 88 * ((heightDp - 90).coerceAtLeast(150) / 132)).coerceIn(6, 60)
 
 /** Where the user is among the pages. A screen reader can turn them from here. */
 @Composable
