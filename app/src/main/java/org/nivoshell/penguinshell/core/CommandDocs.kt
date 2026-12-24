@@ -20,7 +20,7 @@ object CommandDocs {
             "call", "search", "browse", "share", "notif", "screenshot",
         ),
         "System" to listOf("battery", "device", "df", "free", "uptime", "uname", "top", "htop", "btop", "fastfetch", "doctor"),
-        "Productivity" to listOf("notes", "todo", "notify", "timer", "stopwatch", "cal", "date", "calc", "clip", "qr"),
+        "Productivity" to listOf("notes", "todo", "timer", "stopwatch", "cal", "date", "calc", "clip", "qr"),
         "Text" to listOf("echo", "base64", "rev", "seq", "uuidgen", "rand", "coin", "dice"),
         "Shell" to listOf(
             "set", "config", "theme", "font", "username", "hostname", "whoami", "alias", "unalias",
@@ -82,7 +82,6 @@ object CommandDocs {
         "doctor" to listOf("doctor" to "quick diagnostics"),
         "notes" to listOf("notes" to "list notes", "notes add buy milk" to "add a note", "notes rm 1" to "remove note 1"),
         "todo" to listOf("todo add backup photos" to "add a task", "todo done 1" to "mark task 1 done", "todo clear done" to "remove done tasks"),
-        "notify" to listOf("notify hello" to "notification now", "notify -t 10m tea" to "reminder in 10 minutes"),
         "timer" to listOf("timer 25m focus" to "25-minute timer"),
         "stopwatch" to listOf("sw start" to "start", "sw lap" to "lap time", "sw stop" to "stop"),
         "cal" to listOf("cal" to "this month", "cal 12 2026" to "December 2026"),

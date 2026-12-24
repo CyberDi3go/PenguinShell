@@ -252,7 +252,7 @@ El launcher comprueba primero sus órdenes, después los ejecutables de Linux y 
 | Aplicaciones | `apps` `open` `fav` `tag` `hide` `unhide` `shortcuts` `uninstall` |
 | Android | `wifi` `bluetooth` `nfc` `volume` `brightness` `torch` `settings` `setdefault` `home` `call` `search` `browse` `share` `notif` `screenshot` |
 | Sistema | `battery` `device` `df` `free` `uptime` `uname` `top` `htop` `btop` `fastfetch` `doctor` |
-| Herramientas | `notes` `todo` `notify` `timer` `stopwatch` `cal` `date` `calc` `clip` `qr` |
+| Herramientas | `notes` `todo` `timer` `stopwatch` `cal` `date` `calc` `clip` `qr` |
 | Texto y azar | `echo` `base64` `rev` `seq` `uuidgen` `rand` `coin` `dice` |
 | Entorno | `set` `config` `theme` `font` `username` `hostname` `whoami` `alias` `unalias` `export` `unset` `env` `history` `palette` `clear` `type` `which` `linux` `tab` |
 | Extras | `cowsay` `figlet` `fortune` `sl` `cmatrix` `pipes` `cbonsai` `tty-clock` |

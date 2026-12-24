@@ -14,7 +14,7 @@ import org.nivoshell.penguinshell.core.OutputLine
 /** 1.2.9: qué es un nombre (comando interno, alias o app), como `type` y `which` de bash. */
 object NameKind {
     sealed class Kind {
-        /** [canonical] es el nombre principal si [name] es un alias interno (p. ej. remind → notify). */
+        /** [canonical] es el nombre principal si [name] es un alias interno (p. ej. notifs → notif). */
         data class Builtin(val canonical: String) : Kind()
         data class Alias(val body: String) : Kind()
         data class App(val app: AppMatcher.App) : Kind()

@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Solo para «notify»: se pide/activa al usarlo, nunca al arrancar (Android 13+). -->
+    <!-- Solo para «timer»: se pide/activa al usarlo, nunca al arrancar (Android 13+). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Visibilidad de paquetes mínima (Android 11+): solo apps lanzables y launchers.
@@ -47,7 +47,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Recordatorios de «notify -t». No exportado: solo lo dispara nuestra propia alarma. -->
+        <!-- Fin de «timer». No exportado: solo lo dispara nuestra propia alarma. -->
         <receiver
             android:name=".system.ReminderReceiver"
             android:exported="false" />
