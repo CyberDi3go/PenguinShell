@@ -37,10 +37,43 @@ internal enum class StudioAccent(val label:String, val color:Color) {
     Lavender("Lavanda", Color(0xffc7b1ff)),
     Rose("Rosa", Color(0xffffacd3)),
     Peach("Coral", Color(0xffffae97)),
-    Honey("Miel", Color(0xffffd681));
+    Honey("Miel", Color(0xffffd681)),
+    Lime("Lima", Color(0xffc5ee7c)),
+    Cyan("Cian", Color(0xff72e6f5)),
+    Indigo("Índigo", Color(0xffa3b4ff)),
+    Orchid("Orquídea", Color(0xfff0a8ff)),
+    Sand("Arena", Color(0xffe8d5b5)),
+    Cloud("Nube", Color(0xffdde6f5));
 
     companion object {
         fun restore(saved:String?) = entries.firstOrNull { it.name==saved } ?: Mint
+    }
+}
+
+/** Where the accent comes from. System follows the Android wallpaper on API 31 and later. */
+internal enum class AccentMode(val token: String) {
+    Preset("preset"), System("system"), Custom("custom");
+
+    companion object {
+        fun restore(saved: String?) = entries.firstOrNull { it.token == saved } ?: Preset
+    }
+}
+
+internal object AccentTone {
+    val hues = 0..359
+
+    // Only the hue is free. Menus put dark text on the accent, so saturation and
+    // brightness stay in the range that keeps that text readable.
+    fun custom(hue: Int): Color = Color.hsv(hue.coerceIn(hues).toFloat(), .4f, 1f)
+
+    /** A vendor palette may return a dark tone. Lift it until dark text is readable on it. */
+    fun legible(color: Color): Color {
+        var result = color.copy(alpha = 1f)
+        repeat(8) {
+            if (result.luminance() >= .42f) return result
+            result = lerp(result, Color.White, .2f)
+        }
+        return result
     }
 }
 
@@ -101,7 +134,32 @@ internal class Studio(private val context: Context) {
         private set
     var accent by mutableStateOf(StudioAccent.restore(prefs.getString("controlAccent",null)))
         private set
-    val accentColor:Color get()=accent.color
+    var accentMode by mutableStateOf(AccentMode.restore(prefs.getString("accentMode", null)))
+        private set
+    var accentHue by mutableIntStateOf(prefs.getInt("accentHue", 200).coerceIn(AccentTone.hues))
+        private set
+    val systemAccent: Color? = if (android.os.Build.VERSION.SDK_INT < 31) null else runCatching {
+        AccentTone.legible(Color(context.getColor(android.R.color.system_accent1_200)))
+    }.getOrNull()
+    val accentColor: Color get() = when (accentMode) {
+        AccentMode.Preset -> accent.color
+        AccentMode.System -> systemAccent ?: accent.color
+        AccentMode.Custom -> AccentTone.custom(accentHue)
+    }
+    val accentLabel: String get() = when (accentMode) {
+        AccentMode.Preset -> accent.label
+        AccentMode.System -> if (systemAccent == null) accent.label else "Del sistema"
+        AccentMode.Custom -> "Propio"
+    }
+    fun accentFrom(mode: AccentMode) {
+        accentMode = mode
+        prefs.edit { putString("accentMode", mode.token) }
+    }
+    fun customAccent(hue: Int) {
+        accentHue = hue.coerceIn(AccentTone.hues)
+        prefs.edit { putInt("accentHue", accentHue) }
+        accentFrom(AccentMode.Custom)
+    }
     var revision by mutableIntStateOf(0)
         private set
     var blur by mutableIntStateOf(prefs.getInt("blur",12).coerceIn(0,32))
@@ -118,6 +176,7 @@ internal class Studio(private val context: Context) {
     fun selectAccent(value:StudioAccent) {
         accent=value
         prefs.edit { putString("controlAccent",value.name) }
+        accentFrom(AccentMode.Preset)
     }
     fun design(v:Int) { pattern=v.coerceIn(0,2); prefs.edit { putInt("pattern",pattern) } }
     fun pin(id:String) {
@@ -126,6 +185,10 @@ internal class Studio(private val context: Context) {
     }
     var performanceMonitor by mutableStateOf(prefs.getBoolean("performanceMonitor", false))
         private set
+    fun replacePinned(ids: Set<String>) {
+        pinned = ids
+        prefs.edit { putStringSet("pinned", ids) }
+    }
     fun showPerformanceMonitor(show: Boolean) {
         performanceMonitor = show
         prefs.edit { putBoolean("performanceMonitor", show) }
@@ -184,6 +247,17 @@ internal class Studio(private val context: Context) {
         if (enabled == crtEnabled(themeId)) return
         crtOverrides[themeId] = enabled
         prefs.edit { putBoolean(CRT_THEME + themeId, enabled) }
+    }
+
+    fun crtChoices(): Map<String, Boolean> = crtOverrides.toMap()
+
+    fun replaceCrt(choices: Map<String, Boolean>) {
+        prefs.edit {
+            for (id in crtOverrides.keys) remove(CRT_THEME + id)
+            for ((id, on) in choices) putBoolean(CRT_THEME + id, on)
+        }
+        crtOverrides.clear()
+        crtOverrides.putAll(choices)
     }
 
     fun adjustCrtStrength(value: Int) {
@@ -277,6 +351,8 @@ internal class Studio(private val context: Context) {
         mobileWallpaper(MobilePhoto.OWN)
         return true
     }
+    val profiles = ProfileStore(context)
+
     suspend fun hasPhoto() = withContext(Dispatchers.IO) { synchronized(photoLock) { file.baseFile.isFile } }
     suspend fun hasMobilePhoto() = withContext(Dispatchers.IO) { synchronized(photoLock) { mobileFile.baseFile.isFile } }
 

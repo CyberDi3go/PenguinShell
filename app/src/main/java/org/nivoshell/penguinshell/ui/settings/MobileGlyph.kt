@@ -121,6 +121,87 @@ internal enum class MobileGlyph {
             return base + ((r / 10) shl 16) + ((g / 10) shl 8) + b / 10
         }
 
+        /**
+         * Loose artwork, such as a white line symbol, must fit inside the circle.
+         * A tile that already fills it stays at full size and loses only its corners.
+         */
+        fun containScale(pixels: IntArray, edge: Int): Float {
+            val size2 = edge * edge
+            var inside = 0
+            var filled = 0
+            var reach = 0
+            for (y in 0 until edge) {
+                val dy = abs(2 * y + 1 - edge)
+                for (x in 0 until edge) {
+                    val dx = abs(2 * x + 1 - edge)
+                    val distance = dx * dx + dy * dy
+                    val ink = pixels[y * edge + x] ushr 24 > 40
+                    if (distance <= size2) {
+                        inside++
+                        if (ink) filled++
+                    }
+                    if (ink && distance > reach) reach = distance
+                }
+            }
+            if (inside == 0 || filled * 100 >= inside * 90) return 1f
+            // Leave the same breathing room as our own simplified symbols.
+            return (edge * .86f / sqrt(reach.toFloat().coerceAtLeast(1f))).coerceIn(.5f, 1f)
+        }
+
+        /** The dark end of the one-color ramp, also used behind transparent artwork. */
+        fun shadow(tint: Int): Int = ramp(tint, 0f)
+
+        private fun ramp(tint: Int, level: Float): Int {
+            val amount = .15f + .85f * level.coerceIn(0f, 1f)
+            fun channel(shift: Int) = ((tint ushr shift and 255) * amount + .5f).toInt()
+            return (255 shl 24) or (channel(16) shl 16) or (channel(8) shl 8) or channel(0)
+        }
+
+        /**
+         * Map brightness to shades of one color. The rim decides which end is the
+         * background, so white and black tiles both become a dark disc with a light symbol.
+         */
+        fun duotone(pixels: IntArray, edge: Int, tint: Int) {
+            fun light(c: Int) = ((c ushr 16 and 255) * 54 + (c ushr 8 and 255) * 183 + (c and 255) * 19) / 65280f
+            var low = 1f
+            var high = 0f
+            var rim = 0f
+            var ring = 0
+            val size2 = edge * edge
+            for (y in 0 until edge) {
+                val dy = 2 * y + 1 - edge
+                for (x in 0 until edge) {
+                    val c = pixels[y * edge + x]
+                    if (c ushr 24 < 128) continue
+                    val dx = 2 * x + 1 - edge
+                    val distance = dx * dx + dy * dy
+                    if (distance > size2) continue
+                    val value = light(c)
+                    low = minOf(low, value)
+                    high = maxOf(high, value)
+                    if (distance * 100 > size2 * 72) {
+                        rim += value
+                        ring++
+                    }
+                }
+            }
+            val range = high - low
+            // Artwork with a transparent rim sits on our own dark disc.
+            val loose = ring * 100 < size2 * 10
+            val invert = !loose && range > 0f && (rim / ring - low) / range > .5f
+            for (i in pixels.indices) {
+                val c = pixels[i]
+                val alpha = c ushr 24
+                if (alpha == 0) continue
+                val level = if (range < .06f) (if (loose) 1f else .35f) else {
+                    val place = ((light(c) - low) / range).coerceIn(0f, 1f)
+                    val shade = if (invert) 1f - place else place
+                    if (loose) .45f + .55f * shade else shade
+                }
+                pixels[i] = (alpha shl 24) or (ramp(tint, level) and 0xffffff)
+            }
+        }
+
         /** Keep a recognizable brand hue on white glyphs, lifting dark colors for OLED. */
         fun tint(background: Int?): Int {
             val neutral = 0xfff2f6ff.toInt()

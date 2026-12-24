@@ -7,6 +7,9 @@ package org.nivoshell.penguinshell.data
 
 import org.nivoshell.penguinshell.api.TerminalSettings
 import org.nivoshell.penguinshell.core.AppPrefs
+import org.nivoshell.penguinshell.core.HomeAction
+import org.nivoshell.penguinshell.core.HomeGesture
+import org.nivoshell.penguinshell.core.IconPackKey
 import org.nivoshell.penguinshell.core.NameRules
 
 /**
@@ -142,7 +145,15 @@ object ConfigSchema {
             ::onOff, { s, v -> s.copy(mobilePauseOnSaver = v == "on") }),
         Key("simple-icons", "on|off", "prefer simplified artwork on circular icons", { b(it.mobileMinimalIcons) },
             ::onOff, { s, v -> s.copy(mobileMinimalIcons = v == "on") }),
-    )
+        Key("tint-icons", "on|off", "draw mobile icons with the accent color", { b(it.mobileTintIcons) },
+            ::onOff, { s, v -> s.copy(mobileTintIcons = v == "on") }),
+        Key("icon-pack", "none|package name", "installed icon pack for mobile icons",
+            { it.mobileIconPack.ifEmpty { "none" } }, { v -> IconPackKey.parse(v)?.ifEmpty { "none" } },
+            { s, v -> s.copy(mobileIconPack = IconPackKey.parse(v).orEmpty()) }),
+    ) + HomeGesture.entries.map { gesture ->
+        Key(gesture.key, HomeAction.entries.joinToString("|") { it.token }, gesture.summary,
+            gesture.read, HomeAction::parse, gesture.write)
+    }
 
  /** Nombres antiguos que siguen funcionando en `set` y en el archivo `config`. */
     private val ALIASES = mapOf("extra-keys" to "ctrl-hint")

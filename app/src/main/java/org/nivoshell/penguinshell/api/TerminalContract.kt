@@ -212,6 +212,17 @@ data class TerminalSettings(
     val mobileReduceFps: Boolean = false,
     /** 0 suppresses sensor impulses without changing gravity or touch. */
     val mobileShakeSensitivity: Int = 100,
+    /** Actions for gestures on the empty mobile background. See HomeAction for the tokens. */
+    val mobileSwipeUp: String = "drawer",
+    val mobileSwipeDown: String = "notifications",
+    val mobileSwipeLeft: String = "search",
+    val mobileSwipeRight: String = "search",
+    val mobileDoubleTap: String = "none",
+    val mobileHold: String = "settings",
+    /** Draw every icon with the accent color. Takes precedence over simplified artwork. */
+    val mobileTintIcons: Boolean = false,
+    /** Package name of an installed icon pack, or empty for the original icons. */
+    val mobileIconPack: String = "",
 )
 
 /** Copia de seguridad e importación de la configuración (fichero local). LOGICA (data) lo implementa. */

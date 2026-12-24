@@ -67,6 +67,14 @@ class BackupServiceImpl(
                     .put("mobileStatusBar", s.mobileStatusBar)
                     .put("mobilePauseOnSaver", s.mobilePauseOnSaver)
                     .put("mobileMinimalIcons", s.mobileMinimalIcons)
+                    .put("mobileSwipeUp", s.mobileSwipeUp)
+                    .put("mobileSwipeDown", s.mobileSwipeDown)
+                    .put("mobileSwipeLeft", s.mobileSwipeLeft)
+                    .put("mobileSwipeRight", s.mobileSwipeRight)
+                    .put("mobileDoubleTap", s.mobileDoubleTap)
+                    .put("mobileHold", s.mobileHold)
+                    .put("mobileTintIcons", s.mobileTintIcons)
+                    .put("mobileIconPack", s.mobileIconPack)
                     .put("favorites", JSONArray(s.favorites)))
                 .put("aliases", JSONObject(store.aliases() as Map<*, *>))
                 .put("notes", JSONArray(store.notes()))
@@ -143,6 +151,14 @@ class BackupServiceImpl(
                         mobileStatusBar = js.optBoolean("mobileStatusBar", cur.mobileStatusBar),
                         mobilePauseOnSaver = js.optBoolean("mobilePauseOnSaver", cur.mobilePauseOnSaver),
                         mobileMinimalIcons = js.optBoolean("mobileMinimalIcons", cur.mobileMinimalIcons),
+                        mobileSwipeUp = js.optString("mobileSwipeUp", cur.mobileSwipeUp),
+                        mobileSwipeDown = js.optString("mobileSwipeDown", cur.mobileSwipeDown),
+                        mobileSwipeLeft = js.optString("mobileSwipeLeft", cur.mobileSwipeLeft),
+                        mobileSwipeRight = js.optString("mobileSwipeRight", cur.mobileSwipeRight),
+                        mobileDoubleTap = js.optString("mobileDoubleTap", cur.mobileDoubleTap),
+                        mobileHold = js.optString("mobileHold", cur.mobileHold),
+                        mobileTintIcons = js.optBoolean("mobileTintIcons", cur.mobileTintIcons),
+                        mobileIconPack = js.optString("mobileIconPack", cur.mobileIconPack),
                         favorites = favs ?: cur.favorites,
                     )
                 }
