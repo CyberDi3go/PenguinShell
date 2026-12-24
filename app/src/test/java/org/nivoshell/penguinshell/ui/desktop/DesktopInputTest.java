@@ -248,4 +248,56 @@ public final class DesktopInputTest {
         assertEquals(3.15,pinch.scale(3.5f,3600),.001);
         assertEquals(1,pinch.scale(3.15f,900),.001);
     }
+
+    @Test public void threeFingersActOnceOnAClearAxis() {
+        DesktopInput.TripleSwipe swipe=new DesktopInput.TripleSwipe();
+        assertEquals(DesktopInput.TripleSwipe.NONE,swipe.update(900,0,60));
+        int[][] ends={{-80,10,DesktopInput.TripleSwipe.LEFT},{80,-10,DesktopInput.TripleSwipe.RIGHT},
+            {5,-80,DesktopInput.TripleSwipe.UP},{5,80,DesktopInput.TripleSwipe.DOWN}};
+        for(int[] end:ends) {
+            swipe.begin(500,500);
+            assertEquals(DesktopInput.TripleSwipe.NONE,swipe.update(530,530,60));
+            assertEquals(end[2],swipe.update(500+end[0],500+end[1],60));
+            assertEquals(DesktopInput.TripleSwipe.NONE,swipe.update(500+3*end[0],500+3*end[1],60));
+            assertFalse(swipe.tap(500,500,8));
+        }
+        swipe.begin(500,500);
+        assertEquals(DesktopInput.TripleSwipe.NONE,swipe.update(600,600,60));
+        assertTrue(swipe.tap(503,503,8));
+        assertFalse(swipe.tap(600,600,8));
+        swipe.end();
+        assertFalse(swipe.tap(500,500,8));
+    }
+
+    @Test public void flingSlowsDownIndependentlyOfTheRefreshRate() {
+        int[] totals=new int[2];
+        int index=0;
+        for(int step:new int[]{8,16}) {
+            DesktopInput.Fling fling=new DesktopInput.Fling();
+            assertTrue(fling.start(-3000,60,400));
+            int previous=0,time=0;
+            while(fling.active() && time<5000) {
+                int ticks=fling.advance(step);
+                assertTrue(ticks<=0);
+                previous+=ticks;
+                time+=step;
+            }
+            assertTrue(time<2000);
+            totals[index++]=previous;
+        }
+        assertEquals(totals[0],totals[1],1);
+        assertTrue(totals[0]<-5);
+        DesktopInput.Fling fling=new DesktopInput.Fling();
+        assertFalse(fling.start(300,60,400));
+        assertEquals(0,fling.advance(16));
+        fling.start(1e6f,60,400);
+        assertTrue(fling.advance(16)<=2);
+        fling.stop();
+        assertEquals(0,fling.advance(16));
+    }
+
+    @Test public void penButtonActionsMapToTouches() {
+        for(int i=0;i<4;i++) assertEquals(i,DesktopInput.penAction(211+i));
+        for(int same:new int[]{0,1,2,3,7,9,10,11,12,210,215}) assertEquals(same,DesktopInput.penAction(same));
+    }
 }

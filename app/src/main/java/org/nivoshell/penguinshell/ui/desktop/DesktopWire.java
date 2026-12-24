@@ -10,7 +10,8 @@ import javax.crypto.Cipher;
 import javax.crypto.spec.SecretKeySpec;
 
 /** Deliberately small RFB 3.8 client. The transport is a private Unix socket.
- * No external address, clipboard, browser, file transfer, or anonymous security type. */
+ * No external address, browser, file transfer, or anonymous security type.
+ * Clipboard text only crosses after the viewer asks for it, see {@link Clipboard}. */
 final class DesktopWire {
     static final int BLOCK_PIXELS = 32 * 1024;
 
@@ -46,6 +47,12 @@ final class DesktopWire {
         }
         void pixels(int x, int y, int width, int height, int[] pixels);
         void present();
+        /** Move already painted pixels inside the current bitmap. Areas may overlap. */
+        default void copy(int x, int y, int width, int height, int fromX, int fromY) {}
+        /** Pointer image in premultiplied ARGB. An empty size hides the pointer. */
+        default void cursor(int width, int height, int hotX, int hotY, int[] argb) {}
+        /** An application moved the pointer, for example to resize a window by keyboard. */
+        default void pointerMoved(int x, int y) {}
         default void monochromeFrame() {}
         default boolean acceptsMonochrome() { return false; }
     }
@@ -64,14 +71,35 @@ final class DesktopWire {
         static int framesPerSecond(int speed) {
             return speed==0 ? 12 : speed==2 ? 60 : 30;
         }
+        /** Rate while the user is touching, typing or scrolling. */
+        static int activeFramesPerSecond(int speed) {
+            return speed==0 ? 24 : 60;
+        }
+        // Long enough to cover a page flip or the end of a scroll, short
+        // enough for a video or a progress bar to fall back to the base rate.
+        static final long BOOST_NS=1_200_000_000L;
+        private long activePeriodNs, boostUntilNs;
+        private boolean boosted;
         synchronized void setSpeed(int speed) {
             long period=1_000_000_000L/framesPerSecond(speed);
             if(periodNs==period) return;
             periodNs=period;
+            activePeriodNs=1_000_000_000L/activeFramesPerSecond(speed);
             notifyAll(); // A faster profile can shorten an outstanding wait.
         }
+        /** Input makes the next frames matter. Never creates a request by itself. */
+        void boost() { boost(System.nanoTime()); }
+        synchronized void boost(long now) {
+            boolean waking=!boostedAt(now);
+            boosted=true;
+            boostUntilNs=now+BOOST_NS;
+            if(waking && activePeriodNs<periodNs) notifyAll();
+        }
+        private boolean boostedAt(long now) { return boosted && boostUntilNs-now>0; }
         synchronized long delayNs(long now) {
-            return scheduled ? Math.max(0,periodNs-(now-lastRequestNs)) : 0;
+            if(!scheduled) return 0;
+            long period=boostedAt(now) ? Math.min(activePeriodNs,periodNs) : periodNs;
+            return Math.max(0,period-(now-lastRequestNs));
         }
 
         // The launcher search and the Activity lifecycle can change in either
@@ -258,6 +286,143 @@ final class DesktopWire {
         }
     }
 
+    private static final int CURSOR=-314;
+    private static final int POINTER_POSITION=0x574d5666;
+    private static final int MAX_CURSOR=128;
+    private void readCursor(int hotX,int hotY,int w,int h) throws IOException {
+        check(w<=MAX_CURSOR && h<=MAX_CURSOR && in.readInt()==0);
+        int count=w*h;
+        int[] argb=new int[count];
+        if(count>0) {
+            in.readFully(bytes,0,count*4);
+            for(int i=0;i<count;i++) {
+                argb[i]=(bytes[4*i+3]&255)<<24 | (bytes[4*i]&255)<<16
+                    | (bytes[4*i+1]&255)<<8 | (bytes[4*i+2]&255);
+            }
+        }
+        screen.cursor(count==0 ? 0 : w,count==0 ? 0 : h,
+            Math.max(0,Math.min(hotX,Math.max(0,w-1))),Math.max(0,Math.min(hotY,Math.max(0,h-1))),argb);
+    }
+
+    /** Explicit text exchange with the guest. Copying in Xfce only tells the
+     * viewer that some text exists. It is transferred when the viewer asks.
+     * Likewise {@link #offer} announces text and the guest fetches it on paste. */
+    static final class Clipboard {
+        static final int ENCODING=0xC0A1E5CE;
+        static final int MAX_CHARS=200_000;
+        private static final int TEXT=1, CAPS=1<<24, REQUEST=1<<25, PEEK=1<<26, NOTIFY=1<<27, PROVIDE=1<<28;
+        interface Source { String text(); }
+        interface Listener {
+            void available();
+            void received(String text);
+        }
+        private Clipboard() {}
+
+        static byte[] pack(String text) throws IOException {
+            if(text.length()>MAX_CHARS) text=text.substring(0,Character.isHighSurrogate(text.charAt(MAX_CHARS-1))
+                ? MAX_CHARS-1 : MAX_CHARS);
+            byte[] utf8=text.replace("\0","").replace("\r\n","\n").replace('\r','\n').replace("\n","\r\n").getBytes("UTF-8");
+            ByteArrayOutputStream packed=new ByteArrayOutputStream(utf8.length/2+64);
+            DataOutputStream d=new DataOutputStream(new java.util.zip.DeflaterOutputStream(packed));
+            d.writeInt(utf8.length+1);
+            d.write(utf8);
+            d.writeByte(0);
+            d.close();
+            return packed.toByteArray();
+        }
+        static String unpack(byte[] packed) throws IOException {
+            DataInputStream d=new DataInputStream(new java.util.zip.InflaterInputStream(new ByteArrayInputStream(packed)));
+            int length=d.readInt();
+            check(length>=0 && length<=MAX_CHARS*8);
+            byte[] utf8=new byte[length];
+            d.readFully(utf8);
+            while(length>0 && utf8[length-1]==0) length--;
+            return new String(utf8,0,length,"UTF-8").replace("\r\n","\n");
+        }
+    }
+    private Clipboard.Source offered;
+    private volatile Clipboard.Listener clipboard;
+    private boolean clipboardReady, wanted;
+    void setClipboard(Clipboard.Listener listener) { clipboard=listener; }
+    private void clipMessage(int flags,byte[] body) throws IOException {
+        out.writeByte(6); out.writeByte(0); out.writeShort(0);
+        out.writeInt(-(4+body.length));
+        out.writeInt(flags);
+        out.write(body);
+        out.flush();
+    }
+    /** Announce text without reading it. The source runs on the reader thread when an application pastes. */
+    synchronized boolean offer(Clipboard.Source source) throws IOException {
+        if(!clipboardReady) return false;
+        offered=source;
+        clipMessage(Clipboard.NOTIFY | (source==null ? 0 : Clipboard.TEXT),new byte[0]);
+        return true;
+    }
+    synchronized boolean requestText() throws IOException {
+        if(!clipboardReady) return false;
+        wanted=true;
+        clipMessage(Clipboard.REQUEST|Clipboard.TEXT,new byte[0]);
+        return true;
+    }
+    private void readClipboard() throws IOException {
+        discard(3);
+        int length=in.readInt();
+        // Plain Latin-1 is never requested. Skip it in bounded steps.
+        if(length>=0) { skip(length); return; }
+        length=-length;
+        check(length>=4);
+        int flags=in.readInt();
+        length-=4;
+        if((flags&Clipboard.CAPS)!=0) {
+            skip(length);
+            synchronized(this) {
+                clipboardReady=true;
+                // A zero size asks the guest to announce text, never to push it.
+                clipMessage(Clipboard.CAPS|Clipboard.REQUEST|Clipboard.PEEK|Clipboard.NOTIFY|Clipboard.PROVIDE|Clipboard.TEXT,
+                    new byte[4]);
+            }
+            return;
+        }
+        Clipboard.Listener listener=clipboard;
+        if((flags&Clipboard.PROVIDE)!=0) {
+            boolean expected;
+            synchronized(this) { expected=wanted; wanted=false; }
+            if(!expected) { skip(length); return; }
+            String text="";
+            if((flags&Clipboard.TEXT)==0 || length>4*1024*1024) skip(length);
+            else {
+                byte[] packed=new byte[length];
+                in.readFully(packed);
+                // A huge or damaged copy is not worth losing the desktop for.
+                try { text=Clipboard.unpack(packed); } catch(IOException unusable) { text=""; }
+            }
+            if(listener!=null) listener.received(text);
+            return;
+        }
+        skip(length);
+        if((flags&Clipboard.NOTIFY)!=0) {
+            if((flags&Clipboard.TEXT)!=0 && listener!=null) listener.available();
+        } else if((flags&Clipboard.REQUEST)!=0 && (flags&Clipboard.TEXT)!=0) {
+            Clipboard.Source source;
+            synchronized(this) { source=offered; }
+            // Never hold the writer lock while Android reads its clipboard.
+            String text=source==null ? null : source.text();
+            byte[] body=Clipboard.pack(text==null ? "" : text);
+            synchronized(this) { clipMessage(Clipboard.PROVIDE|Clipboard.TEXT,body); }
+        } else if((flags&Clipboard.PEEK)!=0) {
+            synchronized(this) {
+                clipMessage(Clipboard.NOTIFY|(offered==null ? 0 : Clipboard.TEXT),new byte[0]);
+            }
+        }
+    }
+    private void skip(int length) throws IOException {
+        while(length>0) {
+            int n=Math.min(length,bytes.length);
+            in.readFully(bytes,0,n);
+            length-=n;
+        }
+    }
+
     DesktopWire(InputStream input, OutputStream output, Screen screen) {
         this(input,output,screen,new FrameGate());
     }
@@ -304,8 +469,11 @@ final class DesktopWire {
         discard(in.readInt());
         // True colour, little endian RGB565, raw dirty rectangles, no compression on loopback.
         out.write(new byte[]{0,0,0,0,16,16,0,1,0,31,0,63,0,31,11,5,0,0,0,0});
-        out.write(new byte[]{2,0,0,3});
-        out.writeInt(0); out.writeInt(-308); out.writeInt(-223);
+        // CopyRect turns a window drag into 16 bytes instead of all its pixels.
+        // The pointer image lets the viewer move it at the panel's own rate.
+        int[] encodings={0,1,-308,-223,CURSOR,POINTER_POSITION,Clipboard.ENCODING};
+        out.write(new byte[]{2,0,0,(byte)encodings.length});
+        for(int encoding:encodings) out.writeInt(encoding);
         startFrame(width,height);
         update(false);
     }
@@ -323,8 +491,7 @@ final class DesktopWire {
             if (type == 0) break;
             if (type == 2) continue;
             check(type == 3);
-            discard(3);
-            discard(in.readInt());
+            readClipboard();
         }
         in.readUnsignedByte();
         int n = in.readUnsignedShort();
@@ -343,13 +510,31 @@ final class DesktopWire {
                 }
                 continue;
             }
+            if(encoding==CURSOR) {
+                if(++layouts>128) throw new IOException("Too many cursor events");
+                readCursor(x,y,w,h);
+                continue;
+            }
+            if(encoding==POINTER_POSITION) {
+                if(++layouts>128) throw new IOException("Too many cursor events");
+                screen.pointerMoved(Math.min(x,width-1),Math.min(y,height-1));
+                continue;
+            }
             // The splash timeout can expose a terminal with fewer than eight
             // colours. Continue repainting that terminal after the timeout.
             if(!dirty && !presented && screen.acceptsMonochrome()) presented=true;
             dirty=true;
-            check(encoding==0 && w>0 && h>0 && x+w<=width && y+h<=height);
+            check((encoding==0 || encoding==1) && w>0 && h>0 && x+w<=width && y+h<=height);
             budget -= w*h;
             check(budget>=0);
+            if(encoding==1) {
+                int fromX=in.readUnsignedShort(), fromY=in.readUnsignedShort();
+                check(fromX+w<=width && fromY+h<=height);
+                // Copied pixels are only as good as their source. They never
+                // complete the first frame after a change of resolution.
+                screen.copy(x,y,w,h,fromX,fromY);
+                continue;
+            }
             readRectangle(x, y, w, h);
             cover(x,y,w,h);
         }

@@ -29,7 +29,10 @@ backdrop() {
 # refresh when no replacement root pixmap arrived after the final resize.
 # No timers run while idle. Stop with the session, even on a closed display.
 watch_geometry() {
-    local owner=$1 line geometry= pending= painted= burst=
+    local owner=$1 late= line geometry= pending= painted= burst=
+    # On a slow start the first image can still be on its way. It may arrive
+    # after a resize, at the old size, and look like the answer to it.
+    if [[ ${2-} == unavailable ]]; then late=1; fi
     exec 3< <(exec xprop -root -spy _NET_DESKTOP_GEOMETRY _XROOTPMAP_ID)
     reader=$!
     trap 'kill "$reader" 2>/dev/null || :' EXIT
@@ -50,15 +53,17 @@ watch_geometry() {
         case "$line" in
           _NET_DESKTOP_GEOMETRY*' = '*)
             [[ $geometry != "$line" ]] || continue
-            if [[ -n $geometry ]]; then
-                if [[ -n $pending ]]; then burst=1; fi
+            if [[ -n $geometry$late ]]; then
+                if [[ -n $pending$late ]]; then burst=1; fi
                 pending=1
                 painted=
             fi
             geometry=$line ;;
           # Even when the Cairo surface has no X pixmap, Xfdesktop posts
           # a fresh property event with ID 0 after each completed repaint.
-          _XROOTPMAP_ID*'0x'*) painted=1 ;;
+          _XROOTPMAP_ID*'0x'*)
+            painted=1
+            if [[ -z $pending ]]; then late=; fi ;;
           _XROOTPMAP_ID*) painted= ;;
         esac
     done
@@ -66,7 +71,7 @@ watch_geometry() {
 
 marker=$XDG_CONFIG_HOME/xfce4/.penguin-cover-v2
 case ${1-} in
-  watch) watch_geometry "$2"; exit ;;
+  watch) watch_geometry "$2" "${3-}"; exit ;;
   init) [[ ! -e $marker ]] || exit 0 ;;
   fresh|wall-wallpaper|wall-tide|wall-dusk|wall-aurora|wall-eclipse) ;;
   *) exit 2 ;;

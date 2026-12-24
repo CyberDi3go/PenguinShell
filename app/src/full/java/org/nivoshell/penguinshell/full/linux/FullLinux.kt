@@ -449,7 +449,7 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
             java.nio.file.Files.deleteIfExists(File(dir, name).toPath())
         }
         for (name in listOf("start-xfce", "session-xfce", "actions-xfce", "icons-xfce", "office-xfce",
-            "backdrop-xfce", "panel-xfce",
+            "backdrop-xfce", "panel-xfce", "admin-xfce", "sound-xfce",
             "dusk.svg", "tide.svg", "aurora.svg", "eclipse.svg", "panel.xml", "xsettings.xml", "wallpaper.svg", "xfwm4.xml")) {
             val tmp = File.createTempFile("prepare", ".part", dir)
             try {

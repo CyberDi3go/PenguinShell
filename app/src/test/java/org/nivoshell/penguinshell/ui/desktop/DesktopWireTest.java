@@ -289,4 +289,22 @@ public final class DesktopWireTest implements DesktopWire.Screen {
         c.frame(); assertEquals(0,fallback[0]);
         c.frame(); assertEquals(1,fallback[0]);
     }
+
+    @Test public void inputRaisesTheRateBrieflyAndNeverLowersIt() throws IOException {
+        for(int speed=0;speed<3;speed++) {
+            DesktopWire.FrameGate gate=new DesktopWire.FrameGate();
+            gate.setSpeed(speed);
+            assertTrue(gate.awaitNext(true));
+            long now=System.nanoTime();
+            long resting=gate.delayNs(now);
+            gate.boost(now);
+            long base=1_000_000_000L/DesktopWire.FrameGate.framesPerSecond(speed);
+            long fast=1_000_000_000L/DesktopWire.FrameGate.activeFramesPerSecond(speed);
+            assertEquals(Math.max(0,resting-(base-fast)),gate.delayNs(now),0);
+            assertTrue(fast<=base);
+            // The next request, once the user has stopped, is back to normal.
+            assertEquals(0,gate.delayNs(now+DesktopWire.FrameGate.BOOST_NS+base));
+            gate.close();
+        }
+    }
 }

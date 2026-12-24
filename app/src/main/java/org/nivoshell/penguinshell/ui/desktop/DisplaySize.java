@@ -49,8 +49,12 @@ final class DisplaySize {
         double minWidth = mode < 0 ? 544 : mode > 0 ? 760 : 640;
         double minHeight = Math.min(352, Math.max(216, 1100/ratio));
         double height = Math.max(Math.max(minHeight,minWidth/ratio), y/Math.max(1.0,density/units));
-        double budget = mode < 0 ? 980000 : mode > 0 ? 1580000 : 1330000;
-        height = Math.min(height, Math.min(1800, Math.min(1800/ratio, Math.sqrt(budget/ratio))));
+        // An external monitor or a large tablet has pixels to spare. With the
+        // most space selected, let it show a real 1920x1080 desktop.
+        boolean monitor = mode > 0 && density <= 1.5f;
+        int limit = monitor ? 1920 : 1800;
+        double budget = mode < 0 ? 980000 : monitor ? 1920*1088 : mode > 0 ? 1580000 : 1330000;
+        height = Math.min(height, Math.min(limit, Math.min(limit/ratio, Math.sqrt(budget/ratio))));
         // Round the short dimension first. Rounding both independently can
         // leave dozens of physical pixels uncovered on a wide screen. Look
         // one or two blocks either side for a closer ratio at similar density.
@@ -60,7 +64,7 @@ final class DisplaySize {
         double best=Double.POSITIVE_INFINITY;
         for(int s=Math.max(8,base-16);s<=base+16;s+=8) {
             int l=block(s*aspect);
-            if(l>1800 || s*l>budget) continue;
+            if(l>limit || s*l>budget) continue;
             double cost=Math.abs(l-s*aspect)+Math.abs(s-base)/16d;
             // Avoid dropping a useful minimum (e.g. 640 logical pixels) to
             // gain a fractional pixel, unless the budget forces a smaller view.

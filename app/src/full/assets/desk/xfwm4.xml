@@ -5,7 +5,7 @@
     <property name="use_compositing" type="bool" value="false"/>
     <property name="button_layout" type="string" value="O|HMC"/>
     <property name="title_font" type="string" value="Cantarell Bold 11"/>
-    <property name="workspace_count" type="int" value="1"/>
+    <property name="workspace_count" type="int" value="3"/>
     <property name="wrap_workspaces" type="bool" value="false"/>
     <property name="snap_to_windows" type="bool" value="true"/>
     <property name="tile_on_move" type="bool" value="true"/>

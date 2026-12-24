@@ -45,6 +45,7 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
         displayed=true;
         if(frames.active() && !controlsOpen) requestFocus();
         resizeSoon();
+        if(shareClipboard && hasWindowFocus()) shareAndroidText();
         connected.run();
         invalidate();
     }
@@ -181,6 +182,7 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
                 if (k.read()!=-1) throw new IOException();
             } finally { if(descriptor.valid()) android.system.Os.close(descriptor); }
             DesktopWire client=new DesktopWire(local.getInputStream(),local.getOutputStream(),this,frames);
+            client.setClipboard(clipboard);
             client.open(key);
             // Keep the startup timeout until the first frame with pixels.
             // An initial geometry notification alone cannot be displayed.
@@ -203,6 +205,106 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
             socket=null;
         }
     }
+    /** Text only moves when the user presses a button, or on every copy if
+     * they turned on sharing. Android itself announces each foreign read. */
+    private static final String CLIP_LABEL="Xfce";
+    private static final long COPY_WAIT_MS=700;
+    private boolean shareClipboard, copyPending;
+    private Runnable copied;
+    private final android.content.ClipboardManager.OnPrimaryClipChangedListener androidClip=()->{
+        if(shareClipboard && frames.active()) shareAndroidText();
+    };
+    // An unanswered request must not capture whatever is copied much later.
+    private final Runnable copyExpired=()->{ copyPending=false; };
+    private final Runnable copyTimeout=()->{
+        // Nothing new was selected. Fall back to the last text copied in Xfce.
+        if(!copyPending) return;
+        send(DesktopWire::requestText);
+        postDelayed(this.copyExpired,COPY_WAIT_MS);
+    };
+    private final DesktopWire.Clipboard.Listener clipboard=new DesktopWire.Clipboard.Listener() {
+        @Override public void available() {
+            post(()->{
+                if(closed || !(copyPending || (shareClipboard && frames.active()))) return;
+                removeCallbacks(copyTimeout);
+                send(DesktopWire::requestText);
+            });
+        }
+        @Override public void received(String text) {
+            post(()->{
+                boolean asked=copyPending;
+                copyPending=false;
+                removeCallbacks(copyExpired);
+                if(closed || text.isEmpty()) return;
+                try {
+                    clips().setPrimaryClip(android.content.ClipData.newPlainText(CLIP_LABEL,text));
+                } catch(RuntimeException rejected) { return; } // Too large, or refused by a work policy.
+                if(asked && copied!=null) copied.run();
+            });
+        }
+    };
+    private android.content.ClipboardManager clips() {
+        return getContext().getSystemService(android.content.ClipboardManager.class);
+    }
+    private String androidText() {
+        try {
+            android.content.ClipData clip=clips().getPrimaryClip();
+            if(clip==null || clip.getItemCount()==0) return "";
+            CharSequence text=clip.getItemAt(0).coerceToText(getContext());
+            return text==null ? "" : text.toString();
+        } catch(RuntimeException refused) { return ""; }
+    }
+    private static boolean fromXfce(android.content.ClipDescription d) {
+        return d.getLabel()!=null && CLIP_LABEL.contentEquals(d.getLabel());
+    }
+    /** Automatic mode. Android's text is only read once a program pastes it. */
+    private void shareAndroidText() {
+        android.content.ClipDescription d=clips().getPrimaryClipDescription();
+        if(d==null || fromXfce(d)) return; // Never bounce the guest's own text.
+        android.os.PersistableBundle extras=d.getExtras();
+        // Password managers mark what they copy. Withdraw any earlier offer too,
+        // or a program in Xfce could still ask for the new contents.
+        boolean secret=extras!=null && extras.getBoolean("android.content.extra.IS_SENSITIVE",false);
+        if(secret || !d.hasMimeType("text/*")) send(c->c.offer(null));
+        else send(c->c.offer(this::androidText));
+    }
+    public void setClipboardSharing(boolean share) {
+        if(shareClipboard==share) return;
+        shareClipboard=share;
+        if(share) {
+            clips().addPrimaryClipChangedListener(androidClip);
+            if(displayed && frames.active() && hasWindowFocus()) shareAndroidText();
+        } else {
+            clips().removePrimaryClipChangedListener(androidClip);
+            if(!closed) send(c->c.offer(null));
+        }
+    }
+    /** Paste with Shift+Insert, which editors, browsers and terminals all accept. */
+    public boolean pasteFromAndroid() {
+        if(wire==null) return true; // Still connecting. Nothing to report.
+        android.content.ClipDescription d=clips().getPrimaryClipDescription();
+        if(d==null || !d.hasMimeType("text/*")) return false;
+        if(!fromXfce(d)) {
+            // Only what was there when the button was pressed. Anything copied
+            // later in Android stays out of reach until the next press.
+            String text=androidText();
+            if(text.isEmpty()) return false;
+            send(c->c.offer(()->text));
+        }
+        chord(0xffe1,0,0xff63);
+        return true;
+    }
+    /** Copy the selection with Ctrl+Insert. Ctrl+C would stop a command in a terminal. */
+    public void copyToAndroid(Runnable done) {
+        if(wire==null) return;
+        copied=done;
+        copyPending=true;
+        chord(0xffe3,0,0xff63);
+        removeCallbacks(copyTimeout);
+        removeCallbacks(copyExpired);
+        postDelayed(copyTimeout,COPY_WAIT_MS);
+    }
+
     private void disconnect() {
         LocalSocket s=socket;
         if(s!=null) {
@@ -221,6 +323,10 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
         removeCallbacks(updatePanel);
         removeCallbacks(expirePreview);
         removeCallbacks(publishFallback);
+        removeCallbacks(copyTimeout);
+        removeCallbacks(copyExpired);
+        setClipboardSharing(false);
+        stopFling();
         panelControl=null;
         clearLens();
         input.shutdownNow();
@@ -264,6 +370,89 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
     @Override public boolean acceptsMonochrome() {
         synchronized(lock) { return displayed && pending==null; }
     }
+    @Override public void copy(int x,int y,int w,int h,int fromX,int fromY) {
+        synchronized(lock) { raster.copy(x,y,w,h,fromX,fromY); }
+    }
+
+    /** The guest sends its pointer once. Moving it here, at the refresh rate of
+     * the panel, removes the round trip through X from every finger movement. */
+    private static final class Pointer {
+        final Bitmap image;
+        final int hotX,hotY;
+        Pointer(Bitmap image,int hotX,int hotY) { this.image=image; this.hotX=hotX; this.hotY=hotY; }
+    }
+    private volatile Pointer pointer;
+    private final Paint pointerPaint=new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final RectF pointerArea=new RectF();
+    private boolean physicalMouse;
+    private PointerIcon mouseIcon;
+    private float mouseIconScale;
+    private Pointer mouseIconSource;
+    @Override public void cursor(int w,int h,int hotX,int hotY,int[] argb) {
+        // createBitmap expects straight alpha. Copy the premultiplied values as they are.
+        Bitmap next=null;
+        if(w>0 && h>0) {
+            for(int i=0;i<argb.length;i++) {
+                int c=argb[i]; // The bytes of a bitmap in memory are R, G, B, A.
+                argb[i]=(c&0xff00ff00) | (c&0xff)<<16 | (c>>>16)&0xff;
+            }
+            next=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
+            next.copyPixelsFromBuffer(java.nio.IntBuffer.wrap(argb));
+        }
+        pointer=next==null ? null : new Pointer(next,hotX,hotY);
+        if(frames.active()) {
+            postInvalidateOnAnimation();
+            if(physicalMouse) post(this::refreshMouseIcon);
+        }
+    }
+    private void refreshMouseIcon() {
+        // Resolve again without waiting for the next physical movement.
+        mouseIcon=null;
+        setPointerIcon(null);
+    }
+    /** Xfce warped the pointer, e.g. to a corner with Alt+F8. Continue from there. */
+    @Override public void pointerMoved(int px,int py) {
+        post(()->{
+            if(closed || touching || mouseButtons!=0 || frameWidth==0 || (px==x && py==y)) return;
+            x=Math.max(0,Math.min(frameWidth-1,px));
+            y=Math.max(0,Math.min(frameHeight-1,py));
+            padX=x; padY=y;
+            // Agree on the position, or X paints a second pointer by itself.
+            pointer(0,x,y);
+            invalidate();
+        });
+    }
+    private void drawPointer(Canvas canvas) {
+        Pointer p=pointer;
+        if(p==null || physicalMouse || frameWidth==0) return;
+        float scale=target.width()/frameWidth;
+        // Between two guest pixels the trackpad already knows the exact place.
+        boolean exact=trackpad && touching && Math.abs(padX-x)<=1 && Math.abs(padY-y)<=1;
+        float px=target.left+((exact ? padX : x)-p.hotX)*scale;
+        float py=target.top+((exact ? padY : y)-p.hotY)*scale;
+        pointerArea.set(px,py,px+p.image.getWidth()*scale,py+p.image.getHeight()*scale);
+        canvas.drawBitmap(p.image,null,pointerArea,pointerPaint);
+    }
+    /** Android composes the icon of a real mouse in hardware, with no added delay. */
+    private PointerIcon mouseIcon() {
+        Pointer p=pointer;
+        if(p==null || frameWidth==0) return PointerIcon.getSystemIcon(getContext(),PointerIcon.TYPE_NULL);
+        float scale=target.width()/frameWidth;
+        if(mouseIcon!=null && mouseIconSource==p && mouseIconScale==scale) return mouseIcon;
+        int w=Math.max(1,Math.min(256,Math.round(p.image.getWidth()*scale)));
+        int h=Math.max(1,Math.min(256,Math.round(p.image.getHeight()*scale)));
+        Bitmap scaled=Bitmap.createScaledBitmap(p.image,w,h,true);
+        mouseIcon=PointerIcon.create(scaled,Math.min(w-1,p.hotX*scale),Math.min(h-1,p.hotY*scale));
+        mouseIconSource=p;
+        mouseIconScale=scale;
+        return mouseIcon;
+    }
+    private void usePhysicalMouse(boolean mouse) {
+        if(physicalMouse==mouse) return;
+        physicalMouse=mouse;
+        invalidate();
+    }
+
     @Override public void present() {
         boolean firstFrame;
         synchronized(lock) {
@@ -290,6 +479,7 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
                 } finally { lens.endRecording(); }
                 canvas.drawRenderNode(lens);
             }
+            drawPointer(canvas);
         }
     }
     // Both the viewer and the frosted lens sample the current mutable image.
@@ -543,7 +733,7 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
             layoutDesktop();
             postInvalidateOnAnimation();
         } else {
-            int ticks=scroll.steps(midX,midY,24*density,slop);
+            int ticks=scroll.steps(midX,midY,SCROLL_STEP_DP*density,slop);
             if(ticks!=0) wheel(0,scroll.horizontal() ? -ticks : 0,scroll.horizontal() ? 0 : ticks);
         }
     }
@@ -583,6 +773,7 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
         }
         DesktopWire c=wire;
         if(c==null || closed) return;
+        frames.boost();
         try {
             input.execute(()->{
                 if (closed || c!=wire) return;
@@ -609,9 +800,10 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
         }
     }
     private void move(int mask) {
+        if(pointer!=null && !physicalMouse) postInvalidateOnAnimation();
         synchronized(motionLock) {
             if(!samples.changed(mask,x,y)) return;
-            if(tail!=null && tail.mask==mask) { tail.px=x; tail.py=y; return; }
+            if(tail!=null && tail.mask==mask) { tail.px=x; tail.py=y; frames.boost(); return; }
             tail=new Motion(mask,x,y);
             send(tail);
         }
@@ -627,6 +819,104 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
         int px=x, py=y;
         send(c->c.click(button,px,py));
     }
+    private final DesktopInput.Fling fling=new DesktopInput.Fling();
+    private final DesktopInput.TripleSwipe triple=new DesktopInput.TripleSwipe();
+    private VelocityTracker velocity;
+    private boolean flingHorizontal;
+    private long flingTime;
+    private final Runnable flingFrame=new Runnable() {
+        @Override public void run() {
+            if(closed || !frames.active() || !fling.active()) return;
+            long now=SystemClock.uptimeMillis();
+            int ticks=fling.advance(now-flingTime);
+            flingTime=now;
+            if(ticks!=0) wheel(0,flingHorizontal ? -ticks : 0,flingHorizontal ? 0 : ticks);
+            if(fling.active()) postOnAnimation(this);
+        }
+    };
+    private void stopFling() {
+        fling.stop();
+        removeCallbacks(flingFrame);
+    }
+    private void startFling(MotionEvent e) {
+        if(velocity==null || pinching || panning || !scroll.moving()) return;
+        velocity.computeCurrentVelocity(1000);
+        flingHorizontal=scroll.horizontal();
+        float speed=0;
+        for(int i=0;i<2;i++) speed+=flingHorizontal ? velocity.getXVelocity(e.getPointerId(i)) : velocity.getYVelocity(e.getPointerId(i));
+        if(!fling.start(speed/2,SCROLL_STEP_DP*density,260*density)) return;
+        flingTime=SystemClock.uptimeMillis();
+        postOnAnimation(flingFrame);
+    }
+    private static final float SCROLL_STEP_DP=24;
+    private static float middle(MotionEvent e,boolean horizontal) {
+        float sum=0;
+        for(int i=0;i<3;i++) sum+=horizontal ? e.getX(i) : e.getY(i);
+        return sum/3;
+    }
+    public interface DesktopGesture { void run(int direction); }
+    private DesktopGesture desktopGesture;
+    /** Workspaces and window list. The host decides what each direction does. */
+    public void setDesktopGesture(DesktopGesture gesture) { desktopGesture=gesture; }
+    private boolean threeFingers(MotionEvent e,int action) {
+        if(action==MotionEvent.ACTION_POINTER_DOWN && e.getPointerCount()==3 && !dragging && !pinching && !panning) {
+            cancelGesture();
+            triple.begin(middle(e,true),middle(e,false));
+            return true;
+        }
+        if(!triple.active()) return false;
+        if(action==MotionEvent.ACTION_MOVE && e.getPointerCount()==3) {
+            int direction=triple.update(middle(e,true),middle(e,false),56*density);
+            if(direction!=DesktopInput.TripleSwipe.NONE && desktopGesture!=null) {
+                performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                desktopGesture.run(direction);
+            }
+        } else if(action==MotionEvent.ACTION_POINTER_UP && e.getPointerCount()==3) {
+            // Same as a laptop: the middle button opens a link in a new tab
+            // and pastes the selection in a terminal.
+            if(trackpad && triple.tap(middle(e,true),middle(e,false),slop*1.5f) &&
+                e.getEventTime()-e.getDownTime()<ViewConfiguration.getDoubleTapTimeout()) click(2);
+            triple.end();
+        } else if(action!=MotionEvent.ACTION_MOVE) triple.end();
+        return true;
+    }
+
+    /** A pen points at the exact place in both pointer modes. It hovers,
+     * its side button is the secondary click, and its eraser the middle one. */
+    private static boolean stylus(MotionEvent e) {
+        int tool=e.getToolType(0);
+        return tool==MotionEvent.TOOL_TYPE_STYLUS || tool==MotionEvent.TOOL_TYPE_ERASER;
+    }
+    private int penButton;
+    private boolean pen(MotionEvent e) {
+        if(!frames.active() || controlsOpen || wire==null || target.isEmpty() || image==null) return false;
+        int action=DesktopInput.penAction(e.getActionMasked());
+        boolean ending=action==MotionEvent.ACTION_UP || action==MotionEvent.ACTION_CANCEL;
+        if(penButton==0 && !inside(e.getX(),e.getY())) return false;
+        usePhysicalMouse(false);
+        x=DesktopInput.pixel(e.getX(),target.left,target.width(),frameWidth);
+        y=DesktopInput.pixel(e.getY(),target.top,target.height(),frameHeight);
+        padX=x; padY=y;
+        if(action==MotionEvent.ACTION_DOWN) {
+            if(touching) cancelGesture();
+            stopFling();
+            requestFocus();
+            flushComposing();
+            // Raw 211 means that the pen went down with its button held.
+            boolean side=e.getActionMasked()!=action ||
+                (e.getButtonState()&(MotionEvent.BUTTON_STYLUS_PRIMARY|MotionEvent.BUTTON_SECONDARY))!=0;
+            penButton=side ? 4 : e.getToolType(0)==MotionEvent.TOOL_TYPE_ERASER ? 2 : 1;
+            pointer(0,x,y);
+            pointer(penButton,x,y);
+        } else if(ending) {
+            if(penButton!=0) pointer(0,x,y);
+            penButton=0;
+        } else if(action==MotionEvent.ACTION_MOVE || action==MotionEvent.ACTION_HOVER_MOVE ||
+                action==MotionEvent.ACTION_HOVER_ENTER) move(penButton);
+        if(pointer!=null) postInvalidateOnAnimation();
+        return true;
+    }
+
     private void beginPadDrag() {
         if(!dragging && pad.dragging()) {
             dragging=true;
@@ -663,7 +953,18 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
     @Override public boolean onTouchEvent(MotionEvent e) {
         int action=e.getActionMasked();
         if (!frames.active() || controlsOpen || wire==null || target.isEmpty()) return false;
+        if(stylus(e)) return pen(e);
         if(e.isFromSource(InputDevice.SOURCE_MOUSE)) return mouse(e);
+        // A palm resting beside the pen must not click or move anything.
+        if(penButton!=0) return true;
+        usePhysicalMouse(false);
+        if(action==MotionEvent.ACTION_DOWN) {
+            stopFling();
+            triple.end();
+            if(velocity==null) velocity=VelocityTracker.obtain(); else velocity.clear();
+        }
+        if(velocity!=null) velocity.addMovement(e);
+        if(threeFingers(e,action)) return true;
         // The remaining fingers of a cancelled gesture must never turn into
         // a new pinch, click or drag after a focus change or palm contact.
         if(action!=MotionEvent.ACTION_DOWN && !touching) return true;
@@ -717,6 +1018,7 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
                     click(4);
                     secondary=true;
                 }
+                if(scrolling && e.getPointerCount()==2) startFling(e);
                 // End the gesture with the original pair. Replacing a
                 // finger must not reuse their span or scroll origin.
                 cancelGesture();
@@ -765,6 +1067,7 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
         int action=e.getActionMasked();
         // Ignore the letterbox, except when finishing an existing drag.
         if(mouseButtons==0 && !inside(e.getX(),e.getY())) return false;
+        usePhysicalMouse(true);
         if(action==MotionEvent.ACTION_DOWN) { requestFocus(); flushComposing(); }
         x=DesktopInput.pixel(e.getX(),target.left,target.width(),frameWidth);
         y=DesktopInput.pixel(e.getY(),target.top,target.height(),frameHeight);
@@ -788,16 +1091,20 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
         return true;
     }
     @Override public boolean onHoverEvent(MotionEvent e) {
+        if(stylus(e)) return pen(e) || super.onHoverEvent(e);
         return (e.isFromSource(InputDevice.SOURCE_MOUSE) && mouse(e)) || super.onHoverEvent(e);
     }
     @Override public boolean onGenericMotionEvent(MotionEvent e) {
+        if(stylus(e)) return super.onGenericMotionEvent(e);
         if(e.isFromSource(InputDevice.SOURCE_MOUSE) || e.getActionMasked()==MotionEvent.ACTION_SCROLL)
             return mouse(e);
         return super.onGenericMotionEvent(e);
     }
     @Override public PointerIcon onResolvePointerIcon(MotionEvent e,int index) {
-        return PointerIcon.getSystemIcon(getContext(),
-            frames.active() && !controlsOpen && inside(e.getX(index),e.getY(index)) ? PointerIcon.TYPE_NULL : PointerIcon.TYPE_ARROW);
+        if(!frames.active() || controlsOpen || !inside(e.getX(index),e.getY(index)))
+            return PointerIcon.getSystemIcon(getContext(),PointerIcon.TYPE_ARROW);
+        // The pen already has the pointer drawn by this view.
+        return stylus(e) ? PointerIcon.getSystemIcon(getContext(),PointerIcon.TYPE_NULL) : mouseIcon();
     }
     private void flushComposing() {
         if(imeConnection!=null && !imeConnection.composing.isEmpty()) imeConnection.finishComposingText();
@@ -862,8 +1169,11 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
     public void setApplicationMenu(Runnable callback) { applicationMenu=callback; }
     @Override public void onWindowFocusChanged(boolean focus) {
         super.onWindowFocusChanged(focus);
-        if(focus) resumeLayout();
-        else {
+        if(focus) {
+            resumeLayout();
+            // Android only lets the focused window look at the clipboard.
+            if(shareClipboard && displayed && !closed) shareAndroidText();
+        } else {
             pauseLayout();
             releaseInput();
         }
@@ -881,6 +1191,9 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
         }
         held.clear(); accent=0; standaloneMeta=-1;
         cancelGesture();
+        stopFling();
+        triple.end();
+        if(penButton!=0) { penButton=0; pointer(0,x,y); }
         wheelX=wheelY=0;
         synchronized(motionLock) { tail=null; samples.reset(); }
         if(mouseButtons!=0) pointer(0,x,y);

@@ -1,0 +1,184 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Terminal menu for system administration. Opened by the user from the app or
+# from the Xfce menu. It installs nothing without an explicit choice, and apt
+# always shows the packages and asks before downloading them.
+set -uo pipefail
+umask 077
+config=$HOME/.ssh/config
+mint=$'\e[1;36m' dim=$'\e[2m' warn=$'\e[1;33m' off=$'\e[0m'
+
+title() { printf '\n%s%s%s\n\n' "$mint" "$1" "$off"; }
+ask() { local _line=; IFS= read -r -e -p "$1" _line || return 1; printf -v "$2" %s "$_line"; }
+pause() { local _; read -rsn1 -p "${dim}Pulsa una tecla para continuar${off}" _ || :; echo; }
+
+install_kit() {
+    local name=$1
+    shift
+    title "$name"
+    printf 'Se instalará con apt, que te enseñará el tamaño antes de descargar:\n%s\n\n' "$*"
+    if sudo apt-get update && sudo apt-get install --no-install-recommends "$@"; then
+        printf '\n%sListo.%s\n' "$mint" "$off"
+        return 0
+    fi
+    printf '\n%sNo se ha completado la instalación.%s\n' "$warn" "$off"
+    return 1
+}
+need_ssh() {
+    command -v ssh >/dev/null && return 0
+    install_kit 'Falta el cliente de SSH' openssh-client && command -v ssh >/dev/null
+}
+
+# Only names are read from the configuration. Patterns are not servers.
+saved_hosts() {
+    [[ -f $config && -r $config ]] || return 0
+    local words name
+    # An array keeps "*" as text instead of expanding it to file names.
+    while read -ra words; do
+        [[ ${words[0]-} == [Hh][Oo][Ss][Tt] ]] || continue
+        for name in "${words[@]:1}"; do
+            name=${name//\"/}
+            if [[ $name =~ ^[A-Za-z0-9_][A-Za-z0-9._-]*$ ]]; then printf '%s\n' "$name"; fi
+        done
+    done <"$config"
+}
+# user@server:port, with every part limited to what a host name can hold.
+parse_target() {
+    [[ $1 =~ ^(([A-Za-z0-9_][A-Za-z0-9._-]*)@)?([A-Za-z0-9][A-Za-z0-9.-]*)(:([0-9]{1,5}))?$ ]] || return 1
+    user=${BASH_REMATCH[2]} host=${BASH_REMATCH[3]} port=${BASH_REMATCH[5]}
+    [[ -z $port ]] || (( 10#$port >= 1 && 10#$port <= 65535 ))
+}
+save_target() {
+    local name line
+    ask 'Nombre para guardarlo (vacío para no guardarlo): ' name || return 0
+    [[ -n $name ]] || return 0
+    if [[ ! $name =~ ^[A-Za-z0-9_][A-Za-z0-9._-]*$ ]]; then
+        echo 'Usa solo letras, números, puntos y guiones. No se ha guardado.'
+        return 0
+    fi
+    while IFS= read -r line; do
+        if [[ $line == "$name" ]]; then echo 'Ese nombre ya existe. No se ha cambiado.'; return 0; fi
+    done < <(saved_hosts)
+    mkdir -p -m 700 "$HOME/.ssh" || return 0
+    {
+        # A file without a final line break must not swallow the new entry.
+        [[ ! -s $config || -z $(tail -c1 "$config") ]] || echo
+        printf '\nHost %s\n    HostName %s\n' "$name" "$host"
+        [[ -z $user ]] || printf '    User %s\n' "$user"
+        [[ -z $port ]] || printf '    Port %s\n' "$port"
+        printf '    ServerAliveInterval 30\n'
+    } >>"$config"
+    printf 'Guardado. Desde cualquier terminal: ssh %s\n' "$name"
+}
+pick_server() {
+    local hosts=() reply i
+    user= host= port=
+    mapfile -t hosts < <(saved_hosts)
+    title "$1"
+    for i in "${!hosts[@]}"; do printf '  %2d  %s\n' "$((i+1))" "${hosts[i]}"; done
+    (( ${#hosts[@]} )) || echo 'Todavía no hay servidores guardados.'
+    echo
+    ask 'Número, o usuario@servidor:puerto (vacío para volver): ' reply || return 1
+    [[ -n $reply ]] || return 1
+    if [[ $reply =~ ^[0-9]{1,4}$ ]] && (( 10#$reply >= 1 && 10#$reply <= ${#hosts[@]} )); then
+        host=${hosts[10#$reply-1]}
+        return 0
+    fi
+    if ! parse_target "$reply"; then
+        echo 'No parece un servidor. Ejemplo: admin@192.168.1.10:22'
+        pause
+        return 1
+    fi
+    save_target
+}
+connect() {
+    need_ssh || { pause; return; }
+    pick_server 'Conectar a un servidor' || return 0
+    local args=()
+    [[ -z $port ]] || args+=(-p "$port")
+    [[ -z $user ]] || args+=(-l "$user")
+    echo
+    ssh "${args[@]}" -- "$host" || printf '\n%sLa conexión ha terminado con un aviso.%s\n' "$warn" "$off"
+    pause
+}
+share_key() {
+    need_ssh || { pause; return; }
+    if [[ ! -f $HOME/.ssh/id_ed25519.pub ]]; then
+        title 'Crear una llave para entrar sin contraseña del servidor'
+        echo 'La llave privada no sale de este Debian. Puedes protegerla con una frase.'
+        mkdir -p -m 700 "$HOME/.ssh"
+        # The default comment would publish the user and host names.
+        ssh-keygen -t ed25519 -C penguinshell -f "$HOME/.ssh/id_ed25519" || { pause; return; }
+    fi
+    pick_server 'Copiar la llave a un servidor' || return 0
+    local args=()
+    [[ -z $port ]] || args+=(-p "$port")
+    ssh-copy-id -i "$HOME/.ssh/id_ed25519.pub" "${args[@]}" "${user:+$user@}$host" || :
+    pause
+}
+sound() {
+    if [[ ! -x /usr/bin/pulseaudio ]]; then
+        install_kit 'Sonido del escritorio' pulseaudio pulseaudio-utils pavucontrol libasound2-plugins ||
+            { pause; return; }
+    fi
+    setsid /bin/bash "$DESK/sound-xfce" >/dev/null 2>&1 &
+    echo 'El sonido está activo. Si un programa ya estaba abierto, ciérralo y vuelve a abrirlo.'
+    pause
+}
+kits() {
+    local reply
+    while :; do
+        title 'Instalar herramientas'
+        cat <<'MENU'
+   1  Básicas            ssh, tmux, htop, ncdu, rsync, jq
+   2  Redes              dig, mtr, nmap, traceroute, whois, iperf3
+   3  Escritorio remoto  Remmina con RDP y VNC
+   4  Archivos remotos   FileZilla y Meld para comparar
+   5  Navegador          Firefox en español
+   6  Datos y registros  DB Browser para SQLite y lnav
+   7  Automatización     Ansible
+   0  Volver
+
+MENU
+        ask 'Elige un número: ' reply || return 0
+        case "$reply" in
+          1) install_kit 'Básicas' openssh-client tmux htop ncdu rsync jq ;;
+          2) install_kit 'Redes' bind9-dnsutils mtr-tiny nmap traceroute whois iperf3 ;;
+          3) install_kit 'Escritorio remoto' remmina remmina-plugin-rdp remmina-plugin-vnc ;;
+          4) install_kit 'Archivos remotos' filezilla meld ;;
+          5) install_kit 'Navegador' firefox-esr firefox-esr-l10n-es-es ;;
+          6) install_kit 'Datos y registros' sqlitebrowser lnav ;;
+          7) install_kit 'Automatización' ansible-core ;;
+          0|'') return 0 ;;
+          *) continue ;;
+        esac
+        pause
+    done
+}
+
+case "${1-}" in
+  ssh) connect; exit 0 ;;
+  sound) sound; exit 0 ;;
+  kits) kits; exit 0 ;;
+  '') ;;
+  *) exit 2 ;;
+esac
+while :; do
+    title 'Penguin Administración'
+    cat <<'MENU'
+   1  Conectar a un servidor por SSH
+   2  Entrar en un servidor sin contraseña (copiar llave)
+   3  Instalar herramientas
+   4  Activar el sonido
+   0  Cerrar
+
+MENU
+    ask 'Elige un número: ' choice || exit 0
+    case "$choice" in
+      1) connect ;;
+      2) share_key ;;
+      3) kits ;;
+      4) sound ;;
+      0) exit 0 ;;
+    esac
+done

@@ -148,6 +148,36 @@ PICK="$HOME/Descargas/other.pdf" action pdf
 if action 'pdf; exit 0'; then exit 1; else [[ $? == 2 ]]; fi
 echo 'Document and PDF actions passed'
 
+# The administration menu. Servers only come from the user's own configuration
+# and whatever is typed must never reach ssh as an option or a command.
+ln -s "$(command -v tail)" "$bin/tail"
+cat >"$bin/ssh" <<'STUB'
+#!/bin/bash
+printf '%s|' "$@" >"$TEST/result"
+STUB
+chmod +x "$bin/ssh"
+admin() { rm -f "$tmp/result"; printf -- "$1" | PATH="$bin" /bin/bash "$DESK/admin-xfce" ssh >"$tmp/screen" 2>&1; }
+admin 'admin@192.168.1.10:2222\nweb uno\nx'
+[[ $(<"$tmp/result") == '-p|2222|-l|admin|--|192.168.1.10|' && ! -e $HOME/.ssh/config ]]
+admin 'root@servidor.example\nweb\nx'
+[[ $(<"$tmp/result") == '-l|root|--|servidor.example|' ]]
+grep -Fx '    HostName servidor.example' "$HOME/.ssh/config"
+[[ $(stat -c %a "$HOME/.ssh/config") == 600 ]]
+printf 'Host *\n  Port 22\nhost "nas" *.lan !malo\n' >>"$HOME/.ssh/config"
+admin '2\nx'
+[[ $(<"$tmp/result") == '--|nas|' ]]
+grep -F '1  web' "$tmp/screen"
+if grep -F '*' "$tmp/screen"; then exit 1; fi
+admin 'otro\nweb\nx'
+[[ $(grep -c '^Host web$' "$HOME/.ssh/config") == 1 ]]
+for bad in '-oProxyCommand=id' 'a b' 'x;id' '$(id)' 'a@-b' 'host:0' 'host:70000' '99'; do
+    admin "${bad//%/%%}\\nx" || :
+    if [[ -e $tmp/result && $bad != 99 ]]; then echo "Accepted $bad" >&2; exit 1; fi
+done
+for verb in admin ssh kits sound; do grep -F "|$verb" "$DESK/start-xfce" >/dev/null; done
+rm "$bin/ssh"
+echo 'Server list, saved names and rejected destinations passed'
+
 mkdir -p "$XDG_CONFIG_HOME/xfce4"
 echo VNC-0 > "$tmp/output"
 init_wall() { PATH="$bin" /bin/bash "$DESK/backdrop-xfce" init; }

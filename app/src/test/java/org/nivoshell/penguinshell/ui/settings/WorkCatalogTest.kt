@@ -34,7 +34,7 @@ class WorkCatalogTest {
     }
 
     @Test fun allowListedDesktopOnly() {
-        assertEquals(16, WorkLinux.entries.map { it.target }.toSet().size)
+        assertEquals(19, WorkLinux.entries.map { it.target }.toSet().size)
         for (item in WorkLinux.entries) {
             assertEquals(item.verb, DesktopCommand.parse("xfce " + item.verb))
             assertTrue(item.target.matches(Regex("[a-z]+")))

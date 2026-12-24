@@ -150,4 +150,19 @@ public final class DisplaySizeTest {
         assertEquals(0,DisplaySize.panelInset(2400,1080,648,0,105,80,150));
         assertEquals(5,DisplaySize.panelInset(2400,1080,648,0,105,79,150));
     }
+
+    @Test public void externalMonitorShowsFullHdOnlyWithMostSpace() {
+        assertArrayEquals(new int[]{1920,1080},DisplaySize.fit(1920,1080,1f,1));
+        assertArrayEquals(new int[]{1920,1080},DisplaySize.fit(3840,2160,1.5f,1));
+        for(int[] view:new int[][]{{1920,1080},{2560,1080},{3440,1440},{1080,1920},{1280,1024},{2048,1536}}) {
+            int[] size=DisplaySize.fit(view[0],view[1],1f,1);
+            // DesktopWire refuses anything past these limits.
+            assertTrue(size[0]<=1920 && size[1]<=1920 && size[0]*size[1]<=2097152);
+            for(int mode=-1;mode<=0;mode++) {
+                int[] other=DisplaySize.fit(view[0],view[1],1f,mode);
+                assertTrue(other[0]<=1800 && other[1]<=1800);
+            }
+        }
+        assertTrue(DisplaySize.fit(3088,1440,3.5f,1)[0]<=1800);
+    }
 }

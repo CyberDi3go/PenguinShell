@@ -69,6 +69,18 @@ final class DesktopInput {
         return keep;
     }
 
+    /** One UI replaces the standard touch actions with 211 to 214 while the
+     * button of the pen is held. Map them back to down, up, move and cancel. */
+    static int penAction(int action) {
+        switch(action) {
+            case 211: return 0; // ACTION_DOWN
+            case 212: return 1; // ACTION_UP
+            case 213: return 2; // ACTION_MOVE
+            case 214: return 3; // ACTION_CANCEL
+            default: return action;
+        }
+    }
+
     // A rapid touch in a distant part of the trackpad starts fresh motion.
     static boolean startsDrag(long lastTap,long time,int timeout,float dx,float dy,int slop) {
         return lastTap>0 && time>=lastTap && time-lastTap<timeout
@@ -145,6 +157,55 @@ final class DesktopInput {
         }
     }
 
+    /** Three fingers act on the desktop instead of the window under them. */
+    static final class TripleSwipe {
+        static final int NONE=0, LEFT=1, RIGHT=2, UP=3, DOWN=4;
+        private float startX,startY;
+        private boolean active,used;
+        void begin(float x,float y) { startX=x; startY=y; active=true; used=false; }
+        void end() { active=false; }
+        boolean active() { return active; }
+        /** One action per gesture. A diagonal without a clear axis does nothing. */
+        int update(float x,float y,float threshold) {
+            if(!active || used) return NONE;
+            float dx=x-startX,dy=y-startY,ax=Math.abs(dx),ay=Math.abs(dy);
+            if(Math.max(ax,ay)<threshold || Math.max(ax,ay)<1.5f*Math.min(ax,ay)) return NONE;
+            used=true;
+            return ax>ay ? (dx<0 ? LEFT : RIGHT) : (dy<0 ? UP : DOWN);
+        }
+        boolean tap(float x,float y,float slop) {
+            return active && !used && Math.hypot(x-startX,y-startY)<=slop;
+        }
+    }
+
+    /** Keeps a two-finger scroll rolling after the fingers leave. X only
+     * accepts whole wheel steps, so carry the remainder between frames. */
+    static final class Fling {
+        private static final double DECAY_PER_SECOND=3.4;
+        private double velocity,remainder;
+        /** Velocity in pixels per second, step in pixels per wheel tick. */
+        boolean start(float pixels,float step,float minimum) {
+            remainder=0;
+            velocity=Math.abs(pixels)<minimum || step<=0 ? 0 :
+                Math.max(-70,Math.min(70,pixels/step));
+            return active();
+        }
+        void stop() { velocity=remainder=0; }
+        boolean active() { return velocity!=0; }
+        int advance(long elapsedMs) {
+            if(velocity==0) return 0;
+            double dt=Math.max(1,Math.min(elapsedMs,50))/1000d;
+            double left=Math.exp(-DECAY_PER_SECOND*dt);
+            remainder+=velocity*(1-left)/DECAY_PER_SECOND;
+            velocity*=left;
+            int ticks=(int)remainder;
+            remainder-=ticks;
+            // Isolated late steps look like a glitch. End while still moving.
+            if(Math.abs(velocity)<4) velocity=0;
+            return ticks;
+        }
+    }
+
     static final class Pinch {
         private float span;
         void begin(float distance) { span=distance; }
@@ -207,5 +268,6 @@ final class DesktopInput {
         }
 
         boolean horizontal() { return axis==1; }
+        boolean moving() { return axis!=0; }
     }
 }
