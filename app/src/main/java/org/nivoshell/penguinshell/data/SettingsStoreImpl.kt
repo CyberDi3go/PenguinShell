@@ -22,8 +22,9 @@ import java.io.File
  * `clave = valor`, ver [ConfigParser]), escrito de forma atómica. Hilo seguro.
  *
  * - Primera vez en la 1.1.0: se migran los ajustes de SharedPreferences (1.0.x) al archivo.
- * - Archivo roto al arrancar: valores por defecto, aviso en [consumeStartupWarnings] y el
- * original se conserva como `config.roto` (no se borra).
+ * - Una línea que esta versión no entiende se salta y el resto se conserva. Si no se puede leer
+ * nada, valores por defecto. En los dos casos hay aviso en [consumeStartupWarnings] y el original
+ * queda como `config.broken`.
  */
 class SettingsStoreImpl(context: Context) : SettingsStore {
     private val app = context.applicationContext
@@ -86,26 +87,30 @@ class SettingsStoreImpl(context: Context) : SettingsStore {
             save(migrated)
             return migrated
         }
-        val result = try {
-            if (base.length() > ConfigParser.MAX_BYTES) {
-                ConfigParser.Result.Fail(listOf("el fichero es demasiado grande"))
-            } else {
-                ConfigParser.parse(file.readFully())
-            }
-        } catch (e: Exception) {
-            ConfigParser.Result.Fail(listOf("no se pudo leer (${e.javaClass.simpleName})"))
+        val stored = try {
+            if (base.length() > ConfigParser.MAX_BYTES) null else ConfigParser.parseStored(file.readFully())
+        } catch (_: Exception) {
+            null
         }
-        return when (result) {
+        if (stored == null) {
+            warnings += brokenWarning(keepOriginal())
+            return sanitize(TerminalSettings())
+        }
  // El archivo guardado no trae alias (viven en LocalStore); si los trajera, se ignoran aquí.
-            is ConfigParser.Result.Ok -> migrateRelief(migrateQuiet(migrateHaptic(sanitize(result.parsed.applyTo(TerminalSettings())))))
-            is ConfigParser.Result.Fail -> {
-                val kept = try {
-                    base.copyTo(File(app.filesDir, BROKEN_FILE), overwrite = true); true
-                } catch (_: Exception) { false }
-                warnings += brokenWarning(result.errors.firstOrNull(), kept)
-                sanitize(TerminalSettings())
-            }
+        val read = sanitize(stored.parsed.applyTo(TerminalSettings()))
+        if (stored.skipped.isNotEmpty()) {
+            warnings += skippedWarning(stored.skipped.first(), keepOriginal())
+            // Written again without those lines, so the same warning does not return at every start.
+            save(read)
         }
+        return migrateRelief(migrateQuiet(migrateHaptic(read)))
+    }
+
+    private fun keepOriginal(): Boolean = try {
+        file.baseFile.copyTo(File(app.filesDir, BROKEN_FILE), overwrite = true)
+        true
+    } catch (_: Exception) {
+        false
     }
 
  /** `haptic` pasa a on por defecto; se migra una sola vez (ver [HapticMigration]). */
@@ -188,10 +193,12 @@ class SettingsStoreImpl(context: Context) : SettingsStore {
         private const val KEY_HAPTIC_V30 = "haptic_default_on_v30"
         const val MAX_FAVS = 50
 
-        fun brokenWarning(firstError: String?, kept: Boolean): String =
-            "config: el fichero de configuración está dañado" +
-                (firstError?.let { " ($it)" } ?: "") +
-                ". Se empieza con los valores iniciales" +
+        fun skippedWarning(first: String, kept: Boolean): String =
+            "config: hay ajustes que esta versión no entiende ($first). El resto se conserva" +
+                (if (kept) "; el original queda en $BROKEN_FILE." else ".")
+
+        fun brokenWarning(kept: Boolean): String =
+            "config: el fichero de configuración está dañado. Se empieza con los valores iniciales" +
                 (if (kept) "; el original queda en $BROKEN_FILE." else ".")
 
         fun parseFavs(json: String?): List<String> = try {

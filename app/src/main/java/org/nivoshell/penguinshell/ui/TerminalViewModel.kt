@@ -73,9 +73,7 @@ import android.os.Build
 import org.nivoshell.penguinshell.R
 import org.nivoshell.penguinshell.ui.settings.WorkPage
 import org.nivoshell.penguinshell.ui.settings.WorkLinux
-import org.nivoshell.penguinshell.api.BackupService
 import org.nivoshell.penguinshell.ui.ansi.AnsiParser
-import org.nivoshell.penguinshell.ui.fake.FakeBackupService
 
 /** Petición de permiso en curso. Igualdad por identidad: cada petición es única. */
 class PermissionRequest(val permission: String, val retryLine: String?)
@@ -225,7 +223,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
         canOpenWork() && workPage == null && mobilePrompt() &&
         !linuxSetupBusy && pendingLinuxCommand == null &&
         !confirmStop && !running && pendingPermission == null &&
-        !backupBusy && !filesExportBusy && !transferPending() &&
+        !filesExportBusy && !transferPending() &&
         (screen == Screen.Terminal || screen == Screen.Settings || screen == Screen.Palette)
 
     internal fun openMobile() {
@@ -710,14 +708,6 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
  /** Ancho visible máximo (en caracteres) de las líneas en pantalla, para el scroll horizontal. */
     var maxLineChars by mutableIntStateOf(0)
         private set
-
- /** Mensaje del último export/import (null = nada que mostrar). */
-    var backupMessage by mutableStateOf<String?>(null)
-        private set
-    var backupBusy by mutableStateOf(false)
-        private set
-
-    private var backupService: BackupService? = null
 
     private var nextId = 0L
     private val historyCursor = org.nivoshell.penguinshell.ui.terminal.HistoryCursor()
@@ -1673,16 +1663,22 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
             appendError("El motor no está disponible. Para salir: 3 dedos quietos o la esquina superior derecha.")
             return
         }
+        runEngine(isPermissionRetry, after = {
+            promptExit = runCatching { eng.lastExitCode() }.getOrNull()
+            onNetCommandCompleted(line)
+        }) { eng.execute(line) }
+    }
+
+    private fun runEngine(retry: Boolean = false, after: () -> Unit = {}, events: () -> kotlinx.coroutines.flow.Flow<EngineEvent>) {
         currentJob = viewModelScope.launch {
             execMutex.withLock {
                 running = true
-                currentIsRetry = isPermissionRetry
+                currentIsRetry = retry
                 try {
-                    eng.execute(line).collect { handle(it) }
-                    promptExit = runCatching { eng.lastExitCode() }.getOrNull()
-                    onNetCommandCompleted(line)
+                    events().collect { handle(it) }
+                    after()
                     consecutiveFailures = 0
-                    pendingConfirm = runCatching { eng.pendingConfirmation() }.getOrNull()
+                    pendingConfirm = runCatching { engine?.pendingConfirmation() }.getOrNull()
                 } catch (e: CancellationException) {
                     appendSystem("^C")
                     throw e
@@ -1710,10 +1706,9 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
             EngineEvent.OpenSettings -> screen = Screen.Settings
             is EngineEvent.OpenManual -> screen = Screen.Manual(ev.topic)
             is EngineEvent.RequestPermission -> onPermissionRequested(ev)
- // Nacen en core/: la UI no abre selector. SAF solo para el backup.
-            EngineEvent.CaptureTerminal,
-            EngineEvent.PickConfigFile,
-            is EngineEvent.ExportConfigFile -> appendSystem(SAF_NOT_AVAILABLE)
+            EngineEvent.CaptureTerminal -> captureTick++
+            EngineEvent.PickConfigFile -> pickConfigImport = true
+            is EngineEvent.ExportConfigFile -> pendingConfigExport = ev.name to ev.text
  // 1.1.0 (LÓGICA): la paleta ya existe.
             EngineEvent.OpenPalette -> openPalette()
  // 1.2.2: overlays a pantalla completa en la terminal.
@@ -2324,13 +2319,10 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
         org.nivoshell.penguinshell.data.ConfigParser.render(_settings.value).toByteArray(Charsets.UTF_8)
 
     private fun applyLauncherSettings(bytes: ByteArray): Boolean {
-        return when (val parsed = org.nivoshell.penguinshell.data.ConfigParser.parse(bytes)) {
-            is org.nivoshell.penguinshell.data.ConfigParser.Result.Ok -> {
-                settingsHolder.value.update { parsed.parsed.applyTo(it) }
-                true
-            }
-            is org.nivoshell.penguinshell.data.ConfigParser.Result.Fail -> false
-        }
+        // The copy may come from another version. What this one knows is still worth restoring.
+        val stored = org.nivoshell.penguinshell.data.ConfigParser.parseStored(bytes) ?: return false
+        settingsHolder.value.update { stored.parsed.applyTo(it) }
+        return true
     }
 
  /** Tras ejecutarse `linux red|net …`: refresca el indicador y, con `off` y sesión abierta, pregunta. */
@@ -3010,55 +3002,52 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
         submit("open $fav")
     }
 
- // ---------------------------------------------------------------- copia de seguridad
+ // ---------------------------------------------------------------- `config` con el selector y `screenshot`
 
-    private suspend fun backup(): BackupService {
-        backupService?.let { return it }
-        val store = settingsHolder.value
-        val svc = withContext(Dispatchers.Default) {
-            runCatching { AppDependencies.createBackupService(getApplication(), store) }.getOrNull()
-        } ?: FakeBackupService
-        backupService = svc
-        return svc
-    }
+    /** Name and text that `config export file` is about to save. */
+    var pendingConfigExport by mutableStateOf<Pair<String, String>?>(null)
+        private set
+    var pickConfigImport by mutableStateOf(false)
+        private set
+    /** Grows with each `screenshot`. SystemRequests copies the window, because a ViewModel has none. */
+    var captureTick by mutableIntStateOf(0)
+        private set
 
-    fun exportBackup() {
-        if (backupBusy) return
-        backupBusy = true
-        backupMessage = null
+    fun onConfigExportDestination(uri: Uri?) {
+        val (_, text) = pendingConfigExport ?: return
+        pendingConfigExport = null
+        if (uri == null) return appendSystem("config export: cancelado.")
         viewModelScope.launch {
-            val r = try {
-                backup().export()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (t: Throwable) {
-                Result.failure(t)
+            val done = withContext(Dispatchers.IO) {
+                runCatching { org.nivoshell.penguinshell.data.ConfigIo.write(getApplication(), uri, text) }.isSuccess
             }
-            backupMessage = r.fold(
-                onSuccess = { "Copia guardada: $it" },
-                onFailure = { "No se pudo exportar: ${it.message ?: it.javaClass.simpleName}" },
-            )
-            backupBusy = false
+            if (done) appendSystem("Configuración guardada.") else appendError("config export: no se pudo guardar el fichero.")
+            followTick++
         }
     }
 
-    fun importBackup(uri: Uri) {
-        if (backupBusy) return
-        backupBusy = true
-        backupMessage = null
+    /** The chosen file is only staged: its changes are listed and wait for Enter. */
+    fun onConfigImportPicked(uri: Uri?) {
+        if (!pickConfigImport) return
+        pickConfigImport = false
+        val eng = engine
+        if (uri == null || eng == null) return appendSystem("config import: cancelado.")
+        runEngine { eng.importConfig(uri) }
+        followTick++
+    }
+
+    fun saveCapture(bitmap: android.graphics.Bitmap?) {
+        if (bitmap == null) return appendError("screenshot: no se pudo copiar la pantalla.")
         viewModelScope.launch {
-            val r = try {
-                backup().import(uri)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (t: Throwable) {
-                Result.failure(t)
+            val name = withContext(Dispatchers.IO) {
+                try {
+                    runCatching { org.nivoshell.penguinshell.data.ConfigIo.savePicture(getApplication(), bitmap) }.getOrNull()
+                } finally {
+                    bitmap.recycle()
+                }
             }
-            backupMessage = r.fold(
-                onSuccess = { "Configuración importada." },
-                onFailure = { "No se pudo importar: ${it.message ?: it.javaClass.simpleName}" },
-            )
-            backupBusy = false
+            if (name != null) appendSystem("Imagen guardada en Imágenes/$name") else appendError("screenshot: no se pudo guardar la imagen.")
+            followTick++
         }
     }
 
@@ -3069,10 +3058,6 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
         org.nivoshell.penguinshell.core.HistoryClear.remove("cwd")
         linux?.finish()
         super.onCleared()
-    }
-
-    fun clearBackupMessage() {
-        backupMessage = null
     }
 
     /** A real Home press returns to the current preference without submitting a
@@ -3148,6 +3133,5 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
         const val MAX_CONSECUTIVE_FAILURES = 3
         const val LINUX_UNAVAILABLE = "Linux no está disponible en esta versión."
         const val LINUX_ENDED = "[Sesión de Linux terminada]"
-        const val SAF_NOT_AVAILABLE = "No disponible. Exporta o importa una copia."
     }
 }

@@ -209,6 +209,14 @@ object ConfigSchema {
         else if (args.size == 1 && args[0].equals("keyboard", true)) listOf("keyboard-auto")
         else args
 
+    /**
+     * Keys that existed once. A file or a profile saved by an older version may still have them:
+     * they are skipped without a word. Add a key here when it leaves [KEYS].
+     */
+    private val RETIRED = setOf("collision-sound")
+
+    fun retired(name: String): Boolean = name.trim().lowercase().let { it in RETIRED && it !in byName }
+
     private val byName = KEYS.associateBy { it.name }.let { m -> m + ALIASES.mapValues { m.getValue(it.value) } }
 
     fun find(name: String): Key? = byName[name.trim().lowercase()]

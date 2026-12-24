@@ -14,10 +14,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import org.nivoshell.penguinshell.ui.PermissionRequest
@@ -26,6 +28,7 @@ import org.nivoshell.penguinshell.ui.TerminalViewModel
 /**
  * Peticiones al sistema que nacen de órdenes del motor:
  * - permisos en el momento de uso (lista cerrada en TerminalViewModel.ALLOWED_PERMISSIONS);
+ * - la copia de la ventana de `screenshot` y los selectores de `config export file` y `config import`;
  * - SAF para el ZIP de documentos y la copia de Debian (CreateDocument / OpenDocument).
  * Se compone en la raíz para que los resultados lleguen aunque cambie la pantalla.
  * Nunca pide nada al arrancar: solo reacciona a una petición pendiente.
@@ -124,6 +127,69 @@ fun SystemRequests(vm: TerminalViewModel) {
             backupImportOpen = false
             vm.onBackupImportPicked(null)
         }
+    }
+
+    var configExportOpen by rememberSaveable { mutableStateOf(false) }
+    val configExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        configExportOpen = false
+        vm.onConfigExportDestination(uri)
+    }
+    val configExport = vm.pendingConfigExport
+    LaunchedEffect(configExport) {
+        val name = configExport?.first ?: return@LaunchedEffect
+        if (configExportOpen) return@LaunchedEffect
+        configExportOpen = true
+        try {
+            configExportLauncher.launch(name)
+        } catch (_: Exception) {
+            configExportOpen = false
+            vm.onConfigExportDestination(null)
+        }
+    }
+    var configImportOpen by rememberSaveable { mutableStateOf(false) }
+    val configImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        configImportOpen = false
+        vm.onConfigImportPicked(uri)
+    }
+    val pickConfigImport = vm.pickConfigImport
+    LaunchedEffect(pickConfigImport) {
+        if (!pickConfigImport || configImportOpen) return@LaunchedEffect
+        configImportOpen = true
+        try {
+            configImportLauncher.launch(arrayOf("text/plain", "application/octet-stream", "*/*"))
+        } catch (_: Exception) {
+            configImportOpen = false
+            vm.onConfigImportPicked(null)
+        }
+    }
+
+    // A capture from before a rotation is not taken again.
+    var captured by remember { mutableIntStateOf(vm.captureTick) }
+    LaunchedEffect(vm.captureTick) {
+        if (vm.captureTick == captured) return@LaunchedEffect
+        captured = vm.captureTick
+        // Let the frame with the command reach the screen first.
+        repeat(2) { withFrameNanos { } }
+        val window = context.findActivity()?.window ?: return@LaunchedEffect vm.saveCapture(null)
+        copyWindow(window, vm::saveCapture)
+    }
+}
+
+/** The window as it is on screen, or null. PixelCopy also reads what the GPU draws. */
+private fun copyWindow(window: android.view.Window, done: (android.graphics.Bitmap?) -> Unit) {
+    val view = window.decorView
+    val picture = try {
+        android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
+    } catch (_: Throwable) {
+        return done(null)
+    }
+    try {
+        android.view.PixelCopy.request(window, picture, { result ->
+            if (result == android.view.PixelCopy.SUCCESS) done(picture) else { picture.recycle(); done(null) }
+        }, android.os.Handler(android.os.Looper.getMainLooper()))
+    } catch (_: IllegalArgumentException) {
+        picture.recycle()
+        done(null)
     }
 }
 

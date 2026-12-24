@@ -6,7 +6,6 @@
 package org.nivoshell.penguinshell.ui
 
 import android.content.Context
-import org.nivoshell.penguinshell.api.BackupService
 import org.nivoshell.penguinshell.api.EmergencyExit
 import org.nivoshell.penguinshell.api.LinuxProvider
 import org.nivoshell.penguinshell.api.NoLinuxProvider
@@ -14,7 +13,6 @@ import org.nivoshell.penguinshell.api.SettingsStore
 import org.nivoshell.penguinshell.api.TerminalEngine
 import org.nivoshell.penguinshell.core.ManualTexts
 import org.nivoshell.penguinshell.core.TerminalEngineImpl
-import org.nivoshell.penguinshell.data.BackupServiceImpl
 import org.nivoshell.penguinshell.data.SettingsStoreImpl
 import org.nivoshell.penguinshell.system.EmergencyExitImpl
 
@@ -40,13 +38,6 @@ object AppDependencies {
 
  /** Texto del manual (puede llevar ANSI). */
     fun manualText(topic: String?): String = ManualTexts.render(topic)
-
- /**
- * Copia de seguridad / importación (fase 2). null → FakeBackupService («no implementado»).
- * Se llama fuera del hilo principal; si lanza, también se usa el falso.
- */
-    fun createBackupService(context: Context, settings: SettingsStore): BackupService? =
-        BackupServiceImpl(context, settings)
 
  /**
  * 2.0.0-alpha1: Linux (proot). En `main` no hay Linux ([NoLinuxProvider], `available() = false`).
