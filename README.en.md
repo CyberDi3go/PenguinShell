@@ -177,7 +177,7 @@ Debian runs inside the app with the same permissions. Install only programs you 
 
 ## What it does not do yet
 
-This is a beta. The desktop has no graphics acceleration and Debian does not start services with systemd. Sound needs a separate install and there is no microphone. The app is in Spanish. Save your documents before closing a session.
+This is a beta. 3D games on the desktop use the graphics chip of the phone experimentally, and Debian does not start services with systemd. Sound needs a separate install and there is no microphone. The app is in Spanish. Save your documents before closing a session.
 
 ## Look inside
 

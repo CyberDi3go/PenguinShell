@@ -177,7 +177,7 @@ Debian funciona dentro de la app y con sus mismos permisos. Instala solo program
 
 ## Lo que todavía no hace
 
-Es una beta. El escritorio no usa la tarjeta gráfica y Debian no arranca servicios con systemd. El sonido necesita una instalación aparte y no hay micrófono. Los juegos de Steam, los de Windows y el 3D moderno no funcionan dentro de Debian. Guarda tus documentos antes de cerrar una sesión.
+Es una beta. Los juegos 3D del escritorio usan el chip gráfico del móvil de forma experimental y Debian no arranca servicios con systemd. El sonido necesita una instalación aparte y no hay micrófono. Los juegos de Steam, los de Windows y el 3D moderno no funcionan dentro de Debian. Guarda tus documentos antes de cerrar una sesión.
 
 ## Para quien quiera mirar dentro
 

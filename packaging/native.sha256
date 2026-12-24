@@ -1,5 +1,6 @@
 0285559a1331e586577c520ddf732ef1c85ef1eb419a1267da03843185663aa0  app/src/full/jniLibs/arm64-v8a/libproot-loader.so
 8b47a9d86e4a54ae7e0c5e6fd83f1da20b98b6dcecbff2e9387291620b0388ef  app/src/full/jniLibs/arm64-v8a/libproot.so
+588eaff9d495bc76a9d78a6cf54cadf7a412d1cf05d9ed1315fc4aee533644e5  app/src/full/jniLibs/arm64-v8a/libpsgpu.so
 ae2d817b21b704581c226c842640bb5ac20b59023eff8e702d844b11baa271a5  app/src/full/jniLibs/arm64-v8a/libtalloc.so
 66da1110738f6d7e3d014f8c6d9014078b3fce79b16929f5570e1ec3abb4819c  app/src/full/jniLibs/arm64-v8a/libtlpty.so
 7d3a4ac4de1c32b59bc6a4eb8ecb8e612ccd0cf1ae1e99f66902da64df296172  gradle/wrapper/gradle-wrapper.jar

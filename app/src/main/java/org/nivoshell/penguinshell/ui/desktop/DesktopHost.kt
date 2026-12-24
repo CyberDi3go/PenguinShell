@@ -484,6 +484,7 @@ private fun Desktop(vm: TerminalViewModel, ime:Boolean, level:Int, accent:Color)
     // Coming back to a running session starts at stage 0 again. Keep the music playing.
     LaunchedEffect(session,options.sound,stage) { if(session==null || stage==4) DesktopAudio.update(session,dir,options.sound) }
     LaunchedEffect(session,stage) { if(session==null || stage==4) DesktopPads.update(context,session,dir) }
+    LaunchedEffect(session,options.gpu,stage) { if(session==null || stage==4) DesktopGpu.update(context,session,dir,options.gpu) }
     LaunchedEffect(view,options.gamepad,connected) { if(connected) view?.let { DesktopPads.attach(it,options.gamepad) } }
     var notice by remember(session) { mutableStateOf<String?>(null) }
     LaunchedEffect(notice) { if(notice!=null) { delay(1900); notice=null } }

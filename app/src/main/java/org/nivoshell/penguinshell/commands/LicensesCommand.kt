@@ -31,6 +31,10 @@ class LicensesCommand : Command {
             |    https://github.com/proot-me/proot  commit 25dc6a3134891f98a79f57ce1c2c1b23ff15cad1
             |  talloc 2.5.0 (Samba / Andrew Tridgell and the Samba team) — LGPLv3+
             |    https://www.samba.org/ftp/talloc/
+            |  virglrenderer 1.3.0 (Red Hat, Collabora and contributors) — MIT
+            |    https://gitlab.freedesktop.org/virgl/virglrenderer
+            |  libepoxy 1.5.10 (Intel) — MIT
+            |    https://github.com/anholt/libepoxy
             |  AndroidX, Jetpack Compose, Kotlin, kotlinx.coroutines, ZXing core — Apache-2.0
             |  JetBrains Mono 2.304 (NL) — SIL OFL 1.1
             |  Android robot ASCII in fastfetch — from neofetch (MIT, Dylan Araps, 2015-2021;
@@ -41,7 +45,7 @@ class LicensesCommand : Command {
             |See /usr/share/doc/<package>/copyright and /usr/share/penguinshell/packages.tsv.
             |Source packages: https://sources.debian.org/
             |
-            |Full texts: assets/licenses/ (GPLv3, GPLv2, LGPLv3, Apache-2.0, OFL, CC-BY-3.0, MIT-neofetch)
+            |Full texts: assets/licenses/ (GPLv3, GPLv2, LGPLv3, Apache-2.0, OFL, CC-BY-3.0, MIT-neofetch, MIT-virglrenderer, MIT-libepoxy)
             |and THIRD_PARTY_NOTICES.md in the source tree. Also: help licenses
         """.trimMargin()
     }

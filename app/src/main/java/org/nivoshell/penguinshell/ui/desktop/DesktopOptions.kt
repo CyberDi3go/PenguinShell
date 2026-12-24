@@ -43,6 +43,8 @@ internal class DesktopOptions(private val prefs: SharedPreferences) {
     var clickFeedback by Switch("click-feedback", false)
     /** See DesktopPads. */
     var gamepad by Choice("gamepad", DesktopPads.AUTO, DesktopPads.AUTO..DesktopPads.DESKTOP)
+    /** See DesktopGpu. */
+    var gpu by Switch("gpu", true)
     var links by Switch("links", true)
     var orientation by Choice("orientation", 0, 0..2)
     var tab by Choice("tab", 0, 0..3)

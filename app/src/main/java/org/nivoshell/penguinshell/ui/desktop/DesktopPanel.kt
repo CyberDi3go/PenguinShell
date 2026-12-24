@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextStyle
@@ -266,9 +267,23 @@ private fun ScreenPage(options: DesktopOptions, act: PanelActions) {
             else -> ", los hercios de tu pantalla. Gasta más batería, y lo que se alcanza depende del programa."
         } + if (reached > 0) " En el último minuto ha llegado a $reached." else "",
             13, muted, align = TextAlign.Start, modifier = Modifier.padding(horizontal = 3.dp))
+        val context = LocalContext.current
+        if (remember { DesktopGpu.available(context) }) {
+            val gpu by DesktopGpu.state.collectAsState()
+            Toggle("Juegos 3D con el chip del móvil", gpuDetail(options.gpu, gpu), options.gpu) { options.gpu = it }
+        }
         Toggle("Pantalla siempre encendida", "Solo mientras ves el escritorio.", options.awake) { options.awake = it }
     }
     Action("Todos los ajustes de Xfce", modifier = Modifier.fillMaxWidth()) { act.guest("settings") }
+}
+
+internal fun gpuDetail(on: Boolean, state: GpuState): String = when {
+    !on -> "Desde ahora los dibuja el procesador, mucho más despacio."
+    state is GpuState.Starting -> "Preparando el chip gráfico."
+    state is GpuState.Ready -> "Dibuja ${state.chip}. Si un juego falla o se ve mal, apágalo y ábrelo otra vez."
+    state == GpuState.Off(true) -> "El chip gráfico ha fallado y dibuja el procesador. Apágalo y enciéndelo para volver a probar."
+    state is GpuState.Off -> "Este móvil no lo permite, así que dibuja el procesador."
+    else -> "Mucho más rápido que con el procesador."
 }
 
 @Composable

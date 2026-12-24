@@ -10,19 +10,28 @@ Consulta también la [guía del código](docs/Arquitectura.md) y las [mediciones
 
 ## Dependencias nativas
 
-Las cuatro bibliotecas ARM64 ya están en el árbol. Compruébalas con `sha256sum --check packaging/native.sha256`. Para reconstruirlas, [el script nativo](native/build-native.sh) obtiene PRoot 5.5.0 y talloc 2.5.0 de sus proyectos originales y verifica sus sumas SHA-256 antes de aplicar los parches. Si hay GPG, comprueba también la firma de talloc. Las pruebas de PRoot descargan el mismo archivo oficial en `native/sources/` en la primera ejecución. Esta caché se genera localmente. Consulta las [fuentes y licencias](THIRD_PARTY_NOTICES.md).
+Las cinco bibliotecas ARM64 ya están en el árbol. Compruébalas con `sha256sum --check packaging/native.sha256`. Para reconstruirlas, [el script nativo](native/build-native.sh) obtiene PRoot 5.5.0 y talloc 2.5.0 de sus proyectos originales y verifica sus sumas SHA-256 antes de aplicar los parches. Si hay GPG, comprueba también la firma de talloc. Las pruebas de PRoot descargan el mismo archivo oficial en `native/sources/` en la primera ejecución. Esta caché se genera localmente. Consulta las [fuentes y licencias](THIRD_PARTY_NOTICES.md).
 
-## Mandos del modo PC
+### Dibujo 3D con el chip del móvil
 
-`app/src/full/assets/desk/ps-pad.so` se compila de [pad.c](packaging/pad.c). Durante el escritorio ocupa el lugar de `ps-accept.so`, cuyo trabajo también hace. Con GCC 13.3 para ARM64:
+[build-gpu.sh](native/build-gpu.sh) construye `libpsgpu.so` a partir de [ps-gpu.c](native/gpu/ps-gpu.c), virglrenderer 1.3.0 y libepoxy 1.5.10. Descarga las fuentes originales, comprueba sus sumas SHA-256 y aplica [un parche](native/patches/virglrenderer-android.patch). Es un programa: lleva nombre de biblioteca porque Android solo permite ejecutar lo que la APK instala como tal. Con meson 1.13.1, PyYAML 6.0.3 y el NDK 29.0.14206865, el resultado es idéntico byte a byte.
+
+```sh
+python3 -m pip install meson==1.13.1 PyYAML==6.0.3
+native/build-gpu.sh --install
+```
+
+## Mandos y chip gráfico en Debian
+
+`app/src/full/assets/desk/ps-pad.so` se compila de [pad.c](packaging/pad.c), que lleva los mandos, y [gpu.c](packaging/gpu.c), que elige quién dibuja el 3D de cada programa. Durante el escritorio ocupa el lugar de `ps-accept.so`, cuyo trabajo también hace. Con GCC 13.3 para ARM64:
 
 ```sh
 aarch64-linux-gnu-gcc -shared -fPIC -O2 -Wall -Wextra -Werror -D_FORTIFY_SOURCE=2 -fstack-protector-strong \
     -fvisibility=hidden -Wl,-z,relro,-z,now,-z,noexecstack,-z,max-page-size=16384 -s \
-    -o app/src/full/assets/desk/ps-pad.so packaging/pad.c
+    -o app/src/full/assets/desk/ps-pad.so packaging/pad.c packaging/gpu.c
 ```
 
-SHA-256: `1407402c8dcd466c1b762dd27c1182505fcafdf8a29ba7a8b438b3f5fe6b1d6f`
+SHA-256: `3eb7c8c25b23a50d3f291f4e2961c4cb224386b6656978f4d08cc7188b4003c4`
 
 ## Imagen de Debian
 

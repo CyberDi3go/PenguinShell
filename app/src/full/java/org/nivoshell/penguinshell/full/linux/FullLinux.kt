@@ -476,6 +476,14 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
         }
         check(pads.mkdir() && ProotCommand.safeTmpDir(dir, pads))
         ownerOnly(pads)
+        // Where 3D programs find the graphics chip of the phone, see DesktopGpu.
+        val gpu = File(dir, "gpu")
+        if (gpu.exists()) {
+            check(ProotCommand.safeTmpDir(dir, gpu))
+            FileTree.deleteRecursively(gpu)
+        }
+        check(gpu.mkdir() && ProotCommand.safeTmpDir(dir, gpu))
+        ownerOnly(gpu)
         // Keep /proc/self (especially status, maps and fd) live. Only supply
         // the missing version line. Never include device or build identifiers.
         val release = Regex("""^[0-9]+[.][0-9]+(?:[.][0-9]+)?""")
@@ -1061,7 +1069,7 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
 
     private fun files(nativeDir: File, inst: RootfsInstaller): List<String> {
         val out = mutableListOf<String>()
-        for (n in listOf("libproot.so", "libproot-loader.so", "libtalloc.so", "libtlpty.so")) {
+        for (n in listOf("libproot.so", "libproot-loader.so", "libtalloc.so", "libtlpty.so", "libpsgpu.so")) {
             val f = File(nativeDir, n)
             out += "$n: " + if (f.isFile) "${f.length()} bytes" + (if (f.canExecute()) ", exec" else ", NOT exec") else "MISSING"
         }

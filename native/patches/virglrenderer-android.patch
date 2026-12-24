@@ -1,0 +1,249 @@
+Cambios de PenguinShell sobre virglrenderer 1.3.0 (MIT, como el original), solo para libpsgpu.so:
+- EGL en Android con la pantalla por defecto, sin GBM ni /dev/dri, que las apps no pueden usar.
+- vtest_serve(): atiende un programa ya conectado. El resto del servidor es native/gpu/ps-gpu.c.
+- El dibujo condicional se decide aquí si el controlador no lo tiene (GL_NV_conditional_render),
+  para que ANGLE ofrezca OpenGL 3.3 y no 2.1.
+
+diff --git a/meson.build b/meson.build
+index 69c1bb8..4c4e071 100644
+--- a/meson.build
++++ b/meson.build
+@@ -295,7 +295,8 @@ have_glx = false
+ 
+ if with_egl
+    if cc.has_header('epoxy/egl.h', dependencies: epoxy_dep) and epoxy_dep.get_variable(pkgconfig: 'epoxy_has_egl') == '1'
+-      if with_host_windows or with_host_darwin
++      # Android has EGL in the system and no GBM that an app could open.
++      if with_host_windows or with_host_darwin or host_machine.system() == 'android'
+          have_egl = true
+       else
+          if libdrm_dep.found()
+diff --git a/src/mesa/util/detect_os.h b/src/mesa/util/detect_os.h
+index 994a1ef..bb3c2df 100644
+--- a/src/mesa/util/detect_os.h
++++ b/src/mesa/util/detect_os.h
+@@ -24,7 +24,7 @@
+  * Android defines __linux__, so DETECT_OS_LINUX and DETECT_OS_UNIX will
+  * also be defined.
+  */
+-#if defined(__ANDROID__)
++#if defined(__ANDROID__) && !defined(__ANDROID_NDK__)
+ #define DETECT_OS_ANDROID 1
+ #endif
+ 
+diff --git a/src/vrend/vrend_renderer.c b/src/vrend/vrend_renderer.c
+index 4bf88e0..65d2a9f 100644
+--- a/src/vrend/vrend_renderer.c
++++ b/src/vrend/vrend_renderer.c
+@@ -788,6 +788,7 @@ struct vrend_sub_context {
+ 
+    uint32_t cond_render_q_id;
+    GLenum cond_render_gl_mode;
++   bool cond_render_skip; /* only without conditional rendering in the host */
+ 
+    struct vrend_image_view image_views[PIPE_SHADER_TYPES][PIPE_MAX_SHADER_IMAGES];
+    uint32_t images_used_mask[PIPE_SHADER_TYPES];
+@@ -4804,6 +4805,9 @@ void vrend_clear(struct vrend_context *ctx, unsigned buffers,
+    if (ctx->in_error)
+       return;
+ 
++   if (sub_ctx->cond_render_skip)
++      return;
++
+    if (ctx->ctx_switch_pending)
+       vrend_finish_context_switch(ctx);
+ 
+@@ -4919,6 +4923,9 @@ void vrend_clear_surface(struct vrend_context *ctx, uint32_t surf_handle,
+       return;
+    }
+ 
++   if (render_condition_enabled && sub_ctx->cond_render_skip)
++      return;
++
+    if (render_condition_enabled == false)
+       vrend_pause_render_condition(ctx, true);
+ 
+@@ -5899,6 +5906,9 @@ int vrend_draw_vbo(struct vrend_context *ctx,
+    if (ctx->in_error)
+       return ENOTRECOVERABLE;
+ 
++   if (sub_ctx->cond_render_skip)
++      return 0;
++
+    if (info->instance_count && !has_feature(feat_draw_instance))
+       return EINVAL;
+ 
+@@ -11247,6 +11257,9 @@ void vrend_renderer_blit(struct vrend_context *ctx,
+       return;
+    }
+ 
++   if (info->render_condition_enable && ctx->sub->cond_render_skip)
++      return;
++
+    if (info->render_condition_enable == false)
+       vrend_pause_render_condition(ctx, true);
+ 
+@@ -11999,6 +12012,7 @@ void vrend_render_condition(struct vrend_context *ctx,
+       }
+       ctx->sub->cond_render_q_id = 0;
+       ctx->sub->cond_render_gl_mode = 0;
++      ctx->sub->cond_render_skip = false;
+       return;
+    }
+ 
+@@ -12031,6 +12045,17 @@ void vrend_render_condition(struct vrend_context *ctx,
+       glBeginConditionalRender(q->id, glmode);
+    else if (has_feature(feat_nv_conditional_render))
+       glBeginConditionalRenderNV(q->id, glmode);
++   else {
++      /* OpenGL ES drivers rarely offer this, and without it the guest stays at
++       * OpenGL 2.1. Read the answer here and leave out the drawing. The modes
++       * that do not wait allow drawing while there is no answer. */
++      GLuint known = GL_TRUE, visible = GL_TRUE;
++      if (mode == PIPE_RENDER_COND_NO_WAIT || mode == PIPE_RENDER_COND_BY_REGION_NO_WAIT)
++         glGetQueryObjectuiv(q->id, GL_QUERY_RESULT_AVAILABLE, &known);
++      if (known)
++         glGetQueryObjectuiv(q->id, GL_QUERY_RESULT, &visible);
++      ctx->sub->cond_render_skip = !visible;
++   }
+ }
+ 
+ int vrend_create_so_target(struct vrend_context *ctx,
+@@ -12198,9 +12223,8 @@ static void vrend_renderer_fill_caps_v1(int gl_ver, int gles_ver, union virgl_ca
+    if (epoxy_has_gl_extension("GL_ARB_vertex_type_10f_11f_11f_rev"))
+       set_format_bit(&caps->v1.vertexbuffer, VIRGL_FORMAT_R11G11B10_FLOAT);
+ 
+-   if (has_feature(feat_nv_conditional_render) ||
+-       has_feature(feat_gl_conditional_render))
+-      caps->v1.bset.conditional_render = 1;
++   /* Done here when the host has no equivalent. */
++   caps->v1.bset.conditional_render = 1;
+ 
+    if (has_feature(feat_indep_blend))
+       caps->v1.bset.indep_blend_enable = 1;
+diff --git a/src/vrend/vrend_winsys.c b/src/vrend/vrend_winsys.c
+index d4c9b9e..3f6321a 100644
+--- a/src/vrend/vrend_winsys.c
++++ b/src/vrend/vrend_winsys.c
+@@ -75,6 +75,13 @@ int vrend_winsys_init(uint32_t flags, int preferred_fd)
+          return -1;
+       }
+ 
++      use_context = CONTEXT_EGL;
++#elif defined(__ANDROID__)
++      (void)preferred_fd;
++      egl = virgl_egl_init(EGL_DEFAULT_DISPLAY, true, true);
++      if (!egl)
++         return -1;
++
+       use_context = CONTEXT_EGL;
+ #else
+       (void)preferred_fd;
+diff --git a/src/vrend/vrend_winsys_egl.c b/src/vrend/vrend_winsys_egl.c
+index 4ddcd0d..3c6fa28 100644
+--- a/src/vrend/vrend_winsys_egl.c
++++ b/src/vrend/vrend_winsys_egl.c
+@@ -346,6 +346,10 @@ struct virgl_egl *virgl_egl_init(EGLNativeDisplayType display_id, bool surfacele
+    if (!virgl_egl_add_extensions(egl, extensions))
+       goto fail;
+ 
++#ifdef __ANDROID__
++   /* The only display an app can use. The driver behind it is the phone's. */
++   egl->egl_display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
++#else
+ #ifdef ENABLE_GBM_ALLOCATION
+    if (virgl_egl_get_display(egl)) {
+      /* Make -Wdangling-else happy. */
+@@ -370,6 +374,7 @@ struct virgl_egl *virgl_egl_init(EGLNativeDisplayType display_id, bool surfacele
+       egl->egl_display = eglGetDisplay(display_id);
+ #endif
+    }
++#endif /* __ANDROID__ */
+ 
+    if (!egl->egl_display) {
+ #ifdef ENABLE_GBM
+diff --git a/vtest/meson.build b/vtest/meson.build
+index c2bd278..a1c0b76 100644
+--- a/vtest/meson.build
++++ b/vtest/meson.build
+@@ -70,7 +70,7 @@ virgl_test_server = executable(
+    'virgl_test_server',
+    virgl_test_server_sources,
+    link_with: [libvtest],
+-   dependencies : [libvirglrenderer_dep, gallium_dep],
++   dependencies : [libvirglrenderer_dep, gallium_dep, epoxy_dep],
+    install : true
+ )
+ 
+diff --git a/vtest/vtest_server.c b/vtest/vtest_server.c
+index 64a29e1..26fdbc1 100644
+--- a/vtest/vtest_server.c
++++ b/vtest/vtest_server.c
+@@ -130,6 +130,9 @@ static void vtest_server_open_socket(void);
+ static void vtest_server_run(void);
+ static void vtest_server_close_socket(void);
+ static int vtest_client_dispatch_commands(struct vtest_client *client);
++static int vtest_server_add_client(int in_fd, int out_fd);
++static void vtest_server_wait_clients(void);
++static void vtest_server_activate_clients(void);
+ 
+ 
+ int vtest_main(int argc, char **argv)
+@@ -163,6 +166,45 @@ while (__AFL_LOOP(1000)) {
+    return 0;
+ }
+ 
++/* One client that is already connected, in a process of its own. */
++int vtest_serve(int fd)
++{
++   list_inithead(&server.new_clients);
++   list_inithead(&server.active_clients);
++   list_inithead(&server.inactive_clients);
++   server.main_server = false;
++   server.do_fork = false;
++   server.loop = false;
++   server.ctx_flags = VIRGL_RENDERER_USE_EGL | VIRGL_RENDERER_USE_SURFACELESS |
++                      VIRGL_RENDERER_USE_GLES;
++   if (vtest_server_add_client(fd, fd))
++      return 1;
++   vtest_server_activate_clients();
++   if (vtest_init_renderer(false, server.ctx_flags, NULL))
++      return 1;
++   while (true) {
++      struct vtest_client *client;
++      vtest_server_wait_clients();
++      client = list_first_entry(&server.active_clients, struct vtest_client, head);
++      if (client->context_need_poll) {
++         vtest_poll_context(client->context);
++         client->context_need_poll = false;
++      }
++      if (!client->in_fd_ready)
++         continue;
++      client->in_fd_ready = false;
++      switch (vtest_client_dispatch_commands(client)) {
++      case 0:
++         break;
++      case VTEST_CLIENT_DISCONNECTED:
++      case VTEST_CLIENT_ERROR_INPUT_READ:
++         return 0;
++      default:
++         return 1;
++      }
++   }
++}
++
+ #define OPT_NO_FORK 'f'
+ #define OPT_NO_LOOP_OR_FORK 'l'
+ #define OPT_MULTI_CLIENTS 'm'
+diff --git a/vtest/vtest_server.h b/vtest/vtest_server.h
+index c3c9952..177a9b4 100644
+--- a/vtest/vtest_server.h
++++ b/vtest/vtest_server.h
+@@ -26,6 +26,7 @@
+ #define VTEST_SERVER_H
+ 
+ int vtest_main(int argc, char **argv);
++int vtest_serve(int fd);
+ 
+ #endif
+ 
