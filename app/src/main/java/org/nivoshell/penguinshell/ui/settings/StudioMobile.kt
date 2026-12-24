@@ -28,10 +28,7 @@ internal fun MobilePage(
             MobileDrawerOptions(vm, s)
             Type("Para crear un grupo, mantén pulsada una app y elige «Poner en un grupo».", 13, mist)
         }
-        StudioTab.Widgets -> {
-            Glass(StudioSection.HomeScene) { MobileSceneOptions(vm, s) }
-            Glass(StudioSection.Widgets) { MobileWidgetOptions() }
-        }
+        StudioTab.Widgets -> Glass(StudioSection.Widgets) { MobileWidgetOptions() }
         else -> Unit
     }
 }

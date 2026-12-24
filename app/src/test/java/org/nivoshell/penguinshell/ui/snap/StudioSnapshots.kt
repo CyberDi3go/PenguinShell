@@ -74,7 +74,6 @@ class StudioSnapshots {
     @Test fun gestures() = shot(StudioSection.Gestures, ReadyLook.Polar)
     @Test fun wallpaper() = shot(StudioSection.Wallpaper, ReadyLook.Forest)
     @Test fun drawer() = shot(StudioSection.Drawer, ReadyLook.Aurora)
-    @Test fun homeScene() = shot(StudioSection.HomeScene, ReadyLook.Polar)
     @Test fun widgets() = shot(StudioSection.Widgets)
     @Test fun linuxFiles() = shot(StudioSection.Exchange)
     @Test fun styles() = shot(StudioSection.Styles, ReadyLook.Polar)

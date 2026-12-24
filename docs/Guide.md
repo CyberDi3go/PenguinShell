@@ -60,7 +60,7 @@ Search suggests up to five local matches. Try initials, omit accents or use the 
 
 **Drawer.** The balls sit in tidy pages. Swipe sideways on an empty spot to turn the page and down to close it. In **Ajustes → Móvil → Cajón** you can switch to a grid with app names and your groups on top. In both, slide along the **letters** at the right edge to reach an app. From the terminal, use `set drawer-style names` and `set letter-rail off`.
 
-**Large clock and flashlight.** `set home-clock on` puts a large clock on Home and the icons stay below it. Pick **Linterna** as a gesture or search for it. It needs no permission and never opens the camera.
+**Flashlight.** Pick **Linterna** as a gesture or search for it. It needs no permission and never opens the camera.
 
 ### Rubber icons
 

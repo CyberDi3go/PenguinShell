@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
 import org.nivoshell.penguinshell.api.TerminalSettings
 import org.nivoshell.penguinshell.ui.TerminalViewModel
 
-/** App drawer: pages of balls or a grid with names, and the letters at its side. */
+/** App drawer: balls or a grid with names, and the letters at its side. */
 @Composable
 internal fun MobileDrawerOptions(vm: TerminalViewModel, s: TerminalSettings) {
     SectionTitle("Cajón de aplicaciones")
@@ -32,7 +32,7 @@ internal fun MobileDrawerOptions(vm: TerminalViewModel, s: TerminalSettings) {
         }
     }
     Type(if (s.mobileDrawerStyle == "names") "Una cuadrícula con el nombre de cada app y tus grupos arriba. Se recorre de arriba abajo."
-        else "Bolitas ordenadas por páginas. Desliza de lado para pasar de una a otra.", 13, GlassInk.soft)
+        else "Solo las bolitas, con espacio entre ellas.", 13, GlassInk.soft)
     Toggle("Letras para saltar", s.mobileLetterRail, "Desliza el dedo por el borde derecho del cajón para ir a una letra.") { on ->
         vm.updateSettings { it.copy(mobileLetterRail = on) }
     }
@@ -50,12 +50,10 @@ private fun DrawerTile(title: String, names: Boolean, chosen: Boolean, letters: 
             val right = if (letters) size.width - 18 * u else size.width
             for (row in 0..1) for (column in 0..2) {
                 val x = right * (column + .5f) / 3
-                val y = (30 + row * if (names) 42 else 34) * u
+                val y = (30 + row * 42) * u
                 drawCircle(inks[(row + column) % 3], (if (names) 10 else 12) * u, Offset(x, y))
                 if (names) drawRoundRect(GlassInk.soft.copy(alpha = .4f), Offset(x - 11 * u, y + 15 * u), Size(22 * u, 4 * u), CornerRadius(2 * u))
             }
-            // The dots of the pages.
-            if (!names) for (i in -1..1) drawCircle(GlassInk.soft.copy(alpha = if (i == -1) 1f else .4f), 2 * u, Offset(right / 2 + i * 9 * u, 93 * u))
             if (letters) for (i in 0..7) drawCircle(GlassInk.soft.copy(alpha = if (i == 3) 1f else .4f), (if (i == 3) 3f else 1.6f) * u,
                 Offset(size.width - 11 * u, (17 + i * 10) * u))
         }
@@ -64,11 +62,4 @@ private fun DrawerTile(title: String, names: Boolean, chosen: Boolean, letters: 
             Type(title, 14, if (chosen) GlassInk.text else GlassInk.soft, FontWeight.Medium, Modifier.weight(1f))
         }
     }
-}
-
-/** What Home shows besides the icons. */
-@Composable
-internal fun MobileSceneOptions(vm: TerminalViewModel, s: TerminalSettings) {
-    SectionTitle("En el inicio")
-    Toggle("Reloj grande de fondo", s.mobileClock, "Los iconos rebotan en él.") { on -> vm.updateSettings { it.copy(mobileClock = on) } }
 }

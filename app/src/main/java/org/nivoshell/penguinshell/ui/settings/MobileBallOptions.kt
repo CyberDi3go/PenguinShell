@@ -37,7 +37,7 @@ internal fun TerminalSettings.withDefaultBalls(): TerminalSettings {
     val fresh = TerminalSettings()
     return copy(mobileLayout = fresh.mobileLayout, mobileElasticity = fresh.mobileElasticity,
         mobileSmooth = fresh.mobileSmooth, mobileFieldGestures = fresh.mobileFieldGestures,
-        mobileLinks = fresh.mobileLinks, mobileLively = fresh.mobileLively, mobileShadow = fresh.mobileShadow, mobileClock = fresh.mobileClock,
+        mobileLinks = fresh.mobileLinks, mobileLively = fresh.mobileLively, mobileShadow = fresh.mobileShadow,
         mobileDrawerStyle = fresh.mobileDrawerStyle, mobileLetterRail = fresh.mobileLetterRail)
 }
 

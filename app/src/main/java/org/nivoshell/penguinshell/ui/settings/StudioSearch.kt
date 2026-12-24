@@ -8,7 +8,7 @@ internal enum class StudioSection(val page: StudioPage) {
     Styles(StudioPage.Look), Wallpaper(StudioPage.Look), Background(StudioPage.Look), Menus(StudioPage.Look),
     Icons(StudioPage.Look), Themes(StudioPage.Look), Custom(StudioPage.Look), PromptColor(StudioPage.Look), Crt(StudioPage.Look),
     Motion(StudioPage.Mobile), Gestures(StudioPage.Mobile), Drawer(StudioPage.Mobile),
-    HomeScene(StudioPage.Mobile), Widgets(StudioPage.Mobile),
+    Widgets(StudioPage.Mobile),
     Reading(StudioPage.Type), Input(StudioPage.Type), Identity(StudioPage.Type),
     Session(StudioPage.Linux), Exchange(StudioPage.Linux), Verify(StudioPage.Linux), Files(StudioPage.Linux), Backup(StudioPage.Linux),
     Favorites(StudioPage.Apps), Order(StudioPage.Apps), Hidden(StudioPage.Apps),
@@ -49,14 +49,11 @@ internal object StudioSearch {
             Label("Widgets", "móvil música reproductor tiempo clima reloj memoria RAM CPU temperatura batería")
         ),
         StudioSection.Drawer to listOf(
-            Label("Cajón de aplicaciones", "móvil bolitas cuadrícula con nombres ordenadas páginas apps grupos"),
+            Label("Cajón de aplicaciones", "móvil bolitas cuadrícula con nombres apps grupos"),
             Label("Letras para saltar", "móvil cajón abecedario índice alfabeto")
         ),
         StudioSection.Wallpaper to listOf(
             Label("Fondo de Móvil", "ambiente foto imagen galería wallpaper android inicio táctil pantalla cajón desenfoque blur oscuridad niebla dunas órbita aurora luces dinámico animado", fullOnly = true)
-        ),
-        StudioSection.HomeScene to listOf(
-            Label("Reloj grande de fondo", "móvil inicio hora fecha")
         ),
         StudioSection.Motion to listOf(
             Label("Cómo se mueven", "móvil iconos bolitas flotar gravedad orden cuadrícula órbita movimiento física inercia inclinación rebote acelerómetro"),

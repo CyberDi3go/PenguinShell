@@ -58,7 +58,6 @@ class StudioNavigationTest {
             "ahorro de bateria" to StudioSection.Motion,
             "cajón con nombres" to StudioSection.Drawer,
             "letras para saltar" to StudioSection.Drawer,
-            "reloj grande" to StudioSection.HomeScene,
             "sonido al chocar" to StudioSection.Motion,
             "movimiento vistoso" to StudioSection.Motion,
             "sombra" to StudioSection.Motion

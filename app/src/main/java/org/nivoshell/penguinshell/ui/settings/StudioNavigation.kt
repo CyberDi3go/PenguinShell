@@ -65,7 +65,7 @@ internal enum class StudioTab(
     Motion(StudioPage.Mobile, "Movimiento", StudioSection.Motion),
     Gestures(StudioPage.Mobile, "Gestos", StudioSection.Gestures),
     Drawer(StudioPage.Mobile, "Cajón", StudioSection.Drawer),
-    Widgets(StudioPage.Mobile, "Widgets", StudioSection.HomeScene, StudioSection.Widgets),
+    Widgets(StudioPage.Mobile, "Widgets", StudioSection.Widgets),
 
     Reading(StudioPage.Type, "Texto", StudioSection.Reading),
     Input(StudioPage.Type, "Escritura", StudioSection.Input),
