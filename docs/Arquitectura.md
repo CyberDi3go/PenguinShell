@@ -16,7 +16,7 @@ Las rutas de esta tabla parten de [app/src/main/java/org/nivoshell/penguinshell]
 | Resolución de nombres al pulsar Intro | `core/AppMatcher.kt`, `core/AppGhost.kt` | `core/AcceptSuggestion.kt`, `core/EnterAppGhost.kt` y `previewInput` en el modelo de vista |
 | Búsqueda móvil y favoritas | `ui/settings/VisibleAppIndex.kt`, `MobileSuggestions.kt` | `MobileQuickSearch.kt`, `MobileQuickAnswers.kt`, `SubnetMath.kt`, `MobileHome.kt` y las pruebas de nombres repetidos |
 | Iconos, widgets o etiquetas para TalkBack | `ui/settings/MobileContent.kt`, `MobileArtwork.kt` | `MobileIcon.kt`, `MobileCatalog.kt`, `MobileWidgets.kt` y `ui/mobile/FloatingHome.java` |
-| Colisiones, giros, formaciones o acelerómetro | `ui/mobile/Flow.java`, `TiltInput.java` | `Squash.java`, `Links.java`, `Sparks.java`, `MobilePacing.java`, `CollisionFeedback.java`, `ImpactBuzz.java`, `DrawerReveal.java` y `BackgroundSwipe.java` |
+| Colisiones, giros, formaciones o acelerómetro | `ui/mobile/Flow.java`, `TiltInput.java` | `Squash.java`, `Links.java`, `TouchLight.java`, `MobilePacing.java`, `CollisionFeedback.java`, `ImpactBuzz.java`, `DrawerReveal.java` y `BackgroundSwipe.java` |
 | Texto, color e historial | `ui/linux/LinuxSessionController.kt` | `ui/linux/VtScreen.kt`, `ui/linux/SessionLineAssembler.kt` y `ui/tabs/TabScreen.kt` |
 | Visor y entrada de Xfce | `ui/desktop/DesktopHost.kt`, `DesktopSurface.java` | `DesktopWire.java`, `DesktopRaster.java` y `DesktopInput.java` |
 | Mandos del modo PC | `ui/desktop/DesktopPads.kt`, `PadServer.kt` | `PadState.kt`, `PadPointer.kt`, `SteamReport.kt` y, en Debian, `packaging/pad.c` |

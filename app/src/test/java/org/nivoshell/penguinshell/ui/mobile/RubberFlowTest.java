@@ -194,13 +194,4 @@ public final class RubberFlowTest {
         assertEquals(1, left.shrink(), 0);
     }
 
-    @Test public void sparksReuseAFixedPoolAndGoOut() {
-        Sparks sparks = new Sparks();
-        for (int i = 0; i < 30; i++) sparks.burst(100, 100, 4000);
-        assertEquals(Sparks.CAP, sparks.count());
-        for (int i = 0; i < sparks.count(); i++) assertTrue(sparks.heat(i) > 0 && sparks.heat(i) <= 1);
-        for (int i = 0; i < 40; i++) sparks.advance(1 / 60f);
-        assertEquals(0, sparks.count());
-    }
-
 }

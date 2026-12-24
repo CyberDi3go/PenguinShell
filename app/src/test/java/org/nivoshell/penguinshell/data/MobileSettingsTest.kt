@@ -30,7 +30,7 @@ class MobileSettingsTest {
         assertFalse(settings.mobileMinimalIcons)
         assertTrue(settings.mobileStatusBar)
         assertTrue(settings.mobileCollisionHaptics)
-        // Relief, rebound and connections from the start. Sparks are a choice.
+        // Relief, rebound and connections from the start. The trail is a choice.
         assertTrue(settings.mobileShadow && settings.mobileLinks && settings.mobileFieldGestures)
         assertEquals("line", settings.mobileLinkStyle)
         assertEquals(50, settings.mobileElasticity)

@@ -54,10 +54,10 @@ internal fun MobileMotionStyle(vm: TerminalViewModel, s: TerminalSettings) {
 internal fun MobileEffects(vm: TerminalViewModel, s: TerminalSettings) {
     Toggle("Movimiento vistoso", s.mobileLively, if (s.mobilePhysics) "Rebotes más largos, giro y aperturas con más recorrido."
         else "El cajón se abre con más recorrido.") { on -> vm.updateSettings { it.copy(mobileLively = on) } }
-    if (s.mobilePhysics) Toggle("Onda al tocar el fondo", s.mobileFieldGestures, "Un toque en un hueco empuja los iconos cercanos.") { on ->
+    if (s.mobilePhysics) Toggle("Tocar el fondo", s.mobileFieldGestures, "Un toque en un hueco aparta los iconos cercanos y enciende una luz suave.") { on ->
         vm.updateSettings { it.copy(mobileFieldGestures = on) }
     }
-    if (s.mobilePhysics) Toggle("Luz en movimiento", s.mobileMotionLight, "Una estela al lanzar y un destello al chocar.") { on ->
+    if (s.mobilePhysics) Toggle("Luz en movimiento", s.mobileMotionLight, "Una estela suave al lanzar un icono.") { on ->
         vm.updateSettings { it.copy(mobileMotionLight = on) }
     }
     Toggle("Sombra bajo los iconos", s.mobileShadow) { on -> vm.updateSettings { it.copy(mobileShadow = on) } }

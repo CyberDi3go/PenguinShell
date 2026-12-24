@@ -68,9 +68,9 @@ Search suggests up to five local matches. Try initials, omit accents or use the 
 
 ### Rubber icons
 
-Corner an icon against an edge and it flattens under your finger. A whole row shares the squeeze until one icon slips out. It springs back softly when you let go. Taps and impacts can be felt when the short vibration in **General** is on. Hold an empty spot to gather the icons under your finger, then let go and they drift apart.
+Corner an icon against an edge and it flattens under your finger. A whole row shares the squeeze until one icon slips out. It springs back softly when you let go. Taps and impacts can be felt when the short vibration in **General** is on. Hold an empty spot to gather the icons under your finger, where a soft light follows it, then let go and they drift apart.
 
-In **Ajustes → Móvil → Movimiento**, choose **Flotar** (float), **Gravedad** (gravity), **Orden** (a grid, drop an icon on another to change the order) or **Órbita** (slowly turning rings). The same screen has the elasticity slider and **Máxima fluidez** for up to 120 FPS. **Efectos** holds the livelier style, with longer bounces and spin, the tap wave, the light and the shadow. The wave and the shadow are on by default.
+In **Ajustes → Móvil → Movimiento**, choose **Flotar** (float), **Gravedad** (gravity), **Orden** (a grid, drop an icon on another to change the order) or **Órbita** (slowly turning rings). The same screen has the elasticity slider and **Máxima fluidez** for up to 120 FPS. **Efectos** holds the livelier style, with longer bounces and spin, the background tap, the light and the shadow. The shadow and the background tap, which pushes nearby icons away and lights up softly, are on by default.
 
 **Físicas** (physics) turns all of it on or off at once. When off, the icons of Home and the drawer stay still and in order even if you shake or tilt the phone, and you can drag one on Home to a new place. Turning it back on brings everything back as you had it. It is on by default (`set icon-physics off`).
 
@@ -90,7 +90,7 @@ Hold the phone still at an angle and let the pile settle. Small sensor fluctuati
 |---|---|
 | Tamaño · Intensidad | Choose 28–80 dp and 60–140%. Drag the preview to test for four seconds without sensor input. |
 | Estilo de los iconos | **Original** keeps the artwork and colors of each app, **Simple** isolates the symbol and **Un color** draws icons in your accent. Compatible icon packs that you have installed appear here too. Apps missing from a pack keep their own icon. |
-| Luz en movimiento | Trails and impact flashes, off by default. `set icon-light on` enables them. |
+| Luz en movimiento | A soft trail when you throw an icon, off by default. `set icon-light on` enables them. |
 | Sensibilidad al agitar | Start at 100%. Try `set shake-sensitivity 70` when walking. Zero disables shakes while keeping throws and gravity. The maximum is 150%. Use `set shake-sensitivity default` to reset. |
 | Vibración al chocar | Haptics on impact, stronger for harder hits and while you shake the phone. |
 | **General** | Toggle status and navigation bars independently. Edge gestures can reveal them temporarily. The navigation setting covers Terminal too. |

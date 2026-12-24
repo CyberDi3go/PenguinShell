@@ -6,6 +6,13 @@
 
 Se instala encima de las compilaciones 52, 53 y 54 y conserva los datos.
 
+**Móvil**
+
+- Desaparecen las chispas y los destellos al chocar, también en las conexiones. Un choque se nota en el rebote, en cómo se aplastan los iconos y en la vibración.
+- Al mantener pulsado un hueco ya no salen ondas. Una luz difusa se enciende bajo el dedo, lo sigue, ilumina los iconos cercanos y se apaga poco a poco al soltar.
+- Un toque en un hueco enciende la misma luz un momento en lugar de dibujar un aro. Tampoco queda el aro al abrir el cajón.
+- **Luz en movimiento** es solo una estela suave al lanzar un icono.
+
 ## Penguin Shell 2.1.0 Beta · Compilación 54
 
 Se instala encima de las compilaciones 52 y 53 y conserva los datos.

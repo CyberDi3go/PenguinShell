@@ -120,7 +120,10 @@ internal fun MobilePreview(
                     val cy = item.y * density
                     val half = item.size * .5f * density
                     if (sample.held == i) {
-                        drawCircle(accent.copy(alpha = .16f), half + 6.dp.toPx(), Offset(cx, cy))
+                        // The same soft light as on Home, without an edge.
+                        val reach = half * 2.1f
+                        drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = .42f), accent.copy(alpha = .14f), Color.Transparent),
+                            Offset(cx, cy), reach), reach, Offset(cx, cy))
                     }
                     val radius = half.roundToInt()
                     val mark = marks[i]
