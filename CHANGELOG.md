@@ -23,9 +23,10 @@
 
 **Ajustes y personalización**
 
-- Pantalla de Ajustes rediseñada, con paneles de cristal sobre el fondo desenfocado y una barra superior que difumina lo que pasa por debajo. Una portada con el resumen de cada sección y pestañas dentro de cada una sustituyen a las páginas largas.
+- Pantalla de Ajustes rediseñada, con un estilo minimalista: superficies lisas sobre el fondo desenfocado, color solo donde se actúa y fundidos cortos. Una lista con el resumen de cada sección y pestañas dentro de cada una sustituyen a las páginas largas.
+- El inicio táctil muestra de serie el fondo de pantalla de Android, sin permisos y sin leer la imagen.
 - Se reúnen las opciones repetidas. Las barras de Android, la vibración, la rotación y las animaciones están en **Aspecto → Pantalla**, y todo lo de la terminal en **Terminal**.
-- Ocho estilos listos que cambian con un toque el tema, el acento, el cristal, los fondos y los iconos. Se pueden deshacer.
+- Ocho estilos listos que cambian con un toque el tema, el acento, el cristal y los fondos. Se pueden deshacer.
 - Transparencia de los paneles en tres niveles y perfiles con horario por días y horas.
 - Seis gestos configurables, estilos de icono Original, Simple y Un color, y paquetes de iconos instalados.
 - Más colores de acento, tono propio y, desde Android 12, el color del sistema.

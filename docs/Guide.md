@@ -87,7 +87,7 @@ Hold the phone still at an angle and let the pile settle. Small sensor fluctuati
 | Vibración al chocar | Optional haptics for distinct impacts, subject to Android settings. |
 | **Aspecto → Pantalla** | Toggle status and navigation bars independently. Edge gestures can reveal them temporarily. The navigation setting covers Terminal too. |
 | **Aspecto → Pantalla → Rotación automática** | Follow Android orientation where allowed. This setting controls the screen itself. |
-| Fondo | Choose Negro, Terminal, Foto, Niebla, Dunas, Órbita or Aurora. To change background, accent, glass and terminal theme together, use **Aspecto → Estilos**. Aurora pauses in the drawer, when unfocused and in battery saver. |
+| Fondo | **Android** is the default and shows the wallpaper of your phone. Change it from the gallery and it changes here too. The launcher never reads that image and needs no permission. You can also choose Foto, Terminal, Negro, Niebla, Dunas, Órbita or Aurora. To change background, accent, glass and terminal theme together, use **Aspecto → Estilos**. Aurora pauses in the drawer, when unfocused and in battery saver. |
 
 **Foto** accepts a selected image up to 16 MiB. Adjust blur from 0 to 32 and darkness from 0 to 90%. The launcher keeps an optimized private copy without original metadata. **Eliminar copia** removes that copy. The gallery original stays in place.
 

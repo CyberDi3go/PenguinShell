@@ -98,7 +98,6 @@ internal fun ScheduleOptions(profiles: List<LauncherProfile>?, shifts: List<Prof
     var to by remember { mutableIntStateOf(15) }
     var start by remember { mutableStateOf<Int?>(null) }
     var end by remember { mutableStateOf<Int?>(null) }
-    val accent = LocalTint.current
     Type("Nuevo turno", 16, weight = FontWeight.SemiBold)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
         for (name in names) Pill(name, name == profile) { profile = name }
@@ -109,10 +108,9 @@ internal fun ScheduleOptions(profiles: List<LauncherProfile>?, shifts: List<Prof
             Box(Modifier.weight(1f).heightIn(min = 48.dp).aspectRatio(1f, matchHeightConstraintsFirst = false).clip(CircleShape).studioFocus(CircleShape)
                 .semantics { contentDescription = ProfileShift.names[i] }
                 .toggleable(on, role = Role.Checkbox) { days = days xor (1 shl i) }.padding(3.dp)
-                .background(if (on) GlassInk.chosen else Color.Transparent, CircleShape)
-                .border(1.dp, if (on) accent.copy(alpha = .6f) else Color.White.copy(alpha = .1f), CircleShape),
+                .background(if (on) GlassInk.chosen else Color.Transparent, CircleShape),
                 contentAlignment = Alignment.Center) {
-                Type(letter, 15, if (on) accent else soft, FontWeight.SemiBold)
+                Type(letter, 15, if (on) GlassInk.text else soft, FontWeight.Medium)
             }
         }
     }

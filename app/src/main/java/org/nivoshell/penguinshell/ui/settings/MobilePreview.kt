@@ -397,8 +397,8 @@ internal fun ValueSlider(
     val value = draft ?: saved
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Type(title, 15, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
-            Type("$value$unit", 14, LocalTint.current, FontWeight.SemiBold, Modifier.padding(start = 12.dp))
+            Type(title, 15, modifier = Modifier.weight(1f))
+            Type("$value$unit", 14, GlassInk.soft, modifier = Modifier.padding(start = 12.dp))
         }
         MobileSlider(title, value, unit, range, draft, preview) { next ->
             preview(null)
