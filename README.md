@@ -103,23 +103,38 @@ Penguin Shell no guarda contraseñas. Tu clave de SSH se queda en Debian.
 
 ## Modo PC: Debian 13 con Xfce
 
-<p align="center"><img src="docs/readme/xfce.webp" width="100%" alt="Escritorio Xfce con el gestor de archivos, una terminal de Debian 13 y el menú de administración"></p>
+<p align="center"><img src="docs/readme/xfce.webp" width="100%" alt="Escritorio Xfce con el gestor de archivos y una terminal de Debian 13"></p>
 
 Un escritorio con ventanas, gestor de archivos, editor y terminal. Si conectas teclado, ratón o un monitor, se usa como un ordenador.
 
 - **Manéjalo con los dedos.** Uno mueve el puntero y dos hacen clic derecho. Con tres cambias entre los tres escritorios o ves todas las ventanas. También funciona con el S Pen.
-- **Copia y pega** texto entre Android y Debian.
+- **Ordena las ventanas de un toque.** Coloca una en media pantalla o en una esquina, reparte todas en mosaico o abre cuatro terminales a la vez.
+- **Escribe viendo lo que escribes.** Cuando sale el teclado de Android, la ventana sube o se encoge para que no la tape.
+- **Copia y pega** entre Android y Debian. En **Mis textos** guardas las órdenes que más repites, y nunca se ejecutan solas.
 - **Administra servidores.** `xfce administrar` abre un menú para conectarte por SSH e instalar herramientas por grupos: redes, escritorio remoto, Ansible y más.
-- **Activa el sonido** si lo necesitas, con `xfce sonido`.
-- **Instala programas** con `apt` desde los repositorios de Debian.
+- **Instala programas** con `apt` desde los repositorios de Debian. También puedes activar el sonido con `xfce sonido`.
 - **Pasa archivos** entre Android y Debian en **Ajustes → Linux → Archivos**. Puedes comprobar que la copia es idéntica con SHA-256.
 - **Organiza tu trabajo** con Penguin Proyectos y Penguin Archivos. Guardan versiones, comparan textos y encuentran duplicados.
 - **Vuelve cuando quieras.** El escritorio sigue abierto mientras usas el móvil.
 
+### Todo a mano desde el móvil
+
+<p align="center"><img src="docs/readme/pc.webp" width="100%" alt="El escritorio en vertical con su barrita flotante y tres páginas del menú Más: Sesión, Ventanas y Pantalla"></p>
+<p align="center"><sub>Escritorio en vertical · Más → Sesión · Ventanas · Pantalla</sub></p>
+
+Una barrita flotante abre el teclado y el menú **Más**. Desde ahí haces capturas, amplías con la lupa y ajustas el puntero. También eliges entre ahorrar batería o pedir hasta los hercios de tu pantalla. La fluidez que se alcanza depende del móvil y del programa.
+
+<p align="center">
+  <img src="docs/readme/xfce-mosaico.webp" width="49%" alt="Cuatro terminales en mosaico con Git, Nano, Python y una lista de archivos">
+  <img src="docs/readme/xfce-claro.webp" width="49%" alt="El estilo Claro con el fondo Dunas, el gestor de archivos, el editor y la terminal">
+</p>
 <p align="center">
   <img src="docs/readme/xfce-admin.webp" width="49%" alt="Menú para instalar herramientas de administración por grupos">
   <img src="docs/readme/xfce-proyectos.webp" width="49%" alt="Penguin Proyectos con las carpetas de trabajo">
 </p>
+<p align="center"><sub>Cuatro terminales · Estilo Claro · Herramientas de administración · Penguin Proyectos</sub></p>
+
+[Todo sobre el modo PC](docs/Guia.md#control-del-escritorio)
 
 ## A tu manera
 

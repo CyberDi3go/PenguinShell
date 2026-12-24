@@ -103,23 +103,38 @@ Penguin Shell does not store passwords. Your SSH key stays in Debian.
 
 ## PC mode: Debian 13 with Xfce
 
-<p align="center"><img src="docs/readme/xfce.webp" width="100%" alt="Xfce desktop with the file manager, a Debian 13 terminal and the administration menu"></p>
+<p align="center"><img src="docs/readme/xfce.webp" width="100%" alt="Xfce desktop with the file manager and a Debian 13 terminal"></p>
 
 A desktop with windows, a file manager, an editor and a terminal. Connect a keyboard, a mouse or a monitor to use it like a computer.
 
 - **Control it with your fingers.** One moves the pointer and two right-click. Three switch between the three workspaces or show every window. The S Pen works too.
-- **Copy and paste** text between Android and Debian.
+- **Arrange windows in one tap.** Place one in half the screen or in a corner, tile them all or open four terminals at once.
+- **See what you type.** When the Android keyboard appears, the window moves up or shrinks so it stays visible.
+- **Copy and paste** between Android and Debian. **Mis textos** (My texts) keeps the commands you repeat most, and they never run on their own.
 - **Manage servers.** `xfce administrar` opens a menu to connect over SSH and install tools in groups: networking, remote desktop, Ansible and more.
-- **Turn on sound** if you need it, with `xfce sonido`.
-- **Install programs** with `apt` from the Debian repositories.
+- **Install programs** with `apt` from the Debian repositories. You can also turn on sound with `xfce sonido`.
 - **Move files** between Android and Debian in **Ajustes → Linux → Archivos** (Settings → Linux → Files). SHA-256 lets you check that the copy is identical.
 - **Organize your work** with Penguin Proyectos and Penguin Archivos. They save versions, compare text and find duplicates.
 - **Come back any time.** The desktop stays open while you use the phone.
 
+### Everything within reach on the phone
+
+<p align="center"><img src="docs/readme/pc.webp" width="100%" alt="The desktop in portrait with its floating bar and three pages of the More menu: Session, Windows and Screen"></p>
+<p align="center"><sub>Portrait desktop · Más (More) → Session · Windows · Screen</sub></p>
+
+A small floating bar opens the keyboard and the **Más** (More) menu. From there you take screenshots, zoom in with the magnifier and adjust the pointer. You also choose between saving battery and asking for up to your screen's refresh rate. How smooth it gets depends on the phone and the program.
+
+<p align="center">
+  <img src="docs/readme/xfce-mosaico.webp" width="49%" alt="Four tiled terminals with Git, Nano, Python and a file listing">
+  <img src="docs/readme/xfce-claro.webp" width="49%" alt="The light style with the Dunes wallpaper, the file manager, the editor and the terminal">
+</p>
 <p align="center">
   <img src="docs/readme/xfce-admin.webp" width="49%" alt="Menu to install administration tools in groups">
   <img src="docs/readme/xfce-proyectos.webp" width="49%" alt="Penguin Proyectos with work folders">
 </p>
+<p align="center"><sub>Four terminals · Light style · Administration tools · Penguin Proyectos</sub></p>
+
+[More about PC mode](docs/Guide.md#desktop-controls)
 
 ## Make it yours
 

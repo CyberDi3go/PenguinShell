@@ -233,7 +233,7 @@ The viewer stops requesting frames in the background. Linux programs can continu
 
 **Servers.** **Más → Sesión → Servidores SSH** lists the hosts in `~/.ssh/config` or accepts `user@server:port`. The same menu copies your key to a server and installs optional tool sets such as Remmina, nmap, FileZilla and Ansible. APT shows the size and asks first. Android does not grant raw network access, so some nmap and mtr modes can fail.
 
-**Sound.** It is optional. **Más → Sesión → Sonido** installs PulseAudio in Debian. There is no microphone access.
+**Sound.** It is optional. **Más → Control → Volumen y sonido** installs PulseAudio in Debian. There is no microphone access.
 
 ### Install Debian applications
 
