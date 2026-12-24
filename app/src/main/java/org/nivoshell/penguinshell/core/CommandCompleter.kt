@@ -226,6 +226,8 @@ object CommandCompleter {
         "notes", "note" -> listOf("add", "rm", "clear")
         "todo" -> listOf("add", "done", "undo", "rm", "clear")
         "fav", "favs" -> listOf("add", "rm")
+        "red", "net" -> listOf("ping", "dns", "puertos", "cert", "web", "encender", "ip", "ayuda")
+        "servidores", "srv", "servers" -> listOf("lista", "estado", "añadir", "borrar")
         "tab" -> listOf("new", "list", "next", "close")
         "linux" -> listOf("install", "setup", "limits", "reset", "remove", "log", "red", "passwd", "legacy")
         "uninstall", "open" -> emptyList()

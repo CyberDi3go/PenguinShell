@@ -110,6 +110,8 @@ sealed interface Screen {
     data object Htop : Screen
     data object Cmatrix : Screen
     data object Sl : Screen
+    /** Servidores, órdenes favoritas y herramientas de red. */
+    data class Admin(val tab: org.nivoshell.penguinshell.ui.sysadmin.AdminTab) : Screen
     data class Pipes(val pipes: Int = 5, val style: Int = 0) : Screen
     data class Bonsai(val live: Boolean = true, val infinite: Boolean = false, val blossom: Boolean = false) : Screen
     data class TtyClock(val color: String = "green") : Screen
@@ -872,6 +874,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
  // el flavor full engancha Linux al arrancar (idempotente), sin esperar a `linux`.
         viewModelScope.launch(Dispatchers.Default) {
             org.nivoshell.penguinshell.core.CommandExtensions.attach(getApplication())
+            if (tabsEnabled()) launch { runCatching { keepSshConfig() } }
  // avisos de arranque y parada de Linux bajo demanda.
             val events = runCatching { AppDependencies.linuxProvider.events }.getOrNull() ?: return@launch
             withContext(Dispatchers.Main) {
@@ -1769,7 +1772,74 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
             is EngineEvent.OpenPipes -> screen = Screen.Pipes(ev.pipes, ev.style)
             is EngineEvent.OpenBonsai -> screen = Screen.Bonsai(ev.live, ev.infinite, ev.blossom)
             is EngineEvent.OpenTtyClock -> screen = Screen.TtyClock(ev.color)
+            is EngineEvent.OpenAdmin -> onAdmin(ev.target)
             EngineEvent.OpenLinux -> openLinuxFromProvider()
+        }
+    }
+
+ // ---------------------------------------------------------------- administración de sistemas
+
+ /** Última comprobación de cada servidor: al volver al panel se ve enseguida, sin esperar. */
+    internal val serverHealth = androidx.compose.runtime.mutableStateMapOf<String, org.nivoshell.penguinshell.sysadmin.NetProbe.Health>()
+
+    private fun onAdmin(target: String) {
+        val parts = target.split('\t', limit = 4)
+        if (parts[0] != "ir") {
+            screen = Screen.Admin(org.nivoshell.penguinshell.ui.sysadmin.AdminTab.of(parts[0]))
+            return
+        }
+        val action = org.nivoshell.penguinshell.sysadmin.ServerAction.of(parts.getOrElse(2) { "" }) ?: return
+        viewModelScope.launch {
+            val server = withContext(Dispatchers.IO) {
+                org.nivoshell.penguinshell.sysadmin.AdminStore.get(getApplication()).state.value.servers.find(parts[1])
+            } ?: return@launch
+            runOnServer(server, action, parts.getOrElse(3) { "" })
+        }
+    }
+
+ /** Abre una pestaña de Debian con la acción sobre [server]. Si no se puede, lo explica en la pestaña 1. */
+    internal fun runOnServer(
+        server: org.nivoshell.penguinshell.sysadmin.Server,
+        action: org.nivoshell.penguinshell.sysadmin.ServerAction,
+        command: String = "",
+    ) {
+        viewModelScope.launch {
+            val why = withContext(Dispatchers.IO) {
+                runCatching {
+                    val book = org.nivoshell.penguinshell.sysadmin.AdminStore.get(getApplication()).state.value.servers
+                    AppDependencies.linuxProvider.writeSshConfig(org.nivoshell.penguinshell.sysadmin.SshConfig.render(book))
+                }.getOrElse { "No se pudo preparar la conexión en Debian." }
+            }
+            openTerminal()
+            val scripts = org.nivoshell.penguinshell.sysadmin.ServerScripts
+            val reason = why ?: tabs.newTab(scripts.tab(server, action, command), scripts.title(server, action))
+            if (reason != null) {
+                if (tabs.index != 0) tabs.select(0)
+                appendError(reason)
+                followTick++
+            }
+        }
+    }
+
+ /** Copia privada: Android no enseña el contenido en la vista previa del portapapeles. */
+    internal fun copyPrivately(text: String) {
+        val done = runCatching {
+            val cm = getApplication<Application>().getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            val clip = android.content.ClipData.newPlainText("Penguin Shell", text)
+            clip.description.extras = android.os.PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
+            cm.setPrimaryClip(clip)
+        }.isSuccess
+        android.widget.Toast.makeText(getApplication(), if (done) "Copiado" else "No se pudo copiar", android.widget.Toast.LENGTH_SHORT).show()
+    }
+
+ /** Los servidores guardados también valen al escribir `ssh nombre` en Debian: se mantienen al día. */
+    private suspend fun keepSshConfig() = withContext(Dispatchers.IO) {
+        var first = true
+        org.nivoshell.penguinshell.sysadmin.AdminStore.get(getApplication()).state.map { it.servers }.distinctUntilChanged().collect { book ->
+            if (!first || book.servers.isNotEmpty()) {
+                runCatching { AppDependencies.linuxProvider.writeSshConfig(org.nivoshell.penguinshell.sysadmin.SshConfig.render(book)) }
+            }
+            first = false
         }
     }
 

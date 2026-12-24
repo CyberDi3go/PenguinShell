@@ -486,7 +486,18 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
     override fun openTab(index: Int, cols: Int, rows: Int): ShellSession? =
         startTab(index.coerceIn(1, DESKTOP - 1), cols, rows)
 
-    private fun startTab(index: Int, cols: Int, rows: Int): ShellSession? {
+    @Synchronized
+    override fun openTab(index: Int, cols: Int, rows: Int, script: String?): ShellSession? =
+        startTab(index.coerceIn(1, DESKTOP - 1), cols, rows, script)
+
+    override fun writeSshConfig(text: String): String? {
+        val inst = installer ?: return "Debian no está disponible."
+        tabUnavailableReason()?.let { return it }
+        val user = LinuxUser.read(inst.distroDir) ?: return "Falta crear tu usuario de Debian. Escribe: linux"
+        return SshFiles.write(inst.rootfs, user, text)
+    }
+
+    private fun startTab(index: Int, cols: Int, rows: Int, script: String? = null): ShellSession? {
         val c = app ?: return null
         val inst = installer ?: return null
         if (tabUnavailableReason() != null) return null
@@ -499,7 +510,7 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
             val tmp = ProotCommand.tabTmpDir(c.cacheDir, slot)
             val desk = if (slot == DESKTOP) desktopDirectory(c) else null
             val spec = ProotCommand.build(nativeDir, inst.rootfs, tmp, user = user,
-                script = if (desk == null) null else "exec /bin/bash /mnt/desk/start-xfce",
+                script = if (desk == null) script else "exec /bin/bash /mnt/desk/start-xfce",
                 desktopDir = desk, extraGuestEnv = listOf(
                     "HISTFILE=" + LinuxUser.home(user) + "/.bash_history_tab" + slot,
  // prompt bicolor de las pestañas, con el `$` en rojo tras un fallo.

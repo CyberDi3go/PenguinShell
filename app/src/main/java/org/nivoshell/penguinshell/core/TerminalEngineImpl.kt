@@ -147,6 +147,7 @@ class TerminalEngineImpl(
             CommandResult.Action.OPEN_TTY_CLOCK -> {
                 emit(EngineEvent.OpenTtyClock(color = result.actionArg?.ifBlank { "green" } ?: "green"))
             }
+            CommandResult.Action.OPEN_ADMIN -> emit(EngineEvent.OpenAdmin(result.actionArg.orEmpty()))
             CommandResult.Action.OPEN_LINUX -> emit(EngineEvent.OpenLinux)
             CommandResult.Action.NONE -> Unit
         }

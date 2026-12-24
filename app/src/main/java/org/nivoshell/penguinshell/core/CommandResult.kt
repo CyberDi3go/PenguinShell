@@ -49,6 +49,8 @@ data class CommandResult(
         OPEN_SL,
  /** 1.2.11: `config export file`: «Guardar como» (SAF); actionArg = texto del archivo. */
         EXPORT_CONFIG_FILE,
+        /** Panel de administración; actionArg = «servidores», «ordenes», «red» o «ir\tnombre\tacción\torden». */
+        OPEN_ADMIN,
  /** `linux*`: la UI pide la sesión a AppDependencies.linuxProvider. */
         OPEN_LINUX,
     }

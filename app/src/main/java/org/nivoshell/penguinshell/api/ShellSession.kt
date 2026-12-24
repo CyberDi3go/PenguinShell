@@ -265,6 +265,13 @@ interface LinuxProvider {
  */
     fun openTab(index: Int, cols: Int, rows: Int): ShellSession? = null
 
+    /** Como [openTab], pero ejecuta [script] con `/bin/sh -c` en lugar de abrir una terminal vacía. */
+    fun openTab(index: Int, cols: Int, rows: Int, script: String?): ShellSession? =
+        if (script == null) openTab(index, cols, rows) else null
+
+    /** Deja los servidores guardados en `~/.ssh` de Debian. null = hecho; si no, el motivo. Fuera del hilo principal. */
+    fun writeSshConfig(text: String): String? = "Debian no está disponible"
+
  /** la pestaña [slot] se ha tocado o mirado: no cuenta como ociosa (reposo de pestañas). */
     fun touchTab(slot: Int) = Unit
 

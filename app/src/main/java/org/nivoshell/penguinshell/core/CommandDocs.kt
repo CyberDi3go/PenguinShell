@@ -26,6 +26,7 @@ object CommandDocs {
             "set", "config", "theme", "font", "username", "hostname", "whoami", "alias", "unalias",
             "export", "unset", "env", "history", "palette", "clear", "type", "which", "linux", "tab",
         ),
+        "Servidores" to listOf("servidores", "ordenes", "red"),
         "Fun" to listOf("cowsay", "figlet", "fortune", "sl", "cmatrix", "pipes", "cbonsai", "tty-clock"),
         "Help" to listOf("help", "man", "licenses", "crashlog", "crash-test"),
     )
@@ -133,6 +134,20 @@ object CommandDocs {
             "tab 2" to "switch to tab 2 (tab 1 is the main terminal)",
             "tab list" to "list the open tabs",
             "tab close" to "close the current tab",
+        ),
+        "servidores" to listOf(
+            "srv" to "abre el panel de servidores",
+            "srv añadir web admin@192.168.1.10" to "guarda un servidor",
+            "srv web" to "entra por SSH en una pestaña nueva",
+            "srv web resumen" to "sistema, memoria, disco y servicios",
+            "srv estado" to "qué servidores contestan",
+        ),
+        "ordenes" to listOf("ordenes" to "abre tus órdenes favoritas"),
+        "red" to listOf(
+            "red ejemplo.com" to "lo comprueba todo de una vez",
+            "red dns ejemplo.com mx" to "servidores de correo",
+            "red puertos 192.168.1.10 22,80,443" to "qué puertos contestan",
+            "red cert ejemplo.com" to "caducidad del certificado",
         ),
         "linux" to listOf(
             "linux install" to "install bundled Debian",

@@ -27,7 +27,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** una pestaña extra: terminal Debian propia (proot + pty + bash) con su rejilla y scrollback. */
-class TabTerm(val slot: Int) {
+class TabTerm(val slot: Int, val script: String? = null, val title: String? = null) {
     val screen = VtScreen(80, 24).also { it.historyLimit = TabRules.SCROLLBACK }
     @Volatile var session: ShellSession? = null
     var version by mutableIntStateOf(0)
@@ -80,16 +80,16 @@ class TabsController(
         for (i in 0 until total) {
             if (i > 0) append('\n')
             append(if (i == index) "* " else "  ").append(i + 1).append("  ")
-            append(if (i == 0) "main terminal" else "debian" + if (tabs[i - 1].session == null) " (starting)" else "")
+            append(if (i == 0) "main terminal" else (tabs[i - 1].title ?: "debian") + if (tabs[i - 1].session == null) " (starting)" else "")
         }
     }
 
  /** Abre una pestaña y salta a ella. Devuelve el motivo si no se puede. */
-    fun newTab(): String? {
+    fun newTab(script: String? = null, title: String? = null): String? {
         if (!TabRules.canAdd(total)) { haptic(HapticPolicy.Kind.HistoryEdge); return "tab: limit reached (${TabRules.MAX} tabs)" }
         val reason = runCatching { provider().tabUnavailableReason() }.getOrElse { "tab: Linux is not available" }
         if (reason != null) { haptic(HapticPolicy.Kind.HistoryEdge); return reason }
-        val t = TabTerm(TabRules.freeSlot(tabs.map { it.slot }.toSet()))
+        val t = TabTerm(TabRules.freeSlot(tabs.map { it.slot }.toSet()), script, title)
         tabs.add(t)
         moveTo(tabs.size)
         haptic(HapticPolicy.Kind.Execute)
@@ -196,7 +196,7 @@ class TabsController(
         if (t.starting || t.closed) return
         t.starting = true
         t.job = scope.launch(io) {
-            val opened = runCatching { provider().openTab(t.slot, cols, rows) }.getOrNull()
+            val opened = runCatching { provider().openTab(t.slot, cols, rows, t.script) }.getOrNull()
             if (opened == null) {
  // permite reintentar (toque o nuevo tamaño); antes quedaba bloqueada para siempre.
                 t.starting = false

@@ -66,6 +66,8 @@ sealed interface EngineEvent {
     ) : EngineEvent
  /** `tty-clock` / `clock`: reloj digital gigante de bloques Unicode (`-C color`). */
     data class OpenTtyClock(val color: String = "green") : EngineEvent
+    /** `servidores`, `ordenes`: panel de administración o una acción sobre un servidor (ver CommandResult). */
+    data class OpenAdmin(val target: String) : EngineEvent
  /**
  * 2.0.0-alpha1: `linux`: la UI pide la sesión a `AppDependencies.linuxProvider.open()` (fuera del
  * hilo principal) y la muestra en la terminal. Si no hay Linux o devuelve null, avisa en pantalla.

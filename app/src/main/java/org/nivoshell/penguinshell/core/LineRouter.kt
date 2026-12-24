@@ -211,6 +211,7 @@ object LineRouter {
         "brightness", "torch", "call", "search", "browse", "share", "notif", "notify",
         "screenshot", "battery", "device", "clip", "qr", "calc", "timer", "stopwatch",
         "rand", "coin", "dice", "crash-test", "exit", "logout",
+        "servidores", "servers", "srv", "ordenes", "recetas", "red", "net",
     )
 
     fun androidBase(name: String): String? {
