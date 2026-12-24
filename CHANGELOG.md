@@ -10,19 +10,25 @@
 
 **Móvil**
 
-- Los iconos son elásticos. Se aplastan contra los bordes y entre ellos, se estiran al lanzarlos y tiemblan al chocar.
-- Cuatro formas de moverse: Flotar, Gravedad, Orden y Órbita. Un toque en el fondo lanza una onda y mantenerlo pulsado junta los iconos.
+- Los iconos son elásticos. Se aplastan con suavidad contra los bordes y entre ellos, sin rebotes ni temblores. Quien quiera más movimiento puede activar el estilo vistoso, con ondas, líneas y luz.
+- Cuatro formas de moverse: Flotar, Gravedad, Orden y Órbita. Mantener pulsado el fondo junta los iconos.
+- Los iconos conservan de serie su color original, y las acciones del launcher tienen colores planos. Se puede activar un sonido suave al chocar.
 - Hasta 50 favoritas en el inicio, en vez de 12. Si no caben a su tamaño, los iconos se reducen por igual.
-- El cajón también puede ser una cuadrícula con el nombre de cada app. Con las letras del borde se salta a cualquiera, y en el cajón de bolitas se iluminan las que coinciden.
+- El cajón es una cuadrícula amplia con el nombre de cada app. También puede ser de bolitas sueltas, repartidas en páginas. En los dos se salta a una app con las letras del borde.
 - Grupos: una bolita con varias apps dentro. Se crean desde el menú de una app y son los mismos que los de la orden `tag`.
 - El menú de cada app enseña sus accesos rápidos si Penguin Shell es la pantalla de inicio.
-- Reloj grande opcional en el que rebotan los iconos, sombra suave y linterna como gesto o desde el buscador, sin pedir permisos.
-- Los menús y la búsqueda son de cristal, y la búsqueda marca las letras que coinciden.
+- Reloj grande opcional en el que se apoyan los iconos y linterna como gesto o desde el buscador, sin pedir permisos.
+- Menús lisos, con fundidos cortos y siempre por encima del teclado. La búsqueda marca las letras que coinciden.
 - Hasta 120 FPS si la pantalla lo permite. Baja a 60 cuando el móvil no llega.
 - La búsqueda rápida responde sin conexión a cálculos, subredes, puertos, códigos y permisos. También abre pantallas de Ajustes de Android.
 
-**Personalización**
+**Ajustes y personalización**
 
+- Pantalla de Ajustes rediseñada, con un estilo minimalista: superficies lisas sobre el fondo desenfocado, color solo donde se actúa y fundidos cortos. Una lista con el resumen de cada sección y pestañas dentro de cada una sustituyen a las páginas largas.
+- El inicio táctil muestra de serie el fondo de pantalla de Android, sin permisos y sin leer la imagen.
+- Se reúnen las opciones repetidas. Las barras de Android, la vibración, la rotación y las animaciones están en **Aspecto → Pantalla**, y todo lo de la terminal en **Terminal**.
+- Ocho estilos listos que cambian con un toque el tema, el acento, el cristal y los fondos. Se pueden deshacer.
+- Transparencia de los paneles en tres niveles y perfiles con horario por días y horas.
 - Seis gestos configurables, estilos de icono Original, Simple y Un color, y paquetes de iconos instalados.
 - Más colores de acento, tono propio y, desde Android 12, el color del sistema.
 - Hasta ocho perfiles. Los ajustes se pueden exportar, importar, deshacer y restablecer.

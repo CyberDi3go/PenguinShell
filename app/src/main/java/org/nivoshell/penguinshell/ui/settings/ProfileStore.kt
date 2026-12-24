@@ -73,6 +73,19 @@ internal class ProfileStore(context: Context) {
         saved
     }
 
+    var shifts by mutableStateOf(ProfileShift.parse(prefs.getString("shifts", null)))
+        private set
+
+    fun replaceShifts(next: List<ProfileShift>) {
+        shifts = next
+        prefs.edit { putString("shifts", ProfileShift.render(next)).remove("shiftDone") }
+    }
+
+    /** The turn that already changed the profile. A manual change during it is respected. */
+    var shiftDone: String?
+        get() = prefs.getString("shiftDone", null)
+        set(value) = prefs.edit { putString("shiftDone", value) }
+
     fun use(name: String?) {
         active = name
         prefs.edit { putString("profile", name) }
@@ -111,6 +124,8 @@ internal class LauncherSetup(context: Context, private val vm: TerminalViewModel
     suspend fun remove(profile: LauncherProfile): Boolean {
         if (!profiles.replace(profiles.ensure().filter { it.name != profile.name })) return false
         if (profiles.active == profile.name) profiles.use(null)
+        if (profiles.shifts.any { it.profile == profile.name })
+            profiles.replaceShifts(profiles.shifts.filter { it.profile != profile.name })
         return true
     }
 
@@ -131,6 +146,38 @@ internal class LauncherSetup(context: Context, private val vm: TerminalViewModel
         val position = all.indexOfFirst { it.name == profiles.active }
         val profile = all[(position + 1) % all.size]
         return profile.name.takeIf { use(profile) }
+    }
+
+    /**
+     * Changes to the profile of the current turn, once per turn. Unsaved changes are never
+     * overwritten: without a clean saved profile in use there is nothing to go back to.
+     */
+    suspend fun followShift(now: java.time.LocalDateTime = java.time.LocalDateTime.now()): String? {
+        if (profiles.shifts.isEmpty()) return null
+        val turn = ProfileShift.current(profiles.shifts, now)
+        if (turn == null) {
+            if (profiles.shiftDone != null) profiles.shiftDone = null
+            return null
+        }
+        if (turn.id == profiles.shiftDone) return null
+        val all = profiles.ensure()
+        val target = all.find { it.name == turn.shift.profile } ?: return null
+        val active = all.find { it.name == profiles.active } ?: return null
+        if (!active.matches(vm.settings.value, studio.style())) return null
+        profiles.shiftDone = turn.id
+        return if (active.name == target.name || !use(target)) null else target.name
+    }
+
+    suspend fun wear(look: ReadyLook) {
+        remember("estilo " + look.title)
+        vm.updateSettings { look.applyTo(it) }
+        look.applyTo(studio)
+    }
+
+    suspend fun resetMobile() {
+        remember("restablecimiento")
+        vm.updateSettings { it.withDefaultMobile() }
+        studio.mobileWallpaper(MobilePhoto.BLACK)
     }
 
     suspend fun export(): ByteArray {

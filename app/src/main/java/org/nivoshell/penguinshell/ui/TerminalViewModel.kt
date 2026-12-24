@@ -386,8 +386,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
     var swipeSpeed by mutableStateOf(org.nivoshell.penguinshell.ui.components.SwipeSpeed.fromId(uiPrefs.swipeSpeed))
         private set
 
-    fun cycleSwipeSpeed() {
-        val next = swipeSpeed.next()
+    fun chooseSwipeSpeed(next: org.nivoshell.penguinshell.ui.components.SwipeSpeed) {
         swipeSpeed = next
         uiPrefs.swipeSpeed = next.id
     }

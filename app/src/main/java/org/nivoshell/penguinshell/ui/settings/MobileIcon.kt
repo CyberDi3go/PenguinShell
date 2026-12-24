@@ -240,14 +240,15 @@ internal class MobileIconRenderer(private val edge: Int, minimal: Boolean, priva
             bitmap.setPixels(samples, 0, edge, 0, 0, edge, edge)
             return seal(canvas, bitmap, MobileGlyph.shadow(tint))
         }
-        return seal(canvas, bitmap, MobileGlyph.disc(color))
+        return seal(canvas, bitmap, if (minimal) MobileGlyph.disc(color) else MobileGlyph.plate(color))
     }
 
     private fun seal(canvas: Canvas, bitmap: Bitmap, backing: Int): Bitmap {
         // DST_OVER only fills transparent pixels. In particular, keep the full
         // publisher background in the original style and back every legacy icon.
         canvas.drawColor(backing, BlendMode.DST_OVER)
-        finish.draw(canvas)
+        // The original style stays exactly as the app published it.
+        if (minimal || tint != null) finish.draw(canvas)
         canvas.drawPath(outside, clear)
         return bitmap
     }

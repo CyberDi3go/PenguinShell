@@ -7,7 +7,8 @@ import org.junit.Test
 class MobilePhotoTest {
     @Test fun previousTerminalLinkIsRetainedOnlyForUnmigratedSettings() {
         assertEquals(MobilePhoto.LINKED, MobilePhoto.source(-1, true))
-        assertEquals(MobilePhoto.BLACK, MobilePhoto.source(-1, false))
+        assertEquals(MobilePhoto.ANDROID, MobilePhoto.source(-1, false))
+        assertEquals(MobilePhoto.ANDROID, MobilePhoto.source(MobilePhoto.ANDROID, true))
         for (old in listOf(false, true)) {
             for (source in 0..2) assertEquals(source, MobilePhoto.source(source, old))
             for (source in listOf(-2, 3, 42)) assertEquals(0, MobilePhoto.source(source, old))

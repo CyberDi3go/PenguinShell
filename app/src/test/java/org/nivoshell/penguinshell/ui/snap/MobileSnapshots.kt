@@ -55,9 +55,9 @@ class MobileSnapshots {
         CompositionLocalProvider(LocalAnimationsEnabled provides false, LocalInspectionMode provides true) {
             Column(Modifier.fillMaxSize().background(Color(0xff141e2e)).padding(16.dp)) {
                 Column(Modifier.width(265.dp)) {
-                    MobilePreview(80, true, null, {}, {})
+                    MobilePreview(80, true, null)
                     Spacer(Modifier.height(20.dp))
-                    MobilePreview(44, false, null, {}, {})
+                    MobilePreview(44, false, null)
                 }
                 MobileDrawerSearch("Correo", 0, LocalTint.current, {}, {}, {}, animated = false)
             }
