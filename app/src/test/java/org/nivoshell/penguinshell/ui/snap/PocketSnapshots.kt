@@ -23,14 +23,14 @@ class PocketSnapshots {
         showSystemUi = false, useDeviceResolution = true
     )
 
-    @Test fun physicalEdgesAndBackGesturesHaveIndependentBounds() {
+    @Test fun theTabTouchesTheEdgeAndTheBarFloatsBesideIt() {
         paparazzi.snapshot {
             Column(Modifier.fillMaxSize().background(Color.White)) {
                 repeat(8) { row ->
                     val left = row % 2 == 0
                     val camera = if (row % 4 >= 2) 56 else 0
                     val bounds = PocketLayout.bounds(WindowInsets(0,0,0,0),
-                        WindowInsets(camera,0,camera,0),WindowInsets(26,0,26,42),WindowInsets(90,0,90,42))
+                        WindowInsets(camera,0,camera,0),WindowInsets(26,0,26,42))
                     CompositionLocalProvider(LocalAnimationsEnabled provides false,
                         LocalLayoutDirection provides if (row in 2..5) LayoutDirection.Ltr else LayoutDirection.Rtl) {
                         Box(Modifier.fillMaxWidth().weight(1f)) {

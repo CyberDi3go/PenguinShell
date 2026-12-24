@@ -175,6 +175,56 @@ for bad in '-oProxyCommand=id' 'a b' 'x;id' '$(id)' 'a@-b' 'host:0' 'host:70000'
     if [[ -e $tmp/result && $bad != 99 ]]; then echo "Accepted $bad" >&2; exit 1; fi
 done
 for verb in admin ssh kits sound; do grep -F "|$verb" "$DESK/start-xfce" >/dev/null; done
+
+# Every word that the panel of the app sends must pass both lists of the guest.
+panel="${DESK%/full/*}/main/java/org/nivoshell/penguinshell/ui/desktop/DesktopPanel.kt"
+words=$(grep -oE '"(style-[a-z]+|buttons-[a-z]+|wall-[a-z]+)"|(open\([^()]*|guest\(|adjust\()"[a-z-]+"\)' "$panel" | grep -oE '"[a-z-]+"\)?$' | tr -d '")' | sort -u)
+(( $(wc -w <<<"$words") >= 18 ))
+for verb in $words; do
+    grep -E "[ |]$verb[|)]" "$DESK/start-xfce" >/dev/null
+    grep -E "[ |]$verb[|)]" "$DESK/actions-xfce" >/dev/null
+done
+
+# Windows in a grid never overlap, never leave holes and stay on the screen.
+python3 -IB - "$DESK/arrange.py" <<'PY'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("arrange", sys.argv[1])
+arrange = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(arrange)
+for area in ((0, 48, 1440, 600), (0, 48, 648, 1392), (13, 48, 801, 333)):
+    for count in range(1, 10):
+        cells = arrange.cells(count, area)
+        assert len(cells) == count
+        assert sum(w * h for _, _, w, h in cells) == area[2] * area[3]
+        for i, (x, y, w, h) in enumerate(cells):
+            assert area[0] <= x and area[1] <= y and x + w <= area[0] + area[2] and y + h <= area[1] + area[3]
+            for a, b, c, d in cells[:i]:
+                assert x >= a + c or a >= x + w or y >= b + d or b >= y + h
+assert arrange.cells(4, (0, 48, 1440, 600))[3] == (720, 348, 720, 300)
+# Above the keyboard: move first, shrink only when there is no other way.
+assert arrange.inside((10, 100, 300, 200), (0, 48, 800, 300)) == (10, 100, 300, 200)
+assert arrange.inside((10, 300, 300, 200), (0, 48, 800, 300)) == (10, 148, 300, 200)
+assert arrange.inside((-20, 60, 900, 600), (0, 48, 800, 300)) == (0, 48, 800, 300)
+PY
+
+# Links. Only web addresses reach Android, whole and one per line, and a
+# program is never blocked because nobody is looking at the desktop.
+if [[ ! -x /usr/bin/firefox && ! -x /usr/bin/chromium && ! -x /usr/bin/firefox-esr ]]; then
+    (
+        export DESK_REAL=$DESK DESK="$tmp/linkdesk"
+        mkdir "$DESK"
+        ! bash "$DESK_REAL/browse-xfce" https://example.org/ 2>/dev/null
+        mkfifo "$DESK/links"
+        exec 6<>"$DESK/links"
+        for bad in 'file:///etc/passwd' 'intent://x' 'https://a b' $'https://a\nhttps://b' 'https://ñ.example' "https://$(printf 'a%.0s' {1..2001})"; do
+            ! bash "$DESK_REAL/browse-xfce" "$bad" 2>/dev/null
+        done
+        timeout 5 bash "$DESK_REAL/browse-xfce" 'https://example.org/a?b=1#c'
+        IFS= read -r -t 2 -u 6 line
+        [[ $line == 'https://example.org/a?b=1#c' ]]
+        ! read -r -t .1 -u 6 line
+    )
+fi
 rm "$bin/ssh"
 echo 'Server list, saved names and rejected destinations passed'
 
