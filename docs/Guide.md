@@ -52,7 +52,7 @@ Inside the drawer, horizontal swipes have no effect. Swiping down closes the fil
 
 Search suggests up to five local matches. Try initials, omit accents or use the arrow keys to select a result. In **Móvil → Gestos y accesos**, turn on the magnifier and nine-dot drawer buttons separately. The first launch loads favorites first. Temporary initials become icons as Android supplies artwork.
 
-**Pin, hide or remove.** Hold an app to add it to the twelve favorites, hide it, inspect its details or visit a supported store. **Desinstalar** opens Android's confirmation for removable apps. Cancel to keep the app. In **Ajustes → Aplicaciones**, sort by name, recency or frequency, use **Ordenar favoritas** to reorder pins and **Ocultas** to restore hidden apps.
+**Pin, hide or remove.** Hold an app to add it to up to 50 favorites, hide it, inspect its details or visit a supported store. **Desinstalar** opens Android's confirmation for removable apps. Cancel to keep the app. In **Ajustes → Aplicaciones**, sort by name, recency or frequency, use **Ordenar favoritas** to reorder pins and **Ocultas** to restore hidden apps.
 
 ### Rubber icons
 

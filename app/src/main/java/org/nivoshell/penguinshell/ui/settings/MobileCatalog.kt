@@ -16,10 +16,14 @@ internal class MobileIconPlan(apps: List<App>, priority: List<App>, dpi: Int, lo
         val ids = apps.mapTo(linkedSetOf()) { it.packageName }
         pins.retainAll(ids)
         val pixels = (if (lowRam) 5 else 12) * 1024 * 1024 / 4
-        val large = (80f * dpi / 160f).roundToInt().coerceIn(1, 256)
-        // Reserve all twelve pin slots. Changing one favorite should never
+        // Reserve pin slots a dozen at a time. Changing one favorite should not
         // flush the rest of the drawer just because its size bucket changed.
-        val reserved = minOf(FavoriteValidator.MAX_COUNT, ids.size)
+        val slots = (pins.size + SLOTS - 1).coerceAtLeast(SLOTS) / SLOTS * SLOTS
+        val full = (80f * dpi / 160f).roundToInt().coerceIn(1, 256)
+        // A crowded Home draws smaller icons. Its textures leave room for the drawer.
+        val large = if (slots == SLOTS) full
+            else minOf(full, sqrt(.6 * pixels / slots).toInt() / 8 * 8)
+        val reserved = minOf(slots, ids.size)
         val spare = pixels - large * large * reserved
         val available = sqrt(spare.toDouble() / (ids.size - reserved).coerceAtLeast(1)).toInt()
         val small = when {
@@ -34,6 +38,8 @@ internal class MobileIconPlan(apps: List<App>, priority: List<App>, dpi: Int, lo
         // Even if opened immediately, temporary letters use at most 512 KiB.
         initialEdge = sqrt(512.0 * 1024 / 4 / ids.size.coerceAtLeast(1)).toInt().coerceIn(1, 40)
     }
+
+    private companion object { const val SLOTS = 12 }
 }
 
 internal data class MobileInitial(val letter: String, val color: Int, val work: Boolean) {

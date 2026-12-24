@@ -253,17 +253,21 @@ public final class Flow {
 
     public void setFormation(int next) {
         if (next < FREE || next > ORBIT || next == formation) return;
+        // A crowded orbit draws smaller discs than any other formation.
+        boolean resized = formation == ORBIT || next == ORBIT;
         formation = next;
         for (Item p : items) { p.astray = 0; p.ghost = false; }
-        arrange();
+        if (resized) layout(false); else arrange();
         // Hundreds of discs would block each other on their way across a drawer.
-        if (arranged && items.length > 40) settleInPlace();
+        if (arranged && items.length > 80) settleInPlace();
         peakImpact = 0;
         wake();
     }
 
     /** False while the discs move freely. */
     public boolean isArranged() { return arranged; }
+    /** True while the discs keep turning on their rings. */
+    boolean isOrbiting() { return orbiting; }
 
     /** Pull every free disc towards the finger, in dp. */
     public void attract(float x, float y) {
@@ -559,9 +563,17 @@ public final class Flow {
         int rows = (n + cols - 1) / cols;
         float rowHeight = h / rows;
         float size = Math.min(requestedSize, .76f * Math.min(w / cols, rowHeight));
-        margin = pad + size * .5f;
-        fitTop(size);
-        spacing = pitch(size);
+        fitTo(size, pad);
+        if (formation == ORBIT) {
+            float smaller = size;
+            while (!arrangeOrbit(n, Math.max(top, cameraBand), height - margin) && smaller > .6f * size) {
+                smaller *= .95f;
+                fitTo(smaller, pad);
+            }
+            // Too many for any ring. The grid that replaces it uses the full size.
+            if (arrangeOrbit(n, Math.max(top, cameraBand), height - margin)) size = smaller;
+            else fitTo(size, pad);
+        }
         maxSpeed = Math.min(MAX_SPEED, 94f * spacing);
         gravityScale = GRAVITY * Math.min(1, (float) Math.sqrt(size / 36));
         for (int i = 0; i < n; i++) {
@@ -591,6 +603,12 @@ public final class Flow {
     }
 
     /** The small-scene cache and the indexed drawer share one safety band. */
+    private void fitTo(float size, float pad) {
+        margin = pad + size * .5f;
+        fitTop(size);
+        spacing = pitch(size);
+    }
+
     private void configureContacts(int n) {
         float neighbor = spacing * NEIGHBOR_SCALE;
         neighbor2 = neighbor * neighbor;
