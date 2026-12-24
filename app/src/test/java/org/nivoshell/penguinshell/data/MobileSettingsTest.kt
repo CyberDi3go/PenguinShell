@@ -49,7 +49,7 @@ class MobileSettingsTest {
             mobileCollisionHaptics = true, mobileCollisionSound = true, mobileMotionLight = true, mobileLively = true,
             mobileLayout = "orbit", mobileElasticity = 55, mobileSmooth = false,
             mobileFieldGestures = true, mobileLinks = true,
-            mobileDrawerStyle = "balls", mobileLetterRail = false, mobileShadow = true,
+            mobileDrawerStyle = "names", mobileLetterRail = false, mobileShadow = true,
             mobileClock = true, mobileGroups = "red,mi-trabajo",
             favorites = listOf("app.music", "app.photos")
         )

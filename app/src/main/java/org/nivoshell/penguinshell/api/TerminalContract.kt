@@ -255,7 +255,7 @@ data class TerminalSettings(
     /** Package name of an installed icon pack, or empty for the original icons. */
     val mobileIconPack: String = "",
     /** App drawer as floating balls or as a grid with names: balls|names (`set drawer-style`). */
-    val mobileDrawerStyle: String = "names",
+    val mobileDrawerStyle: String = "balls",
     /** Letters along the side of the drawer to jump to an app. */
     val mobileLetterRail: Boolean = true,
     /** Soft shadow under every icon. */

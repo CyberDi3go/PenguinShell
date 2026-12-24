@@ -14,7 +14,7 @@
 - Cuatro formas de moverse: Flotar, Gravedad, Orden y Órbita. Mantener pulsado el fondo junta los iconos.
 - Los iconos conservan de serie su color original, y las acciones del launcher tienen colores planos. Se puede activar un sonido suave al chocar.
 - Hasta 50 favoritas en el inicio, en vez de 12. Si no caben a su tamaño, los iconos se reducen por igual.
-- El cajón es una cuadrícula amplia con el nombre de cada app. También puede ser de bolitas sueltas, repartidas en páginas. En los dos se salta a una app con las letras del borde.
+- El cajón reparte las bolitas en páginas ordenadas, con espacio entre ellas, que se pasan deslizando a los lados. También puede ser una cuadrícula con el nombre de cada app. En los dos se salta a una app con las letras del borde.
 - Grupos: una bolita con varias apps dentro. Se crean desde el menú de una app y son los mismos que los de la orden `tag`.
 - El menú de cada app enseña sus accesos rápidos si Penguin Shell es la pantalla de inicio.
 - Reloj grande opcional en el que se apoyan los iconos y linterna como gesto o desde el buscador, sin pedir permisos.
