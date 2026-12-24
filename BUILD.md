@@ -1,8 +1,8 @@
-# Compilar Penguin Shell 2.0.2 Beta
+# Compilar Penguin Shell 2.1.0 Beta
 
 [Inicio](README.md) · [Verificación de la APK](RELEASE.md) · [Cambios](CHANGELOG.md) · [Seguridad](SECURITY.md)
 
-La beta usa la variante **Full** para ARM64. Android muestra la versión `2.0.2-beta` y el número de compilación `50`. Para compilarla en local, prepara la imagen de Debian con una de las dos opciones siguientes y continúa con [Android](#android). Ejecuta los comandos de Bash desde la raíz de una copia limpia del proyecto.
+La beta usa la variante **Full** para ARM64. Android muestra la versión `2.1.0-beta` y el número de compilación `51`. Para compilarla en local, prepara la imagen de Debian con una de las dos opciones siguientes y continúa con [Android](#android). Ejecuta los comandos de Bash desde la raíz de una copia limpia del proyecto.
 
 El proyecto fija R8 9.1.57 desde Google Maven en `settings.gradle.kts` para procesar los metadatos de Kotlin 2.4. Consulta la [tabla de compatibilidad de Android](https://developer.android.com/build/kotlin-support) y las [instrucciones de R8](https://r8.googlesource.com/r8/+/refs/heads/main/README.md). La dependencia se usa durante la compilación.
 
@@ -34,7 +34,7 @@ Si tienes la [APK de la beta](RELEASE.md), puedes recuperar los mismos recursos 
 
 ```bash
 set -euo pipefail
-APK=Penguin-Shell-2.0.2-beta-arm64.apk
+APK=Penguin-Shell-2.1.0-beta-arm64.apk
 sha256sum --check "$APK.sha256"
 "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK"
 ```
@@ -43,7 +43,7 @@ Una vez verificada, extrae el catálogo, la imagen y la suma de la imagen.
 
 ```bash
 set -euo pipefail
-APK=Penguin-Shell-2.0.2-beta-arm64.apk
+APK=Penguin-Shell-2.1.0-beta-arm64.apk
 A=app/src/full/assets
 unzip -p "$APK" assets/packages-arm64.txt > "$A/packages-arm64.txt"
 unzip -p "$APK" assets/debian.tgz > "$A/debian.tgz"
@@ -82,7 +82,7 @@ La imagen base está fijada por SHA-256 en [Dockerfile](packaging/Dockerfile). L
 
 En Linux x86-64 configura JDK 21, Android SDK 36 y Build Tools 36.0.0 mediante `JAVA_HOME` y `ANDROID_HOME`. También necesitas Python 3.11 o superior, GNU coreutils, tar y unzip. Gradle descarga las dependencias en la primera ejecución.
 
-El parámetro `-PisolatedPreview=true` selecciona el identificador de la beta, `org.nivoshell.penguinshell.xfce.experimental`. El comando siguiente ejecuta las pruebas unitarias, genera una APK **sin firmar**, la alinea y verifica su contenido. Para instalar una copia con tu propio certificado consulta [Firma local](#firma-local).
+El parámetro `-PisolatedPreview=true` selecciona el identificador de la beta, `org.nivoshell.penguinshell.xfce.beta`. El comando siguiente ejecuta las pruebas unitarias, genera una APK **sin firmar**, la alinea y verifica su contenido. Para instalar una copia con tu propio certificado consulta [Firma local](#firma-local).
 
 ```bash
 set -euo pipefail
@@ -139,8 +139,8 @@ La memoria máxima de 40 MiB se aplica a la JVM sintética. El consumo del visor
 
 Para desarrollo local, usa un almacén PKCS12 y un archivo de contraseña propios, ambos fuera del repositorio. Copia `release.env.example` a `release.env` con permisos 0600 y ajusta las rutas y el alias. Conserva las credenciales y sus copias de recuperación fuera de Git y de los artefactos de CI.
 
-- **Copia personal** · Ejecuta `bash compilar-full-release.sh`. El paquete termina en `.lab`, de modo que se instala junto a la beta. El script vuelve a generar el catálogo con `packaging/catalog.sh`, ejecuta las pruebas unitarias y R8, alinea la APK, la firma con v2 y v3 y verifica el resultado en `salida/2.0.2-beta/`. Con `--checks` también ejecuta lint.
-- **Actualización de la beta** · La opción `--isolated` selecciona el paquete de la beta y exige el certificado original en la verificación final. El nombre de la entrega se fija con `TL_APK_NAME=Penguin-Shell-2.0.2-beta-arm64.apk`. Las claves de publicación quedan fuera del repositorio.
+- **Copia personal** · Ejecuta `bash compilar-full-release.sh`. El paquete termina en `.lab`, de modo que se instala junto a la beta. El script vuelve a generar el catálogo con `packaging/catalog.sh`, ejecuta las pruebas unitarias y R8, alinea la APK, la firma con v2 y v3 y verifica el resultado en `salida/2.1.0-beta/`. Con `--checks` también ejecuta lint.
+- **Actualización de la beta** · La opción `--isolated` selecciona el paquete de la beta y exige en la verificación final el certificado indicado en [RELEASE.md](RELEASE.md). El nombre de la entrega se fija con `TL_APK_NAME=Penguin-Shell-2.1.0-beta-arm64.apk`. Las claves de publicación quedan fuera del repositorio.
 
 ## Validación física pendiente
 
@@ -170,7 +170,7 @@ En Opciones de terminal, ajusta el tamaño a 28 sp y desactiva Sugerencias al es
 - En Xfce, pliega y recupera la barra. Comprueba que ninguna acción rápida cambie de modo, que una pulsación larga en **Más** abra el buscador y que el menú muestre Sesión, Pantalla y Controles. Verifica Panel táctil, guarda Toque directo y vuelve a entrar. Comprueba que el modo persiste y que se puede volver al anterior.
 
 1. En un teléfono estrecho prueba `font 28`, escribe un carácter y rota el móvil. Comprueba que el cursor se sitúa junto al indicador si hay espacio para ambos. Repite con **Prompt corto**, una ruta larga y teclado visible.
-2. Con `theme amber-crt`, compara el barrido sobre el historial, el texto actual y el área vacía. Prueba los niveles de velocidad e intensidad. Activa el ahorro, desactiva las animaciones y cambia de app por separado. Mide los fotogramas en reposo con `adb shell dumpsys gfxinfo org.nivoshell.penguinshell.xfce.experimental` entre dos muestras.
+2. Con `theme amber-crt`, compara el barrido sobre el historial, el texto actual y el área vacía. Prueba los niveles de velocidad e intensidad. Activa el ahorro, desactiva las animaciones y cambia de app por separado. Mide los fotogramas en reposo con `adb shell dumpsys gfxinfo org.nivoshell.penguinshell.xfce.beta` entre dos muestras.
 3. En Xfce mantén pulsado **Más** para abrir el buscador. Prueba con búsqueda parcial, aplicaciones ocultas y nombres duplicados. Abre Ajustes de Android, vuelve al visor y revisa el teclado en vertical y horizontal. Comprueba que una búsqueda cancelada no se introduce en la terminal.
 
 Ejecuta `bash packaging/desktop-regression.sh` para comprobar los argumentos de apertura de documentos, las carpetas localizadas y la recuperación de un panel vertical con sustitutos locales. En la primera sesión de `packaging/proot-smoke.sh` se interrumpe el panel del contenedor y se verifica que vuelve con un proceso nuevo mientras permanecen el escritorio y el mismo proceso de Mousepad.

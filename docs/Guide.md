@@ -222,9 +222,9 @@ Choose **Editar** to confirm a verified local copy before editing the original i
 
 **Save work and close Linux sessions first.** Under **Ajustes → Linux**, use **Carpeta personal → Exportar carpeta ZIP** for visible personal documents or **Copia de seguridad → Exportar** for the full Debian TAR.GZ. Keep archives and manual versions private. They are unencrypted. Save launcher notes and tasks separately. Check the export before removing any installation.
 
-**Coming from the public 1.x release?** This beta installs as a separate app. Keep your previous installation and export your documents first. Android keeps both apps' data separate. Start `linux` in the beta, set up Debian, then use `panel archivos` and **Importar desde Android** to bring your files across. Check the copies before removing anything.
+**Coming from 1.x or 2.0.x?** Version 2.1.0 installs as a separate app with a new signing key. It starts with its own settings and its own Debian. Keep your previous installation and export your documents first. Android keeps both apps' data separate. Start `linux` in the beta, set up Debian, then use `panel archivos` and **Importar desde Android** to bring your files across. Check the copies before removing anything.
 
-**Already using an experimental build?** Back up your work before installing. Android may recognize the package. If it asks you to uninstall or reports a signature conflict, cancel and [check the package and certificate](../RELEASE.md).
+**Already on 2.1.0 or later?** Back up your work, open the new APK and choose **Update**. If Android asks you to uninstall or reports a signature conflict, cancel and [check the package and certificate](../RELEASE.md).
 
 Debian uses Android's kernel through PRoot. It runs with software rendering, without a separate systemd boot, direct GPU access or an audio bridge. The app includes Bash, APT, Python 3, Git, curl, Nano, Vim and Xfce tools. Android can reclaim background processes. Save open documents regularly.
 

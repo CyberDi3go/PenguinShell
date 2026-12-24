@@ -1,6 +1,6 @@
 # Seguridad y privacidad
 
-**Penguin Shell 2.0.2 Beta · 23 de diciembre de 2026**
+**Penguin Shell 2.1.0 Beta · 24 de diciembre de 2026**
 
 ## Móvil
 
@@ -38,7 +38,7 @@ El proceso valida los componentes de la ruta sin seguir enlaces simbólicos, lim
 
 ## Alcance
 
-El paquete `org.nivoshell.penguinshell.xfce.experimental` identifica la beta pública y las compilaciones de prueba desde la 33. La versión pública 1.x se instala por separado. Consérvala hasta completar la [migración de documentos](docs/Guia.md#si-ya-usas-penguin-shell) y comprobar las copias.
+El paquete `org.nivoshell.penguinshell.xfce.beta` identifica la beta pública desde la 2.1.0. Las versiones 1.x y 2.0.x usan otros identificadores y se instalan por separado. Consérvalas hasta completar la [migración de documentos](docs/Guia.md#si-ya-usas-penguin-shell) y comprobar las copias.
 
 Las herramientas del buscador de Xfce usan datos locales. El buscador de Xfce solo puede enviar destinos predefinidos al escritorio. El cuaderno comparte el almacenamiento privado de notas y tareas del launcher. Se solicita protección de pantalla en las pestañas Notas y Salida. El visor de salida omite las líneas de orden y queda bloqueado durante la entrada de contraseñas y las sesiones a pantalla completa. Un programa que imprima información sensible todavía puede exponerla. Usa un teclado de confianza y trata cualquier dato que copies al portapapeles como compartido con Android.
 

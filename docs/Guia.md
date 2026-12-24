@@ -188,14 +188,14 @@ El listado omite entradas ocultas, enlaces simbólicos y nombres no compatibles.
 
 ## Si ya usas Penguin Shell
 
-**Si vienes de la edición pública 1.x**, esta beta se instala como una aplicación independiente. Puedes probarla sin cambiar tu launcher habitual. Android mantiene separados los datos de las dos instalaciones.
+**Si vienes de una versión 1.x o 2.0.x**, la 2.1.0 se instala como una aplicación independiente, con una firma nueva. Empieza con sus propios ajustes y su propio Debian. Puedes probarla sin cambiar tu launcher habitual. Android mantiene separados los datos de las dos instalaciones.
 
 1. Guarda tus documentos y exporta los que quieras conservar desde la app anterior. Copia por separado las notas y tareas importantes.
 2. Instala la APK de la beta. Ábrela desde el instalador para distinguirla de la versión anterior. Escribe `linux` y crea tu cuenta de Debian.
 3. En la terminal de Penguin Shell escribe `panel archivos`. Elige una carpeta y pulsa **Importar desde Android**. Abre los documentos para comprobar que se han copiado bien.
 4. Conserva la instalación anterior y la copia de tus archivos hasta verificar la migración. Puedes elegir qué app abre el botón Inicio con `setdefault`.
 
-**Si ya probaste una edición experimental**, haz una copia de seguridad antes de instalar. Android podría reconocer el mismo paquete. Si pide desinstalar o muestra un conflicto de firma, cancela y revisa la [ficha de verificación](../RELEASE.md).
+**Si ya usas la 2.1.0 o una posterior**, abre la APK nueva y elige **Actualizar**. Haz antes una copia de seguridad. Si Android pide desinstalar o muestra un conflicto de firma, cancela y revisa la [ficha de verificación](../RELEASE.md).
 
 Para una **instalación nueva**, reserva 3 GiB libres después de instalar para el primer inicio de Debian. Puedes abrir la app sin elegirla como pantalla de inicio de Android.
 
