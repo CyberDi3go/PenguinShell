@@ -163,7 +163,7 @@ private fun Gallery(studio:Studio, theme:TerminalTheme, select:(TerminalTheme)->
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BackgroundPage(studio: Studio, theme: TerminalTheme, settings: TerminalSettings) {
+internal fun TerminalBackground(studio: Studio, theme: TerminalTheme, settings: TerminalSettings, image: ImageBitmap?) {
     val scope=rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
@@ -176,7 +176,8 @@ private fun BackgroundPage(studio: Studio, theme: TerminalTheme, settings: Termi
         }
     }
     Glass(StudioSection.Background) {
-        SectionTitle("Fondo de terminal")
+        SectionTitle("Terminal")
+        Preview(theme, studio, settings, image)
         val sources=listOf(0,3,1,2)
         Segments(listOf("Liso","Aurora","Luz","Foto"),sources.indexOf(studio.source)) { index ->
             val source=sources[index]
@@ -206,7 +207,6 @@ private fun BackgroundPage(studio: Studio, theme: TerminalTheme, settings: Termi
             }
         }
     }
-    CrtOptions(studio, theme)
 }
 
 @Composable
@@ -225,15 +225,50 @@ private fun CrtOptions(studio: Studio, theme: TerminalTheme) {
 }
 
 @Composable
-internal fun TerminalPage(
-    vm: TerminalViewModel, s: TerminalSettings, studio: Studio, t: TerminalTheme, image: ImageBitmap?, tab: StudioTab,
+private fun PromptColors(vm: TerminalViewModel, s: TerminalSettings, t: TerminalTheme) {
+    Glass(StudioSection.PromptColor) {
+        SectionTitle("Color del prompt")
+        val position = SettingsStoreImpl.PROMPT_COLORS.indexOf(s.promptColor).coerceAtLeast(0)
+        LazyRow(Modifier.selectableGroup(), state = rememberLazyListState(position),
+            horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+            items(SettingsStoreImpl.PROMPT_COLORS) { choice ->
+                val labels=listOf("Tema","Verde","Blanco","Cian","Ámbar","Azul","Magenta","Rojo")
+                val selected=choice==s.promptColor
+                Column(Modifier.clip(RoundedCornerShape(15.dp)).background(if (selected) GlassInk.chosen else Color.Transparent)
+                    .studioFocus().hand().selectable(selected, role = Role.RadioButton) { vm.setPromptColor(choice) }
+                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                    .padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    val color = resolvePromptColor(choice, t)
+                    Box(Modifier.size(22.dp).background(color, CircleShape), contentAlignment = Alignment.Center) {
+                        if (selected) CheckMark(if (color.luminance() > .35f) night else snow)
+                    }
+                    Type(labels[SettingsStoreImpl.PROMPT_COLORS.indexOf(choice)],13)
+                }
+            }
+        }
+    }
+}
+
+/** Everything that colors the terminal. */
+@Composable
+internal fun TerminalLook(
+    vm: TerminalViewModel, s: TerminalSettings, studio: Studio, t: TerminalTheme, image: ImageBitmap?,
     selectTheme: (TerminalTheme) -> Unit
+) {
+    Preview(t, studio, s, image)
+    Gallery(studio, t, selectTheme)
+    PromptColors(vm, s, t)
+    CrtOptions(studio, t)
+}
+
+@Composable
+internal fun TerminalPage(
+    vm: TerminalViewModel, s: TerminalSettings, studio: Studio, t: TerminalTheme, image: ImageBitmap?, tab: StudioTab
 ) {
     // One live sample, above everything that changes how the terminal looks.
     if (tab != StudioTab.Input) Preview(t, studio, s, image)
     when (tab) {
-        StudioTab.Themes -> Gallery(studio, t, selectTheme)
-        StudioTab.Backdrop -> BackgroundPage(studio, t, s)
         StudioTab.Reading -> Glass(StudioSection.Reading) {
             SectionTitle("Texto")
             Step("Tamaño", s.fontSizeSp.toInt(), " sp", 10..28) { n -> vm.updateSettings { it.copy(fontSizeSp = n.toFloat()) } }
@@ -273,26 +308,6 @@ internal fun TerminalPage(
                 13, Color(0xffffb3ac))
             if (userOk && hostOk && (user.trim() != s.user || name != s.host)) {
                 Chip("Guardar identidad", true, Modifier.fillMaxWidth()) { vm.setIdentity(user.trim(), name) }
-            }
-            Type("Color del prompt",14,mist)
-            val position = SettingsStoreImpl.PROMPT_COLORS.indexOf(s.promptColor).coerceAtLeast(0)
-            LazyRow(Modifier.selectableGroup(), state = rememberLazyListState(position),
-                horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                items(SettingsStoreImpl.PROMPT_COLORS) { choice ->
-                    val labels=listOf("Tema","Verde","Blanco","Cian","Ámbar","Azul","Magenta","Rojo")
-                    val selected=choice==s.promptColor
-                    Column(Modifier.clip(RoundedCornerShape(15.dp)).background(if (selected) GlassInk.chosen else Color.Transparent)
-                        .studioFocus().hand().selectable(selected, role = Role.RadioButton) { vm.setPromptColor(choice) }
-                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                        .padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        val color = resolvePromptColor(choice, t)
-                        Box(Modifier.size(22.dp).background(color, CircleShape), contentAlignment = Alignment.Center) {
-                            if (selected) CheckMark(if (color.luminance() > .35f) night else snow)
-                        }
-                        Type(labels[SettingsStoreImpl.PROMPT_COLORS.indexOf(choice)],13)
-                    }
-                }
             }
         }
         else -> Unit

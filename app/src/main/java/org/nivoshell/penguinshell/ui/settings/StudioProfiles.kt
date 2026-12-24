@@ -130,7 +130,7 @@ internal fun ProfileList(
             }
             if (removing == profile.name) ChipPair("Cancelar", "Eliminar", !busy, { removing = null }) { remove(profile) }
             else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!active || !same) Chip(if (active) "Volver al guardado" else "Usar", !active, enabled = !busy) { use(profile) }
+                if (!active || !same) Chip(if (active) "Volver al guardado" else "Usar", enabled = !busy) { use(profile) }
                 if (active && !same) Chip("Guardar cambios", true, enabled = !busy) { save(profile.name) }
                 Chip("Eliminar…", enabled = !busy) { removing = profile.name }
             }

@@ -49,22 +49,20 @@ internal fun MobileMotionStyle(vm: TerminalViewModel, s: TerminalSettings) {
     }
 }
 
+/** Everything decorative. It is off in a new installation, so it stays out of the way until asked for. */
 @Composable
-internal fun MobileBallControls(vm: TerminalViewModel, s: TerminalSettings) {
-    MotionSlider("Elasticidad", s.mobileElasticity, ConfigSchema.MOBILE_ELASTICITY,
-        if (s.mobileElasticity == 0) "Rígidos."
-        else "Se aplastan contra los bordes, se estiran al lanzarlos y tiemblan al chocar.") { amount ->
-        vm.updateSettings { it.copy(mobileElasticity = amount) }
-    }
+internal fun MobileEffects(vm: TerminalViewModel, s: TerminalSettings) {
+    Toggle("Movimiento vistoso", s.mobileLively, "Rebotes, temblor y giro.") { on -> vm.updateSettings { it.copy(mobileLively = on) } }
     Toggle("Onda al tocar el fondo", s.mobileFieldGestures, "Un toque en un hueco empuja los iconos cercanos.") { on ->
         vm.updateSettings { it.copy(mobileFieldGestures = on) }
     }
     Toggle("Líneas entre iconos", s.mobileLinks, "Une los cercanos como los equipos de una red.") { on ->
         vm.updateSettings { it.copy(mobileLinks = on) }
     }
-    Toggle("Máxima fluidez", s.mobileSmooth, if (s.mobileSmooth) "Hasta 120 FPS si tu pantalla lo permite. Baja solo si el móvil va justo." else "Hasta 60 FPS al moverse.") { on ->
-        vm.updateSettings { it.copy(mobileSmooth = on) }
+    Toggle("Luz en movimiento", s.mobileMotionLight, "Una estela al lanzar y un destello al chocar.") { on ->
+        vm.updateSettings { it.copy(mobileMotionLight = on) }
     }
+    Toggle("Sombra bajo los iconos", s.mobileShadow) { on -> vm.updateSettings { it.copy(mobileShadow = on) } }
 }
 
 /** Touch home only. Shared options such as animations and the terminal stay as they are. */

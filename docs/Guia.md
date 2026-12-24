@@ -82,7 +82,7 @@ Deja el móvil quieto, ligeramente inclinado, hasta que se asiente el montón. E
 
 Escribe `movil` en la línea de Penguin Shell o pulsa **Ajustes → Inicio predeterminado → Abrir Móvil**. Para abrir siempre en esta pantalla al arrancar, elige **Móvil** en ese mismo apartado. **Ctrl + Mayús + M** alterna entre Móvil y Terminal cuando el indicador está disponible.
 
-La hora, la batería y las notificaciones de Android se ven por defecto. Para ocultarlas en el inicio táctil y el cajón, desactiva **Ajustes → Aspecto → Pantalla → Barra de estado de Android**. Al ocultarlas, los iconos pueden tocar el borde superior de la pantalla. Rodean los recortes de cámara que Android comunique a la aplicación. La barra de búsqueda del cajón conserva su zona de escritura.
+La hora, la batería y las notificaciones de Android se ven por defecto. Para ocultarlas en el inicio táctil y el cajón, desactiva **Ajustes → General → Barra de estado de Android**. Al ocultarlas, los iconos pueden tocar el borde superior de la pantalla. Rodean los recortes de cámara que Android comunique a la aplicación. La barra de búsqueda del cajón conserva su zona de escritura.
 
 En la misma pantalla, **Barra de navegación de Android** controla la barra inferior. Vale para el inicio táctil y para la terminal. Las cuatro combinaciones de visibilidad son independientes. Al volver con Atrás, cerrar el teclado o regresar de un menú, el launcher recupera el estado elegido. Un [gesto del sistema desde el borde](https://developer.android.com/develop/ui/views/layout/immersive) puede mostrar brevemente las barras encima de la pantalla.
 
@@ -90,7 +90,7 @@ En **Original**, el dibujo de cada app queda tal como lo publica. **Simple** y *
 
 Al entrar en Móvil se preparan primero las favoritas y después el resto del catálogo, por lotes en segundo plano. El inicio, el cajón y la búsqueda reutilizan las mismas imágenes. Si abres el cajón inmediatamente después de arrancar, las apps pendientes se distinguen por su inicial y un color. Cada imagen ocupa su lugar cuando Android la entrega. La carga se suspende al dejar Móvil y se conservan las imágenes válidas mientras vive esa pantalla. El presupuesto de píxeles de las apps es de 12 MiB, o 5 MiB en equipos de poca memoria. Las iniciales temporales usan hasta 512 KiB.
 
-De serie, el inicio táctil muestra el fondo de pantalla de Android. Si lo cambias desde la galería, cambia también en Penguin Shell. El launcher no lee ni guarda esa imagen, y no necesita permisos. En **Ajustes → Móvil → Fondo** ajustas su oscuridad o eliges otro: **Foto** (una copia privada solo para Móvil), **Terminal**, **Negro**, **Niebla**, **Dunas**, **Órbita** o **Aurora**. Para cambiar a la vez el fondo, el acento, el cristal y el tema de la terminal, usa **Ajustes → Aspecto → Estilos**. Aurora mueve tres luces difuminadas en un ciclo de 84 segundos. Se detiene al abrir el cajón, al perder el foco y cuando Android activa el ahorro de batería. La opción inicial es Negro. Terminal comparte el fondo de esa interfaz. Con Foto, elige una imagen de tu galería y ajusta el desenfoque de 0 a 32 y la oscuridad de 0 a 90 %. Pon ambos a cero para ver la imagen nítida y sin atenuación, salvo la pequeña zona de contraste de la barra de estado cuando se muestra.
+De serie, el inicio táctil muestra el fondo de pantalla de Android. Si lo cambias desde la galería, cambia también en Penguin Shell. El launcher no lee ni guarda esa imagen, y no necesita permisos. En **Ajustes → Apariencia → Fondos** ajustas su oscuridad o eliges otro: **Foto** (una copia privada solo para Móvil), **Terminal**, **Negro**, **Niebla**, **Dunas**, **Órbita** o **Aurora**. Para cambiar a la vez el fondo, el acento, el cristal y el tema de la terminal, usa **Ajustes → Apariencia → Estilos**. Aurora mueve tres luces difuminadas en un ciclo de 84 segundos. Se detiene al abrir el cajón, al perder el foco y cuando Android activa el ahorro de batería. La opción inicial es Negro. Terminal comparte el fondo de esa interfaz. Con Foto, elige una imagen de tu galería y ajusta el desenfoque de 0 a 32 y la oscuridad de 0 a 90 %. Pon ambos a cero para ver la imagen nítida y sin atenuación, salvo la pequeña zona de contraste de la barra de estado cuando se muestra.
 
 Android da acceso a la foto elegida. Penguin Shell guarda una copia privada optimizada, sin conservar los metadatos de la foto original. Admite imágenes de hasta 16 MiB. Puedes cambiar de fondo y recuperar la copia. **Eliminar copia** solo borra la imagen que Móvil ha guardado en la aplicación.
 
@@ -106,7 +106,7 @@ Android da acceso a la foto elegida. Penguin Shell guarda una copia privada opti
 - **Grupos.** En el menú de una app, elige **Poner en un grupo** y escribe un nombre. En el inicio aparece una bolita con sus apps. Tócala para abrirlas y mantenla pulsada o pulsa **Editar** para cambiar el nombre o las apps. **Quitar del inicio** conserva el grupo en el cajón con nombres. Son los mismos grupos que usa la orden `tag` del terminal. Caben hasta 12 en el inicio.
 - **Cajón.** Todas tus apps flotan en un único espacio, por orden alfabético. Se recorre con el dedo y sigue con inercia al soltarlo. Las bolitas se apartan a su paso, chocan entre ellas y vuelven a su sitio. Arrastra una hacia un lado para lanzarla, o mantén pulsado un hueco para atraer las que estén cerca. Desliza el dedo por las **letras** del borde derecho para llegar a una app. En **Ajustes → Móvil → Cajón** puedes cambiarlo por una cuadrícula con el nombre de cada app y tus grupos arriba. Desde el terminal, `set drawer-style names` y `set letter-rail off`.
 - **Linterna.** Elígela como acción de un gesto en **Ajustes → Móvil → Gestos** o búscala por su nombre. No necesita permisos ni abre la cámara.
-- En **Ajustes → Móvil → Iconos**, prueba el tamaño entre 28 y 80 dp (80 dp de fábrica, se conserva tu elección al actualizar). En **Movimiento** se ajusta la intensidad entre el 60 y el 140 %. Todos los iconos tienen fondo circular. En **Estilo**, **Original** conserva el dibujo de cada app, **Simple** separa el símbolo cuando es legible y elige un fondo a juego, y **Un color** dibuja los iconos con tu acento. Si tienes instalado un paquete de iconos compatible, puedes elegirlo ahí mismo. Las apps que el paquete no incluye conservan su icono. En **Aplicaciones → Ocultas** puedes volver a mostrar las aplicaciones.
+- En **Ajustes → Apariencia → Iconos**, prueba el tamaño entre 28 y 80 dp (80 dp de fábrica, se conserva tu elección al actualizar). En **Móvil → Movimiento** se ajusta la intensidad entre el 60 y el 140 %. Todos los iconos tienen fondo circular. En **Estilo**, **Original** conserva el dibujo de cada app, **Simple** separa el símbolo cuando es legible y elige un fondo a juego, y **Un color** dibuja los iconos con tu acento. Si tienes instalado un paquete de iconos compatible, puedes elegirlo ahí mismo. Las apps que el paquete no incluye conservan su icono. En **Aplicaciones → Ocultas** puedes volver a mostrar las aplicaciones.
 - El inicio táctil se abre en vertical. Con **Rotación automática** sigue la orientación permitida por Android. En ventanas múltiples y pantallas grandes el sistema puede decidir la orientación. Al pasar al escritorio o a la terminal se restaura la orientación anterior.
 - En reposo los iconos flotan despacio. Girar lentamente el teléfono deja que sigan a su ritmo. Una sacudida o un toque seco en la carcasa les da impulso y después vuelven a flotar despacio. Activa **Gravedad** para que se acumulen y rueden al inclinar el teléfono. Al girar el móvil, la gravedad sigue la inclinación física incluso con la rotación de pantalla bloqueada. En plano se detiene el empuje. Una sacudida les da impulso. Sin acelerómetro se conservan el movimiento y los lanzamientos con el dedo.
 - En **Ajustes → Móvil → Movimiento → Sensibilidad al agitar**, el valor inicial es el 100 %. Si saltan al caminar, prueba el 70 %. Al 0 % se desactivan los impulsos de sacudidas y golpes. La gravedad por inclinación y los lanzamientos con el dedo se conservan. En Flotar al 0 % se desconecta el acelerómetro. El máximo es el 150 %. También puedes usar `set shake-sensitivity 70` o restablecerla con `set shake-sensitivity default`.
@@ -165,7 +165,7 @@ Activa **Monitor de rendimiento** en Ajustes o búscalo por `debug`, `cpu` o `ra
 
 ## Aplicaciones, documentos y herramientas
 
-En **Ajustes → Aplicaciones** puedes ordenar favoritas y recuperar las ocultas. **Ajustes → Archivos** abre directamente el intercambio de documentos y el verificador de SHA-256.
+En **Ajustes → Aplicaciones** puedes ordenar favoritas y recuperar las ocultas. **Ajustes → Linux → Archivos** abre el intercambio de documentos y el verificador de SHA-256.
 
 Para consultar las herramientas del escritorio, mantén pulsado **Más** en la barra de Xfce. En la terminal principal del launcher escribe `panel` o pulsa **Ctrl + Mayús + P** con un teclado físico.
 
@@ -183,14 +183,14 @@ Los programas de LibreOffice necesitan [instalación previa](#libreoffice-y-tab)
 
 ## Pasar un archivo entre Android y Linux
 
-Entra en **Ajustes → Archivos** o escribe `panel archivos` en la terminal principal. En **Intercambio**, `~/` es la carpeta personal del usuario de Debian. Si todavía no hay un usuario, abre `linux` y termina la configuración.
+Entra en **Ajustes → Linux → Archivos** y elige **Pasar archivos de un lado a otro**, o escribe `panel archivos` en la terminal principal. En **Intercambio**, `~/` es la carpeta personal del usuario de Debian. Si todavía no hay un usuario, abre `linux` y termina la configuración.
 
 1. Abre, por ejemplo, **Documentos** y pulsa **Importar desde Android**. Elige un documento local. Si ya existe, se añade un número al nombre. Pulsa **Actualizar** o **F5** para recoger cambios de otros programas.
 2. Toca el archivo. **Copiar ruta** prepara un único argumento para Bash, incluso si hay espacios o comillas. Pega la ruta tras una orden escrita por ti. El launcher nunca la ejecuta automáticamente.
 3. Para sacar un archivo creado en Debian, guarda los cambios en el editor y pulsa **Guardar en Android**. Entra en la carpeta de Debian y toca el archivo. El selector de Android te permite elegir el nombre y la carpeta de destino. Espera a que aparezca **Copia guardada en Android**. El original se conserva en Debian. También puedes tocar primero el archivo y elegir esa opción en su menú.
 4. Para verificar el resultado, pulsa **SHA-256** en el archivo de Debian y elige **Comparar con Android o una huella**. Selecciona la copia de Android, pega la huella o elige un fichero `.sha256` con una sola suma de hasta 4 KiB. También puedes comprobar dos archivos de Android sin abrir Debian. El selector solo da acceso a los documentos que elijas.
 
-El listado omite entradas ocultas, enlaces simbólicos y nombres no compatibles. Muestra hasta 2000 elementos por carpeta y admite hasta 32 niveles. Para transferir muchos documentos a la vez usa **Ajustes → Linux → Carpeta personal → Exportar carpeta ZIP**.
+El listado omite entradas ocultas, enlaces simbólicos y nombres no compatibles. Muestra hasta 2000 elementos por carpeta y admite hasta 32 niveles. Para transferir muchos documentos a la vez usa **Ajustes → Linux → Archivos → Exportar carpeta ZIP**.
 
 ## Si ya usas Penguin Shell
 
@@ -238,7 +238,7 @@ Con un ratón puedes seleccionar texto en la línea sin activar el gesto táctil
 
 `set cursor bar` cambia el cursor a una barra. También hay `underline` (subrayado) y `block` (bloque).
 
-En **Ajustes → Aspecto → Color y cristal** puedes cambiar el acento, el desenfoque y la transparencia de los paneles. Elige una de las muestras, un tono propio o, desde Android 12, el color que el sistema saca de tu fondo de pantalla. En **Ajustes → Terminal → Fondo** eliges un fondo liso, Aurora, un patrón de luz o una foto. **Terminal → Temas** cambia los colores del indicador, las órdenes y la salida.
+En **Ajustes → Apariencia → Colores** puedes cambiar el acento, el desenfoque y la transparencia de los paneles. Elige una de las muestras, un tono propio o, desde Android 12, el color que el sistema saca de tu fondo de pantalla. En **Apariencia → Fondos** eliges para la terminal un fondo liso, Aurora, un patrón de luz o una foto. **Apariencia → Terminal** cambia los colores del indicador, las órdenes y la salida.
 
 Para abrir el selector de inicio de Android en caso de emergencia, mantén pulsada la esquina superior derecha durante 1,5 segundos o mantén tres dedos sobre la pantalla durante 0,8 segundos.
 
@@ -246,13 +246,13 @@ Para abrir el selector de inicio de Android en caso de emergencia, mantén pulsa
 
 La línea de entrada mide los caracteres con la fuente y el zoom actuales. Si hay sitio para un carácter y el cursor, puedes empezar a escribir junto al indicador. Si usas un nombre largo, activa **Ajustes → Terminal → Prompt → Prompt corto**. Verás el directorio y un signo como `~ ›`. Se mantiene el símbolo `#` para root. Las entradas anteriores conservan su formato.
 
-Para probar el barrido, escribe `theme amber-crt`. En **Ajustes → Terminal → Fondo → Monitor CRT**, elige **Líneas CRT** para el tema actual. La intensidad y la velocidad tienen tres niveles cada una y se comparten entre temas. La vista previa muestra una pasada.
+Para probar el barrido, escribe `theme amber-crt`. En **Ajustes → Apariencia → Terminal → Monitor CRT**, elige **Líneas CRT** para el tema actual. La intensidad y la velocidad tienen tres niveles cada una y se comparten entre temas. La vista previa muestra una pasada.
 
 ## Reducir el consumo
 
 El barrido CRT se limita a unos 15 fotogramas por segundo y se pausa en segundo plano, al perder el foco, con el ahorro de batería o al desactivar las animaciones. Para quitar la trama, desactiva **Líneas CRT** en el tema que estés usando.
 
-La terminal evita animar el cursor cuando el teclado está oculto. Los fondos no tienen un bucle de movimiento permanente. En **Aspecto** puedes quitar el desenfoque de los menús y las animaciones. En Android 10 y 11 el menú emplea materiales opacos.
+La terminal evita animar el cursor cuando el teclado está oculto. Los fondos no tienen un bucle de movimiento permanente. Puedes quitar el desenfoque de los menús en **Apariencia → Colores** y las animaciones en **General**. En Android 10 y 11 el menú emplea materiales opacos.
 
 En **Xfce → Más → Pantalla** elige **Ahorro** para reducir el ritmo de actualización de inmediato. El visor deja de recibir fotogramas al pasar a segundo plano. Los programas pueden seguir trabajando dentro de Debian. Para liberar más recursos, guarda los documentos y elige **Más → Sesión → Cerrar Xfce**.
 
@@ -358,11 +358,12 @@ La portada muestra cada sección con un resumen de lo que tienes puesto. Dentro,
 Al entrar en una sección y volver, se conservan la búsqueda y la posición. **Esc** o **Atrás** limpian primero la búsqueda de la página actual, si la hay. **Listo** cierra Ajustes.
 
 - **Aplicaciones** respeta las apps ocultas. Abre la app con un toque o pulsa la estrella para fijarla. Ordena las aplicaciones por nombre, uso reciente o frecuencia. Usa **Ordenar favoritas** para moverlas o retirarlas.
-- **Aspecto** reúne lo que afecta a todo el launcher. **Estilos** trae ocho combinaciones listas que se aplican con un toque y se pueden deshacer. **Color y cristal** ajusta el acento, el desenfoque y la transparencia. **Pantalla** tiene las animaciones, la vibración, las barras de Android, la rotación y el monitor de rendimiento.
-- **Terminal** reúne temas, fondo, texto, escritura y prompt, cada uno en su pestaña. Desactiva **Sugerencias al escribir** para ocultar el texto predictivo. Tab sigue disponible.
+- **Apariencia** reúne el aspecto de todos los modos. **Estilos** trae ocho combinaciones listas que se aplican con un toque y se pueden deshacer. **Fondos** tiene el del inicio táctil y el de la terminal. **Colores** ajusta el acento, el desenfoque y la transparencia de los menús. **Iconos** cambia su tamaño, estilo y paquete. **Terminal** reúne los temas, el color del prompt y el monitor CRT.
+- **General** tiene las animaciones, la vibración, las barras de Android, la rotación y el monitor de rendimiento.
+- **Terminal** reúne el texto, la escritura y el prompt, cada uno en su pestaña.
 - **Linux** muestra el estado, el espacio ocupado y el tiempo de reposo. También permite importar y exportar copias con el selector de Android. Protege esas copias como protegerías tus documentos.
 
-En **Terminal → Temas** hay 38 estilos prediseñados y 3 ranuras personales. Fija los que más uses para verlos juntos. En **Mis temas → Personalizar colores** elige una de las tres ranuras, ponle nombre, selecciona los colores y pulsa **Guardar y aplicar**. Los identificadores son `studio-1`, `studio-2` y `studio-3`. El comando `theme` utiliza los colores de fábrica para las muestras de esas ranuras. El editor refleja los colores guardados.
+En **Apariencia → Terminal** hay 38 estilos prediseñados y 3 ranuras personales. Fija los que más uses para verlos juntos. En **Mis temas → Personalizar colores** elige una de las tres ranuras, ponle nombre, selecciona los colores y pulsa **Guardar y aplicar**. Los identificadores son `studio-1`, `studio-2` y `studio-3`. El comando `theme` utiliza los colores de fábrica para las muestras de esas ranuras. El editor refleja los colores guardados.
 
 Las fotos pueden ocupar hasta 16 MiB. El movimiento opcional se activa al enviar una orden. El efecto se detiene después de 680 ms. En Android 10 y 11 el desenfoque se aproxima reduciendo la resolución. Para leer texto sobre fotos claras, aumenta la oscuridad. El control **Desenfoque** modifica tanto el menú como la barra de Xfce. Las personalizaciones visuales y la foto se guardan aparte de `config export`.
 
@@ -382,7 +383,7 @@ La terminal de Debian y Xfce comparten la carpeta personal. Guarda y cierra los 
 
 | Objetivo | Opción | Qué se guarda |
 | --- | --- | --- |
-| Abrir documentos en otro equipo | Carpeta personal → Exportar carpeta ZIP | Un ZIP con los archivos y carpetas visibles de tu directorio personal. Puedes mantener Xfce abierto. |
+| Abrir documentos en otro equipo | Archivos → Exportar carpeta ZIP | Un ZIP con los archivos y carpetas visibles de tu directorio personal. Puedes mantener Xfce abierto. |
 | Restaurar Debian | Copia completa → Exportar | Un archivo tar.gz con el entorno y los ajustes incluidos en la copia. Guarda tu trabajo y cierra Xfce primero. |
 
 Ambas opciones abren el selector de Android. Durante la exportación se muestra la cantidad de datos escritos en el destino. Al comprimir se desconoce el tamaño final. Si pulsas **Cancelar exportación**, espera a que termine el cierre y descarta el archivo incompleto. Puedes iniciar una nueva exportación en otro destino. La restauración pide confirmación y sustituye los datos de Debian.

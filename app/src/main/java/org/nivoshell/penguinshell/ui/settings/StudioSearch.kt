@@ -5,15 +5,18 @@ import org.nivoshell.penguinshell.core.AppMatcher
 
 /** A section is an existing card, never an action. Opening it cannot change a setting. */
 internal enum class StudioSection(val page: StudioPage) {
-    Icons(StudioPage.Mobile), Gestures(StudioPage.Mobile), Widgets(StudioPage.Mobile),
-    Drawer(StudioPage.Mobile), Wallpaper(StudioPage.Mobile), HomeScene(StudioPage.Mobile), Motion(StudioPage.Mobile),
-    Styles(StudioPage.Look), Menus(StudioPage.Look), Display(StudioPage.Look),
-    Themes(StudioPage.Type), Custom(StudioPage.Type), Background(StudioPage.Type), Crt(StudioPage.Type),
+    Styles(StudioPage.Look), Wallpaper(StudioPage.Look), Background(StudioPage.Look), Menus(StudioPage.Look),
+    Icons(StudioPage.Look), Themes(StudioPage.Look), Custom(StudioPage.Look), PromptColor(StudioPage.Look), Crt(StudioPage.Look),
+    Motion(StudioPage.Mobile), Gestures(StudioPage.Mobile), Drawer(StudioPage.Mobile),
+    Widgets(StudioPage.Mobile),
     Reading(StudioPage.Type), Input(StudioPage.Type), Identity(StudioPage.Type),
-    Session(StudioPage.Linux), Files(StudioPage.Linux), Backup(StudioPage.Linux),
+    Session(StudioPage.Linux), Exchange(StudioPage.Linux), Verify(StudioPage.Linux), Files(StudioPage.Linux), Backup(StudioPage.Linux),
     Favorites(StudioPage.Apps), Order(StudioPage.Apps), Hidden(StudioPage.Apps),
-    Exchange(StudioPage.Documents), Verify(StudioPage.Documents),
-    Profiles(StudioPage.Profiles), Schedule(StudioPage.Profiles), SettingsFile(StudioPage.Profiles), Reset(StudioPage.Profiles)
+    Display(StudioPage.General),
+    Profiles(StudioPage.Profiles), Schedule(StudioPage.Profiles), SettingsFile(StudioPage.Profiles), Reset(StudioPage.Profiles);
+
+    /** These open their own panel over the settings, because they show private files. */
+    val panel get() = this == Exchange || this == Verify
 }
 
 /** Search within one control at a time, showing at most one result per page. */
@@ -23,7 +26,7 @@ internal object StudioSearch {
         fun resolve(current: String): Result? = result.takeIf { query == current }
     }
     private val spaces = Regex("""\s+""")
-    private val broadNames = setOf("terminal", "debian", "linux", "xfce", "escritorio", "archivos", "tactil")
+    private val broadNames = setOf("terminal", "debian", "linux", "xfce", "escritorio", "tactil")
     private val titles = StudioPage.entries.associateWith { AppMatcher.norm(it.title) }
 
     private class Label(val title: String, aliases: String = "", val fullOnly: Boolean = false) {
@@ -32,9 +35,9 @@ internal object StudioSearch {
 
     private val controls = mapOf(
         StudioSection.Icons to listOf(
-            Label("Tamaño de los iconos", "móvil flotantes diámetro cajón"),
-            Label("Estilo de los iconos", "móvil simplificar redondos círculos minimalistas símbolo original un solo color monocromo tematizados"),
-            Label("Paquete de iconos", "móvil pack tema icon")
+            Label("Tamaño de los iconos", "móvil flotantes diámetro cajón", fullOnly = true),
+            Label("Estilo de los iconos", "móvil simplificar redondos círculos minimalistas símbolo original un solo color monocromo tematizados", fullOnly = true),
+            Label("Paquete de iconos", "móvil pack tema icon", fullOnly = true)
         ),
         StudioSection.Gestures to listOf(
             Label("Botón del cajón de apps", "gestos accesos móvil deslizar arriba aplicaciones"),
@@ -50,22 +53,22 @@ internal object StudioSearch {
             Label("Letras para saltar", "móvil cajón abecedario índice alfabeto")
         ),
         StudioSection.Wallpaper to listOf(
-            Label("Fondo de Móvil", "ambiente foto imagen galería wallpaper android inicio táctil pantalla cajón desenfoque blur oscuridad niebla dunas órbita aurora luces dinámico animado")
-        ),
-        StudioSection.HomeScene to listOf(
-            Label("Sombra bajo los iconos", "móvil bolitas relieve")
+            Label("Fondo de Móvil", "ambiente foto imagen galería wallpaper android inicio táctil pantalla cajón desenfoque blur oscuridad niebla dunas órbita aurora luces dinámico animado", fullOnly = true)
         ),
         StudioSection.Motion to listOf(
             Label("Cómo se mueven", "móvil iconos bolitas flotar gravedad orden cuadrícula órbita movimiento física inercia inclinación rebote acelerómetro"),
             Label("Elasticidad", "móvil iconos bolitas goma aplastar gelatina rebote estirar"),
             Label("Onda al tocar el fondo", "móvil iconos bolitas empujar toque gestos"),
             Label("Líneas entre iconos", "móvil bolitas conexiones red nodos enlaces"),
-            Label("Máxima fluidez", "móvil 120 Hz 90 FPS fotogramas suave rendimiento"),
+            Label("Máxima fluidez", "móvil 120 Hz 90 FPS suave rendimiento"),
             Label("Intensidad del movimiento", "móvil iconos fuerza impulso velocidad"),
             Label("Sensibilidad al agitar", "móvil iconos acelerómetro agitación sacudida impulso golpe vibrar caminar"),
             Label("Luz en movimiento", "móvil iconos estela reflejo destello iluminación"),
+            Label("Sombra bajo los iconos", "móvil bolitas relieve"),
+            Label("Sonido al chocar", "móvil iconos bolitas golpe golpearse ruido choques suenen"),
+            Label("Movimiento vistoso", "móvil iconos bolitas efectos rebotes temblor"),
             Label("Vibración al chocar", "móvil iconos choques colisiones bordes impactos háptica háptico vibrar"),
-            Label("Con ahorro de batería", "móvil iconos modo bajo consumo energía reducir fps pausar fotogramas frecuencia fluidez")
+            Label("Con ahorro de batería", "móvil iconos modo bajo consumo energía reducir fps pausar frecuencia fluidez")
         ),
         StudioSection.Display to listOf(
             Label("Animaciones", "movimiento menús"), Label("Vibración breve", "tocar"),
@@ -82,12 +85,13 @@ internal object StudioSearch {
             Label("Pulsación larga", "gestos copiar limpiar"), Label("Velocidad del historial")
         ),
         StudioSection.Identity to listOf(
-            Label("Identidad de la terminal", "usuario equipo hostname"), Label("Color del prompt"), Label("Prompt corto")
+            Label("Identidad de la terminal", "usuario equipo hostname"), Label("Prompt corto")
         ),
         StudioSection.Themes to listOf(Label("Temas de la terminal", "paleta colores"), Label("Fijar tema actual", "favoritos")),
         StudioSection.Custom to listOf(
             Label("Mis temas", "editor"), Label("Personalizar colores")
         ),
+        StudioSection.PromptColor to listOf(Label("Color del prompt")),
         StudioSection.Styles to listOf(
             Label("Estilos listos", "aspecto apariencia combinación completo ambiente tema")
         ),
@@ -130,7 +134,7 @@ internal object StudioSearch {
             Label("Recientes", "ordenar aplicaciones apps"),
             Label("Frecuentes", "ordenar aplicaciones apps")
         )
-    ).flatMap { (section, labels) ->
+    ).entries.sortedBy { it.key.ordinal }.flatMap { (section, labels) ->
         labels.map { label -> Result(section.page, label.title, section) to label }
     }.groupBy { it.first.page }
 
@@ -157,7 +161,7 @@ internal object StudioSearch {
         // Even a unique query must not reveal hidden apps or the contents of
         // a private folder just because the user pressed Enter on the keyboard.
         return results.singleOrNull()?.takeUnless {
-            it.section == StudioSection.Hidden || (it.page == StudioPage.Documents && it.section != StudioSection.Verify)
+            it.section == StudioSection.Hidden || it.section == StudioSection.Exchange
         }
     }
 }

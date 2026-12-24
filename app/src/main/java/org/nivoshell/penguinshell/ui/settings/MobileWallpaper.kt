@@ -68,7 +68,7 @@ internal fun MobileWallpaper(studio: Studio, theme: TerminalTheme, image: ImageB
         }
     }
 
-    SectionTitle("Fondo de Móvil")
+    SectionTitle("Inicio táctil")
     val sources = listOf(MobilePhoto.ANDROID, MobilePhoto.OWN, MobilePhoto.LINKED, MobilePhoto.BLACK)
     Segments(listOf("Android", "Foto", "Terminal", "Negro"), sources.indexOf(source)) { choice ->
         val next = sources[choice]
