@@ -212,7 +212,8 @@ internal fun MobileHome(
     val showDrawer = settings.mobileDrawerButton
     // The floating drawer turns pages, so that every ball keeps its room.
     val screen = LocalConfiguration.current
-    val perPage = drawerPage(screen.screenWidthDp, screen.screenHeightDp)
+    val capacity = drawerPage(screen.screenWidthDp, screen.screenHeightDp)
+    val perPage = capacity - (if (showSearch) 1 else 0) - (if (showDrawer) 1 else 0)
     val pages = if (floating) shown.chunked(perPage) else emptyList()
     var turned by remember(floating, query) { mutableIntStateOf(0) }
     val page = turned.coerceIn(0, maxOf(0, pages.lastIndex))
@@ -450,7 +451,7 @@ internal fun MobileHome(
                         applyEdge(view)
                         view.setShadow(settings.mobileShadow)
                         view.setCollisionSound(settings.mobileCollisionSound)
-                        view.setDrawerCapacity(perPage + 2)
+                        view.setDrawerCapacity(capacity)
                         view.setDrawerInset(if (settings.mobileLetterRail) RAIL_WIDTH.value.toInt() else 0)
                         content.bind(view)
                         view.setSpotlight(lit?.let { letters?.get(it) })
