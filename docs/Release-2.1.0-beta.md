@@ -1,6 +1,6 @@
 # Penguin Shell 2.1.0 Beta
 
-**Android 10+ · ARM64 · Full · 51**
+**Android 10+ · ARM64 · Full · 52**
 
 [Verificación de la APK / Verify the APK](../RELEASE.md) · [SHA-256](../Penguin-Shell-2.1.0-beta-arm64.apk.sha256)
 
