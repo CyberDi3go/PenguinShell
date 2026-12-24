@@ -95,6 +95,14 @@ final class DesktopInput {
         return (float)(Math.min(3.0,1.05+travel/14)/density);
     }
 
+    /** Zoom at a moment of an animation from 0 to 1. Even steps look faster
+     * when small, so advance by ratio and slow down at the end. */
+    static float glide(float from,float to,float t) {
+        if(t>=1f) return to;
+        float eased=1-(1-t)*(1-t)*(1-t);
+        return (float)(from*Math.pow(to/from,eased));
+    }
+
     /** A finger moves a relative pointer. Only a hold or a second tap with
      * movement may press its primary button. Keep sub-slop samples so a hold
      * never jumps the pointer away from a narrow window border. */

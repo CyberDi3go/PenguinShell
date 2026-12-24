@@ -26,7 +26,9 @@ class PocketLayoutTest {
 
     @Test fun heightOfGlassIsIndependentOfTheFullTouchTargets() {
         assertEquals(48, PocketLayout.HANDLE_DP)
-        assertEquals(36, PocketLayout.BAR_HEIGHT_DP)
+        assertEquals(32, PocketLayout.BAR_HEIGHT_DP)
+        // Three buttons and a little air. Nothing else widens the bar.
+        assertTrue(3 * PocketLayout.KEY_WIDTH_DP + 8 <= 128)
         assertEquals(PocketLayout.HANDLE_DP, 2 * PocketLayout.BAR_INSET_DP + PocketLayout.BAR_HEIGHT_DP)
         assertTrue(PocketLayout.TAB_HEIGHT_DP <= PocketLayout.BAR_HEIGHT_DP)
         assertTrue(PocketLayout.TAB_WIDTH_DP <= PocketLayout.HANDLE_DP / 2)
@@ -39,7 +41,7 @@ class PocketLayoutTest {
 
     @Test fun tabAndBarRemainAtSamePhysicalCornerThroughCollapseAndRotation() {
         for (area in listOf(IntSize(360,780), IntSize(782,342), IntSize(208,540))) {
-            for (size in listOf(IntSize(minOf(144,area.width),65), IntSize(48,65))) {
+            for (size in listOf(IntSize(minOf(138,area.width),65), IntSize(48,65))) {
                 for (direction in listOf(LayoutDirection.Ltr, LayoutDirection.Rtl)) {
                     val bottom=area.height-size.height
                     assertEquals(IntOffset(0,bottom),PocketLayout.corner(true).align(size,area,direction))
@@ -50,33 +52,32 @@ class PocketLayoutTest {
         }
     }
 
-    @Test fun backSwipeRegionsOnlyInsetTheButtons() {
+    @Test fun backSwipeRegionsNeverWidenTheBar() {
         val density = Density(2.75f)
         val bounds = PocketLayout.bounds(
             WindowInsets(0,0,0,0), WindowInsets(0,74,0,0),
-            WindowInsets(28,0,30,68), WindowInsets(88,0,98,105)
+            WindowInsets(28,0,30,68)
         )
         for (dir in listOf(LayoutDirection.Ltr, LayoutDirection.Rtl)) {
             assertEquals(0,bounds.frame.getLeft(density,dir))
             assertEquals(0,bounds.frame.getRight(density,dir))
-            // A 48 dp button places its centre 66 px from its start at this density.
+            // The margin is 10 dp, or 28 px here. A larger mandatory strip wins.
             assertEquals(28,bounds.touch.getLeft(density,dir))
-            assertEquals(32,bounds.touch.getRight(density,dir))
+            assertEquals(30,bounds.touch.getRight(density,dir))
         }
         assertEquals(74,bounds.frame.getTop(density))
         assertEquals(68,bounds.frame.getBottom(density))
     }
 
-    @Test fun edgeTargetsStayOutsideTheMandatoryStripAndTheCentreClearsBackGestures() {
+    @Test fun theBarFloatsNextToEitherEdgeAndTheTabTouchesIt() {
         for (scale in listOf(1f, 1.5f, 2.75f, 3f, 4f)) {
             val density = Density(scale)
-            for (back in listOf(0, 40, 90, 120)) for (mandatory in listOf(0, 26, 42)) {
+            for (mandatory in listOf(0, 26, 42)) {
                 val zero = WindowInsets(0,0,0,0)
-                val result = PocketLayout.bounds(zero,zero,WindowInsets(mandatory,0,mandatory,0),
-                    WindowInsets(back,0,back,0))
+                val result = PocketLayout.bounds(zero,zero,WindowInsets(mandatory,0,mandatory,0))
                 val pad = result.touch.getLeft(density,LayoutDirection.Rtl)
                 assertEquals(pad,result.touch.getRight(density,LayoutDirection.Ltr))
-                assertEquals(maxOf(mandatory, back - (24 * scale).toInt()),pad)
+                assertEquals(maxOf(mandatory, Math.round(PocketLayout.BAR_MARGIN_DP * scale)),pad)
                 assertEquals(0,result.frame.getLeft(density,LayoutDirection.Ltr))
                 assertEquals(0,result.frame.getRight(density,LayoutDirection.Rtl))
             }
@@ -90,7 +91,7 @@ class PocketLayoutTest {
             val bounds = PocketLayout.bounds(
                 WindowInsets(if (left) 0 else 126,0,if (left) 126 else 0,42),
                 WindowInsets(if (left) 84 else 0,0,if (left) 0 else 84,8),
-                WindowInsets(0,0,0,24), WindowInsets(48,0,48,38)
+                WindowInsets(0,0,0,24)
             )
             assertEquals(if (left) 84 else 126,bounds.frame.getLeft(density,dir))
             assertEquals(if (left) 126 else 84,bounds.frame.getRight(density,dir))
@@ -115,7 +116,7 @@ class PocketLayoutTest {
             assertFalse(clear(IntRect(x,500,x+60,580),IntSize(1080,480)))
         }
         val bounds = PocketLayout.bounds(WindowInsets(8,0,9,24),WindowInsets(84,0,0,0),
-            WindowInsets(0,0,0,72),WindowInsets(40,0,40,72),cameraAbove = true)
+            WindowInsets(0,0,0,72),cameraAbove = true)
         assertEquals(8,bounds.frame.getLeft(density,LayoutDirection.Ltr))
         assertEquals(8,bounds.frame.getLeft(density,LayoutDirection.Rtl))
         assertEquals(72,bounds.frame.getBottom(density))

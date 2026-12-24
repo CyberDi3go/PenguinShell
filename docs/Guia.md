@@ -311,6 +311,7 @@ Mira puertos solo en equipos tuyos o para los que tengas permiso.
 | `xfce writer`, `xfce calc`, `xfce impress`, `xfce draw` | Abre el módulo indicado de LibreOffice si está instalado. |
 | `xfce fotos` o `xfce pdf` | Abre el visor de imágenes o muestra opciones para abrir un PDF. |
 | `xfce buscar`, `xfce ajustes`, `xfce procesos`, `xfce calculadora` | Abre una utilidad del escritorio. |
+| `xfce mosaico` o `xfce terminales` | Reparte las ventanas abiertas o abre cuatro terminales en cuadrícula. |
 | `xfce ssh`, `xfce administrar`, `xfce sonido` | Conecta a un servidor, abre las herramientas de administración o activa el sonido. |
 | `xfce status` | Consulta si la sesión sigue viva. |
 | `xfce stop` | Pide confirmación para cerrar Xfce. Guarda primero los documentos. |
@@ -418,7 +419,7 @@ La cámara puede ocultar parte de la imagen. Si queda cerca de un extremo del pa
 
 Los fondos incluidos se centran y recortan para cada orientación. En vertical se ve menos de los lados del dibujo. Para cambiar el fondo, usa **Más → Pantalla**. Si elegiste una imagen propia desde Xfce, puedes ajustar su encuadre en **Configuración del escritorio** de Xfce.
 
-**Panel táctil** es la opción inicial. Desliza un dedo para mover el puntero y toca para hacer clic. Toca con dos dedos para el clic derecho. Para redimensionar una ventana, coloca el puntero en una esquina y mantén un dedo quieto en el panel hasta que se active el arrastre. Desliza y suelta. También puedes tocar dos veces y arrastrar en el segundo toque. Si cuesta acertar en el borde, selecciona la ventana y pulsa **Más → Sesión → Redimensionar** (Alt + F8). Si prefieres pulsar directamente sobre cada botón, elige **Más → Controles → Toque directo**. Tu elección se guarda en el móvil.
+**Panel táctil** es la opción inicial. Desliza un dedo para mover el puntero y toca para hacer clic. Toca con dos dedos para el clic derecho. Para redimensionar una ventana, coloca el puntero en una esquina y mantén un dedo quieto en el panel hasta que se active el arrastre. Desliza y suelta. También puedes tocar dos veces y arrastrar en el segundo toque. Si cuesta acertar en el borde, selecciona la ventana y pulsa **Más → Ventanas → Cambiar tamaño** (Alt + F8). Si prefieres pulsar directamente sobre cada botón, elige **Más → Control → Toque directo**. Tu elección se guarda en el móvil.
 
 El puntero se dibuja en el propio visor y sigue al dedo sin esperar a Debian. Al soltar un desplazamiento rápido con dos dedos, la página sigue rodando un momento.
 
@@ -433,17 +434,18 @@ El **S Pen** señala el punto exacto en los dos modos. Su botón lateral hace cl
 
 ### Barra flotante
 
-La barra de Xfce mide 144 × 36 dp más la reserva del borde de Android. Cada botón tiene una zona táctil de 48 × 48 dp.
+La barra ocupa solo lo que necesitan sus tres botones y flota junto al borde elegido. Cada botón responde también al tocar un poco por encima o por debajo.
 
 - **Teclado** muestra u oculta el teclado de Android. Con el teclado acoplado, la barra se adapta al espacio disponible. Deslízala para ver más teclas. Puedes combinar Ctrl, Alt y Shift. Un segundo toque en el modificador lo desactiva. **Copiar** y **Pegar** mueven texto entre Debian y Android, y **Fn** enseña las teclas de F1 a F12. Mantén pulsada una flecha, Supr o una tecla de página para repetirla.
-- Mantén pulsado **Más** o entra en **Más → Sesión → Buscar apps y programas** para buscar aplicaciones del móvil. Las favoritas aparecen primero. Puedes escribir parte del nombre o del paquete. Toca un resultado para abrirlo. Con el campo de búsqueda activo, **↑** y **↓** resaltan una aplicación e **Intro** la abre. Si escribes de nuevo, se borra la selección. Sin selección, Intro abre una única coincidencia inequívoca. **Esc** cierra el buscador. Regresa desde las aplicaciones recientes para retomar la sesión mientras siga activa.
-- **Deslizadores** abre el menú **Más**. La flecha del extremo pliega la barra hacia la esquina inferior elegida. Toca la pestaña inferior para recuperarla. Tanto la barra abierta como la pestaña plegada se apoyan en el borde elegido. Los botones quedan al alcance del dedo incluso con navegación por gestos. Respeta el espacio de la cámara si invade la pantalla. En **Controles** puedes cambiarla de lado y elegir Flotante, Oculta o Fija.
+- Mantén pulsado **Más** o entra en **Más → Sesión → Buscar apps** para buscar aplicaciones del móvil. Las favoritas aparecen primero. Puedes escribir parte del nombre o del paquete. Toca un resultado para abrirlo. Con el campo de búsqueda activo, **↑** y **↓** resaltan una aplicación e **Intro** la abre. Si escribes de nuevo, se borra la selección. Sin selección, Intro abre una única coincidencia inequívoca. **Esc** cierra el buscador. Regresa desde las aplicaciones recientes para retomar la sesión mientras siga activa.
+- **Deslizadores** abre el menú **Más**. La flecha del extremo pliega la barra hacia la esquina inferior elegida. Toca la pestaña inferior para recuperarla. Respeta el espacio de la cámara si invade la pantalla. En **Control** puedes cambiarla de lado y elegir Flotante, Oculta o Fija.
 
 ### Menú Más
 
-- **Sesión** reúne Ventanas, Archivos, Consola y las demás acciones del escritorio, los atajos de teclado y el cierre con confirmación. **Consola** abre una ventana de terminal dentro de Xfce. **Volver al inicio** regresa a Penguin Shell. También contiene las [herramientas de administración](#administrar-servidores) y los botones para copiar y pegar.
-- **Pantalla** ofrece tamaño, encuadre, fondo y rendimiento. Puedes cambiar en directo el límite de actualizaciones por segundo del visor. **Ahorro** permite hasta 12, **Equilibrio** hasta 30 y **Fluido** hasta 60. Mientras tocas o escribes, **Ahorro** sube hasta 24 y **Equilibrio** hasta 60, y poco después vuelven a su límite. **Más espacio** puede llegar a 1920 × 1080 en un monitor externo. **Siempre encendida** evita que el móvil apague la pantalla mientras ves Xfce. La carga de trabajo y la capacidad del dispositivo determinan el ritmo real. Separa dos dedos para ampliar y usa **Ajustar a la pantalla** para recuperar el encuadre.
-- **Controles** permite cambiar el puntero, la barra y el número de toques para abrir archivos, el portapapeles y el sonido. Ratón y teclado externos se conectan por Android. El sistema puede reservar combinaciones.
+- **Sesión** abre la búsqueda de apps, el menú de Xfce, los archivos, una terminal o **4 terminales** repartidas en la pantalla. También reúne las [herramientas de administración](#administrar-servidores), copiar y pegar, [Mis textos](#mis-textos) y el cierre con confirmación. **Captura** guarda una imagen del escritorio en Imágenes, dentro de la carpeta Xfce. La casa de la esquina vuelve al inicio.
+- **Ventanas** coloca la ventana activa en una mitad, en una esquina o a pantalla completa. **En mosaico** reparte todas las ventanas abiertas sin que se tapen. Además puedes fijar una ventana encima de las demás, minimizarla, moverla o llevarla a otro de los tres escritorios.
+- **Pantalla** ofrece tamaño, orientación, estilo, fondo y rendimiento. **Lupa** amplía alrededor del puntero y **Ver todo** recupera el encuadre. También puedes ampliar separando dos dedos. La orientación elegida solo se aplica en el modo PC. Los estilos **Penguin**, **Oscuro** y **Claro** cambian a la vez las ventanas y los colores de la terminal, y puedes agrandar los botones de las ventanas. **Ahorro** permite hasta 12 imágenes por segundo, **Equilibrio** hasta 30 y **Fluido** hasta 60. Mientras tocas o escribes, **Ahorro** sube hasta 24 y **Equilibrio** hasta 60, y poco después vuelven a su límite. **Más espacio** puede llegar a 1920 × 1080 en un monitor externo.
+- **Control** ajusta la velocidad y el tamaño del puntero, el sentido del desplazamiento, el portapapeles, los enlaces, el sonido, la barra y el número de toques para abrir archivos. Ratón y teclado externos se conectan por Android. El sistema puede reservar combinaciones.
 
 Cuando abres otra app, el visor conserva el último fotograma y el zoom en memoria. Tras terminar la imagen en curso deja de pedir actualizaciones. Al volver, espera a que se estabilice la ventana antes de pedir otro tamaño. Si cambia la resolución, conserva la imagen anterior hasta recibir todos los píxeles de la nueva. Si Android finaliza el proceso habrá que volver a conectar. Los programas de Debian pueden continuar ejecutándose mientras Android mantenga vivo el proceso. Guarda los documentos antes de cerrar Xfce.
 
@@ -451,7 +453,15 @@ Cuando abres otra app, el visor conserva el último fotograma y el zoom en memor
 
 Selecciona un texto en Xfce y pulsa **Copiar** para tenerlo en Android. **Pegar** escribe en Xfce el texto copiado en Android. Funciona en editores, navegadores y terminales. Una terminal recibe el texto sin que Ctrl + C interrumpa el programa abierto. Se admiten hasta 200 000 caracteres.
 
-Con la opción inicial, el texto solo pasa de un lado a otro cuando pulsas uno de esos botones. En **Más → Controles → Portapapeles** puedes elegir **Automático**. En ese modo, cualquier programa de Debian puede leer lo que copies en Android mientras el escritorio está a la vista. Se excluyen los textos que la aplicación de origen marca como confidenciales, como suelen hacer los gestores de contraseñas.
+Con la opción inicial, el texto solo pasa de un lado a otro cuando pulsas uno de esos botones. En **Más → Control** puedes activar **Portapapeles automático**. En ese modo, cualquier programa de Debian puede leer lo que copies en Android mientras el escritorio está a la vista. Se excluyen los textos que la aplicación de origen marca como confidenciales, como suelen hacer los gestores de contraseñas.
+
+### Mis textos
+
+**Más → Sesión → Mis textos** guarda hasta 30 órdenes o frases de una línea. Toca una para escribirla donde esté el cursor de Debian. Nunca pulsa Intro por ti, así que puedes revisarla antes de ejecutarla. Se guardan sin cifrar en el almacenamiento privado de la app: no los uses para contraseñas.
+
+### Enlaces web
+
+Si un programa de Debian abre una dirección web y no has instalado un navegador en Debian, Penguin Shell te enseña la dirección y pregunta si quieres abrirla en Android. Nada se abre sin tu respuesta. Puedes quitar la pregunta en **Más → Control → Ofrecer enlaces**.
 
 ### Administrar servidores
 
@@ -465,7 +475,7 @@ Android no concede acceso de administrador a la red. Las funciones de nmap y mtr
 
 ### Sonido
 
-El sonido es opcional. Pulsa **Más → Sesión → Sonido** o escribe `xfce sonido` para instalar PulseAudio en Debian. Después se inicia con el escritorio. Vuelve a abrir los programas que ya estuvieran en marcha. Puedes silenciarlo en **Más → Controles**. No hay acceso al micrófono.
+El sonido es opcional. Pulsa **Más → Control → Volumen y sonido** o escribe `xfce sonido` para instalar PulseAudio en Debian. Después se inicia con el escritorio. Vuelve a abrir los programas que ya estuvieran en marcha. Puedes silenciarlo en **Más → Control**. No hay acceso al micrófono.
 
 ## Qué incluye
 

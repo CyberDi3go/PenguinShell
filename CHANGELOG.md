@@ -38,6 +38,11 @@
 - Copiar y pegar texto entre Android y Debian. El modo automático es opcional.
 - Menú de servidores SSH y herramientas de administrador que se instalan por grupos (`xfce ssh` y `xfce administrar`).
 - Tres escritorios de trabajo, hasta 1920 × 1080 en monitores externos y sonido opcional.
+- Menú **Más** y pantalla de apertura nuevos, más sencillos y sin adornos.
+- Ventanas en mosaico, por mitades o por esquinas, cuatro terminales a la vez y ventanas que cambian de escritorio (`xfce mosaico` y `xfce terminales`).
+- Estilos Penguin, Oscuro y Claro para ventanas y terminal, y botones de ventana más grandes.
+- Velocidad y tamaño del puntero, sentido del desplazamiento, lupa y orientación propia del modo PC.
+- **Mis textos** escribe tus órdenes habituales, **Captura** guarda una imagen del escritorio y los enlaces web de Debian se pueden abrir en Android después de confirmarlo.
 - Los programas del escritorio usan menos memoria. Se corrigen un caso en el que Xfce no volvía a abrirse tras un cierre brusco y fallos en arranques lentos.
 
 ## Penguin Shell 2.0.2 Beta · Compilación 50

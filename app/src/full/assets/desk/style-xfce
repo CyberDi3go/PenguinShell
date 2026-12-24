@@ -1,0 +1,28 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Appearance chosen from the app. Only runs when the user picks an option.
+set -eu
+term() { xfconf-query -c xfce4-terminal -p "/$1" -n -t string -s "$2"; }
+case "${1-}" in
+  style-penguin)
+    theme=Penguin foreground='#d8e6f2' background='#0b1420' cursor='#8fe4d2'
+    palette='#1c2c3d;#ff8a80;#8fe4a2;#f5d07a;#82b6ff;#c8a2ff;#7fdde0;#c9d6e2;#5b7288;#ffb0a8;#b6f5c4;#ffe3a3;#aeceff;#dcc4ff;#aef0f2;#ffffff' ;;
+  style-dark)
+    theme=Adwaita-dark foreground='#ffffff' background='#000000' cursor='#ffffff'
+    palette='#000000;#cc0000;#4e9a06;#c4a000;#3465a4;#75507b;#06989a;#d3d7cf;#555753;#ef2929;#8ae234;#fce94f;#739fcf;#ad7fa8;#34e2e2;#eeeeec' ;;
+  style-light)
+    theme=Adwaita foreground='#1e2a36' background='#fbfcfd' cursor='#0f766e'
+    palette='#1e2a36;#b3261e;#1b6e3a;#7a5a00;#1f5fbf;#7a3fb0;#0b6b73;#d5dde5;#5b6b7a;#c9372c;#23854a;#946c00;#2f73d9;#9152cc;#0f828c;#ffffff' ;;
+  buttons-normal) exec xfconf-query -c xfwm4 -p /general/theme -n -t string -s Default-hdpi ;;
+  buttons-large) exec xfconf-query -c xfwm4 -p /general/theme -n -t string -s Default-xhdpi ;;
+  *) exit 2 ;;
+esac
+xfconf-query -c xsettings -p /Net/ThemeName -n -t string -s "$theme"
+dark=true
+[[ $1 != style-light ]] || dark=false
+xfconf-query -c xfce4-panel -p /panels/dark-mode -n -t bool -s "$dark"
+term color-foreground "$foreground"
+term color-background "$background"
+term color-cursor "$cursor"
+term color-palette "$palette"
+xfconf-query -c xfce4-terminal -p /color-cursor-use-default -n -t bool -s false

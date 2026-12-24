@@ -20,6 +20,7 @@ fi
 install_default panel xfce4-panel
 install_default xsettings xsettings
 install_default xfwm4 xfwm4
+install_default terminal xfce4-terminal
 # Older profiles had a single workspace and no way to add one from the app.
 # Offer three, once. Xfconf has not read the file yet at this point.
 spaces=$XDG_CONFIG_HOME/xfce4/.penguin-workspaces-v1

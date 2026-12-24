@@ -6,7 +6,7 @@ import javax.imageio.ImageIO;
 
 /** Check the native resolution PNG from PocketSnapshots without a stored golden image. */
 public final class PocketEdges {
-    private static final int[] EXPECTED = {0, 0, 56, 56, 0, 0, 56, 56};
+    private static final int[] EXPECTED = {0, 0, 56, 56, 28, 28, 56, 56};
     public static void main(String[] args) throws Exception {
         if (args.length != 1) throw new IllegalArgumentException("Expected one PocketSnapshots PNG");
         BufferedImage image = ImageIO.read(new File(args[0]));
@@ -17,6 +17,13 @@ public final class PocketEdges {
         if (!Arrays.equals(gaps, EXPECTED)) throw new AssertionError("Unexpected Xfce edge");
     }
 
+    /** Dark glass or a white icon drawn over it. Look at the whole column to skip icons. */
+    private static boolean dark(BufferedImage image, int row, int offset, int middle) {
+        int x = row % 2 == 0 ? offset : image.getWidth() - 1 - offset;
+        for (int y = middle - 40; y <= middle + 40; y++) if (((image.getRGB(x, y) >>> 16) & 255) < 150) return true;
+        return false;
+    }
+
     private static int measure(BufferedImage image, int row) {
         int start = row * image.getHeight() / EXPECTED.length;
         int end = (row + 1) * image.getHeight() / EXPECTED.length;
@@ -24,7 +31,7 @@ public final class PocketEdges {
             int x = row % 2 == 0 ? gap : image.getWidth() - 1 - gap;
             int first = -1, last = -1;
             for (int y = start; y < end; y++) {
-                // Both the fill and its thin rim are darker than the white background.
+                // The fill is darker than the white background.
                 if (((image.getRGB(x, y) >>> 16) & 255) < 150) {
                     if (first < 0) first = y;
                     last = y;
@@ -32,15 +39,10 @@ public final class PocketEdges {
             }
             if (first < 0) continue;
             if (row >= 4) {
-                // Detect the first white glyph along the horizontal centre line:
-                // the fold arrow stays near the side and clear of the 90 px back gesture.
-                int sign = row % 2 == 0 ? 1 : -1;
-                int arrow = gap + 5;
-                while (arrow < image.getWidth() / 2 &&
-                       ((image.getRGB(x + sign * (arrow - gap), (first + last) / 2) >>> 16) & 255) < 210) {
-                    arrow++;
-                }
-                if (arrow < 90 || arrow > 165) throw new AssertionError("Xfce arrow at " + arrow + " in row " + row);
+                // The pill ends right after its third button, with no empty strip inside.
+                int width = 0;
+                while (gap + width < image.getWidth() && width < 1000 && dark(image, row, gap + width, (first + last) / 2)) width++;
+                if (width < 320 || width > 356) throw new AssertionError("Xfce bar is " + width + " px wide in row " + row);
             }
             return gap;
         }

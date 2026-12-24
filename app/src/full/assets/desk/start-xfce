@@ -1081,6 +1081,22 @@ printf '%s\n' '[Desktop Entry]' Type=Application 'Name=Penguin Administración' 
     "Exec=/bin/bash $DESK/actions-xfce admin" Icon=network-server Terminal=false StartupNotify=false \
     'Categories=System;' 'Keywords=Penguin;Shell;SSH;Servidor;Redes;Sonido;Sistemas;' \
     >"$r/share/applications/org.penguinshell.Administracion.desktop" || :
+# Links from programs in Debian. A browser installed there comes first.
+rm -f -- "$DESK/links"
+if mkfifo "$DESK/links" 2>/dev/null; then
+    install -m 700 "$DESK/browse-xfce" "$r/bin/ps-browse"
+    export BROWSER="$r/bin/ps-browse"
+    if [[ ! -x /usr/bin/sensible-browser ]]; then ln -s ps-browse "$r/bin/sensible-browser"; fi
+    printf '%s\n' '[Desktop Entry]' Type=Application 'Name=Navegador' 'Comment=Abre una dirección web' \
+        "Exec=$r/bin/ps-browse %u" Icon=web-browser Terminal=false StartupNotify=false NoDisplay=true \
+        'Categories=Network;' 'MimeType=x-scheme-handler/http;x-scheme-handler/https;' \
+        >"$r/share/applications/org.penguinshell.Navegador.desktop" || :
+    printf '%s\n' '[Default Applications]' 'x-scheme-handler/http=org.penguinshell.Navegador.desktop' \
+        'x-scheme-handler/https=org.penguinshell.Navegador.desktop' >"$r/share/applications/mimeapps.list" || :
+fi
+# The look is part of the session. GTK falls back to its own theme without it.
+mkdir -m 700 -p "$r/share/themes/Penguin/gtk-3.0"
+ln -s "$DESK/penguin.css" "$r/share/themes/Penguin/gtk-3.0/gtk.css" || :
 export XAUTHORITY="$r/Xauthority"
 # Wait on a pipe nobody writes to. Under PRoot every sleep is a new process,
 # which made short polls slower than the services they were waiting for.
@@ -1209,7 +1225,10 @@ unset screen same known
           env "${dbus_env[@]}" timeout 3 /bin/bash "$DESK/panel-xfce" "$line" </dev/null || :
           if [[ $line == panel-inset-0-0 ]]; then inset=; else inset=1; fi
         fi ;;
-      apps|windows|search|files|document|downloads|desktopfolder|console|editor|settings|writer|calc|impress|draw|writer-safe|calc-safe|impress-safe|draw-safe|pdf|images|calculator|tasks|health|wall-wallpaper|wall-tide|wall-dusk|wall-aurora|wall-eclipse|single|double|admin|ssh|kits|sound)
+      keys-on|keys-off)
+        # One at a time, so that a quick close never runs before the opening.
+        env "${dbus_env[@]}" timeout 4 /usr/bin/python3 -I "$DESK/arrange.py" "$line" </dev/null || : ;;
+      apps|windows|search|files|document|downloads|desktopfolder|console|editor|settings|writer|calc|impress|draw|writer-safe|calc-safe|impress-safe|draw-safe|pdf|images|calculator|tasks|health|wall-wallpaper|wall-tide|wall-dusk|wall-aurora|wall-eclipse|single|double|admin|ssh|kits|sound|grid|quad|style-penguin|style-dark|style-light|buttons-normal|buttons-large)
         env "${dbus_env[@]}" /bin/bash "$DESK/actions-xfce" "$line" </dev/null &
         ;;
     esac

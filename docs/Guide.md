@@ -191,23 +191,28 @@ Type `xfce` at the launcher or select **Ajustes → Linux → Abrir Xfce**. Open
 | `terminal` · `editor` · `fotos` · `pdf` | Terminal, Mousepad, image viewer or PDF options |
 | `writer` · `calc` · `impress` · `draw` | Installed LibreOffice module |
 | `buscar` · `ajustes` · `procesos` · `calculadora` | Finder, settings, task manager or calculator |
+| `mosaico` · `terminales` | Tile the open windows, or open four terminals in a grid |
 | `ssh` · `administrar` · `sonido` | Connect to a server, administration tools or sound setup |
 | `status` · `stop` · `help` | Session status, confirmed shutdown or help |
 
-**Panel táctil** starts in trackpad mode. Slide one finger to move the pointer, tap to click and tap with two fingers for a secondary click. To resize, park the pointer on a corner, hold still, drag and release. Alternatively double-tap and drag on the second tap. **Más → Sesión → Redimensionar** or Alt + F8 helps with thin borders. For direct taps choose **Más → Controles → Toque directo**.
+**Panel táctil** starts in trackpad mode. Slide one finger to move the pointer, tap to click and tap with two fingers for a secondary click. To resize, park the pointer on a corner, hold still, drag and release. Alternatively double-tap and drag on the second tap. **Más → Ventanas → Cambiar tamaño** or Alt + F8 helps with thin borders. For direct taps choose **Más → Control → Toque directo**.
 
-Scroll vertically or horizontally with two fingers. Pinch to zoom. Two fingers pan the magnified image. Use **Más → Pantalla → Ajustar a la pantalla** to reset.
+Scroll vertically or horizontally with two fingers. Pinch to zoom. Two fingers pan the magnified image. Use **Más → Pantalla → Ver todo** to reset.
 
 Swipe three fingers left or right to change workspace, up for the window list and down to show the desktop. In trackpad mode a three-finger tap is a middle click. The S Pen points at the exact spot in both modes and its side button is a secondary click.
 
 - **Teclado** toggles the Android keyboard. Swipe the key strip to see additional keys. Combine Ctrl, Alt and Shift. Tap a modifier again to release it. **Copiar** and **Pegar** move text between Debian and Android. **Fn** shows F1 to F12. Hold an arrow to repeat it.
 - **Más** opens the sliders menu. Hold for mobile app search. Type a package or name, choose with arrows and Enter, or use Esc. Return through Recents to resume the desktop.
-- **Sesión** includes windows, files, console, shortcuts, and confirmed shutdown. **Volver al inicio** is above the tabs. **Pantalla** sets size, fit, wallpaper and refresh caps of 12, 30 or 60 FPS for Ahorro, Equilibrio and Fluido. While you touch or type, the first two rise to 24 and 60. **Más espacio** can reach 1920 × 1080 on an external display.
-- **Controles** sets pointer mode, file opening taps, toolbar side, clipboard and sound. Choose Flotante, Oculta or Fija. Fold the bar with its arrow and tap the bottom tab to restore it. External keyboards and mice work through Android.
+- **Sesión** opens app search, the Xfce menu, files, a terminal or **4 terminales** in a grid, along with the administration tools, copy and paste, **Mis textos** and confirmed shutdown. **Captura** saves a picture of the desktop in Pictures/Xfce. The house icon returns home.
+- **Ventanas** places the active window in a half, a corner or full screen. **En mosaico** tiles every open window. It can also pin a window on top, minimize it or move it to another of the three workspaces.
+- **Pantalla** sets size, orientation for PC mode only, style (Penguin, Oscuro, Claro), wallpaper and refresh caps of 12, 30 or 60 FPS for Ahorro, Equilibrio and Fluido. While you touch or type, the first two rise to 24 and 60. **Lupa** magnifies around the pointer. **Más espacio** can reach 1920 × 1080 on an external display.
+- **Control** sets pointer mode, speed and size, scroll direction, file opening taps, toolbar side, clipboard, links and sound. Choose Flotante, Oculta or Fija. Fold the bar with its arrow and tap the bottom tab to restore it. External keyboards and mice work through Android.
 
 The viewer stops requesting frames in the background. Linux programs can continue until Android stops them. Use `xfce status` then `xfce` to reconnect. If first setup was interrupted, check free space, reopen the app and retry `xfce`.
 
-**Clipboard.** By default text crosses only when you press **Copiar** or **Pegar**. **Más → Controles → Portapapeles → Automático** shares it both ways while the desktop is visible, except for text that its source app marks as sensitive. Any Debian program can then read what you copy in Android.
+**Clipboard.** By default text crosses only when you press **Copiar** or **Pegar**. **Más → Control → Portapapeles automático** shares it both ways while the desktop is visible, except for text that its source app marks as sensitive. Any Debian program can then read what you copy in Android.
+
+**Saved texts and links.** **Mis textos** keeps up to 30 one-line commands. Tap one to type it at the cursor. It never presses Enter, and it is not meant for passwords. When a Debian program opens a web address and no browser is installed in Debian, Penguin Shell shows the address and asks before opening it in Android.
 
 **Servers.** **Más → Sesión → Servidores SSH** lists the hosts in `~/.ssh/config` or accepts `user@server:port`. The same menu copies your key to a server and installs optional tool sets such as Remmina, nmap, FileZilla and Ansible. APT shows the size and asks first. Android does not grant raw network access, so some nmap and mtr modes can fail.
 
