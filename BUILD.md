@@ -1,10 +1,12 @@
-# Compilar Penguin Shell 2.0.1 Beta
+# Compilar Penguin Shell 2.0.2 Beta
 
 [Inicio](README.md) · [Verificación de la APK](RELEASE.md) · [Cambios](CHANGELOG.md) · [Seguridad](SECURITY.md)
 
-La beta usa la variante **Full** para ARM64. Android muestra la versión `2.0.1-beta` y el número de compilación `49`. Para compilarla en local, prepara la imagen de Debian con una de las dos opciones siguientes y continúa con [Android](#android). Ejecuta los comandos de Bash desde la raíz de una copia limpia del proyecto.
+La beta usa la variante **Full** para ARM64. Android muestra la versión `2.0.2-beta` y el número de compilación `50`. Para compilarla en local, prepara la imagen de Debian con una de las dos opciones siguientes y continúa con [Android](#android). Ejecuta los comandos de Bash desde la raíz de una copia limpia del proyecto.
 
 El proyecto fija R8 9.1.57 desde Google Maven en `settings.gradle.kts` para procesar los metadatos de Kotlin 2.4. Consulta la [tabla de compatibilidad de Android](https://developer.android.com/build/kotlin-support) y las [instrucciones de R8](https://r8.googlesource.com/r8/+/refs/heads/main/README.md). La dependencia se usa durante la compilación.
+
+Consulta también la [guía del código](docs/Arquitectura.md) y las [mediciones reproducibles](docs/Rendimiento.md).
 
 ## Dependencias nativas
 
@@ -14,13 +16,25 @@ Las cuatro bibliotecas ARM64 ya están en el árbol. Compruébalas con `sha256su
 
 Git contiene la receta de la imagen, el [inventario de paquetes](packaging/packages.tsv) y el [índice de fuentes de Debian](packaging/SOURCES.md). La compilación Full necesita tres recursos en `app/src/full/assets/` que se preparan localmente.
 
+Si tu copia del código ya incluye los tres recursos, puedes comprobarlos directamente. Si coinciden con la beta, continúa con [Android](#android). En una copia de Git sin estos archivos, elige una de las opciones siguientes.
+
+```bash
+set -euo pipefail
+A=app/src/full/assets
+sha=9b22902b0e29ab9d6ca1d749fce38344650e53bca1693c01a6458a5f3b7ccd40
+test "$(cat "$A/debian.tgz.sha256")" = "$sha"
+echo "$sha  $A/debian.tgz" | sha256sum --check
+echo "077dd8a80a0f59000ec3a90d626aaae92560eb6943bca5366aa4ebc7de75f4ee  $A/packages-arm64.txt" | sha256sum --check
+tar -xzOf "$A/debian.tgz" usr/share/penguinshell/packages.tsv | cmp - packaging/packages.tsv
+```
+
 ### Opción A · Reutilizar la imagen de la beta
 
 Si tienes la [APK de la beta](RELEASE.md), puedes recuperar los mismos recursos sin Docker. Coloca la APK en la raíz y configura `ANDROID_HOME` con el SDK indicado en [Android](#android). Comprueba que el certificado SHA-256 mostrado por `apksigner` coincide con el de la ficha antes de extraer los archivos.
 
 ```bash
 set -euo pipefail
-APK=Penguin-Shell-2.0.1-beta-arm64.apk
+APK=Penguin-Shell-2.0.2-beta-arm64.apk
 sha256sum --check "$APK.sha256"
 "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK"
 ```
@@ -29,7 +43,7 @@ Una vez verificada, extrae el catálogo, la imagen y la suma de la imagen.
 
 ```bash
 set -euo pipefail
-APK=Penguin-Shell-2.0.1-beta-arm64.apk
+APK=Penguin-Shell-2.0.2-beta-arm64.apk
 A=app/src/full/assets
 unzip -p "$APK" assets/packages-arm64.txt > "$A/packages-arm64.txt"
 unzip -p "$APK" assets/debian.tgz > "$A/debian.tgz"
@@ -125,8 +139,8 @@ La memoria máxima de 40 MiB se aplica a la JVM sintética. El consumo del visor
 
 Para desarrollo local, usa un almacén PKCS12 y un archivo de contraseña propios, ambos fuera del repositorio. Copia `release.env.example` a `release.env` con permisos 0600 y ajusta las rutas y el alias. Conserva las credenciales y sus copias de recuperación fuera de Git y de los artefactos de CI.
 
-- **Copia personal** · Ejecuta `bash compilar-full-release.sh`. El paquete termina en `.lab`, de modo que se instala junto a la beta. El script vuelve a generar el catálogo con `packaging/catalog.sh`, ejecuta las pruebas unitarias y R8, alinea la APK, la firma con v2 y v3 y verifica el resultado en `salida/2.0.1-beta/`. Con `--checks` también ejecuta lint.
-- **Actualización de la beta** · La opción `--isolated` selecciona el paquete de la beta y exige el certificado original en la verificación final. El nombre de la entrega se fija con `TL_APK_NAME=Penguin-Shell-2.0.1-beta-arm64.apk`. Las claves de publicación quedan fuera del repositorio.
+- **Copia personal** · Ejecuta `bash compilar-full-release.sh`. El paquete termina en `.lab`, de modo que se instala junto a la beta. El script vuelve a generar el catálogo con `packaging/catalog.sh`, ejecuta las pruebas unitarias y R8, alinea la APK, la firma con v2 y v3 y verifica el resultado en `salida/2.0.2-beta/`. Con `--checks` también ejecuta lint.
+- **Actualización de la beta** · La opción `--isolated` selecciona el paquete de la beta y exige el certificado original en la verificación final. El nombre de la entrega se fija con `TL_APK_NAME=Penguin-Shell-2.0.2-beta-arm64.apk`. Las claves de publicación quedan fuera del repositorio.
 
 ## Validación física pendiente
 
@@ -171,7 +185,9 @@ La versión 2.0 mantiene la imagen de Debian ya instalada en el canal de pruebas
 
 `packaging/catalog.sh` extrae nombres de Debian trixie main ARM64. Comprueba el SHA-256 fijado desde el InRelease firmado del 21 de noviembre de 2026 antes de descomprimir y filtrar. Se puede pasar una copia local de Packages.xz como primer argumento. Para renovar la lista, verifica la firma de InRelease con el llavero de Debian y actualiza también la suma de la lista en `packaging/verify.py`. La lista se usa para completar nombres, nunca como fuente de paquetes.
 
-## Regresión de Móvil y Xfce en la compilación 49
+## Regresión de Móvil y Xfce en la compilación 50
+
+Consulta las [pruebas de rendimiento y regresión](docs/Rendimiento.md) de los tres modos. Para la actualización, compara los datos de las compilaciones 49 y 50 en el mismo teléfono.
 
 1. Prueba en vertical con y sin favoritas. Activa el botón del cajón en Gestos y accesos. Arrastra los nueve puntos a otra esquina antes de abrirlo. Comprueba que la transición sale de su nueva posición y que puedes lanzar cualquier icono, incluida la casa. Repite con las animaciones desactivadas y con TalkBack.
 2. Desliza hacia arriba en el cajón y escribe una parte del nombre de una app. Comprueba que los resultados se amplían al reducir la lista y que borrar la búsqueda recupera el catálogo. Usa Atrás y Ctrl + F. Comprueba que una pulsación larga muestra las opciones y un arrastre nunca abre la app.
@@ -208,7 +224,6 @@ La versión 2.0 mantiene la imagen de Debian ya instalada en el canal de pruebas
 29. Compara una caída con la misma intensidad y orientación en la 46 y la 47. Comprueba el reposo contra una esquina, la reanudación al invertir el móvil y los gestos de agitar y lanzar en ambos modos.
 30. Lanza una app sujetándola por encima y por debajo del centro. Comprueba el sentido de giro y la conservación del ángulo al asentarse. Verifica que los widgets siguen derechos.
 31. Con el cajón lleno y gravedad, deja el dispositivo inclinado en reposo durante diez segundos. Comprueba la estabilidad. Inclínalo muy despacio y después inviértelo para comprobar que vuelve a moverse.
-32. En Android 13 o posterior, con una instalación nueva, comprueba que no se pide el permiso de notificaciones al arrancar. Ejecuta `notify hola`, acepta el permiso y comprueba que el aviso aparece una sola vez. Prueba `notify -t 1m hola` con la pantalla apagada y `timer 1m`. La alarma es aproximada y puede retrasarse. Repite tras denegar el permiso y comprueba el mensaje de la terminal. Con Linux abierto, revisa su aviso y el botón **Cerrar Linux**.
 
 ## Intro por toque en la terminal
 

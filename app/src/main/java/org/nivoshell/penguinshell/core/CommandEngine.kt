@@ -224,7 +224,7 @@ class CommandEngine(
             settings = settingsStore,
             config = config,
             columns = columns,
-            apps = ::apps,
+            apps = { apps() },
             allApps = ::allApps,
             launch = ::launchAndRecord,
         )
@@ -242,8 +242,16 @@ class CommandEngine(
 
  // --- Apps: abrir escribiendo unas letras (nunca por delante de un comando o alias) ---
 
-    @Volatile private var appsCache: List<AppMatcher.App> = emptyList()
-    @Volatile private var appsCacheAt = 0L
+    private val installed = InstalledApps {
+        try {
+            android.listApps().mapNotNull { entry ->
+                if (entry.packageName == appContext.packageName) null
+                else AppMatcher.App(entry.label, entry.packageName)
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
     @Volatile private var watching = false
 
  /** 1.2.12: precarga perezosa fuera del hilo principal (apps y snapshot del historial). */
@@ -258,7 +266,7 @@ class CommandEngine(
     }
 
  /** La UI lo llama al instalar o desinstalar apps (o al volver al launcher). */
-    fun invalidateApps() { appsCacheAt = 0L }
+    fun invalidateApps() = installed.invalidate()
 
  /** Nº de apps con icono en el launcher (sin contar este), para «Packages» de fastfetch. */
     fun appCount(): Int = apps().size
@@ -267,33 +275,18 @@ class CommandEngine(
     private fun appSort(): String = try { settingsStore?.settings?.value?.appSort ?: "name" } catch (_: Exception) { "name" }
 
  /** 1.2.13: apps visibles: sin las ocultas y en el orden elegido. */
-    private fun apps(): List<AppMatcher.App> {
+    private fun apps(currentUsage: Map<String, AppPrefs.Usage>? = null): List<AppMatcher.App> {
         val all = allApps()
         val hidden = try { store.hidden() } catch (_: Exception) { emptySet() }
         val visible = if (hidden.isEmpty()) all else all.filter { it.packageName !in hidden }
         val mode = appSort()
         if (mode == "name") return visible
-        val usage = try { store.usage() } catch (_: Exception) { emptyMap() }
+        val usage = currentUsage ?: try { store.usage() } catch (_: Exception) { emptyMap() }
         return AppPrefs.sort(visible, mode, usage, { it.packageName }, { it.label })
     }
 
  /** Todas las apps con icono (incluidas las ocultas), sin este launcher. */
-    internal fun allApps(): List<AppMatcher.App> {
-        val now = System.currentTimeMillis()
- // 1.2.7: con lista vacía se reintenta como mucho cada 2 s (antes, en cada tecla).
-        val ttl = if (appsCache.isEmpty()) EMPTY_RETRY_MS else APPS_TTL_MS
-        if (now - appsCacheAt > ttl) {
-            appsCache = try {
-                android.listApps()
-                    .filter { it.packageName != appContext.packageName }
-                    .map { AppMatcher.App(it.label, it.packageName) }
-            } catch (_: Exception) {
-                emptyList()
-            }
-            appsCacheAt = now
-        }
-        return appsCache
-    }
+    internal fun allApps(): List<AppMatcher.App> = installed.read()
 
  /**
  * etiqueta de la app que abriría [name] si no es una orden: una única mejor
@@ -316,7 +309,7 @@ class CommandEngine(
         val usage = try { store.usage() } catch (_: Exception) { emptyMap() }
         val own = { w: String -> registry.find(w) != null || w in aliases || w.lowercase() in AppMatcher.EMERGENCY }
         AppGhost.predict(
-            text, apps(), usage,
+            text, apps(usage), usage,
             isCommand = { w -> own(w) || isCommand(w) },
             isGuestOnly = { w -> !own(w) && !own(w.lowercase()) && isGuestOnly(w) },
         )
@@ -383,7 +376,8 @@ class CommandEngine(
     fun predict(partialLine: String): String? = try {
         if (partialLine.length > LineParser.MAX_LINE) null else {
             val aliasKeys = try { store.aliases().keys } catch (_: Exception) { emptySet() }
-            Suggester.predict(partialLine, registry.names(), aliasKeys, apps(), appSort() != "name")
+            // La predicción de comandos ignora las apps. No consultar Android, uso ni ocultas aquí.
+            Suggester.predict(partialLine, registry.names(), aliasKeys, emptyList())
         }
     } catch (_: Throwable) {
         null
@@ -433,8 +427,6 @@ class CommandEngine(
     }
 }
 
-private const val APPS_TTL_MS = 30_000L
-private const val EMPTY_RETRY_MS = 2_000L
 private const val MAX_LISTED = 12
 
 sealed class CompleteResult {

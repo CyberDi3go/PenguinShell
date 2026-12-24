@@ -65,7 +65,7 @@ UNSIGNED="$ROOT/app/build/outputs/apk/full/release/app-full-release-unsigned.apk
 VERSION="$("$BT/aapt2" dump badging "$UNSIGNED" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" | head -1)"
 [ -n "$VERSION" ] || { echo "No se pudo leer versionName" >&2; exit 1; }
 VC="$("$BT/aapt2" dump badging "$UNSIGNED" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p" | head -1)"
-if [ "$VERSION" != "${TL_EXPECT_VERSION:-2.0.1-beta}" ] || [ "$VC" != "${TL_EXPECT_VC:-49}" ]; then
+if [ "$VERSION" != "${TL_EXPECT_VERSION:-2.0.2-beta}" ] || [ "$VC" != "${TL_EXPECT_VC:-50}" ]; then
   echo "ERROR: versión $VERSION ($VC) distinta de la esperada" >&2; exit 1
 fi
 OUTDIR="${TL_OUT_DIR:-$ROOT/salida/$VERSION}"
@@ -93,7 +93,7 @@ if "$BT/aapt2" dump xmltree "$FINAL" --file AndroidManifest.xml | grep -En "$FOR
   echo "ERROR: permiso o servicio prohibido en el manifiesto final del APK" >&2; rm -f "$FINAL"; exit 1
 fi
 PKG="$("$BT/aapt2" dump packagename "$FINAL")"
-ALLOWED_RE="^uses-permission: name='(android\.permission\.(INTERNET|POST_NOTIFICATIONS|EXPAND_STATUS_BAR|BIND_APPWIDGET|REQUEST_DELETE_PACKAGES|FOREGROUND_SERVICE|FOREGROUND_SERVICE_SPECIAL_USE)|${PKG//./\\.}\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION)'$"
+ALLOWED_RE="^uses-permission: name='(android\.permission\.(INTERNET|EXPAND_STATUS_BAR|BIND_APPWIDGET|REQUEST_DELETE_PACKAGES|FOREGROUND_SERVICE|FOREGROUND_SERVICE_SPECIAL_USE)|${PKG//./\\.}\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION)'$"
 if "$BT/aapt2" dump permissions "$FINAL" | grep '^uses-permission' | grep -Ev "$ALLOWED_RE"; then
   echo "ERROR: permiso no permitido en la FULL (ver arriba)" >&2; rm -f "$FINAL"; exit 1
 fi

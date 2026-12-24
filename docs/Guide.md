@@ -120,7 +120,7 @@ Start with `help`, `help gestos`, `help linux` or `man fav`. Try `apps cam` to f
 | Apps | `apps` `open` `fav` `tag` `hide` `unhide` `shortcuts` `uninstall` |
 | Phone | `wifi` `bluetooth` `nfc` `volume` `brightness` `torch` `settings` `setdefault` `home` `call` `search` `browse` `share` `notif` `screenshot` |
 | System | `battery` `device` `df` `free` `uptime` `uname` `top` `htop` `btop` `fastfetch` `doctor` |
-| Productivity | `notes` `todo` `notify` `timer` `stopwatch` `cal` `date` `calc` `clip` `qr` |
+| Productivity | `notes` `todo` `timer` `stopwatch` `cal` `date` `calc` `clip` `qr` |
 | Text | `echo` `base64` `rev` `seq` `uuidgen` `rand` `coin` `dice` |
 | Shell | `set` `config` `theme` `font` `username` `hostname` `whoami` `alias` `unalias` `export` `unset` `env` `history` `palette` `clear` `type` `which` `linux` `tab` |
 | Fun | `cowsay` `figlet` `fortune` `sl` `cmatrix` `pipes` `cbonsai` `tty-clock` |

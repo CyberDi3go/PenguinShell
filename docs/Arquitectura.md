@@ -1,0 +1,70 @@
+# Guía para mantener Penguin Shell
+
+[Inicio](../README.md) · [Compilar y probar](../BUILD.md) · [Medir el rendimiento](Rendimiento.md) · [Seguridad](../SECURITY.md)
+
+La actividad de Android aloja tres modos. Los tres comparten los ajustes y el catálogo de aplicaciones. La terminal puede seguir recibiendo datos mientras ves el escritorio. Cambiar de modo, pausar la presentación y cerrar una sesión son acciones distintas.
+
+## Dónde empezar un cambio
+
+Las rutas de esta tabla parten de [app/src/main/java/org/nivoshell/penguinshell](../app/src/main/java/org/nivoshell/penguinshell).
+
+| Si vas a cambiar… | Empieza en | Comprueba también |
+| --- | --- | --- |
+| Arranque, botón Inicio o vuelta a primer plano | `MainActivity.kt`, `ui/TerminalApp.kt` | `ui/TerminalViewModel.kt`, `ui/settings/StartMode.kt` y `ui/desktop/LaunchPolicy.kt` |
+| Una orden de terminal | `commands/`, `core/CommandsBootstrap.kt` | Reglas de `core/LineRouter.kt`, argumentos y completado en `core/CommandCompleter.kt` |
+| Qué apps aparecen y en qué orden | `core/CommandEngine.kt`, `core/InstalledApps.kt` | `system/AndroidController.kt`, `core/AppKey.kt`, `core/AppPrefs.kt` y `data/LocalStore.kt` |
+| Resolución de nombres al pulsar Intro | `core/AppMatcher.kt`, `core/AppGhost.kt` | `core/AcceptSuggestion.kt`, `core/EnterAppGhost.kt` y `previewInput` en el modelo de vista |
+| Búsqueda móvil y favoritas | `ui/settings/VisibleAppIndex.kt`, `MobileSuggestions.kt` | `MobileQuickSearch.kt`, `MobileHome.kt` y las pruebas de nombres repetidos |
+| Iconos, widgets o etiquetas para TalkBack | `ui/settings/MobileContent.kt`, `MobileArtwork.kt` | `MobileIcon.kt`, `MobileCatalog.kt`, `MobileWidgets.kt` y `ui/mobile/FloatingHome.java` |
+| Colisiones, giros o acelerómetro | `ui/mobile/Flow.java`, `TiltInput.java` | `MobilePacing.java`, `CollisionFeedback.java`, `DrawerReveal.java` y `BackgroundSwipe.java` |
+| Texto, color e historial | `ui/linux/LinuxSessionController.kt` | `ui/linux/VtScreen.kt`, `ui/linux/SessionLineAssembler.kt` y `ui/tabs/TabScreen.kt` |
+| Visor y entrada de Xfce | `ui/desktop/DesktopHost.kt`, `DesktopSurface.java` | `DesktopWire.java`, `DesktopRaster.java` y `DesktopInput.java` |
+
+Las interfaces compartidas están en [api](../app/src/main/java/org/nivoshell/penguinshell/api). El proveedor de Linux, la instalación de Debian y las copias de seguridad pertenecen a [Full](../app/src/full/java/org/nivoshell/penguinshell/full). Mantén las llamadas a Linux detrás del proveedor para que [Play](../app/src/play) pueda compilar sin Debian. El código nativo y la receta del sistema invitado se mantienen en [native](../native) y [packaging](../packaging).
+
+## Ciclo de vida de una app
+
+1. Android enumera los destinos del launcher. Una clave puede incluir paquete, actividad y número de serie del perfil. Dos iconos con el mismo nombre pueden abrir destinos distintos.
+2. `InstalledApps` comparte una lectura entre los trabajadores que la piden a la vez. Un evento de paquetes cambia la generación sin esperar al sistema. La siguiente lectura rechaza los datos de la generación anterior.
+3. `CommandEngine` vuelve a aplicar apps ocultas y orden de uso. La caché de instalación conserva solo datos que proceden de Android.
+4. `VisibleAppIndex` asocia favoritas y etiquetas a destinos visibles. En Móvil, el índice nuevo se prepara en segundo plano. Si se oculta una app mientras se guarda el cambio, se resuelven sus favoritas con el índice original y se retira la clave del catálogo más reciente.
+5. Cada gesto comprueba el destino visible. La búsqueda rápida permite una selección explícita. El motor de la terminal distingue entre predecir, completar y ejecutar. Los nombres de Android se abren mediante su clave y nunca se convierten en texto para Bash.
+
+## Móvil y fluidez
+
+`MobileIconPlan` reparte un presupuesto de texturas de 5 MiB en dispositivos de poca memoria y 12 MiB en los demás. Las favoritas se procesan primero. El cargador resuelve perfiles, aplica máscaras y prepara bitmaps en un trabajador. Antes de publicar un lote, el hilo principal comprueba la generación. Un cambio de estilo o tamaño invalida las imágenes incompatibles.
+
+`MobileArtwork` crea una inicial temporal cuando una fila visible necesita una imagen que aún no ha llegado. La lupa lee como máximo sus cinco resultados. `MobileContent` instala posiciones y etiquetas una vez por página y conserva los índices pendientes en la vista. Al completar una carga, `FloatingHome.updateImage` contrasta posición e identificador. Así, al filtrar un cajón mientras carga, una app no puede heredar la imagen de otra.
+
+`FloatingHome` trabaja en píxeles para dibujar y recibir eventos. `Flow` usa dp para posiciones y dp/s para velocidad. Inicio y cajón tienen mundos independientes. Al pausar la vista se detienen los fotogramas y el acelerómetro. Los widgets permanecen legibles mientras sus cuerpos participan en la misma simulación.
+
+| Escena | Qué hace el motor |
+| --- | --- |
+| Hasta 5 cuerpos | Comprueba las parejas directamente. |
+| De 6 a 16 | Durante la deriva lenta, guarda los vecinos cercanos de cada cuerpo en una máscara. Si una pareja se solapa, repite el cálculo completo en el orden original para incluir choques en cadena. |
+| Desde 17 | Una cuadrícula espacial selecciona parejas próximas. Si se llena, el motor recorre todas las parejas. |
+
+La distancia de seguridad incluye el desplazamiento de **ambos** cuerpos. Cambiar el tamaño, arrastrar o superar el desplazamiento permitido obliga a reconstruir la información de vecinos. Antes de tocar ese margen, ejecuta las pruebas de separación, choques oblicuos y reanudación que se describen en [BUILD.md](../BUILD.md#prueba-continua-del-movimiento).
+
+## Del terminal al dibujo
+
+`LinuxSessionController` recibe fragmentos del pseudoterminal. `AltScreenSplitter` reconoce cuándo un programa entra en pantalla completa, incluso si una orden de escape se reparte entre dos lecturas.
+
+- En la salida normal, `AnsiStripper` filtra las secuencias de control. `SessionLineAssembler` conserva la posición del cursor y cuenta los caracteres realmente almacenados. `OutputBurst` agrupa actualizaciones y evita copiar las líneas anteriores si solo cambia el progreso.
+- En la pantalla alternativa, `VtScreen` interpreta los parámetros con `CsiParameters`. El búfer pertenece a una rejilla y se usa dentro de su bloqueo. La pantalla visible se copia antes de publicarla.
+- En las pestañas, las filas archivadas dejan de modificarse. Cada captura conserva una lista de referencias privadas. La interfaz copia las celdas que va a mostrar y usa el número absoluto de fila para que el desplazamiento conserve su lugar al recortar el historial.
+
+No guardes texto de la terminal, búsquedas, rutas personales ni nombres de apps reales en datos de prueba o trazas. Usa las muestras sintéticas del repositorio.
+
+## Del escritorio al panel de Android
+
+`DesktopWire` valida dimensiones y lee rectángulos RFB del socket local. El lector conserva como máximo un bloque de 32.768 píxeles por operación. `DesktopRaster` prepara el bloque RGB565 fuera del bloqueo de la vista. Si el bloque tiene al menos 4.096 píxeles, ancho par, filas sin relleno y orden de bytes compatible, lo copia al bitmap de destino con un lienzo de software. Los otros bloques pasan por la expansión de color y `setPixels`.
+
+Solo el lector reutiliza el bloque temporal. El lienzo de la vista accede a la imagen bajo el mismo bloqueo que la copia final. Tras cambiar la resolución se conserva la imagen anterior hasta poder presentar la nueva. El lector debe terminar de consumir un bloque antes de reutilizar sus bytes. `FrameGate` coordina la pausa y el modo de velocidad con una única petición en curso.
+
+## Antes de integrar
+
+- Construye Full y Play. Revisa las pruebas que aparecen como omitidas por faltar una imagen o un entorno específico.
+- Ejecuta los cuatro ensayos de [rendimiento](Rendimiento.md) con la misma máquina, JDK y fuentes de prueba. Si cambian las firmas de los resultados, explica la diferencia antes de interpretar los tiempos.
+- Reproduce los gestos y la copia de píxeles con Paparazzi. Después verifica la respuesta del sensor, el teclado y el compositor en un teléfono ARM64.
+- Para una publicación, sigue [el procedimiento de firma](../BUILD.md#firma-local). Una prueba de compilación puede verificar una APK sin firmar. Una actualización de la beta instalada requiere conservar el identificador de aplicación y la firma de su canal.

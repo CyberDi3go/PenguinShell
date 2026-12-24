@@ -56,7 +56,7 @@ internal fun quickTarget(query: String, rows: List<App>, choice: SearchChoice?):
 /** Local, transient search over the same visible catalog as the drawer. */
 @Composable
 internal fun MobileQuickSearch(
-    index: VisibleAppIndex, favorites: List<App>, artwork: Map<String, Drawable>,
+    index: VisibleAppIndex, favorites: List<App>, artwork: (App) -> Drawable?,
     accent: Color, animated: Boolean, onLaunch: (App) -> Unit, onOptions: (App) -> Unit,
     onClose: () -> Unit
 ) {
@@ -199,7 +199,7 @@ internal fun MobileQuickSearch(
                         val item = if (animated) Modifier.animateItem(
                             fadeInSpec = tween(110), placementSpec = spring(.87f, 680f), fadeOutSpec = null
                         ) else Modifier
-                        QuickChoice(app, artwork[app.packageName], index.duplicate(app), accent,
+                        QuickChoice(app, artwork(app), index.duplicate(app), accent,
                             i == cursor, app in favorites, compact, large, animated, item,
                             { open(app) }, { open(app, true) })
                     }

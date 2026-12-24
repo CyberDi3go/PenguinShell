@@ -59,7 +59,6 @@ object PaletteCatalog {
         PaletteEntry("history", "Command history"),
         PaletteEntry("man", "Command manual", needsArgs = true),
         PaletteEntry("clear", "Clear screen"),
-        PaletteEntry("notify", "Local notification", needsArgs = true),
         PaletteEntry("qr", "Generate QR from text"),
         PaletteEntry("doctor", "System diagnostics"),
         PaletteEntry("exit", "Exit to another launcher"),

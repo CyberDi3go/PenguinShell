@@ -193,7 +193,8 @@ data object CaptureTerminal : EngineEvent
 - Denegado → aviso en la salida. Si además Android ya no volverá a preguntar
   (sin *rationale* tras pedirlo), se añade la pista para activarlo en Ajustes del sistema.
 - **Manifiesto**: la UI NO añade `<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>`.
-  Es decisión de LOGICA/BUILD. Hasta que se declare, `notify` mostrará «no se puede pedir».
+  Es decisión de LOGICA/BUILD. Lo declara `src/main` para `timer` y la Full lo quita: allí
+  `timer` no lo pide y solo lleva la cuenta atrás.
 
 **CaptureTerminal** (`screenshot`), `config import` y `config export file`:
 - La excepción de SAF no se amplía: solo el backup único abre el selector

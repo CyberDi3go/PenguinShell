@@ -28,7 +28,7 @@ object Suggester {
  // «google m» no es una orden: son letras de un nombre de app con espacios.
             if (!known) {
                 if (!AppMatcher.isPlainName(text)) return emptyList()
-                return AppMatcher.rank(text, apps, appOrder).map { "open ${AppMatcher.quoteArg(it.label)}" }.take(limit)
+                return AppMatcher.rank(text, apps, appOrder).take(limit).map { "open ${AppMatcher.quoteArg(it.label)}" }
             }
             return when (val r = CommandCompleter.complete(text, commandNames, aliasNames)) {
                 is CompleteResult.Replace -> listOf(r.text.trimEnd())
@@ -46,7 +46,11 @@ object Suggester {
         val ranked = if (AppMatcher.isPlainName(text)) AppMatcher.rank(q, apps, appOrder) else emptyList()
         val room = minOf(3, ranked.size, limit)
         cmds.take((limit - out.size - room).coerceAtLeast(0)).forEach { out += it }
-        ranked.forEach { a -> out += "open ${AppMatcher.quoteArg(a.label)}" }
+        // Dos paquetes pueden compartir etiqueta. Parar al llenar la salida tras deduplicar.
+        for (app in ranked) {
+            if (out.size >= limit) break
+            out += "open ${AppMatcher.quoteArg(app.label)}"
+        }
         return out.take(limit)
     }
 

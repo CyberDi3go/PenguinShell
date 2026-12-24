@@ -20,6 +20,7 @@ import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
 import org.nivoshell.penguinshell.core.AppKey
+import org.nivoshell.penguinshell.core.AppMatcher
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
@@ -112,14 +113,13 @@ class AndroidController(private val context: Context) {
         }
     }
 
- /** mismo criterio que AppMatcher (sin tildes, mayúsculas ni signos; sin difusas). */
-    private fun labelMatches(query: String, e: AppEntry): Boolean =
-        (org.nivoshell.penguinshell.core.AppMatcher.score(
-            query, org.nivoshell.penguinshell.core.AppMatcher.App(e.label, e.packageName),
-        ) ?: 9) <= 4 || e.packageName.contains(query, ignoreCase = true)
+    private fun List<AppEntry>.matching(query: String): List<AppEntry> {
+        val matches = AppMatcher.labelFilter(query)
+        return filter { matches(AppMatcher.App(it.label, it.packageName)) }
+    }
 
     fun openAppByLabel(query: String): Result {
-        val matches = installedLaunchable().filter { labelMatches(query, it) }
+        val matches = installedLaunchable().matching(query)
         return when {
             matches.isEmpty() -> Result.Err("No app matches '$query'.")
             matches.size == 1 -> openAppByPackage(matches[0].packageName)
@@ -133,7 +133,7 @@ class AndroidController(private val context: Context) {
         }
     }
 
-    fun listApps(): List<AppEntry> = installedLaunchable().sortedBy { it.label.lowercase() }
+    fun listApps(): List<AppEntry> = installedLaunchable().sortedBy { it.sortName }
 
     fun openSettings(panel: String? = null): Result {
         val action = when (panel?.lowercase()) {
@@ -359,7 +359,7 @@ class AndroidController(private val context: Context) {
     fun openAppDetails(query: String): Result {
         val apps = installedLaunchable()
         val m = apps.filter { it.packageName == query }.ifEmpty {
-            apps.filter { labelMatches(query, it) }
+            apps.matching(query)
         }
         if (m.isEmpty()) return Result.Err("No app matches '$query'.")
         if (m.size > 1) return Result.Err("Multiple matches:\n" + m.take(20).joinToString("\n") { "  ${it.label}  (${it.packageName})" })
@@ -508,7 +508,10 @@ class AndroidController(private val context: Context) {
         false
     }
 
-    data class AppEntry(val label: String, val packageName: String)
+    data class AppEntry(val label: String, val packageName: String) {
+        // El comparador puede visitar una etiqueta muchas veces durante una sola carga.
+        internal val sortName = label.lowercase()
+    }
 
     companion object {
         const val MAX_SHORTCUTS = 20

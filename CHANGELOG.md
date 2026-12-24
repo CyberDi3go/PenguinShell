@@ -2,11 +2,22 @@
 
 ## Sin publicar
 
-- `notify` y `timer` vuelven a mostrar avisos en la edición Full con Android 13 o posterior. Android pide el permiso de notificaciones la primera vez que usas una de estas órdenes.
+- Se elimina la orden `notify` (y su alias `remind`), que en la edición Full no podía mostrar avisos con Android 13 o posterior.
+- `timer` funciona sin permiso de notificaciones. Guarda la cuenta atrás, indica el tiempo restante y recuerda cuándo ha terminado. En Android 10 a 12 sigue avisando al acabar si las notificaciones están activas.
+
+## Penguin Shell 2.0.2 Beta · Compilación 50
+
+[Notas de la versión](docs/Release-2.0.2-beta.md) · [Verificación](RELEASE.md) · [Compilación](BUILD.md)
+
+- Móvil actualiza cada icono pendiente sin reconstruir el cajón. Durante la flotación lenta, el motor evita repetir comprobaciones entre iconos que siguen lejos.
+- Las búsquedas reutilizan los nombres preparados y comparten la lectura de apps instaladas. Se conservan las prioridades de comandos y las reglas de apertura.
+- La terminal procesa el color y actualiza las líneas de progreso con menos copias de texto. Las pestañas copian solo las filas del historial que necesitan mostrar.
+- En Modo PC, el visor puede copiar bloques de color RGB565 sin convertir cada píxel a 32 bits.
+- Se incluyen una [guía del código](docs/Arquitectura.md), [pruebas de rendimiento](docs/Rendimiento.md) y pruebas de regresión para los tres modos.
 
 ## Penguin Shell 2.0.1 Beta · Compilación 49
 
-[Notas de la versión](docs/Release-2.0.1-beta.md) · [Verificación](RELEASE.md) · [Compilación](BUILD.md)
+[Notas de la versión](docs/Release-2.0.1-beta.md) · [SHA-256 de la compilación 49](Penguin-Shell-2.0.1-beta-arm64.apk.sha256)
 
 - En el inicio de Móvil, desliza hacia abajo entre los iconos para abrir el panel de notificaciones de Android.
 - Desliza hacia la izquierda o la derecha para buscar apps. El gesto hacia arriba mantiene el cajón de aplicaciones.

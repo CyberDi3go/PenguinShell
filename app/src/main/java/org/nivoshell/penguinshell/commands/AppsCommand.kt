@@ -5,6 +5,7 @@
  */
 package org.nivoshell.penguinshell.commands
 
+import org.nivoshell.penguinshell.core.AppMatcher
 import org.nivoshell.penguinshell.core.Command
 import org.nivoshell.penguinshell.core.CommandContext
 import org.nivoshell.penguinshell.core.CommandResult
@@ -27,16 +28,10 @@ class AppsCommand : Command {
  // 1.2.13: lista del motor (sin ocultas y en el orden de `set app-sort`).
         var list = ctx.apps().ifEmpty {
             val hidden = ctx.store.hidden()
-            ctx.android.listApps().map { org.nivoshell.penguinshell.core.AppMatcher.App(it.label, it.packageName) }
+            ctx.android.listApps().map { AppMatcher.App(it.label, it.packageName) }
                 .filter { it.packageName !in hidden && it.packageName != ctx.appContext.packageName }
         }
-        if (filter.isNotEmpty()) {
- // mismo criterio que el matcher (sin tildes, mayúsculas ni signos), sin difusas.
-            list = list.filter {
-                (org.nivoshell.penguinshell.core.AppMatcher.score(filter, it) ?: 9) <= 4 ||
-                    it.packageName.contains(filter, ignoreCase = true)
-            }
-        }
+        if (filter.isNotEmpty()) list = list.filter(AppMatcher.labelFilter(filter))
         if (list.isEmpty()) return CommandResult.info("(no apps)")
         val c = ctx.columns
         val labelW = if (c <= 0) 28 else (list.maxOf { it.label.length }).coerceIn(8, maxOf(8, minOf(28, c / 2 - 2)))

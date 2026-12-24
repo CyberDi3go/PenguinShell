@@ -10,54 +10,81 @@ import androidx.core.content.edit
 import org.nivoshell.penguinshell.core.Command
 import org.nivoshell.penguinshell.core.CommandContext
 import org.nivoshell.penguinshell.core.CommandResult
+import org.nivoshell.penguinshell.core.OutputLine
 import org.nivoshell.penguinshell.core.Pipeline
+import org.nivoshell.penguinshell.system.Notifier
+import org.nivoshell.penguinshell.system.TimerAlert
 import java.math.BigDecimal
 
 /**
- * 1.2.8: temporizador. Reutiliza NotifyCommand (mismo Notifier.schedule y mismo flujo de
- * permiso POST_NOTIFICATIONS): sin permisos nuevos ni cambios en el manifiesto.
+ * Temporizador. La cuenta atrás siempre se guarda y se consulta con «timer». Al terminar avisa
+ * con una notificación solo si esta edición y el usuario lo permiten (ver [TimerAlert]).
  */
 class TimerCommand(
-    private val notify: Command = NotifyCommand(),
     private val clock: () -> Long = System::currentTimeMillis,
 ) : Command {
     override val name = "timer"
-    override val summary = "Countdown timer with a notification"
+    override val summary = "Countdown timer"
     override val usage = "timer [10m [label]]"
     override val manual = """
         |timer — countdown timer
         |
-        |  timer 25m            notify in 25 minutes (also 30s, 2h; max 24h)
+        |  timer 25m            25-minute countdown (also 30s, 2h; max 24h)
         |  timer 10m pasta      with a label
-        |  timer                time left on the last timer
-        |Uses notifications. Approximate; cleared on reboot.
+        |  timer                time left, or whether the last timer has finished
+        |When Android allows notifications, you also get one at the end. Approximate; cleared on reboot.
     """.trimMargin()
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
-        val p = ctx.appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val app = ctx.appContext
+        val p = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (args.isEmpty()) {
             return CommandResult.ok(status(p.getLong(K_END, 0L), p.getString(K_LABEL, "").orEmpty(), clock()))
         }
-        val delay = NotifyCommand.parseDelay(args[0])
+        val delay = parseDelay(args[0])
             ?: return CommandResult.error("timer: invalid duration (e.g. 30s, 10m, 2h; max 24h)")
         val label = args.drop(1).joinToString(" ").trim().take(100)
         val text = if (label.isEmpty()) "Timer done (${args[0]})" else "Timer done: $label"
-        val r = notify.execute(listOf("-t", args[0], text), ctx)
-        if (r.action == CommandResult.Action.REQUEST_NOTIFICATIONS) {
-            return r.copy(actionArg = retryLine(args))
+        val notified = when (Notifier.alert(app)) {
+            // La UI pide el permiso y reintenta esta línea una sola vez.
+            TimerAlert.ASK -> return CommandResult(
+                lines = listOf(OutputLine("timer: notification permission required.", OutputLine.Kind.INFO)),
+                action = CommandResult.Action.REQUEST_NOTIFICATIONS,
+                actionArg = retryLine(args),
+            )
+            TimerAlert.NOTIFY -> Notifier.schedule(app, text, delay)
+            TimerAlert.NONE -> false
         }
-        if (r.exitCode != 0) return r
         p.edit {
             putLong(K_END, clock() + delay)
             putString(K_LABEL, label)
         }
-        return CommandResult.info("Timer set: ${args[0]}" + if (label.isEmpty()) "." else " ($label).")
+        return CommandResult.info(confirmation(args[0], label, notified))
     }
 
     companion object {
         const val PREFS = "timer"
         private const val K_END = "end"
         private const val K_LABEL = "label"
+
+        /** Durante este tiempo «timer» recuerda que la última cuenta atrás ya terminó. */
+        private const val DONE_VISIBLE_MS = 86_400_000L
+
+        /** 30s, 10m, 2h (sin sufijo = minutos). Entre 1 segundo y 24 horas. */
+        fun parseDelay(s: String?): Long? {
+            val m = Regex("^(\\d{1,5})([smh]?)$").find(s?.trim() ?: return null) ?: return null
+            val n = m.groupValues[1].toLongOrNull() ?: return null
+            val ms = when (m.groupValues[2]) {
+                "s" -> n * 1000
+                "h" -> n * 3_600_000
+                else -> n * 60_000
+            }
+            return ms.takeIf { it in 1000..86_400_000 }
+        }
+
+        fun confirmation(duration: String, label: String, notified: Boolean): String =
+            "Timer set: $duration" + (if (label.isEmpty()) "." else " ($label).") +
+                if (notified) "" else " No notification at the end; run 'timer' to check it."
 
         fun retryLine(args: List<String>): String =
             "timer " + args.joinToString(" ") { a ->
@@ -66,7 +93,8 @@ class TimerCommand(
 
         fun status(end: Long, label: String, now: Long): String {
             val left = end - now
-            if (end <= 0L || left <= 0L) return "No timer running."
+            if (end <= 0L || left <= -DONE_VISIBLE_MS) return "No timer running."
+            if (left <= 0L) return "Timer done" + if (label.isEmpty()) "." else ": $label"
             val s = (left + 999) / 1000
             val txt = if (s >= 3600) "%d:%02d:%02d".format(java.util.Locale.ROOT, s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(java.util.Locale.ROOT, s / 60, s % 60)
             return "$txt left" + if (label.isEmpty()) "" else " ($label)"

@@ -194,6 +194,20 @@ public final class FloatingHome extends View implements SensorEventListener {
         invalidate();
     }
 
+    /**
+     * Replace only the artwork of an existing body. The caller keeps its slot
+     * only for the lifetime of one ordered page. Check the ID too, so a late
+     * result can never paint an app at a reused index after a filter change.
+     */
+    public void updateImage(int slot, String id, Drawable icon) {
+        if (!valid(slot) || !id.equals(ids.get(slot))) return;
+        Bitmap image = bitmap(icon);
+        if (image != null && images.get(slot) != image) {
+            images.set(slot, image);
+            invalidate();
+        }
+    }
+
     private void endTransition() {
         reveal.end();
         previous = null;

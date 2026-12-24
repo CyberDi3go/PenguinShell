@@ -17,7 +17,7 @@ internal class MobileSuggestions(index: VisibleAppIndex) {
 
     private class Entry(val app: App) {
         val key = app.packageName.lowercase(Locale.ROOT)
-        val label = AppMatcher.norm(app.label)
+        val label = app.normalized
         val compact = label.filter(Char::isLetterOrDigit)
         // Keep both the unbroken name and word boundaries in YouTube or WhatsApp.
         val words = (if (camel.containsMatchIn(app.label))

@@ -6,6 +6,7 @@
 package org.nivoshell.penguinshell.system
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -17,10 +18,25 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.SystemClock
-import android.provider.Settings
 
-/** Avisos locales de «notify». Nada sale del móvil. */
+/** Aviso con el que puede terminar un temporizador. */
+enum class TimerAlert {
+    NOTIFY, ASK, NONE;
+
+    companion object {
+        /** Antes de Android 13 no hay permiso que pedir. Si no está declarado, no se puede pedir. */
+        fun of(sdk: Int, declared: Boolean, granted: Boolean, canPost: Boolean): TimerAlert = when {
+            sdk >= Build.VERSION_CODES.TIRAMISU && !granted -> if (declared) ASK else NONE
+            canPost -> NOTIFY
+            else -> NONE
+        }
+    }
+}
+
+/** Avisos locales de «timer». Nada sale del móvil. */
 object Notifier {
+    @SuppressLint("InlinedApi") // Constante de texto; solo se pide en Android 13+.
+    private const val PERMISSION = Manifest.permission.POST_NOTIFICATIONS
     private const val CHANNEL = "avisos"
     const val EXTRA_TEXT = "text"
     const val EXTRA_ID = "id"
@@ -29,7 +45,7 @@ object Notifier {
         return try {
             val nm = context.getSystemService(NotificationManager::class.java) ?: return false
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                context.checkSelfPermission(PERMISSION) != PackageManager.PERMISSION_GRANTED
             ) return false
             nm.areNotificationsEnabled()
         } catch (_: Exception) {
@@ -37,14 +53,17 @@ object Notifier {
         }
     }
 
-    /** Abre los ajustes de notificaciones de esta app (el usuario decide; nunca se fuerza). */
-    fun openSettings(context: Context): Boolean = try {
-        context.startActivity(
-            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
-        true
+    /** Qué puede hacer «timer» al terminar en esta edición y en este Android. */
+    fun alert(context: Context): TimerAlert = TimerAlert.of(
+        sdk = Build.VERSION.SDK_INT,
+        declared = isDeclared(context),
+        granted = context.checkSelfPermission(PERMISSION) == PackageManager.PERMISSION_GRANTED,
+        canPost = canPost(context),
+    )
+
+    private fun isDeclared(context: Context): Boolean = try {
+        context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
+            .requestedPermissions?.contains(PERMISSION) == true
     } catch (_: Exception) {
         false
     }

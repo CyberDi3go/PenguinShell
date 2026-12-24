@@ -22,10 +22,7 @@ import android.os.UserHandle
 import android.os.UserManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.CancellationException
@@ -36,7 +33,7 @@ import org.nivoshell.penguinshell.core.AppKey
 import org.nivoshell.penguinshell.core.AppMatcher.App
 import kotlin.math.roundToInt
 
-/** Warm the catalog while Móvil is visible. Opening a surface only changes its snapshot. */
+/** One queue per plan. Switching between Home, the drawer and search never restarts it. */
 @Composable
 internal fun rememberMobileIcons(
     index: VisibleAppIndex,
@@ -45,8 +42,7 @@ internal fun rememberMobileIcons(
     active: Boolean,
     priority: List<App> = emptyList(),
     minimal: Boolean = true,
-    showAll: Boolean = true
-): Map<String, Drawable> {
+): MobileArtwork<Drawable> {
     val context = LocalContext.current.applicationContext
     val config = LocalConfiguration.current
     val dpi = config.densityDpi
@@ -56,12 +52,11 @@ internal fun rememberMobileIcons(
     }
     val plan = remember(index, priority, dpi, lowRam) { MobileIconPlan(index.apps, priority, dpi, lowRam) }
     val initials = remember(plan, context) { InitialDiscs(context, plan.initialEdge) }
-    var allVersion by remember { mutableIntStateOf(0) }
-    var pinVersion by remember { mutableIntStateOf(0) }
+    val artwork = remember(plan, generation, style, cache, initials) {
+        MobileArtwork(cache, style, plan.edges, initials::get)
+    }
 
-    // showAll is deliberately absent. A gesture never cancels a batch, and
-    // resuming after another app claims the screen only loads missing artwork.
-    LaunchedEffect(plan, generation, style, cache, active) {
+    LaunchedEffect(artwork, active) {
         if (!active) return@LaunchedEffect
         cache.prepare(plan.edges.keys, style, plan.edges)
         val ticket = cache.revision
@@ -90,23 +85,11 @@ internal fun rememberMobileIcons(
                 loaded
             }
             if (ticket != cache.revision) return@LaunchedEffect
-            if (cache.publish(ticket, batch)) {
-                if (pins) pinVersion++
-                allVersion++
-            }
+            artwork.publish(ticket, batch)
         }
         initials.release()
     }
-
-    // While Home is showing, publications for the hidden drawer do not even
-    // invalidate this composition. Generate temporary discs only if requested.
-    val version = if (showAll) allVersion else pinVersion
-    return remember(plan, generation, style, cache, showAll, version) {
-        val visible = if (showAll) index.apps else priority
-        visible.associate { app ->
-            app.packageName to (cache.current(app.packageName, style) ?: initials[app])
-        }
-    }
+    return artwork
 }
 
 /** No package queries on the UI thread, including a cold swipe during startup. */

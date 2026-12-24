@@ -9,12 +9,27 @@ import java.text.Normalizer
 import java.util.Locale
 
 /**
- * Busca apps por unas pocas letras. Lógica pura, sin Android.
- * Regla de seguridad (QA): si hay más de una candidata, nunca se abre ninguna sola.
+ * Resolución de nombres para la terminal. La clasificación puede sugerir erratas,
+ * pero solo [resolve] decide qué coincidencias permiten abrir una aplicación.
  */
 object AppMatcher {
+    data class App(val label: String, val packageName: String) {
+        // La identidad, copy() y equals() solo dependen de los dos valores originales.
+        // Las claves no sobreviven a la app ni retienen consultas de teclado.
+        internal val folded = fold(label)
+        internal val normalized = folded.trim()
+        internal val search by lazy(LazyThreadSafetyMode.PUBLICATION) { SearchName(this) }
+    }
 
-    data class App(val label: String, val packageName: String)
+    /** Se prepara al buscar en la terminal. El inicio móvil solo necesita [App.normalized]. */
+    internal class SearchName(app: App) {
+        val compact = letters(app.normalized)
+        val packageKey = app.packageName.lowercase(Locale.ROOT)
+        val words = app.normalized.split(WORD_SPLIT).filter(String::isNotEmpty)
+        // El separador reconoce números Unicode que isLetterOrDigit no considera dígitos.
+        val typoWords = if (words.all { it.all(Char::isLetterOrDigit) }) words else words.map(::letters)
+        val initials = buildString(words.size) { for (word in words) append(word.first()) }
+    }
 
     sealed class Match {
         data object None : Match()
@@ -22,38 +37,49 @@ object AppMatcher {
         data class Many(val apps: List<App>) : Match()
     }
 
- /** Nombres de salida de emergencia: siempre por delante de cualquier app. */
+    /** Los nombres de salida de emergencia tienen prioridad sobre cualquier app. */
     val EMERGENCY = listOf("home", "exit", "android")
 
- // 1.2.7: regex precompiladas (antes se compilaban por app y por tecla: lento con 300+ apps).
     private val MARKS = Regex("\\p{Mn}+")
     private val WORD_SPLIT = Regex("[^\\p{L}\\p{N}]+")
 
-    fun norm(s: String): String =
-        Normalizer.normalize(s, Normalizer.Form.NFD)
-            .replace(MARKS, "")
-            .lowercase(Locale.ROOT)
-            .trim()
+    /** Conserva los espacios para completar «google » como «Google Maps». */
+    internal fun fold(s: String): String {
+        if (s.all { it.code < 128 }) return s.lowercase(Locale.ROOT)
+        return Normalizer.normalize(s, Normalizer.Form.NFD).replace(MARKS, "").lowercase(Locale.ROOT)
+    }
 
- /**
- * solo letras y dígitos tras [norm]. Así `camara` encuentra Cámara y `mcdonalds`
- * encuentra McDonald's (se ignoran apóstrofes, guiones, espacios y diacríticos).
- */
-    fun compact(s: String): String = norm(s).filter { it.isLetterOrDigit() }
+    fun norm(s: String): String = fold(s).trim()
 
- /**
- * [query] es el nombre EXACTO de la etiqueta, sin distinguir mayúsculas, tildes,
- * espacios ni signos («firefox» = «Firefox», «mcdonalds» = «McDonald's»).
- */
+    private fun letters(normalized: String) =
+        if (normalized.all(Char::isLetterOrDigit)) normalized else normalized.filter(Char::isLetterOrDigit)
+
+    fun compact(s: String): String = letters(norm(s))
+
+    /** No se consideran iguales dos etiquetas distintas formadas solo por símbolos. */
     fun isExactLabel(query: String, label: String): Boolean {
         val q = norm(query)
         if (q.isEmpty()) return false
-        if (norm(label) == q) return true
-        val qc = compact(query)
-        return qc.isNotEmpty() && compact(label) == qc
+        val name = norm(label)
+        if (name == q) return true
+        val key = letters(q)
+        return key.isNotEmpty() && letters(name) == key
     }
 
- /** 1.2.7: letras en orden, con huecos («wtsp» → «whatsapp»). Solo para 3+ letras. */
+    /** Coincidencia exacta y única para un nombre que también figura en el PATH de Linux. */
+    internal fun uniqueExact(query: String, apps: Collection<App>): App? {
+        val q = norm(query)
+        if (q.isEmpty()) return null
+        val key = letters(q)
+        var found: App? = null
+        for (app in apps) {
+            if (app.normalized != q && (key.isEmpty() || app.search.compact != key)) continue
+            if (found == null) found = app
+            else if (app.packageName != found.packageName) return null
+        }
+        return found
+    }
+
     internal fun isSubsequence(q: String, s: String): Boolean {
         if (q.length < 3) return false
         var i = 0
@@ -61,43 +87,60 @@ object AppMatcher {
         return false
     }
 
- /** distancia de edición de Levenshtein con tope (se corta en cuanto supera [max]). */
-    internal fun editDistance(a: String, b: String, max: Int): Int {
-        if (kotlin.math.abs(a.length - b.length) > max) return max + 1
-        var prev = IntArray(b.length + 1) { it }
-        var cur = IntArray(b.length + 1)
-        for (i in 1..a.length) {
-            cur[0] = i
-            var rowMin = cur[0]
-            for (j in 1..b.length) {
-                val cost = if (a[i - 1] == b[j - 1]) 0 else 1
-                cur[j] = minOf(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost)
-                if (cur[j] < rowMin) rowMin = cur[j]
+    /**
+     * Dos filas por consulta, reutilizadas para todas las etiquetas y prefijos.
+     * El límite de 48 se aplica solo al texto candidato de la búsqueda difusa.
+     * Cada consulta tiene su propia memoria para permitir búsquedas simultáneas.
+     */
+    private class EditRows(capacity: Int) {
+        private val first = IntArray(capacity + 1)
+        private val second = IntArray(capacity + 1)
+
+        fun distance(a: String, b: String, length: Int, max: Int): Int {
+            if (kotlin.math.abs(a.length - length) > max) return max + 1
+            var prev = first
+            var cur = second
+            for (j in 0..length) prev[j] = j
+            for (i in 1..a.length) {
+                cur[0] = i
+                var rowMin = i
+                for (j in 1..length) {
+                    val cost = if (a[i - 1] == b[j - 1]) 0 else 1
+                    cur[j] = minOf(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost)
+                    if (cur[j] < rowMin) rowMin = cur[j]
+                }
+                if (rowMin > max) return max + 1
+                val tmp = prev
+                prev = cur
+                cur = tmp
             }
-            if (rowMin > max) return max + 1
-            val t = prev; prev = cur; cur = t
+            return prev[length]
         }
-        return prev[b.length]
+
+        fun isTypo(key: String, label: String, words: List<String>): Boolean {
+            val max = if (key.length < 8) 1 else 2
+            val length = minOf(label.length, MAX_FUZZY_CHARS)
+            if (distance(key, label, length, max) <= max) return true
+            // No crear subcadenas ni comparar dos veces la etiqueta entera.
+            for (n in key.length - 1..key.length + 1) {
+                if (n in 1 until length && distance(key, label, n, max) <= max) return true
+            }
+            for (word in words) {
+                val n = minOf(word.length, MAX_FUZZY_CHARS)
+                if (n >= 4 && distance(key, word, n, max) <= max) return true
+            }
+            return false
+        }
     }
 
- /** errata pequeña («whatsap», «camra»): 1 fallo de 4 a 7 letras, 2 de 8 en adelante. */
-    internal fun isTypo(qc: String, lc: String, words: List<String>): Boolean {
-        val max = when { qc.length < 4 -> return false; qc.length < 8 -> 1; else -> 2 }
-        val l = lc.take(MAX_FUZZY_CHARS)
-        if (editDistance(qc, l, max) <= max) return true
- // Como inicio de la etiqueta («whatsap» ~ «whatsapp business») o como una de sus palabras.
-        for (n in qc.length - 1..qc.length + 1) if (n in 1..l.length && editDistance(qc, l.take(n), max) <= max) return true
-        return words.any { w -> w.length >= 4 && editDistance(qc, w.take(MAX_FUZZY_CHARS), max) <= max }
-    }
+    internal fun editDistance(a: String, b: String, max: Int): Int =
+        EditRows(b.length).distance(a, b, b.length, max)
 
- /** la línea tecleada es solo un nombre: sin `; | & $ \\ " ` ` ni `<` `>` ni saltos de línea. */
+    /** La línea tecleada es solo un nombre: sin `; | & $ \\ " ` ` ni `<` `>` ni saltos de línea. */
     fun isPlainName(s: String): Boolean =
         s.isNotBlank() && s.length <= MAX_NAME_CHARS && s.none { it in UNSAFE_CHARS || it.isISOControl() }
 
- /**
- * el nombre listo para ir como argumento de `open` sin que el tokenizador, las
- * variables ni el encadenado lo toquen. Un nombre normal queda tal cual.
- */
+    /** Escapa el argumento de `open` antes de pasarlo por el tokenizador. */
     fun quoteArg(s: String): String {
         if (s.none { it in QUOTE_TRIGGERS }) return s
         val b = StringBuilder("\"")
@@ -110,77 +153,114 @@ object AppMatcher {
     private const val UNSAFE_CHARS = ";|&$\\\"`<>"
     private const val QUOTE_TRIGGERS = "'\"\\$;|&#`<>()"
 
- /** 0 = exacto, 1 = empieza por, 2 = empieza palabra, 3 = iniciales, 4 = contiene, 5 = letras en orden o errata, null = no. */
-    fun score(query: String, app: App): Int? {
-        val q = norm(query)
-        if (q.isEmpty()) return null
- // Lo escrito solo de signos de puntuación o espacios (p. ej. `'-`) no coincide con nada.
- // Si lleva símbolos o emoji (`🎮`), se busca con lo escrito tal cual.
-        val qc = compact(query).ifEmpty {
-            if (q.none { !it.isWhitespace() && !it.category.code.startsWith("P") }) return null
-            q
+    /** Una consulta se normaliza una vez, independientemente del tamaño del catálogo. */
+    private class Query(input: String) {
+        val text = norm(input)
+        private val compact = letters(text).ifEmpty {
+            // Los emoji son nombres válidos. La puntuación por sí sola no selecciona una app.
+            if (text.any { !it.isWhitespace() && !it.category.code.startsWith("P") }) text else ""
         }
-        val label = norm(app.label)
- // Etiqueta solo de símbolos o emoji: se usa la original normalizada en vez de una vacía.
-        val lc = compact(app.label).ifEmpty { label }
-        val words = label.split(WORD_SPLIT).filter { it.isNotEmpty() }
-        return when {
-            label == q || lc == qc -> 0
-            label.startsWith(q) || lc.startsWith(qc) -> 1
-            words.any { it.startsWith(q) } -> 2
-            q.length >= 2 && words.size >= q.length && words.joinToString("") { it.take(1) }.startsWith(q) -> 3
-            label.contains(q) || lc.contains(qc) -> 4
-            app.packageName.lowercase(Locale.ROOT).contains(q) && q.length >= 3 -> 4
-            isSubsequence(qc, lc) || isTypo(qc, lc, words.map { compact(it) }) -> 5
-            else -> null
+        private var edits: EditRows? = null
+
+        fun score(app: App, fuzzy: Boolean = true): Int? {
+            if (compact.isEmpty()) return null
+            val label = app.normalized
+            val name = app.search
+            val key = name.compact.ifEmpty { label }
+            return when {
+                label == text || key == compact -> 0
+                label.startsWith(text) || key.startsWith(compact) -> 1
+                name.words.any { it.startsWith(text) } -> 2
+                text.length >= 2 && name.initials.startsWith(text) -> 3
+                label.contains(text) || key.contains(compact) -> 4
+                text.length >= 3 && text in name.packageKey -> 4
+                !fuzzy -> null
+                isSubsequence(compact, key) -> 5
+                compact.length in 4..MAX_FUZZY_CHARS + 2 && typo(key, name.typoWords) -> 5
+                else -> null
+            }
+        }
+
+        private fun typo(key: String, words: List<String>): Boolean {
+            val rows = edits ?: EditRows(MAX_FUZZY_CHARS).also { edits = it }
+            return rows.isTypo(compact, key, words)
         }
     }
 
- /** Apps que coinciden, de la mejor a la peor; a igualdad, por nombre. */
-    fun rank(query: String, apps: Collection<App>, keepOrder: Boolean = false): List<App> =
-        apps.mapNotNull { a -> score(query, a)?.let { Triple(it, if (keepOrder) "" else norm(a.label), a) } }
- // 1.2.13: keepOrder = a igual puntuación, se respeta el orden de entrada (uso reciente/frecuente).
-            .sortedWith(compareBy<Triple<Int, String, App>>({ it.first }, { it.second }))
-            .map { it.third }
-            .distinctBy { it.packageName }
+    fun score(query: String, app: App): Int? = Query(query).score(app)
 
- /**
- * Qué abrir con lo escrito:
- * - un único nombre exacto: esa app;
- * - si no, entre las que empiezan por / empiezan palabra / iniciales: solo si hay una;
- * - si no hay ninguna de esas, entre las que la contienen: solo si hay una;
- * - varias: se listan y no se abre ninguna.
- */
+    /** Comparte la consulta en `apps` y los selectores de Android, sin sugerencias difusas. */
+    internal fun labelFilter(input: String): (App) -> Boolean {
+        val query = Query(input)
+        return { app ->
+            query.score(app, fuzzy = false) != null || app.packageName.contains(input, ignoreCase = true)
+        }
+    }
+
+    private data class Candidate(val score: Int, val app: App)
+
+    /** La ordenación es estable para conservar la prioridad de uso en los empates. */
+    fun rank(query: String, apps: Collection<App>, keepOrder: Boolean = false): List<App> =
+        ranked(Query(query), apps, keepOrder, fuzzyOnly = false)
+
+    private fun ranked(q: Query, apps: Collection<App>, keepOrder: Boolean, fuzzyOnly: Boolean): List<App> {
+        val matches = ArrayList<Candidate>()
+        for (app in apps) {
+            val score = q.score(app) ?: continue
+            if (!fuzzyOnly || score == 5) matches.add(Candidate(score, app))
+        }
+        if (keepOrder) matches.sortBy { it.score }
+        else matches.sortWith(compareBy({ it.score }, { it.app.normalized }))
+        val seen = HashSet<String>()
+        val result = ArrayList<App>(matches.size)
+        for (match in matches) if (seen.add(match.app.packageName)) result.add(match.app)
+        return result
+    }
+
+    /** Una coincidencia difusa solo sirve para sugerir. Nunca abre una app. */
     fun resolve(query: String, apps: Collection<App>): Match {
-        val scored = apps.mapNotNull { a -> score(query, a)?.let { it to a } }
+        val q = Query(query)
+        val scored = apps.mapNotNull { a -> q.score(a)?.let { it to a } }
             .distinctBy { it.second.packageName }
         if (scored.isEmpty()) return Match.None
         val exact = scored.filter { it.first == 0 }.map { it.second }
         if (exact.size == 1) return Match.One(exact[0])
-        if (exact.size > 1) return Match.Many(sorted(exact))
+        if (exact.size > 1) return Match.Many(exact.sortedBy { it.normalized })
         val strong = scored.filter { it.first in 1..3 }.map { it.second }
         if (strong.size == 1) return Match.One(strong[0])
-        if (strong.size > 1) return clearWinner(query, strong)?.let { Match.One(it) } ?: Match.Many(rank(query, strong))
- // Las coincidencias difusas (5) solo sugieren: nunca abren una app ni sustituyen un error.
+        if (strong.size > 1) {
+            clearWinner(query, strong)?.let { return Match.One(it) }
+            val ordered = scored.filter { it.first in 1..3 }
+                .sortedWith(compareBy({ it.first }, { it.second.normalized }))
+            return Match.Many(ordered.map { it.second })
+        }
         val weak = scored.filter { it.first == 4 }.map { it.second }
         if (weak.isEmpty()) return Match.None
-        return if (weak.size == 1) Match.One(weak[0]) else Match.Many(rank(query, weak))
+        return if (weak.size == 1) Match.One(weak[0]) else Match.Many(weak.sortedBy { it.normalized })
     }
 
- /**
- * entre varias candidatas fuertes, gana la que cubre mucho más de lo escrito que la
- * segunda («whats» → WhatsApp frente a WhatsApp Business). Con poca ventaja no se adivina.
- */
+    /** Exige una ventaja clara de cobertura frente a la segunda candidata. */
     internal fun clearWinner(query: String, cands: List<App>): App? {
         val qc = compact(query).length.toDouble()
         if (qc == 0.0) return null
-        val r = cands.map { it to qc / compact(it.label).length.coerceAtLeast(1) }.sortedByDescending { it.second }
-        return if (r[0].second >= 0.5 && r[0].second - r[1].second >= 0.25) r[0].first else null
+        var winner: App? = null
+        var best = 0.0
+        var second = 0.0
+        for (app in cands) {
+            val coverage = qc / app.search.compact.length.coerceAtLeast(1)
+            if (coverage > best) {
+                second = best
+                best = coverage
+                winner = app
+            } else if (coverage > second) {
+                // Incluir los empates impide abrir una aplicación por orden de catálogo.
+                second = coverage
+            }
+        }
+        return winner?.takeIf { best >= 0.5 && best - second >= 0.25 }
     }
 
- /** apps solo parecidas (letras en orden o errata): se sugieren, nunca se abren solas. */
+    /** Sugerencias de ortografía para «command not found». */
     fun weak(query: String, apps: Collection<App>): List<App> =
-        rank(query, apps.filter { score(query, it) == 5 })
-
-    private fun sorted(l: List<App>) = l.map { norm(it.label) to it }.sortedBy { it.first }.map { it.second }
+        ranked(Query(query), apps, keepOrder = false, fuzzyOnly = true)
 }

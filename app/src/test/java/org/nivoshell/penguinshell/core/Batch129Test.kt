@@ -55,11 +55,11 @@ class Batch129Test {
     @Test fun typeYWhich() {
         val maps = AppMatcher.App("Maps", "com.google.android.apps.maps")
         fun k(n: String) = NameKind.of(n,
-            builtin = { mapOf("ls" to "ls", "remind" to "notify")[it] },
+            builtin = { mapOf("ls" to "ls", "notifs" to "notif")[it] },
             alias = { if (it == "yt") "open youtube" else null },
             apps = { listOf(maps) })
         assertEquals("ls is a built-in command", TypeCommand.describe("ls", k("ls")))
-        assertEquals("remind is a built-in command (same as notify)", TypeCommand.describe("remind", k("remind")))
+        assertEquals("notifs is a built-in command (same as notif)", TypeCommand.describe("notifs", k("notifs")))
         assertEquals("yt is aliased to 'open youtube'", TypeCommand.describe("yt", k("yt")))
         assertEquals("maps opens the app Maps (com.google.android.apps.maps)", TypeCommand.describe("maps", k("maps")))
         assertNull(TypeCommand.describe("zz", k("zz")))

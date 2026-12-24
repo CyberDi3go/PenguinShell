@@ -15,6 +15,11 @@ public final class Flow {
     // dp/s² at full tilt. Keep throws, shake impulses and passive drift independent.
     private static final float GRAVITY = 2200f;
     private static final float MIN_IMPACT_SPEED = 70f;
+    private static final float SUPPORT_SPEED = 38f;
+    // Direct checks are cheap for a handful of icons. Cache separation for
+    // mid-sized homes and build a spatial index for larger collections.
+    private static final int MIN_SEPARATION_CACHE = 6;
+    private static final int MIN_GRID_SIZE = 17;
     private static final float NEIGHBOR_SCALE = 1.24f;
     private static final int ALL_PAIRS = -1;
 
@@ -75,10 +80,14 @@ public final class Flow {
 
     // Uniform spatial index. A one-cell border removes edge checks in the inner loop.
     private int[] heads, next;
+    // At most 16 bodies, one bit per earlier body in the same scene.
+    private final int[] neighborMasks = new int[MIN_GRID_SIZE - 1];
     private int stride;
     private float invCell, skin2, neighbor2;
     private Item[] pairA, pairB;
     private int pairCount;
+    // gridX/Y anchor the current neighbor masks or indexed pairs.
+    // Layout, dragging and excess travel invalidate the active cache.
     private boolean stale;
     private float travelBound;
 
@@ -313,11 +322,24 @@ public final class Flow {
             p.size = size;
             bounds(p);
         }
-        if (n > 16) {
-            float neighbor = spacing * NEIGHBOR_SCALE;
-            neighbor2 = neighbor * neighbor;
-            float skin = (neighbor - spacing) * .499f;
-            skin2 = skin * skin;
+        configureContacts(n);
+        // Keep existing centers across pin edits and small size changes. A large
+        // change can compress an entire pile into one corner, so reseed if needed.
+        if (reset) {
+            if (obstacleEnd != 0) resolve(24);
+        } else if (resolve(16) > .10f * spacing) layout(true);
+        peakImpact = 0;  // Fitting or resizing the scene is silent.
+        for (Item p : items) p.pulse = 0;
+    }
+
+    /** The small-scene cache and the indexed drawer share one safety band. */
+    private void configureContacts(int n) {
+        float neighbor = spacing * NEIGHBOR_SCALE;
+        neighbor2 = neighbor * neighbor;
+        float skin = (neighbor - spacing) * .499f;
+        skin2 = skin * skin;
+        stale = true;
+        if (n >= MIN_GRID_SIZE) {
             float cell = Math.max(neighbor, (float) Math.sqrt(width * height / (3f * n)));
             cell = Math.max(cell, Math.max(width, height) / (2 * n));
             invCell = 1 / cell;
@@ -332,19 +354,11 @@ public final class Flow {
                 Arrays.fill(pairA, null);
                 Arrays.fill(pairB, null);
             }
-            stale = true;
         } else {
             heads = next = null;
             pairA = pairB = null;
             pairCount = ALL_PAIRS;
         }
-        // Keep existing centers across pin edits and small size changes. A large
-        // change can compress an entire pile into one corner, so reseed if needed.
-        if (reset) {
-            if (obstacleEnd != 0) resolve(24);
-        } else if (resolve(16) > .10f * spacing) layout(true);
-        peakImpact = 0;  // Fitting or resizing the scene is silent.
-        for (Item p : items) p.pulse = 0;
     }
 
     private static float clamp(float value, float lo, float hi) {
@@ -499,13 +513,19 @@ public final class Flow {
      * Both modes receive discrete linear impulses from TiltInput via kick().
      */
     public void step(float dt, float time, float tx, float ty, boolean frozen) {
-        this.frozen = frozen;
         if (frozen) {
             peakImpact = 0;
             fast = false;
-            for (Item p : items) p.pulse = 0;
+            // impact() cannot start a pulse while frozen. Repeated draws
+            // of a paused or accessible scene need no walk over the drawer.
+            if (!this.frozen) {
+                for (Item p : items) p.pulse = 0;
+            }
+            this.frozen = true;
+            return;
         }
-        if (frozen || !(dt >= 1e-6f) || !Float.isFinite(time) || items.length == 0) return;
+        this.frozen = false;
+        if (!(dt >= 1e-6f) || !Float.isFinite(time) || items.length == 0) return;
         dt = Math.min(.1f, dt);
         tx = Float.isFinite(tx) ? clamp(tx, -1, 1) : 0;
         ty = Float.isFinite(ty) ? clamp(ty, -1, 1) : 0;
@@ -527,7 +547,8 @@ public final class Flow {
             p.startX = p.x;
             p.startY = p.y;
             if (p.pulse > 0) p.pulse = p.pulse > .012f ? p.pulse * fade : 0;
-            if (p != held) peak2 = Math.max(peak2, p.vx*p.vx + p.vy*p.vy);
+            float speed2 = p.vx*p.vx + p.vy*p.vy;
+            if (p != held && speed2 > peak2) peak2 = speed2;
         }
 
         fast = peak2 > 90 * 90;
@@ -579,7 +600,7 @@ public final class Flow {
                     bounceAtEdges(p, h);
                 }
                 if (p.y < cameraBand) camera(p, h, false);
-                checkGrid(p);
+                checkDisplacement(p);
             }
             sweptPass = swept;
             // Solve ordinary contacts cheaply. A throw into a packed drawer
@@ -665,7 +686,7 @@ public final class Flow {
             }
             // Drag slows angular velocity, never pulls artwork toward a
             // reference angle. Tangential impacts can start a new spin.
-            p.a += clamp(2 * p.rim / p.size, -5, 5) * dt;
+            if (p.rim != 0) p.a += clamp(2 * p.rim / p.size, -5, 5) * dt;
             if (p.a > PI) p.a -= 2 * PI;
             if (p.a < -PI) p.a += 2 * PI;
         }
@@ -688,8 +709,9 @@ public final class Flow {
             speed = 1;
         }
         float pace = intensity * p.pace * (1 + .11f * tide) * Math.min(1, .50f + p.size / 80);
-        float drag = retain + (1 - retain) * (pace / speed);
-        float turn = h * .31f * wave * Math.min(1, 2 * pace / speed);
+        float speedRatio = pace / speed;
+        float drag = retain + (1 - retain) * speedRatio;
+        float turn = h * .31f * wave * Math.min(1, 2 * speedRatio);
         float vx = p.vx;
         p.vx = vx * drag - p.vy * turn;
         p.vy = p.vy * drag + vx * turn;
@@ -718,7 +740,7 @@ public final class Flow {
         }
         float impulse = (1 + e) * speed;
         float slip = nx * p.vy - ny * p.vx + p.rim;
-        float friction = grip(gravity && speed < 38 ? slip * 4f * h : slip, impulse);
+        float friction = grip(gravity && speed < SUPPORT_SPEED ? slip * 4f * h : slip, impulse);
         p.vx -= impulse * nx - friction * ny;
         p.vy -= impulse * ny + friction * nx;
         p.rim -= 2 * friction;
@@ -826,11 +848,11 @@ public final class Flow {
                 p.contact = true;
                 // Let a slow side scrape share the stack support filter. The
                 // other faces already resolve vertical support like a wall.
-                if (speed >= 38 || Math.abs(ny) > .01f) p.rebounding = true;
+                if (speed >= SUPPORT_SPEED || Math.abs(ny) > .01f) p.rebounding = true;
                 float e = reflect(p, nx, ny, speed, h, true);
                 // A quarter turn can press a straight row into the side of
                 // the notch. Divert a little pressure around the lower lip.
-                if (gravity && h > 0 && speed > 0 && speed < 38 && Math.abs(ny) < .01f
+                if (gravity && h > 0 && speed > 0 && speed < SUPPORT_SPEED && Math.abs(ny) < .01f
                         && tiltX * nx > 4 * Math.abs(tiltY) && p.vy < 65) {
                     p.vy += .38f * speed;
                 }
@@ -860,8 +882,8 @@ public final class Flow {
         return false;
     }
 
-    private void checkGrid(Item p) {
-        if (stale || heads == null) return;
+    private void checkDisplacement(Item p) {
+        if (stale) return;
         float dx = p.x - p.gridX, dy = p.y - p.gridY;
         if (dx*dx + dy*dy > skin2) stale = true;
     }
@@ -871,7 +893,7 @@ public final class Flow {
     private void preparePairs() {
         if (heads == null || !stale) return;
         Arrays.fill(heads, -1);
-        pairCount = 0;
+        int count = 0;
         for (int i = 0; i < items.length; ++i) {
             Item a = items[i];
             a.gridX = a.x;
@@ -883,21 +905,77 @@ public final class Flow {
                         Item b = items[j];
                         float dx = b.x - a.x, dy = b.y - a.y;
                         if (dx*dx + dy*dy >= neighbor2) continue;
-                        if (pairCount == pairA.length) {
+                        if (count == pairA.length) {
                             // Pathological compression during resize. No dynamic
                             // growth in a frame and no dropped contacts.
                             pairCount = ALL_PAIRS;
                             return;
                         }
-                        pairA[pairCount] = a;
-                        pairB[pairCount++] = b;
+                        pairA[count] = a;
+                        pairB[count++] = b;
                     }
                 }
             }
             next[i] = heads[cell];
             heads[cell] = i;
         }
+        pairCount = count;
         stale = false;
+    }
+
+    /**
+     * Small scenes need no grid. Rebuild a bit mask of near neighbors only
+     * after crossing the safety band. This pass only rules out contacts.
+     * Even one overlap must invoke the full ordered solver, as the first
+     * correction can immediately push a third disc into another contact.
+     */
+    private boolean separated(float distance) {
+        float limit = distance * distance;
+        if (stale) {
+            for (int i = 0; i < items.length; i++) {
+                Item a = items[i];
+                a.gridX = a.x;
+                a.gridY = a.y;
+                int mask = 0;
+                for (int j = 0; j < i; j++) {
+                    Item b = items[j];
+                    float dx = b.x - a.x, dy = b.y - a.y;
+                    float d2 = dx*dx + dy*dy;
+                    if (d2 < limit) return false;
+                    if (d2 < neighbor2) mask |= 1 << j;
+                }
+                neighborMasks[i] = mask;
+            }
+            stale = false;
+            return true;
+        }
+
+        for (int i = 1; i < items.length; i++) {
+            // Clear the lowest set bit each time to visit only nearby discs.
+            for (int mask = neighborMasks[i]; mask != 0; mask &= mask - 1) {
+                Item a = items[i], b = items[Integer.numberOfTrailingZeros(mask)];
+                float dx = b.x - a.x, dy = b.y - a.y;
+                if (dx*dx + dy*dy < limit) return false;
+            }
+        }
+        return true;
+    }
+
+    private float solveAllPairs(float distance, boolean firstPass) {
+        // A non-null grid here indicates overflow. Always check every
+        // pair then, and on sweeps where endpoints alone are insufficient.
+        if (firstPass && heads == null && items.length >= MIN_SEPARATION_CACHE
+                && !fast && !sweptPass && !gravity && held == null
+                && distance <= spacing && separated(distance)) return 0;
+        float error = 0;
+        for (int i = 0; i < items.length; i++) {
+            Item a = items[i];
+            for (int j = 0; j < i; j++) {
+                float correction = collide(a, items[j], distance);
+                if (correction > error) error = correction;
+            }
+        }
+        return error;
     }
 
     private float resolve(int passes) { return resolve(passes, spacing); }
@@ -908,12 +986,11 @@ public final class Flow {
             error = 0;
             preparePairs();
             if (pairCount == ALL_PAIRS) {
-                for (int i = 0; i < items.length; i++) {
-                    for (int j = 0; j < i; j++) error = Math.max(error, collide(items[i], items[j], distance));
-                }
+                error = solveAllPairs(distance, pass == 0);
             } else {
                 for (int k = 0; k < pairCount; k++) {
-                    error = Math.max(error, collide(pairA[k], pairB[k], distance));
+                    float correction = collide(pairA[k], pairB[k], distance);
+                    if (correction > error) error = correction;
                 }
             }
             sweptPass = false;
@@ -921,8 +998,12 @@ public final class Flow {
             for (Item p : items) {
                 if (!p.moved) continue;
                 p.moved = false;
-                bounds(p);
-                checkGrid(p);
+                // Interior contacts need only the displacement check.
+                if (p.x < margin || p.x > width - margin || p.y < top
+                        || p.y > height - margin || p.y < cameraBand) {
+                    bounds(p);
+                }
+                checkDisplacement(p);
             }
             if (error <= distance * .016f) break;
         }
@@ -958,7 +1039,7 @@ public final class Flow {
         if (t <= 0 || t > 1) return false;
         float nx = (dx + t*ux) / distance, ny = (dy + t*uy) / distance;
         float closing = nx * (a.vx - b.vx) + ny * (a.vy - b.vy);
-        if (closing <= (gravity ? 38 : 0)) return false;
+        if (closing <= (gravity ? SUPPORT_SPEED : 0)) return false;
         a.contact = b.contact = a.rebounding = b.rebounding = true;
         a.moved = b.moved = true;
         strike(a, b, nx, ny, closing, .5f, t * (nx * ux + ny * uy) / closing);
@@ -971,18 +1052,25 @@ public final class Flow {
             impact(a, b, closing, nx, ny);
             a.rebounding = b.rebounding = true;
         }
-        float restitution = gravity ? .64f * contactBounce * clamp((closing - 38) / 80, 0, 1) : contactBounce;
-        float impulse = closing * (1 + restitution);
-        float tangent = (a.vy - b.vy) * nx - (a.vx - b.vx) * ny;
-        float friction = gravity && closing < 38 ? 0 : grip(tangent + a.rim + b.rim, impulse);
+        // Below the bounce threshold a supported pile transmits only
+        // normal momentum. Skip slip and restitution for those contacts.
+        float impulse = closing, friction = 0;
+        if (!gravity || closing >= SUPPORT_SPEED) {
+            float restitution = gravity
+                    ? .64f * contactBounce * Math.min((closing - SUPPORT_SPEED) / 80, 1)
+                    : contactBounce;
+            impulse *= 1 + restitution;
+            float tangent = (a.vy - b.vy) * nx - (a.vx - b.vx) * ny;
+            friction = grip(tangent + a.rim + b.rim, impulse);
+            a.rim -= 2 * wa * friction;
+            b.rim -= 2 * wb * friction;
+        }
         float jx = impulse * nx - friction * ny;
         float jy = impulse * ny + friction * nx;
         a.vx -= wa * jx;
         a.vy -= wa * jy;
         b.vx += wb * jx;
         b.vy += wb * jy;
-        a.rim -= 2 * wa * friction;
-        b.rim -= 2 * wb * friction;
         if (remaining > 0) {
             a.x -= wa * remaining * jx;
             a.y -= wa * remaining * jy;

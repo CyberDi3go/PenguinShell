@@ -1,6 +1,6 @@
 <h1 align="center">🐧 Penguin Shell</h1>
 <p align="center"><b>Un launcher para Android con tres modos</b><br>Terminal · Móvil con iconos flotantes · Modo PC con Debian 13 y Xfce</p>
-<p align="center"><code>2.0.1 Beta · compilación 49</code>　 <code>Android 10+</code>　 <code>ARM64</code>　 <code>Sin root</code>　 <code>Creado íntegramente con IA</code></p>
+<p align="center"><code>2.0.2 Beta · compilación 50</code>　 <code>Android 10+</code>　 <code>ARM64</code>　 <code>Sin root</code>　 <code>Creado íntegramente con IA</code></p>
 <p align="center"><b>Español</b>　·　<a href="README.en.md">English</a>　·　<a href="docs/Guia.md">Guía de uso</a>　·　<a href="https://github.com/CyberDi3go/PenguinShell/releases">Releases</a>　·　<a href="RELEASE.md">Verificar la APK</a></p>
 
 <p align="center">
@@ -27,7 +27,7 @@ En ese mismo menú, pulsa **Abrir Móvil ahora** o **Ir a la terminal** para cam
 ## Instalar la beta
 
 1. Necesitas **Android 10 o superior**, un dispositivo **ARM64** y **3 GiB libres** después de instalar para extraer Debian. Si vienes de Penguin Shell 1.x, [conserva tus archivos antes de cambiar](docs/Guia.md#si-ya-usas-penguin-shell).
-2. En [Releases](https://github.com/CyberDi3go/PenguinShell/releases) busca **2.0.1 Beta**. El instalador se llama `Penguin-Shell-2.0.1-beta-arm64.apk`. Si solo ves el código fuente, puedes [compilar la app en local](BUILD.md). [Comprueba la firma y el SHA-256](RELEASE.md).
+2. El instalador de **2.0.2 Beta** es `Penguin-Shell-2.0.2-beta-arm64.apk`. [Comprueba la firma y el SHA-256](RELEASE.md). Si tienes la beta 2.0.1, abre la APK y elige **Actualizar**. Si Android rechaza la actualización, conserva la instalación y comprueba el certificado. También puedes [compilar el código en local](BUILD.md).
 3. Abre Penguin Shell para probarlo sin cambiar el launcher de Android. Para usarlo como pantalla de inicio, escribe `setdefault` en Terminal y confirma la selección en Android.
 4. Si quieres usar Debian, escribe `linux` para abrir Bash o `xfce` para entrar en modo PC. La APK incluye **Debian 13**. La primera vez, deja la app abierta mientras se prepara sin conexión y crea tu cuenta local con contraseña.
 
@@ -95,7 +95,9 @@ Debian se ejecuta mediante PRoot y comparte el kernel de Android. Xfce usa rende
 
 La variante **Full** incluye Debian 13. Necesitas JDK 21, Android SDK 36, la imagen de Debian y el catálogo de paquetes. La [guía de compilación](BUILD.md) explica cómo extraer los recursos de una APK verificada o generarlos desde cero.
 
-[Notas de la beta](docs/Release-2.0.1-beta.md) · [Historial de cambios](CHANGELOG.md) · [Seguridad y privacidad](SECURITY.md) · [Fuentes de Debian](packaging/SOURCES.md)
+[Notas de la beta](docs/Release-2.0.2-beta.md) · [Historial de cambios](CHANGELOG.md) · [Seguridad y privacidad](SECURITY.md) · [Fuentes de Debian](packaging/SOURCES.md)
+
+Para modificar el proyecto, consulta el [mapa del código](docs/Arquitectura.md) y las [pruebas de rendimiento](docs/Rendimiento.md).
 
 ## Licencia
 

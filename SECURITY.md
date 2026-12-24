@@ -1,6 +1,6 @@
 # Seguridad y privacidad
 
-**Penguin Shell 2.0.1 Beta · 21 de diciembre de 2026**
+**Penguin Shell 2.0.2 Beta · 23 de diciembre de 2026**
 
 ## Móvil
 
@@ -13,8 +13,6 @@ Los widgets se activan individualmente. Los controles de música envían teclas 
 El monitor y los widgets de rendimiento comparten lecturas en memoria mientras se usan. El launcher mide su propio proceso. Para la RAM global consulta a Android. Para la CPU global solo usa los contadores agregados de `/proc/stat` o la API `HardwarePropertiesManager` cuando el sistema lo permite. Si ambas fuentes están restringidas, muestra N/D y deja de consultarlas durante esa sesión. No necesita permisos adicionales.
 
 La búsqueda de Inicio ordena las aplicaciones visibles en el dispositivo y descarta la consulta al cerrar el panel. Penguin Shell no la envía a ningún servidor ni la guarda en el historial de la terminal. El teclado que uses aplica su propia política de tratamiento de texto.
-
-La edición Full declara `android.permission.POST_NOTIFICATIONS` para los avisos locales de `notify` y `timer`. En Android 13 y posteriores se pide al usar una de esas órdenes, nunca al arrancar. Si lo concedes, Android también puede mostrar el aviso de la sesión de Linux mientras está abierta. Los avisos se crean en el móvil y el permiso no permite leer los de otras aplicaciones.
 
 La vibración opcional de los choques usa la respuesta táctil de Android. Respeta el ajuste del sistema y no solicita un permiso de vibración.
 
