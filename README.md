@@ -24,28 +24,32 @@ Eliges cuál aparece al pulsar Inicio en **Ajustes → Inicio predeterminado**. 
 
 <p align="center">
   <img src="docs/readme/gravedad.webp" width="32%" alt="Los iconos caen, ruedan y se amontonan al girar el teléfono">
-  <img src="docs/readme/iman.webp" width="32%" alt="Un imán junta los iconos y al soltar salen lanzados">
+  <img src="docs/readme/cajon.webp" width="32%" alt="El cajón de aplicaciones se recorre con el dedo y las bolitas se apartan a su paso">
   <img src="docs/readme/formas.webp" width="32%" alt="Los iconos pasan de flotar a una cuadrícula y después a un anillo">
 </p>
-<p align="center"><sub>Gravedad · Imán de iconos · Flotar, Orden y Órbita</sub></p>
+<p align="center"><sub>Gravedad · Cajón de aplicaciones · Flotar, Orden y Órbita</sub></p>
 
-Cada icono es una bola de goma con peso e inercia y su color original. Acorrálalo contra un borde y se aplasta con suavidad bajo el dedo. Si prefieres más espectáculo, puedes activar rebotes, ondas, luces y sonido.
+Cada icono es una bola de goma con peso e inercia y su color original. Acorrálalo contra un borde y se aplasta con suavidad bajo el dedo. Detrás se ve tu fondo de pantalla de Android.
 
-Tú eliges cómo se mueven: **Flotar**, **Gravedad** para que rueden al inclinar el teléfono, **Orden** en cuadrícula u **Órbita** en anillos que giran despacio.
+Tú eliges cómo se mueven: **Flotar**, **Gravedad** para que rueden al inclinar el teléfono, **Orden** en cuadrícula u **Órbita** en anillos que giran despacio. Todo viene tranquilo de serie. Si prefieres más espectáculo, puedes activar rebotes, ondas, luces y sonido.
+
+- **Todas tus apps** flotan en un solo espacio, por orden alfabético. Recórrelo con el dedo o salta con las letras del borde. Si lo prefieres, cámbialo por una cuadrícula con nombres.
+- **Hasta 50 favoritas** en el inicio. También puedes juntar varias apps en un grupo.
+- **Widgets redondos** con batería, memoria, procesador, reloj y controles de música. Siempre quedan derechos para poder leerlos.
 
 | Gesto en un hueco | Qué hace |
 | --- | --- |
-| Mantener pulsado | Un imán los junta. Al soltar, se separan |
+| Mantener pulsado | Un imán junta los iconos. Al soltar, se separan |
 | Deslizar arriba | Todas las aplicaciones |
 | Deslizar a un lado | Búsqueda rápida |
 | Deslizar abajo | Notificaciones de Android |
 
-Puedes cambiar lo que hace cada deslizamiento, el doble toque y la pulsación larga. Por ejemplo, abrir la terminal, el escritorio de Debian o el siguiente perfil. Si mantienes pulsada una app, verás sus opciones.
+Puedes cambiar lo que hace cada deslizamiento, el doble toque y la pulsación larga. Por ejemplo, encender la linterna, abrir la terminal o pasar al siguiente perfil. Si mantienes pulsada una app, verás sus opciones y accesos rápidos.
 
-Los widgets también son bolas: reloj, batería, CPU, memoria y controles de música. Siempre quedan derechos para poder leerlos. **Máxima fluidez** sube el movimiento hasta 120 FPS en pantallas compatibles. Con ahorro de batería puedes bajar los fotogramas o parar el movimiento.
+**Máxima fluidez** sube el movimiento hasta 120 FPS en pantallas compatibles. Con ahorro de batería puedes hacerlo más lento o pararlo.
 
-<p align="center"><img src="docs/readme/movil.webp" width="100%" alt="Inicio con widgets, cajón de aplicaciones, búsqueda con los datos de una red y menú de una app"></p>
-<p align="center"><sub>Inicio · Todas las aplicaciones · Respuestas en la búsqueda · Opciones de una app</sub></p>
+<p align="center"><img src="docs/readme/movil.webp" width="100%" alt="Inicio con favoritas, grupos y widgets, cajón de aplicaciones, menú de una app y búsqueda con los datos de una red"></p>
+<p align="center"><sub>Inicio · Todas las aplicaciones · Opciones de una app · Respuestas en la búsqueda</sub></p>
 
 ### Una búsqueda que también responde
 
@@ -62,26 +66,31 @@ Encuentra apps aunque te equivoques en una letra. También resuelve dudas de tra
 
 ## Terminal: el móvil a golpe de teclado
 
-De aquí viene el «Shell» del nombre. Escribe el nombre de una app y se abre. Las sugerencias aparecen mientras escribes y se aceptan deslizando a la derecha.
+De aquí viene el «Shell» del nombre. Escribe el nombre de una app y se abre. Escribe una orden de Linux y la ejecuta Debian. Las sugerencias aparecen mientras escribes y se aceptan deslizando a la derecha.
 
-<p align="center"><img src="docs/readme/terminal.webp" width="92%" alt="Terminal con la lista de órdenes, calculadora, calendario, tareas, código QR y arte de texto"></p>
+<p align="center"><img src="docs/readme/terminal.webp" width="92%" alt="Órdenes de Linux en Debian 13, calculadora, tareas, código QR y la lista de órdenes del launcher"></p>
+<p align="center"><sub>Linux de verdad · Herramientas del día a día · Ayuda en español</sub></p>
+
+**Los programas de Linux son los de Debian**, no imitaciones. `git`, `python3`, `nano` o `top` ya vienen dentro. Si falta alguno, como `htop`, `btop` o `fastfetch`, la terminal te dice qué paquete lo trae y te ofrece instalarlo.
+
+Para lo que Linux no puede hacer, están las órdenes del launcher:
 
 | Para… | Órdenes |
 | --- | --- |
 | Aplicaciones | `lsapps` `open` `fav` `tag` `hide` `shortcuts` |
-| El teléfono | `wifi` `bluetooth` `volume` `torch` `call` `search` |
-| Ver cómo va el sistema | `btop` `htop` `fastfetch` `battery` `df` `free` `doctor` |
-| El día a día | `notes` `todo` `timer` `calc` `cal` `qr` `clip` |
+| El teléfono | `wifi` `bluetooth` `volume` `torch` `battery` `call` |
+| El día a día | `notes` `todo` `timer` `calc` `qr` `clip` |
+| La pantalla | `buscar` un texto en la salida y `copiar` lo último que ha escrito |
 | Servidores y red | `servidores` `ordenes` `red` |
 | Debian | `linux` para Bash y `xfce` para el escritorio |
 
-`help` muestra todas las órdenes y `man` explica cada una. Con `linux` entras en el Bash de Debian. `exit` te devuelve al launcher.
+`help` muestra todas y `man` explica cada una. Varias, como `lsapps`, `open` o `battery`, también funcionan dentro de Debian y en tus scripts.
 
 [Gestos](docs/Guia.md#gestos-de-terminal) · [Todas las órdenes](docs/Guia.md#manual-de-comandos)
 
 ### Tus servidores en el bolsillo
 
-<p align="center"><img src="docs/readme/servidores.webp" width="92%" alt="Lista de servidores con los que contestan, órdenes favoritas y cálculo de una red"></p>
+<p align="center"><img src="docs/readme/servidores.webp" width="92%" alt="Lista de servidores con los que contestan, órdenes favoritas y herramientas de red"></p>
 <p align="center"><sub>Servidores · Órdenes favoritas · Herramientas de red</sub></p>
 
 Escribe `srv` y verás qué servidores contestan. Con un toque entras por SSH, abres sus registros, copias ficheros o los enciendes por red. Si el servidor se llama `web`, también puedes escribir `srv web`.
@@ -114,17 +123,18 @@ Un escritorio con ventanas, gestor de archivos, editor y terminal. Si conectas t
 
 ## A tu manera
 
-<p align="center"><img src="docs/readme/ajustes.webp" width="100%" alt="Ajustes por secciones, gestos configurables, temas de la terminal y perfiles"></p>
-<p align="center"><sub>Ajustes · Gestos · Temas · Perfiles</sub></p>
+<p align="center"><img src="docs/readme/ajustes.webp" width="100%" alt="Ajustes por secciones, estilos listos, gestos configurables y perfiles con horario"></p>
+<p align="center"><sub>Ajustes · Estilos listos · Gestos · Perfiles con horario</sub></p>
 
-- **Iconos.** Con su dibujo original, simplificados o de un solo color. También puedes usar un paquete de iconos que tengas instalado.
+- **Estilos listos.** Ocho combinaciones que cambian de un toque el tema, el color, la transparencia y el fondo. Se pueden deshacer.
+- **Fondos.** El de Android, una foto tuya, negro o uno de los paisajes incluidos: Niebla, Dunas, Órbita y Aurora.
 - **Color.** Elige una muestra, tu propio tono o, desde Android 12, el color de tu fondo de pantalla.
-- **Fondos.** Niebla, Dunas, Órbita, Aurora, una foto tuya o negro.
+- **Iconos.** Con su dibujo original, simplificados o de un solo color. También puedes usar un paquete de iconos que tengas instalado.
 - **Terminal.** 38 temas, un editor para crear los tuyos y un efecto de monitor antiguo.
-- **Perfiles.** Guarda hasta ocho, por ejemplo Trabajo y Casa, y cambia entre ellos con un gesto.
+- **Perfiles.** Guarda hasta ocho, por ejemplo Trabajo y Casa. Cambia con un gesto o deja que cambien solos según el día y la hora.
 - **Copia de tus ajustes.** Expórtalos a un archivo y recupéralos después. Antes de aplicarlos ves qué va a cambiar. El archivo no está cifrado.
 
-Los ajustes tienen buscador y cada sección muestra lo que tienes elegido. Si un cambio de perfil no te convence, puedes deshacerlo.
+Los ajustes tienen buscador y cada sección resume lo que tienes elegido.
 
 ## Instalar
 

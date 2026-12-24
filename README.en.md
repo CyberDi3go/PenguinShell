@@ -24,28 +24,32 @@ Choose which one the Home button opens in **Ajustes → Inicio predeterminado** 
 
 <p align="center">
   <img src="docs/readme/gravedad.webp" width="32%" alt="Icons fall, roll and pile up as the phone turns">
-  <img src="docs/readme/iman.webp" width="32%" alt="A magnet gathers the icons and letting go scatters them">
+  <img src="docs/readme/cajon.webp" width="32%" alt="The app drawer scrolls under the finger and the balls move out of the way">
   <img src="docs/readme/formas.webp" width="32%" alt="Icons go from floating to a grid and then to a ring">
 </p>
-<p align="center"><sub>Gravity · Icon magnet · Float, Grid and Orbit</sub></p>
+<p align="center"><sub>Gravity · App drawer · Float, Grid and Orbit</sub></p>
 
-Every icon is a rubber ball with weight and inertia, in its original colors. Corner it against an edge and it softly flattens under your finger. If you prefer more of a show, you can turn on bounces, ripples, lights and sound.
+Every icon is a rubber ball with weight and inertia, in its original colors. Corner it against an edge and it softly flattens under your finger. Your Android wallpaper shows behind them.
 
-You choose how they move: **Flotar** (float), **Gravedad** (gravity) to make them roll as you tilt the phone, **Orden** (a grid) or **Órbita** (slowly turning rings).
+You choose how they move: **Flotar** (float), **Gravedad** (gravity) to make them roll as you tilt the phone, **Orden** (a grid) or **Órbita** (slowly turning rings). Everything starts calm. If you prefer more of a show, you can turn on bounces, ripples, lights and sound.
+
+- **All your apps** float in a single space, in alphabetical order. Scroll it with your finger or jump with the letters on the edge. If you prefer, switch to a grid with names.
+- **Up to 50 favorites** on the home screen. You can also gather several apps in a group.
+- **Round widgets** with battery, memory, processor, clock and music controls. They always stay upright so you can read them.
 
 | Gesture on an empty spot | What it does |
 | --- | --- |
-| Hold | A magnet gathers them. Let go and they drift apart |
+| Hold | A magnet gathers the icons. Let go and they drift apart |
 | Swipe up | All apps |
 | Swipe sideways | Quick search |
 | Swipe down | Android notifications |
 
-You can change what each swipe, the double tap and the long press do. For example, open the terminal, the Debian desktop or the next profile. Hold an app to see its options.
+You can change what each swipe, the double tap and the long press do. For example, turn on the flashlight, open the terminal or move to the next profile. Hold an app to see its options and shortcuts.
 
-Widgets are balls too: clock, battery, CPU, memory and music controls. They always stay upright so you can read them. **Máxima fluidez** (maximum smoothness) raises motion to 120 FPS on compatible screens. In battery saver, you can lower the frame rate or stop the motion.
+**Máxima fluidez** (maximum smoothness) raises motion to 120 FPS on compatible screens. In battery saver, you can slow it down or stop it.
 
-<p align="center"><img src="docs/readme/movil.webp" width="100%" alt="Home with widgets, app drawer, search showing the details of a network, and an app menu"></p>
-<p align="center"><sub>Home · All apps · Answers in search · App options</sub></p>
+<p align="center"><img src="docs/readme/movil.webp" width="100%" alt="Home with favorites, groups and widgets, app drawer, an app menu and search showing the details of a network"></p>
+<p align="center"><sub>Home · All apps · App options · Answers in search</sub></p>
 
 ### A search that also answers
 
@@ -62,26 +66,31 @@ It finds apps even if you get a letter wrong. It also settles work questions on 
 
 ## Terminal: your phone from the keyboard
 
-This is where the “Shell” in the name comes from. Type an app's name and it opens. Suggestions appear as you type, and a swipe to the right accepts them.
+This is where the “Shell” in the name comes from. Type an app's name and it opens. Type a Linux command and Debian runs it. Suggestions appear as you type, and a swipe to the right accepts them.
 
-<p align="center"><img src="docs/readme/terminal.webp" width="92%" alt="Terminal with the command list, calculator, calendar, tasks, a QR code and text art"></p>
+<p align="center"><img src="docs/readme/terminal.webp" width="92%" alt="Linux commands in Debian 13, calculator, tasks, a QR code and the list of launcher commands"></p>
+<p align="center"><sub>Real Linux · Everyday tools · Built-in help</sub></p>
+
+**Linux programs are Debian's own**, not imitations. `git`, `python3`, `nano` and `top` are already inside. If one is missing, such as `htop`, `btop` or `fastfetch`, the terminal tells you which package has it and offers to install it.
+
+For what Linux cannot do, there are the launcher commands:
 
 | For… | Commands |
 | --- | --- |
 | Apps | `lsapps` `open` `fav` `tag` `hide` `shortcuts` |
-| The phone | `wifi` `bluetooth` `volume` `torch` `call` `search` |
-| Checking the system | `btop` `htop` `fastfetch` `battery` `df` `free` `doctor` |
-| Everyday tasks | `notes` `todo` `timer` `calc` `cal` `qr` `clip` |
+| The phone | `wifi` `bluetooth` `volume` `torch` `battery` `call` |
+| Everyday tasks | `notes` `todo` `timer` `calc` `qr` `clip` |
+| The screen | `buscar` finds text in the output and `copiar` copies the last result |
 | Servers and network | `servidores` `ordenes` `red` |
 | Debian | `linux` for Bash and `xfce` for the desktop |
 
-`help` lists every command and `man` explains each one. `linux` takes you into Debian's Bash. `exit` brings you back to the launcher.
+`help` lists them all and `man` explains each one. Several, such as `lsapps`, `open` and `battery`, also work inside Debian and in your scripts.
 
 [Gestures](docs/Guide.md#terminal-gestures) · [All commands](docs/Guide.md#command-directory)
 
 ### Your servers in your pocket
 
-<p align="center"><img src="docs/readme/servidores.webp" width="92%" alt="Server list showing which ones answer, favorite commands and a network calculation"></p>
+<p align="center"><img src="docs/readme/servidores.webp" width="92%" alt="Server list showing which ones answer, favorite commands and network tools"></p>
 <p align="center"><sub>Servers · Favorite commands · Network tools</sub></p>
 
 Type `srv` to see which servers answer. One tap connects over SSH, opens their logs, copies files or wakes them over the network. If a server is called `web`, you can also type `srv web`.
@@ -114,17 +123,18 @@ A desktop with windows, a file manager, an editor and a terminal. Connect a keyb
 
 ## Make it yours
 
-<p align="center"><img src="docs/readme/ajustes.webp" width="100%" alt="Settings by section, configurable gestures, terminal themes and profiles"></p>
-<p align="center"><sub>Settings · Gestures · Themes · Profiles</sub></p>
+<p align="center"><img src="docs/readme/ajustes.webp" width="100%" alt="Settings by section, ready-made styles, configurable gestures and scheduled profiles"></p>
+<p align="center"><sub>Settings · Ready-made styles · Gestures · Scheduled profiles</sub></p>
 
-- **Icons.** With their original artwork, simplified or in a single color. You can also use an icon pack you have installed.
+- **Ready-made styles.** Eight combinations that change the theme, color, transparency and background in one tap. You can undo them.
+- **Backgrounds.** Your Android wallpaper, your own photo, black or one of the included landscapes: Mist, Dunes, Orbit and Aurora.
 - **Color.** Pick a swatch, your own hue or, from Android 12, the color of your wallpaper.
-- **Backgrounds.** Mist, Dunes, Orbit, Aurora, your own photo or black.
+- **Icons.** With their original artwork, simplified or in a single color. You can also use an icon pack you have installed.
 - **Terminal.** 38 themes, an editor to make your own and an old monitor effect.
-- **Profiles.** Save up to eight, such as Work and Home, and switch between them with a gesture.
+- **Profiles.** Save up to eight, such as Work and Home. Switch with a gesture or let them change on their own by day and time.
 - **A copy of your settings.** Export them to a file and bring them back later. You see what will change before applying it. The file is not encrypted.
 
-Settings are searchable and each section shows what you have chosen. If you don't like a profile change, you can undo it.
+Settings are searchable and each section sums up what you have chosen.
 
 ## Install
 
