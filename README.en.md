@@ -102,6 +102,7 @@ A desktop with windows, a file manager, an editor and a terminal. Connect a keyb
 - **Copy and paste** text between Android and Debian.
 - **Manage servers.** `xfce administrar` opens a menu to connect over SSH and install tools in groups: networking, remote desktop, Ansible and more.
 - **Turn on sound** if you need it, with `xfce sonido`.
+- **Play with your controller.** Almost any model that connects to Android works: DualSense, DualShock, Xbox and others. `xfce juegos` installs emulators, classics and free games from Debian. Outside a game, the controller moves the pointer.
 - **Install programs** with `apt` from the Debian repositories.
 - **Move files** between Android and Debian in **Ajustes → Linux → Archivos** (Settings → Linux → Files). SHA-256 lets you check that the copy is identical.
 - **Organize your work** with Penguin Proyectos and Penguin Archivos. They save versions, compare text and find duplicates.

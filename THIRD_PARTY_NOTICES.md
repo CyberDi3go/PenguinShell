@@ -109,6 +109,12 @@ JUnit and Paparazzi are test-only and are not packaged in the APK.
   https://creativecommons.org/licenses/by/3.0/ — text in `licenses/CC-BY-3.0.txt`
 - Reference: https://developer.android.com/distribute/marketing-tools/brand-guidelines
 
+## Steam Controller protocol (SDL, zlib)
+
+`SteamReport.kt` is original code. The report numbers, field offsets and settings of the
+two Steam Controllers were learned from the drivers that Valve Corporation contributes to
+SDL under the zlib license (<https://github.com/libsdl-org/SDL>). No SDL code is included.
+
 ## Debian 13 ARM64, Xfce and TigerVNC
 
 Debian main is distributed as a separate user space alongside the Android app.

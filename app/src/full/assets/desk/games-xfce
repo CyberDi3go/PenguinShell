@@ -79,7 +79,7 @@ MENU
     ask 'Elige un número: ' choice || exit 0
     case "$choice" in
       1) kit 'Consolas clásicas' 'Con el mando, Select y Start a la vez abren el menú de RetroArch.' \
-            retroarch retroarch-assets libretro-core-info libretro-nestopia libretro-bsnes-mercury-performance \
+            retroarch libretro-nestopia libretro-bsnes-mercury-performance \
             libretro-gambatte libretro-mgba libretro-desmume libretro-beetle-vb libretro-beetle-wswan ;;
       2) kit 'Más consolas' 'Elige el juego en Mednaffe. Con Alt+Mayús+1 dices qué botón es cada uno.' \
             mednafen mednaffe ;;

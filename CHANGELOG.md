@@ -60,6 +60,8 @@
 - Copiar y pegar texto entre Android y Debian. El modo automático es opcional.
 - Menú de servidores SSH y herramientas de administrador que se instalan por grupos (`xfce ssh` y `xfce administrar`).
 - Tres escritorios de trabajo, hasta 1920 × 1080 en monitores externos y sonido opcional.
+- Compatibilidad con mandos (DualSense, DualShock, Xbox y otros) en los juegos de Debian, con vibración. Fuera de un juego mueven el puntero. Los Steam Controller por USB son experimentales.
+- Menú de juegos y emuladores de Debian que se instalan por grupos, con prueba del mando (`xfce juegos`).
 - Menú **Más**, pantalla de apertura y barra flotante nuevos, más estrechos y sin adornos.
 - El teclado de Android ya no tapa la ventana en la que escribes. Sube al abrirlo y vuelve a su sitio al cerrarlo.
 - Con **Máximo**, el escritorio puede llegar a los hercios de la pantalla. Los límites para ahorrar batería se mantienen y la app muestra lo que se alcanza de verdad.
