@@ -1,14 +1,43 @@
 # Cambios
 
-## Sin publicar
+## Penguin Shell 2.1.0 Beta · Compilación 51
 
-- Nuevo panel **Servidores** en la terminal (`servidores` o `srv`). Guarda tus servidores y entra por SSH con un toque, enseña cuáles contestan y abre un resumen de cada uno, sus registros o la copia de ficheros. También instala tu clave y puede encender un equipo por red.
+[Notas de la versión](docs/Release-2.1.0-beta.md) · [Verificación](RELEASE.md) · [Compilación](BUILD.md)
+
+**Instalación**
+
+- La clave de firma y el identificador de Android son nuevos. La 2.1.0 se instala como una app aparte, sin tocar los datos de las versiones 1.x y 2.0.x. [Cómo pasar tus archivos](docs/Guia.md#si-ya-usas-penguin-shell).
+
+**Móvil**
+
+- Los iconos son elásticos. Se aplastan contra los bordes y entre ellos, se estiran al lanzarlos y tiemblan al chocar.
+- Cuatro formas de moverse: Flotar, Gravedad, Orden y Órbita. Un toque en el fondo lanza una onda y mantenerlo pulsado junta los iconos.
+- Hasta 120 FPS si la pantalla lo permite. Baja a 60 cuando el móvil no llega.
+- La búsqueda rápida responde sin conexión a cálculos, subredes, puertos, códigos y permisos. También abre pantallas de Ajustes de Android.
+
+**Personalización**
+
+- Seis gestos configurables, estilos de icono Original, Simple y Un color, y paquetes de iconos instalados.
+- Más colores de acento, tono propio y, desde Android 12, el color del sistema.
+- Hasta ocho perfiles. Los ajustes se pueden exportar, importar, deshacer y restablecer.
+
+**Terminal**
+
+- Nuevo panel **Servidores** (`servidores` o `srv`). Guarda tus servidores y entra por SSH con un toque, enseña cuáles contestan y abre un resumen de cada uno, sus registros o la copia de ficheros. También instala tu clave y puede encender un equipo por red.
 - Nueva lista de **órdenes favoritas** (`ordenes`) para usar en el móvil o en un servidor guardado.
 - Nuevas herramientas de red (`red`): ping, DNS, puertos, certificados, web, subredes y encendido por red. Funcionan con Debian apagado.
 - Los mensajes, la ayuda y los manuales de la terminal están en español.
 - Al arrancar Debian con órdenes en espera ya no aparece texto suelto de Bash.
 - Se elimina la orden `notify` (y su alias `remind`), que en la edición Full no podía mostrar avisos con Android 13 o posterior.
 - `timer` funciona sin permiso de notificaciones. Guarda la cuenta atrás, indica el tiempo restante y recuerda cuándo ha terminado. En Android 10 a 12 sigue avisando al acabar si las notificaciones están activas.
+
+**Modo PC**
+
+- El puntero sigue al dedo sin esperar a Debian. Hay gestos de tres dedos, clic derecho con el botón del S Pen, desplazamiento con inercia y teclas F1 a F12.
+- Copiar y pegar texto entre Android y Debian. El modo automático es opcional.
+- Menú de servidores SSH y herramientas de administrador que se instalan por grupos (`xfce ssh` y `xfce administrar`).
+- Tres escritorios de trabajo, hasta 1920 × 1080 en monitores externos y sonido opcional.
+- Los programas del escritorio usan menos memoria. Se corrigen un caso en el que Xfce no volvía a abrirse tras un cierre brusco y fallos en arranques lentos.
 
 ## Penguin Shell 2.0.2 Beta · Compilación 50
 
