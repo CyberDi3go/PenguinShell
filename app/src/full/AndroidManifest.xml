@@ -8,8 +8,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
-    <!-- §7: sin POST_NOTIFICATIONS en la FULL (lo declara src/main para «timer»). Decidido por
-         Diego el 24-12-2026: «timer» lleva la cuenta atrás y en Android 13+ no notifica. -->
+    <!-- §7: sin POST_NOTIFICATIONS en la FULL (lo declara src/main para «timer»).
+         Es a propósito: «timer» lleva la cuenta atrás y en Android 13+ no notifica. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" tools:node="remove" />
 
     <!-- Desplegar el panel del sistema desde Inicio, sin leer las notificaciones. -->
