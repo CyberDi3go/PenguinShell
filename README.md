@@ -103,7 +103,7 @@ Un escritorio con ventanas, gestor de archivos, editor y terminal. Si conectas t
 - **Administra servidores.** `xfce administrar` abre un menú para conectarte por SSH e instalar herramientas por grupos: redes, escritorio remoto, Ansible y más.
 - **Activa el sonido** si lo necesitas, con `xfce sonido`.
 - **Instala programas** con `apt` desde los repositorios de Debian.
-- **Pasa archivos** entre Android y Debian en **Ajustes → Archivos**. Puedes comprobar que la copia es idéntica con SHA-256.
+- **Pasa archivos** entre Android y Debian en **Ajustes → Linux → Archivos**. Puedes comprobar que la copia es idéntica con SHA-256.
 - **Organiza tu trabajo** con Penguin Proyectos y Penguin Archivos. Guardan versiones, comparan textos y encuentran duplicados.
 - **Vuelve cuando quieras.** El escritorio sigue abierto mientras usas el móvil.
 

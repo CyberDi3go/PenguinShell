@@ -60,7 +60,7 @@ Search suggests up to five local matches. Try initials, omit accents or use the 
 
 **Drawer.** The balls sit in tidy pages. Swipe sideways on an empty spot to turn the page and down to close it. In **Ajustes → Móvil → Cajón** you can switch to a grid with app names and your groups on top. In both, slide along the **letters** at the right edge to reach an app. From the terminal, use `set drawer-style names` and `set letter-rail off`.
 
-**Large clock and flashlight.** `set home-clock on` puts a large clock on Home and the icons stay below it. Pick **Linterna** as a gesture or search for it. It needs no permission and never opens the camera.
+**Flashlight.** Pick **Linterna** as a gesture or search for it. It needs no permission and never opens the camera.
 
 ### Rubber icons
 
@@ -78,16 +78,16 @@ Enable **Ajustes → Móvil → Movimiento → Gravedad**. Grab just above the c
 
 Hold the phone still at an angle and let the pile settle. Small sensor fluctuations are filtered. Tilt the other way to start it moving again. Gravity follows the physical slope even with screen rotation locked. On a flat phone the sideways pull disappears. In **Flotar**, icons drift gently and a shake sends them flying. You can still throw icons without a sensor.
 
-| Setting in Móvil | What to try |
+| Setting | What to try |
 |---|---|
 | Tamaño · Intensidad | Choose 28–80 dp and 60–140%. Drag the preview to test for four seconds without sensor input. |
 | Estilo de los iconos | **Original** keeps each app's artwork, **Simple** isolates the symbol and **Un color** draws icons in your accent. Compatible icon packs that you have installed appear here too. Apps missing from a pack keep their own icon. |
 | Luz en movimiento | Trails and impact flashes, off by default. `set icon-light on` enables them. |
 | Sensibilidad al agitar | Start at 100%. Try `set shake-sensitivity 70` when walking. Zero disables shakes while keeping throws and gravity. The maximum is 150%. Use `set shake-sensitivity default` to reset. |
 | Vibración al chocar | Optional haptics for distinct impacts, subject to Android settings. |
-| **Aspecto → Pantalla** | Toggle status and navigation bars independently. Edge gestures can reveal them temporarily. The navigation setting covers Terminal too. |
-| **Aspecto → Pantalla → Rotación automática** | Follow Android orientation where allowed. This setting controls the screen itself. |
-| Fondo | **Android** is the default and shows the wallpaper of your phone. Change it from the gallery and it changes here too. The launcher never reads that image and needs no permission. You can also choose Foto, Terminal, Negro, Niebla, Dunas, Órbita or Aurora. To change background, accent, glass and terminal theme together, use **Aspecto → Estilos**. Aurora pauses in the drawer, when unfocused and in battery saver. |
+| **General** | Toggle status and navigation bars independently. Edge gestures can reveal them temporarily. The navigation setting covers Terminal too. |
+| **General → Rotación automática** | Follow Android orientation where allowed. This setting controls the screen itself. |
+| **Apariencia → Fondos** | **Android** is the default and shows the wallpaper of your phone. Change it from the gallery and it changes here too. The launcher never reads that image and needs no permission. You can also choose Foto, Terminal, Negro, Niebla, Dunas, Órbita or Aurora. To change background, accent, glass and terminal theme together, use **Apariencia → Estilos**. Aurora pauses in the drawer, when unfocused and in battery saver. |
 
 **Foto** accepts a selected image up to 16 MiB. Adjust blur from 0 to 32 and darkness from 0 to 90%. The launcher keeps an optimized private copy without original metadata. **Eliminar copia** removes that copy. The gallery original stays in place.
 
@@ -128,10 +128,11 @@ Select text with a mouse and press Ctrl + C to copy. Pasting several lines at th
 
 In `settings` press Ctrl + F and search for `letra tamaño`, `zip exportar` or `color prompt`. Order and accents are optional. Press Enter for a unique result or choose one. Tab moves focus. Back or Esc clears a query first. **Listo** closes settings.
 
-- **Aspecto** holds what affects the whole launcher. **Estilos** has eight ready looks that apply with one tap and can be undone. **Color y cristal** sets the accent (a swatch, your own hue or the Android 12+ system color), blur and panel transparency. **Pantalla** has animations, vibration, the Android bars, rotation and the performance monitor.
-- **Terminal** has one tab each for themes, background, text, typing and prompt. In **Prompt**, **Prompt corto** leaves room for text. Under **Escritura**, turning off **Sugerencias al escribir** leaves Tab available.
-- **Terminal → Temas** has 38 presets and three personal slots. Pin a theme or use **Mis temas → Personalizar colores**, name the slot and tap **Guardar y aplicar**. The editor displays your actual colors. The `theme` command previews the stock samples for `studio-1` through `studio-3`.
-- **Terminal → Fondo** controls darkness, photos and movement after a command. Try `theme amber-crt` and **Monitor CRT → Líneas CRT**. Set intensity and speed independently. The scan pauses in battery saver and in the background. Visual settings and photos are separate from `config export`.
+- **Apariencia** holds the looks of every mode. **Estilos** has eight ready looks that apply with one tap and can be undone. **Fondos** has the backgrounds of the touch home and the terminal. **Colores** sets the accent (a swatch, your own hue or the Android 12+ system color), blur and panel transparency. **Iconos** sets size, style and icon pack. **Terminal** has the themes, prompt color and CRT monitor.
+- **General** has animations, vibration, the Android bars, rotation and the performance monitor.
+- **Terminal** has one tab each for text, typing and prompt. In **Prompt**, **Prompt corto** leaves room for text. Under **Escritura**, turning off **Sugerencias al escribir** leaves Tab available.
+- **Apariencia → Terminal** has 38 presets and three personal slots. Pin a theme or use **Mis temas → Personalizar colores**, name the slot and tap **Guardar y aplicar**. The editor displays your actual colors. The `theme` command previews the stock samples for `studio-1` through `studio-3`.
+- **Apariencia → Fondos** controls the terminal's darkness, photos and movement after a command. Try `theme amber-crt` and **Apariencia → Terminal → Monitor CRT → Líneas CRT**. Set intensity and speed independently. The scan pauses in battery saver and in the background. Visual settings and photos are separate from `config export`.
 - **Perfiles y copia** saves up to eight named profiles with favorites, theme, icons, gestures and other options. **Usar** switches, **Deshacer** goes back, and the **Siguiente perfil** gesture cycles through them. The wallpaper photo and widgets are shared by all profiles. **Horario** assigns profiles to days and hours. The change happens on the hour or when you return to the launcher, never while the profile in use has unsaved changes.
 - **Exportar** writes settings, look, aliases, hidden apps and profiles to one text file. **Importar** lists what will change, aliases included, before you tap **Aplicar**. A damaged file is rejected as a whole, and importing never reveals an app you had hidden. The file is unencrypted and includes your terminal user name. Photos, widgets, history and Debian documents are left out.
 - **Restablecer** resets only the touch home or the whole launcher. Favorites, personal themes, profiles, aliases and hidden apps stay.
@@ -248,7 +249,7 @@ Try `xfce writer` at the launcher or `lowriter`, `localc`, `loimpress` and `lodr
 
 ## Move a file between Android and Debian
 
-1. Open **Ajustes → Archivos** or `panel archivos`. In **Intercambio**, `~/` is your Debian home. Complete `linux` setup first if needed.
+1. Open **Ajustes → Linux → Archivos** or `panel archivos`. In **Intercambio**, `~/` is your Debian home. Complete `linux` setup first if needed.
 2. Enter **Documentos**, tap **Importar desde Android** and select a file. Duplicate names receive a number. F5 or **Actualizar** picks up external edits. **Copiar ruta** prepares a quoted Bash argument.
 3. Save your changes. Select **Guardar en Android**, pick the Debian file and choose an Android destination. Wait for **Copia guardada en Android**. The original remains.
 4. Choose **SHA-256 → Comparar con Android o una huella** to compare against a file, pasted digest or single-checksum file up to 4 KiB. `panel verificar` can compare two Android files without Debian.
@@ -263,7 +264,7 @@ Choose **Editar** to confirm a verified local copy before editing the original i
 
 ## Backups and updates
 
-**Save work and close Linux sessions first.** Under **Ajustes → Linux**, use **Carpeta personal → Exportar carpeta ZIP** for visible personal documents or **Copia completa → Exportar** for the full Debian TAR.GZ. Keep archives and manual versions private. They are unencrypted. Save launcher notes and tasks separately. Check the export before removing any installation.
+**Save work and close Linux sessions first.** Under **Ajustes → Linux**, use **Archivos → Exportar carpeta ZIP** for visible personal documents or **Copia completa → Exportar** for the full Debian TAR.GZ. Keep archives and manual versions private. They are unencrypted. Save launcher notes and tasks separately. Check the export before removing any installation.
 
 **Coming from 1.x or 2.0.x?** Version 2.1.0 installs as a separate app with a new signing key. It starts with its own settings and its own Debian. Keep your previous installation and export your documents first. Android keeps both apps' data separate. Start `linux` in the beta, set up Debian, then use `panel archivos` and **Importar desde Android** to bring your files across. Check the copies before removing anything.
 

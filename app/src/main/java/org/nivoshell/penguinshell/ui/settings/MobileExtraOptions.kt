@@ -18,23 +18,21 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.nivoshell.penguinshell.api.TerminalSettings
-import org.nivoshell.penguinshell.data.ConfigSchema
 import org.nivoshell.penguinshell.ui.TerminalViewModel
 
-/** App drawer: balls or names, and the letters at its side. */
+/** App drawer: balls or a grid with names, and the letters at its side. */
 @Composable
 internal fun MobileDrawerOptions(vm: TerminalViewModel, s: TerminalSettings) {
     SectionTitle("Cajón de aplicaciones")
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        listOf("Bolitas", "Con nombres").forEachIndexed { i, title ->
-            val style = ConfigSchema.DRAWER_STYLES[i]
+        listOf("balls" to "Bolitas", "names" to "Con nombres").forEach { (style, title) ->
             DrawerTile(title, style == "names", s.mobileDrawerStyle == style, s.mobileLetterRail, Modifier.weight(1f).fillMaxHeight()) {
                 vm.updateSettings { it.copy(mobileDrawerStyle = style) }
             }
         }
     }
-    Type(if (s.mobileDrawerStyle == "names") "Una cuadrícula ordenada con el nombre de cada app y tus grupos arriba."
-        else "Todas las apps flotan como en el inicio.", 13, GlassInk.soft)
+    Type(if (s.mobileDrawerStyle == "names") "Una cuadrícula con el nombre de cada app y tus grupos arriba. Se recorre de arriba abajo."
+        else "Solo las bolitas, con espacio entre ellas.", 13, GlassInk.soft)
     Toggle("Letras para saltar", s.mobileLetterRail, "Desliza el dedo por el borde derecho del cajón para ir a una letra.") { on ->
         vm.updateSettings { it.copy(mobileLetterRail = on) }
     }
@@ -50,18 +48,11 @@ private fun DrawerTile(title: String, names: Boolean, chosen: Boolean, letters: 
             val inks = listOf(GlassInk.soft, GlassInk.soft.copy(alpha = .7f), GlassInk.soft.copy(alpha = .45f))
             val u = 1.dp.toPx()
             val right = if (letters) size.width - 18 * u else size.width
-            if (names) {
-                for (row in 0..1) for (column in 0..2) {
-                    val x = right * (column + .5f) / 3
-                    val y = (30 + row * 42) * u
-                    drawCircle(inks[(row + column) % 3], 10 * u, Offset(x, y))
-                    drawRoundRect(GlassInk.soft.copy(alpha = .4f), Offset(x - 11 * u, y + 15 * u), Size(22 * u, 4 * u), CornerRadius(2 * u))
-                }
-            } else {
-                val spots = listOf(.18f to .3f, .47f to .22f, .8f to .36f, .3f to .66f, .62f to .6f, .87f to .78f, .1f to .82f, .5f to .88f)
-                spots.forEachIndexed { i, (x, y) ->
-                    drawCircle(inks[i % 3], 10 * u, Offset((x * right).coerceIn(12 * u, right - 12 * u), y * size.height))
-                }
+            for (row in 0..1) for (column in 0..2) {
+                val x = right * (column + .5f) / 3
+                val y = (30 + row * 42) * u
+                drawCircle(inks[(row + column) % 3], (if (names) 10 else 12) * u, Offset(x, y))
+                if (names) drawRoundRect(GlassInk.soft.copy(alpha = .4f), Offset(x - 11 * u, y + 15 * u), Size(22 * u, 4 * u), CornerRadius(2 * u))
             }
             if (letters) for (i in 0..7) drawCircle(GlassInk.soft.copy(alpha = if (i == 3) 1f else .4f), (if (i == 3) 3f else 1.6f) * u,
                 Offset(size.width - 11 * u, (17 + i * 10) * u))
@@ -71,12 +62,4 @@ private fun DrawerTile(title: String, names: Boolean, chosen: Boolean, letters: 
             Type(title, 14, if (chosen) GlassInk.text else GlassInk.soft, FontWeight.Medium, Modifier.weight(1f))
         }
     }
-}
-
-/** What Home shows besides the icons. */
-@Composable
-internal fun MobileSceneOptions(vm: TerminalViewModel, s: TerminalSettings) {
-    SectionTitle("En el inicio")
-    Toggle("Reloj grande de fondo", s.mobileClock, "Los iconos rebotan en él.") { on -> vm.updateSettings { it.copy(mobileClock = on) } }
-    Toggle("Sombra bajo los iconos", s.mobileShadow) { on -> vm.updateSettings { it.copy(mobileShadow = on) } }
 }

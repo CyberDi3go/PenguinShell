@@ -13,18 +13,9 @@ private val mist = GlassInk.soft
 
 @Composable
 internal fun MobilePage(
-    vm: TerminalViewModel, s: TerminalSettings, studio: Studio, theme: TerminalTheme, image: ImageBitmap?, tab: StudioTab
+    vm: TerminalViewModel, s: TerminalSettings, tab: StudioTab
 ) {
     when (tab) {
-        StudioTab.Icons -> Glass(StudioSection.Icons) {
-            var sizing by remember(s.mobileIconSize) { mutableStateOf<Int?>(null) }
-            Sample(s, sizing)
-            ValueSlider("Tamaño", s.mobileIconSize, " dp", ConfigSchema.MOBILE_ICON_SIZES, sizing, { sizing = it },
-                hint = "Si falta espacio, se reducen todos por igual.") { size ->
-                vm.updateSettings { it.copy(mobileIconSize = size) }
-            }
-            IconStyleOptions(s) { change -> vm.updateSettings(change) }
-        }
         StudioTab.Motion -> MotionCards(vm, s)
         StudioTab.Gestures -> Glass(StudioSection.Gestures) {
             SectionTitle("Gestos y accesos")
@@ -37,19 +28,28 @@ internal fun MobilePage(
             MobileDrawerOptions(vm, s)
             Type("Para crear un grupo, mantén pulsada una app y elige «Poner en un grupo».", 13, mist)
         }
-        StudioTab.Scene -> {
-            Glass(StudioSection.Wallpaper) { MobileWallpaper(studio, theme, image) }
-            Glass(StudioSection.HomeScene) { MobileSceneOptions(vm, s) }
-        }
         StudioTab.Widgets -> Glass(StudioSection.Widgets) { MobileWidgetOptions() }
         else -> Unit
     }
 }
 
 @Composable
+internal fun MobileIcons(vm: TerminalViewModel, s: TerminalSettings) {
+    Glass(StudioSection.Icons) {
+        var sizing by remember(s.mobileIconSize) { mutableStateOf<Int?>(null) }
+        Sample(s, sizing)
+        ValueSlider("Tamaño", s.mobileIconSize, " dp", ConfigSchema.MOBILE_ICON_SIZES, sizing, { sizing = it },
+            hint = "Si falta espacio, se reducen todos por igual.") { size ->
+            vm.updateSettings { it.copy(mobileIconSize = size) }
+        }
+        IconStyleOptions(s) { change -> vm.updateSettings(change) }
+    }
+}
+
+@Composable
 private fun Sample(s: TerminalSettings, sizing: Int? = null) = MobilePreview(s.mobileIconSize, s.mobileGravity, sizing,
     intensity = s.mobileIntensity, pauseOnSaver = s.mobilePauseOnSaver, reduceFps = s.mobileReduceFps,
-    elasticity = s.mobileElasticity)
+    elasticity = s.mobileElasticity, lively = s.mobileLively)
 
 /** The two saved keys stay as they are, so older backups and commands keep working. */
 internal enum class SaverMotion(val title: String, val pause: Boolean, val reduce: Boolean) {
@@ -76,17 +76,22 @@ private fun MotionCards(vm: TerminalViewModel, s: TerminalSettings) {
         MobileMotionControls(vm, s)
     }
     Glass {
-        SectionTitle("Efectos")
-        MobileBallControls(vm, s)
-        Toggle("Luz en movimiento", s.mobileMotionLight, "Una estela al lanzar y un destello al chocar.") { on ->
-            vm.updateSettings { it.copy(mobileMotionLight = on) }
+        SectionTitle("Al chocar")
+        MotionSlider("Elasticidad", s.mobileElasticity, ConfigSchema.MOBILE_ELASTICITY,
+            if (s.mobileElasticity == 0) "Rígidos." else "Cuánto se aplastan contra los bordes.") { amount ->
+            vm.updateSettings { it.copy(mobileElasticity = amount) }
         }
-        Toggle("Vibración al chocar", s.mobileCollisionHaptics, "Un toque cuando chocan entre sí o con los bordes.") { on ->
-            vm.updateSettings { it.copy(mobileCollisionHaptics = on) }
+        Toggle("Sonido al chocar", s.mobileCollisionSound, "Un golpe suave. Suena más cuanto más fuerte chocan.") { on ->
+            vm.updateSettings { it.copy(mobileCollisionSound = on) }
         }
+        Toggle("Vibración al chocar", s.mobileCollisionHaptics) { on -> vm.updateSettings { it.copy(mobileCollisionHaptics = on) } }
     }
     Glass {
-        SectionTitle("Con ahorro de batería")
+        SectionTitle("Fluidez y batería")
+        Toggle("Máxima fluidez", s.mobileSmooth, if (s.mobileSmooth) "Hasta 120 FPS si tu pantalla lo permite." else "Hasta 60 FPS.") { on ->
+            vm.updateSettings { it.copy(mobileSmooth = on) }
+        }
+        Type("Con ahorro de batería", 14, mist)
         val mode = SaverMotion.of(s)
         Segments(SaverMotion.entries.map { it.title }, mode.ordinal) { i ->
             val next = SaverMotion.entries[i]
@@ -97,5 +102,9 @@ private fun MotionCards(vm: TerminalViewModel, s: TerminalSettings) {
             SaverMotion.Slow -> "Hasta 30 FPS al moverse y 15 al flotar."
             SaverMotion.Still -> "Los iconos se quedan quietos."
         }, 13, mist)
+    }
+    Glass {
+        SectionTitle("Efectos")
+        MobileEffects(vm, s)
     }
 }

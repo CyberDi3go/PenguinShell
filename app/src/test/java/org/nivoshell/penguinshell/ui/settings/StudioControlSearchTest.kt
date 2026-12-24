@@ -21,7 +21,8 @@ class StudioControlSearchTest {
     @Test fun preservesOrderAndNeverDuplicatesDestinations() {
         for (full in listOf(true, false)) {
             assertEquals(StudioPage.destinations("", full, null), find("", full).map { it.page })
-            assertEquals(listOf(StudioPage.Type), find("prompt", full).map { it.page })
+            // Its color is with the other looks and its text with the terminal.
+            assertEquals(listOf(StudioPage.Look, StudioPage.Type), find("prompt", full).map { it.page })
             assertEquals(listOf(StudioPage.Linux).filter { full }, find("zip exportar", full).map { it.page })
         }
     }
@@ -31,6 +32,8 @@ class StudioControlSearchTest {
             assertEquals(StudioSection.Wallpaper, find(q).single().section)
             assertTrue(find(q, full = false).isEmpty())
         }
+        // The play edition has no touch home, so its photo is the one of the terminal.
+        assertEquals(StudioSection.Background, find("foto eliminar", full = false).single().section)
         assertEquals(StudioSection.Background, find("fondo de terminal").single().section)
         assertEquals(StudioSection.Exchange, find("guardar en android").single().section)
     }

@@ -14,14 +14,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.nivoshell.penguinshell.BuildConfig
 import org.nivoshell.penguinshell.api.TerminalSettings
 import org.nivoshell.penguinshell.ui.TerminalViewModel
+import org.nivoshell.penguinshell.ui.theme.TerminalTheme
 import org.nivoshell.penguinshell.ui.theme.TerminalThemes
 
 private val snow = GlassInk.text
@@ -59,7 +62,9 @@ internal enum class ReadyLook(
 }
 
 @Composable
-internal fun LookPage(vm: TerminalViewModel, s: TerminalSettings, studio: Studio, tab: StudioTab) {
+internal fun LookPage(
+    vm: TerminalViewModel, s: TerminalSettings, studio: Studio, theme: TerminalTheme, image: ImageBitmap?, tab: StudioTab
+) {
     when (tab) {
         StudioTab.Styles -> {
             val context = LocalContext.current.applicationContext
@@ -75,7 +80,7 @@ internal fun LookPage(vm: TerminalViewModel, s: TerminalSettings, studio: Studio
             }
         }
         StudioTab.Colors -> Glass(StudioSection.Menus) {
-            SectionTitle("Color y cristal")
+            SectionTitle("Menús y controles")
             AccentPicker(studio)
             if (Build.VERSION.SDK_INT >= 31) {
                 Type("Desenfoque del fondo", 14, mist)
@@ -86,25 +91,41 @@ internal fun LookPage(vm: TerminalViewModel, s: TerminalSettings, studio: Studio
             Type(if (studio.glassLevel > 0 || Build.VERSION.SDK_INT < 31) "Densa se lee mejor sobre fotos. Clara deja ver más el fondo."
                 else "Sin desenfoque, los paneles son opacos y gastan menos.", 13, mist)
         }
-        StudioTab.Display -> Glass(StudioSection.Display) {
-            val full = BuildConfig.FLAVOR == "full"
-            SectionTitle("Pantalla y respuesta")
-            Toggle("Animaciones", s.anim) { on -> vm.updateSettings { it.copy(anim = on) } }
-            Toggle("Vibración breve", s.haptic, "Un toque suave al tocar y al mantener pulsado.") { on ->
-                vm.updateSettings { it.copy(haptic = on) }
+        StudioTab.Backdrop -> {
+            if (BuildConfig.FLAVOR == "full") Glass(StudioSection.Wallpaper) { MobileWallpaper(studio, theme, image) }
+            TerminalBackground(studio, theme, s, image)
+        }
+        StudioTab.Icons -> MobileIcons(vm, s)
+        StudioTab.Themes -> {
+            val focus = LocalFocusManager.current
+            TerminalLook(vm, s, studio, theme, image) { next ->
+                vm.updateSettings { it.copy(themeId = next.id) }
+                focus.clearFocus()
             }
-            if (full) Toggle("Barra de estado de Android", s.mobileStatusBar,
-                if (s.mobileStatusBar) "Se ve la hora, la señal y la batería." else "Los iconos llegan al borde superior y rodean la cámara.") { on ->
-                vm.updateSettings { it.copy(mobileStatusBar = on) }
-            }
-            Toggle("Barra de navegación de Android", !s.hideNavBar,
-                if (s.hideNavBar) "Desliza desde el borde para verla unos instantes." else null) { visible -> vm.setHideNavBar(!visible) }
-            if (full) Toggle("Rotación automática", s.mobileAutoRotate, "En el inicio táctil.") { on ->
-                vm.updateSettings { it.copy(mobileAutoRotate = on) }
-            }
-            MonitorSwitch(studio)
         }
         else -> Unit
+    }
+}
+
+/** What the whole launcher shares and is not about looks. */
+@Composable
+internal fun GeneralPage(vm: TerminalViewModel, s: TerminalSettings, studio: Studio) {
+    Glass(StudioSection.Display) {
+        val full = BuildConfig.FLAVOR == "full"
+        Toggle("Animaciones", s.anim) { on -> vm.updateSettings { it.copy(anim = on) } }
+        Toggle("Vibración breve", s.haptic, "Un toque suave al tocar y al mantener pulsado.") { on ->
+            vm.updateSettings { it.copy(haptic = on) }
+        }
+        if (full) Toggle("Barra de estado de Android", s.mobileStatusBar,
+            if (s.mobileStatusBar) "Se ve la hora, la señal y la batería." else "Los iconos llegan al borde superior y rodean la cámara.") { on ->
+            vm.updateSettings { it.copy(mobileStatusBar = on) }
+        }
+        Toggle("Barra de navegación de Android", !s.hideNavBar,
+            if (s.hideNavBar) "Desliza desde el borde para verla unos instantes." else null) { visible -> vm.setHideNavBar(!visible) }
+        if (full) Toggle("Rotación automática", s.mobileAutoRotate, "En el inicio táctil.") { on ->
+            vm.updateSettings { it.copy(mobileAutoRotate = on) }
+        }
+        MonitorSwitch(studio)
     }
 }
 
