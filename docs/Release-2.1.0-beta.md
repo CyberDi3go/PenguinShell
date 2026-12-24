@@ -10,8 +10,9 @@ Esta versión renueva Penguin Shell de arriba abajo: iconos con físicas elásti
 
 ### Cambios
 
-- Iconos elásticos que se aplastan contra los bordes y entre ellos, se estiran al lanzarlos y tiemblan al chocar.
-- Cuatro formas de moverse: Flotar, Gravedad, Orden y Órbita, con onda e imán al tocar el fondo.
+- Iconos con físicas suaves que se aplastan contra los bordes y entre ellos, con su color original. Un estilo más vistoso y el sonido al chocar son opcionales.
+- Cuatro formas de moverse: Flotar, Gravedad, Orden y Órbita, con un imán al mantener pulsado el fondo.
+- Cajón de bolitas ordenadas por páginas, con barra de letras y una cuadrícula con nombres opcional, grupos de apps en una bolita, accesos rápidos, reloj grande y linterna sin permisos.
 - Hasta 50 favoritas en el inicio, en vez de 12. Si no caben, los iconos se reducen por igual.
 - Movimiento de hasta 120 FPS en pantallas compatibles.
 - Búsqueda rápida con cálculos, subredes, puertos, códigos y accesos a los ajustes de Android.
@@ -33,8 +34,9 @@ This release overhauls Penguin Shell: elastic icon physics, server administratio
 
 ### Changes
 
-- Elastic icons that squash against the edges and each other, stretch when thrown and wobble on impact.
-- Four ways to move: Float, Gravity, Grid and Orbit, with a ripple and a magnet when you touch the background.
+- Icons with soft physics that squash against the edges and each other, in their original colors. A livelier style and a sound on impact are optional.
+- Four ways to move: Float, Gravity, Grid and Orbit, with a magnet when you hold the background.
+- App drawer with the balls in tidy pages, a letter rail and an optional grid with names, app groups in a single ball, app shortcuts, a large clock and a flashlight that needs no permission.
 - Up to 50 favorites on the home screen instead of 12. If they do not fit, all icons shrink equally.
 - Motion at up to 120 FPS on compatible screens.
 - Quick search with calculations, subnets, ports, status codes and shortcuts to Android settings.

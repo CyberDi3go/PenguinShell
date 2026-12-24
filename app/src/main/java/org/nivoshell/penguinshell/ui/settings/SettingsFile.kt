@@ -20,7 +20,8 @@ internal data class LauncherProfile(val name: String, val config: String, val st
     fun matches(current: TerminalSettings, look: Map<String, String>): Boolean =
         settings(current) == current && SHARED.let { shared ->
             style.filterKeys { it !in shared && !it.startsWith("studio-") } ==
-                look.filterKeys { it !in shared && !it.startsWith("studio-") }
+                // A profile from an older version lacks the newer options. They are not a change.
+                look.filterKeys { it in style && it !in shared && !it.startsWith("studio-") }
         }
 
     companion object {

@@ -38,7 +38,7 @@ private typealias Change = ((TerminalSettings) -> TerminalSettings) -> Unit
 internal fun GestureOptions(s: TerminalSettings, start: HomeGesture? = null, update: Change) {
     val accent = LocalTint.current
     var open by remember { mutableStateOf(start) }
-    Column(Modifier.fillMaxWidth().background(well, RoundedCornerShape(18.dp)).padding(4.dp)) {
+    Column(Modifier.fillMaxWidth().background(GlassInk.well, RoundedCornerShape(20.dp)).padding(4.dp)) {
         for (gesture in HomeGesture.entries) key(gesture) {
             val current = gesture.action(s)
             val expanded = open == gesture
@@ -80,9 +80,9 @@ internal fun IconStyleOptions(s: TerminalSettings, update: Change) {
         update { if (next == 2) it.copy(mobileTintIcons = true) else it.copy(mobileTintIcons = false, mobileMinimalIcons = next == 1) }
     }
     Type(when (style) {
-        2 -> "Todos los iconos usan tonos de tu color de acento. Cámbialo en Fondo."
-        1 -> "Usa el símbolo sobre un círculo a juego cuando la aplicación lo permite."
-        else -> "Conserva el diseño original recortado en círculo."
+        2 -> "Todos usan tonos de tu acento. Cámbialo en Aspecto."
+        1 -> "El símbolo sobre un círculo a juego, si la app lo permite."
+        else -> "El diseño de cada app, recortado en círculo."
     }, 13, hint)
 
     var choosing by remember { mutableStateOf(false) }

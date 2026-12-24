@@ -82,7 +82,7 @@ class SettingsStoreImpl(context: Context) : SettingsStore {
         val base = file.baseFile
         if (!base.exists()) {
             val migrated = loadLegacyPrefs()
-            prefs.edit { putBoolean(KEY_HAPTIC_V30, true) } // instalación nueva: ya nace en on
+            prefs.edit { putBoolean(KEY_HAPTIC_V30, true); putBoolean(KEY_QUIET, true) } // instalación nueva: ya nace así
             save(migrated)
             return migrated
         }
@@ -97,7 +97,7 @@ class SettingsStoreImpl(context: Context) : SettingsStore {
         }
         return when (result) {
  // El archivo guardado no trae alias (viven en LocalStore); si los trajera, se ignoran aquí.
-            is ConfigParser.Result.Ok -> migrateHaptic(sanitize(result.parsed.applyTo(TerminalSettings())))
+            is ConfigParser.Result.Ok -> migrateQuiet(migrateHaptic(sanitize(result.parsed.applyTo(TerminalSettings()))))
             is ConfigParser.Result.Fail -> {
                 val kept = try {
                     base.copyTo(File(app.filesDir, BROKEN_FILE), overwrite = true); true
@@ -116,6 +116,14 @@ class SettingsStoreImpl(context: Context) : SettingsStore {
             if (value != s.haptic) save(s.copy(haptic = value))
         }
         return s.copy(haptic = value)
+    }
+
+    /** The first 2.1.0 build saved its decorative defaults. Turn them off once and
+     * keep every value that the user had changed. */
+    private fun migrateQuiet(s: TerminalSettings): TerminalSettings {
+        if (prefs.getBoolean(KEY_QUIET, false)) return s
+        prefs.edit { putBoolean(KEY_QUIET, true) }
+        return quiet(s).also { if (it != s) save(it) }
     }
 
     private fun loadLegacyPrefs(): TerminalSettings = try {
@@ -144,6 +152,14 @@ class SettingsStoreImpl(context: Context) : SettingsStore {
         private const val PREFS = "terminal_settings"
         const val CONFIG_FILE = "config"
         const val BROKEN_FILE = "config.broken"
+        private const val KEY_QUIET = "mobile_quiet_v210"
+
+        internal fun quiet(s: TerminalSettings) = s.copy(
+            mobileElasticity = if (s.mobileElasticity == 80) 35 else s.mobileElasticity,
+            mobileMinimalIcons = false,
+            mobileFieldGestures = false, mobileLinks = false, mobileMotionLight = false, mobileShadow = false
+        )
+
         private const val KEY_USER = "user"
         private const val KEY_HOST = "host"
         private const val KEY_THEME = "theme"
@@ -207,6 +223,8 @@ class SettingsStoreImpl(context: Context) : SettingsStore {
             gestureLongPress = s.gestureLongPress.let { if (it == "palette") "copy" else it }.takeIf { it in ConfigSchema.GESTURE_ACTIONS } ?: "copy",
             appSort = s.appSort.takeIf { it in org.nivoshell.penguinshell.core.AppPrefs.SORT_MODES } ?: "name",
             mobileIconPack = org.nivoshell.penguinshell.core.IconPackKey.parse(s.mobileIconPack).orEmpty(),
+            mobileDrawerStyle = s.mobileDrawerStyle.takeIf { it in ConfigSchema.DRAWER_STYLES } ?: "balls",
+            mobileGroups = org.nivoshell.penguinshell.core.HomeGroups.parse(s.mobileGroups).orEmpty(),
         ).let(org.nivoshell.penguinshell.core.HomeGesture::sanitize)
     }
 }

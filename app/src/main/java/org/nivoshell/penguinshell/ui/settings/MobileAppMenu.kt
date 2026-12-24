@@ -133,7 +133,10 @@ internal fun MobileAppMenu(
     onFavorite: () -> Unit,
     onHide: () -> Unit,
     onUninstall: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    shortcuts: List<Pair<String, String>> = emptyList(),
+    onShortcut: (String) -> Unit = {},
+    onGroup: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val parts = remember(app.packageName) { AppKey.parse(app.packageName) }
@@ -154,13 +157,13 @@ internal fun MobileAppMenu(
     val dismiss by rememberUpdatedState(onDismiss)
     val scope = rememberCoroutineScope()
     LaunchedEffect(progress) {
-        if (animated) progress.animateTo(1f, spring(dampingRatio = .84f, stiffness = 510f))
+        if (animated) progress.animateTo(1f, tween(180))
     }
     fun close(action: () -> Unit = dismiss) {
         if (closing) return
         closing = true
         if (!animated || busy) action() else scope.launch {
-            progress.animateTo(0f, tween(135, easing = CubicBezierEasing(.42f, 0f, .75f, 1f)))
+            progress.animateTo(0f, tween(120))
             action()
         }
     }
@@ -212,7 +215,10 @@ internal fun MobileAppMenu(
                     onUninstall()
                 }
             },
-            onClose = { close() }
+            onClose = { close() },
+            shortcuts = shortcuts,
+            onShortcut = { id -> close { onShortcut(id) } },
+            onGroup = onGroup?.let { group -> { close(group) } }
         )
     }
 }
@@ -235,21 +241,19 @@ internal fun MobileActionCard(
     onInfo: () -> Unit,
     onStore: () -> Unit,
     onUninstall: () -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    shortcuts: List<Pair<String, String>> = emptyList(),
+    onShortcut: (String) -> Unit = {},
+    onGroup: (() -> Unit)? = null
 ) {
     val quiet = Color(0xffafbccb)
     val coral = Color(0xffffaaa5)
-    val shape = RoundedCornerShape(32.dp)
+    val shape = RoundedCornerShape(24.dp)
     val animated = LocalAnimationsEnabled.current
     Column(
         Modifier.widthIn(max = 426.dp).fillMaxWidth().padding(16.dp)
             .mobilePanel(accent, shape) {
-                val value = progress()
-                val remaining = 1f - value
-                scaleX = 1f - .075f * remaining
-                scaleY = scaleX
-                translationY = 16.dp.toPx() * remaining
-                alpha = (value * 1.7f).coerceIn(0f, 1f)
+                alpha = progress().coerceIn(0f, 1f)
             }
             .semantics { paneTitle = "Opciones de aplicación" }
             .onPreviewKeyEvent {
@@ -279,11 +283,7 @@ internal fun MobileActionCard(
                     horizontalArrangement = Arrangement.spacedBy(if (large) 8.dp else 13.dp)
                 ) {
                     if (icon != null) {
-                        val art = Modifier.size(if (large) 44.dp else 54.dp).graphicsLayer {
-                            val remaining = 1f - progress()
-                            scaleX = 1f - .18f * remaining
-                            scaleY = scaleX
-                        }
+                        val art = Modifier.size(if (large) 44.dp else 54.dp)
                         if (icon is BitmapDrawable) {
                             Image(remember(icon) { icon.bitmap.asImageBitmap() }, null, art)
                         } else Canvas(art.clip(CircleShape)) {
@@ -313,7 +313,7 @@ internal fun MobileActionCard(
                 }
             }
         }
-        BoxWithConstraints(Modifier.fillMaxWidth().arrive(progress, .08f)) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
             val together = maxWidth >= 304.dp * LocalDensity.current.fontScale
             val star = if (favorite) MenuGlyph.Pinned else MenuGlyph.Star
             val pinLabel = if (favorite) "Quitar de favoritas" else "Añadir a favoritas"
@@ -329,11 +329,20 @@ internal fun MobileActionCard(
                 }
             }
         }
-        Column(Modifier.arrive(progress, .20f)) {
+        if (shortcuts.isNotEmpty()) Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+            BasicText("Accesos rápidos", Modifier.padding(start = 12.dp, bottom = 5.dp).semantics { heading() },
+                style = TextStyle(color = quiet, fontSize = 13.sp, fontWeight = FontWeight.Medium))
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White.copy(.05f))) {
+                for ((id, title) in shortcuts.take(MAX_MENU_SHORTCUTS))
+                    MenuAction(MenuGlyph.Bolt, title, quiet, enabled) { onShortcut(id) }
+            }
+        }
+        Column(Modifier) {
             Spacer(Modifier.height(9.dp))
-            MenuAction(MenuGlyph.Info, "Información de la app", Color(0xffa4caff), enabled, onInfo)
+            if (onGroup != null) MenuAction(MenuGlyph.Group, "Poner en un grupo", quiet, enabled, onGroup)
+            MenuAction(MenuGlyph.Info, "Información de la app", quiet, enabled, onInfo)
             if (profile == null) MenuAction(MenuGlyph.Store, "Ver en la tienda de origen",
-                Color(0xffcabafe), enabled, onStore)
+                quiet, enabled, onStore)
             if (message != null) {
                 BasicText(message, Modifier.padding(12.dp).semantics { liveRegion = LiveRegionMode.Polite },
                     style = TextStyle(color = coral, fontSize = 14.sp, lineHeight = 19.sp))
@@ -341,21 +350,16 @@ internal fun MobileActionCard(
         }
         if (removable && profile == null) {
             Spacer(Modifier.height(8.dp))
-            Box(Modifier.arrive(progress, .32f)) {
+            Box(Modifier) {
                 MenuAction(MenuGlyph.Bin, "Desinstalar", coral, enabled, onUninstall)
             }
         }
     }
 }
 
-/** All stages follow the same spring, including interrupted closes. */
-private fun Modifier.arrive(progress: () -> Float, start: Float) = graphicsLayer {
-    val t = ((progress() - start) / (1f - start)).coerceIn(0f, 1f)
-    translationY = 11.dp.toPx() * (1f - t)
-    alpha = t
-}
+internal const val MAX_MENU_SHORTCUTS = 4
 
-private enum class MenuGlyph { Star, Pinned, Hide, Info, Store, Bin }
+private enum class MenuGlyph { Star, Pinned, Hide, Info, Store, Bin, Bolt, Group }
 
 /** Touch and pointer feedback with a single focus target per action. */
 @Composable
@@ -365,12 +369,6 @@ private fun Modifier.menuPress(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val hovered by interaction.collectIsHoveredAsState()
-    val scale = animateFloatAsState(
-        if (pressed) .965f else 1f,
-        animationSpec = if (!LocalAnimationsEnabled.current) snap()
-            else if (pressed) tween(65) else spring(dampingRatio = .84f, stiffness = 620f),
-        label = "Pulsación"
-    )
     val shape = RoundedCornerShape(18.dp)
     val highlight = animateFloatAsState(
         when {
@@ -388,8 +386,6 @@ private fun Modifier.menuPress(
         .graphicsLayer {
             this.shape = shape
             clip = true
-            scaleX = scale.value
-            scaleY = scaleX
             alpha = if (enabled) 1f else .58f
         }
         .background(fill)
@@ -402,8 +398,7 @@ private fun Modifier.menuPress(
 private fun QuickAction(
     modifier: Modifier, glyph: MenuGlyph, label: String, ink: Color, enabled: Boolean, click: () -> Unit
 ) {
-    val tint = if (glyph == MenuGlyph.Hide) .062f else .135f
-    Column(modifier.menuPress(enabled, ink, ink.copy(tint), click)
+    Column(modifier.menuPress(enabled, ink, Color.White.copy(.055f), click)
         .heightIn(min = 77.dp).padding(horizontal = 6.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally) {
@@ -416,7 +411,7 @@ private fun QuickAction(
 @Composable
 private fun MenuAction(glyph: MenuGlyph, label: String, ink: Color, enabled: Boolean, click: () -> Unit) {
     val primary = glyph == MenuGlyph.Star || glyph == MenuGlyph.Pinned || glyph == MenuGlyph.Bin
-    val background = if (primary) ink.copy(alpha = .105f) else Color.Transparent
+    val background = if (primary) Color.White.copy(.055f) else Color.Transparent
     Row(Modifier.fillMaxWidth().menuPress(enabled, ink, background, click)
         .heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -507,6 +502,19 @@ private fun MenuSymbol(glyph: MenuGlyph, ink: Color) {
                     cubicTo(8*u, 1*u, 16*u, 1*u, 16*u, 7*u)
                     lineTo(16*u, 11*u)
                 }, ink, style = stroke)
+            }
+            MenuGlyph.Bolt -> drawPath(Path().apply {
+                moveTo(13*u, 2*u)
+                lineTo(5*u, 13*u)
+                lineTo(11*u, 13*u)
+                lineTo(10*u, 22*u)
+                lineTo(19*u, 10*u)
+                lineTo(13*u, 10*u)
+                close()
+            }, ink, style = stroke)
+            MenuGlyph.Group -> {
+                drawCircle(ink, 9.5f*u, style = stroke)
+                for (x in listOf(8.6f, 15.4f)) for (y in listOf(8.6f, 15.4f)) drawCircle(ink, 1.9f*u, Offset(x*u, y*u))
             }
             MenuGlyph.Bin -> {
                 line(4, 6, 20, 6); line(9, 3, 15, 3)

@@ -81,14 +81,12 @@ class R33CoreTest {
         assertTrue(vm.contains("clearGate.request"))
     }
 
-    @Test fun panelesConFundidoYEscalaMinimaYSinAnimar() {
-        assertTrue(PanelFx.ENTER_SCALE in 0.95f..0.99f)
-        assertTrue(PanelFx.EXIT_SCALE in 0.95f..1f)
+    @Test fun panelesConUnFundidoCortoSinMovimiento() {
         assertTrue(PanelFx.ENTER_MS in 150..250)
         assertEquals(0, PanelFx.enterMs(false))
         assertEquals(0, PanelFx.exitMs(false))
         val app = src("ui/TerminalApp.kt")
-        assertTrue(app.contains("scaleIn") && app.contains("scaleOut"))
+        assertFalse(app.contains("scaleIn") || app.contains("scaleOut"))
     }
 
     @Test fun sinBlurNiSombrasNiBuclesInfinitos() {

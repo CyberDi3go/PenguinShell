@@ -38,10 +38,12 @@ internal object MobilePhoto {
     const val BLACK = 0
     const val LINKED = 1
     const val OWN = 2
+    /** The wallpaper set in Android. The window lets it through, so no permission or copy is needed. */
+    const val ANDROID = 5
 
     fun source(saved: Int, previouslyLinked: Boolean) = when (saved) {
-        -1 -> if (previouslyLinked) LINKED else BLACK
-        LINKED, OWN -> saved
+        -1 -> if (previouslyLinked) LINKED else ANDROID
+        LINKED, OWN, ANDROID -> saved
         else -> MobileScene.from(saved)?.source ?: BLACK
     }
 
@@ -107,6 +109,7 @@ internal fun MobileBackdrop(
         MobilePhoto.LINKED -> Box(full.background(theme.background)) {
             StudioBackground(studio, theme, image, 0, false)
         }
+        MobilePhoto.ANDROID -> if (shade > 0) Box(full.background(Color.Black.copy(alpha = MobilePhoto.shade(shade) / 100f)))
         MobilePhoto.OWN -> Box(full.background(Color.Black)) {
             key(studio, studio.mobileRevision) {
                 val photo by produceState<ImageBitmap?>(null) { value = studio.readMobilePhoto() }

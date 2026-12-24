@@ -25,6 +25,7 @@ internal object StudioStyle {
         "accent" to { raw -> raw.takeIf { v -> StudioAccent.entries.any { it.name == v } } },
         "accent-hue" to number(AccentTone.hues),
         "glass" to number(0..3),
+        "glass-tone" to number(GlassTone.entries.indices),
         "background" to number(0..3),
         "background-pattern" to number(0..2),
         "background-blur" to number(0..32),
@@ -68,8 +69,8 @@ internal object StudioStyle {
     /** A new installation. Pinned themes and personal colors are not appearance, they are your work. */
     val factory: Map<String, String> = mapOf(
         "accent-source" to AccentMode.Preset.token, "accent" to StudioAccent.Mint.name,
-        "glass" to "2", "background" to "0", "background-pattern" to "0", "background-blur" to "12",
-        "background-shade" to "66", "background-motion" to "off", "mobile-background" to "0",
+        "glass" to "2", "glass-tone" to GlassTone.Medium.ordinal.toString(), "background" to "0", "background-pattern" to "0", "background-blur" to "12",
+        "background-shade" to "66", "background-motion" to "off", "mobile-background" to MobilePhoto.ANDROID.toString(),
         "mobile-blur" to "0", "mobile-shade" to "24", "crt-strength" to "2", "crt-speed" to "2",
         "crt-on" to "", "crt-off" to "", "monitor" to "off"
     )
@@ -81,6 +82,7 @@ internal fun Studio.style(): Map<String, String> = buildMap {
     put("accent", accent.name)
     put("accent-hue", accentHue.toString())
     put("glass", glassLevel.toString())
+    put("glass-tone", glassTone.ordinal.toString())
     put("background", source.toString())
     put("background-pattern", pattern.toString())
     put("background-blur", blur.toString())
@@ -118,6 +120,7 @@ internal suspend fun Studio.applyStyle(values: Map<String, String>) {
     if (style["accent-source"] != null || style["accent"] != null)
         accentFrom(AccentMode.restore(style["accent-source"]))
     number("glass", ::glass)
+    number("glass-tone") { tone(GlassTone.of(it)) }
     if (photo) number("background", ::background)
     number("background-pattern", ::design)
     number("background-blur", ::softness)

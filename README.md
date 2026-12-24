@@ -29,14 +29,13 @@ Eliges cuál aparece al pulsar Inicio en **Ajustes → Inicio predeterminado**. 
 </p>
 <p align="center"><sub>Gravedad · Imán de iconos · Flotar, Orden y Órbita</sub></p>
 
-Cada icono es una bola de goma con peso, giro e inercia. Lánzalo y se estira, choca con los demás y suelta chispas. Acorrálalo contra un borde y se aplasta bajo el dedo. Las apps se abren creciendo desde su propio icono.
+Cada icono es una bola de goma con peso e inercia y su color original. Acorrálalo contra un borde y se aplasta con suavidad bajo el dedo. Si prefieres más espectáculo, puedes activar rebotes, ondas, luces y sonido.
 
 Tú eliges cómo se mueven: **Flotar**, **Gravedad** para que rueden al inclinar el teléfono, **Orden** en cuadrícula u **Órbita** en anillos que giran despacio.
 
 | Gesto en un hueco | Qué hace |
 | --- | --- |
-| Toque corto | Una onda empuja los iconos cercanos |
-| Mantener pulsado | Un imán los junta. Al soltar, salen lanzados |
+| Mantener pulsado | Un imán los junta. Al soltar, se separan |
 | Deslizar arriba | Todas las aplicaciones |
 | Deslizar a un lado | Búsqueda rápida |
 | Deslizar abajo | Notificaciones de Android |

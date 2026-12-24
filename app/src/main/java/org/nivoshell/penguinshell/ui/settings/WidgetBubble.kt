@@ -3,11 +3,8 @@ package org.nivoshell.penguinshell.ui.settings
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.RadialGradient
-import android.graphics.Shader
 import android.graphics.Typeface
 import androidx.compose.foundation.Canvas as ComposeCanvas
 import androidx.compose.foundation.clickable
@@ -33,20 +30,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
-/** Same circular artwork for cached launcher bitmaps and the provider control panel. */
+/** Same flat, circular artwork for cached launcher bitmaps and the provider control panel. */
 private class WidgetGlass(private val d: Float, private val tint: Color, private val level: Float?) {
     private val radius = d * .5f
     private val glass = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        shader = RadialGradient(d * .29f, d * .14f, d,
-            intArrayOf(lerp(Color(0xf21d2b40), tint, .22f).toArgb(), 0xe9101b2b.toInt(), 0xf40c1220.toInt()),
-            null, Shader.TileMode.CLAMP)
-    }
-    private val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = (d * .012f).coerceAtLeast(1f)
-        shader = LinearGradient(0f, 0f, d, d,
-            intArrayOf(0x88ffffff.toInt(), tint.copy(.17f).toArgb(), tint.copy(.36f).toArgb()),
-            null, Shader.TileMode.CLAMP)
+        color = lerp(Color(0xff1d222c), tint, .06f).copy(.93f).toArgb()
     }
     private val track = if (level != null) Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -56,7 +44,6 @@ private class WidgetGlass(private val d: Float, private val tint: Color, private
 
     fun draw(canvas: Canvas) {
         canvas.drawCircle(radius, radius, radius, glass)
-        canvas.drawCircle(radius, radius, radius - rim.strokeWidth * .5f, rim)
         if (level != null && track != null) {
             val r = d * .441f
             track.color = tint.copy(.13f).toArgb()

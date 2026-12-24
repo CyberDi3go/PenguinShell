@@ -6,14 +6,14 @@ import org.nivoshell.penguinshell.core.AppMatcher
 /** A section is an existing card, never an action. Opening it cannot change a setting. */
 internal enum class StudioSection(val page: StudioPage) {
     Icons(StudioPage.Mobile), Gestures(StudioPage.Mobile), Widgets(StudioPage.Mobile),
-    Wallpaper(StudioPage.Mobile), Motion(StudioPage.Mobile), Display(StudioPage.Mobile),
+    Drawer(StudioPage.Mobile), Wallpaper(StudioPage.Mobile), HomeScene(StudioPage.Mobile), Motion(StudioPage.Mobile),
+    Styles(StudioPage.Look), Menus(StudioPage.Look), Display(StudioPage.Look),
+    Themes(StudioPage.Type), Custom(StudioPage.Type), Background(StudioPage.Type), Crt(StudioPage.Type),
     Reading(StudioPage.Type), Input(StudioPage.Type), Identity(StudioPage.Type),
-    Themes(StudioPage.Look), Custom(StudioPage.Look),
-    Menus(StudioPage.Wall), Crt(StudioPage.Wall), Background(StudioPage.Wall),
     Session(StudioPage.Linux), Files(StudioPage.Linux), Backup(StudioPage.Linux),
     Favorites(StudioPage.Apps), Order(StudioPage.Apps), Hidden(StudioPage.Apps),
     Exchange(StudioPage.Documents), Verify(StudioPage.Documents),
-    Profiles(StudioPage.Profiles), SettingsFile(StudioPage.Profiles), Reset(StudioPage.Profiles)
+    Profiles(StudioPage.Profiles), Schedule(StudioPage.Profiles), SettingsFile(StudioPage.Profiles), Reset(StudioPage.Profiles)
 }
 
 /** Search within one control at a time, showing at most one result per page. */
@@ -23,10 +23,10 @@ internal object StudioSearch {
         fun resolve(current: String): Result? = result.takeIf { query == current }
     }
     private val spaces = Regex("""\s+""")
-    private val broadNames = setOf("terminal", "debian", "linux", "xfce", "escritorio", "fondo", "archivos", "tactil")
+    private val broadNames = setOf("terminal", "debian", "linux", "xfce", "escritorio", "archivos", "tactil")
     private val titles = StudioPage.entries.associateWith { AppMatcher.norm(it.title) }
 
-    private class Label(val title: String, aliases: String = "") {
+    private class Label(val title: String, aliases: String = "", val fullOnly: Boolean = false) {
         val words = AppMatcher.norm("$title $aliases").split(spaces)
     }
 
@@ -45,8 +45,15 @@ internal object StudioSearch {
         StudioSection.Widgets to listOf(
             Label("Widgets", "móvil música reproductor tiempo clima reloj memoria RAM CPU temperatura batería")
         ),
+        StudioSection.Drawer to listOf(
+            Label("Cajón de aplicaciones", "móvil bolitas cuadrícula con nombres apps grupos"),
+            Label("Letras para saltar", "móvil cajón abecedario índice alfabeto")
+        ),
         StudioSection.Wallpaper to listOf(
-            Label("Fondo de Móvil", "temas paletas ambiente foto imagen galería wallpaper inicio táctil pantalla cajón desenfoque blur oscuridad niebla dunas órbita aurora luces dinámico animado")
+            Label("Fondo de Móvil", "ambiente foto imagen galería wallpaper android inicio táctil pantalla cajón desenfoque blur oscuridad niebla dunas órbita aurora luces dinámico animado")
+        ),
+        StudioSection.HomeScene to listOf(
+            Label("Reloj grande de fondo", "móvil inicio hora fecha"), Label("Sombra bajo los iconos", "móvil bolitas relieve")
         ),
         StudioSection.Motion to listOf(
             Label("Cómo se mueven", "móvil iconos bolitas flotar gravedad orden cuadrícula órbita movimiento física inercia inclinación rebote acelerómetro"),
@@ -58,31 +65,35 @@ internal object StudioSearch {
             Label("Sensibilidad al agitar", "móvil iconos acelerómetro agitación sacudida impulso golpe vibrar caminar"),
             Label("Luz en movimiento", "móvil iconos estela reflejo destello iluminación"),
             Label("Vibración al chocar", "móvil iconos choques colisiones bordes impactos háptica háptico vibrar"),
-            Label("Reducir FPS con ahorro de batería", "móvil fotogramas frecuencia fluidez"),
-            Label("Pausar con ahorro de batería", "móvil iconos modo bajo consumo energía")
+            Label("Con ahorro de batería", "móvil iconos modo bajo consumo energía reducir fps pausar fotogramas frecuencia fluidez")
         ),
         StudioSection.Display to listOf(
-            Label("Barra de estado de Android", "móvil pantalla superior notificaciones hora reloj señal batería mostrar ocultar status bar"),
-            Label("Barra de navegación de Android", "móvil inferior gestos botones atrás volver píldora navigation bar"),
-            Label("Rotación automática", "móvil giro giroscopio orientación pantalla bloquear")
+            Label("Animaciones", "movimiento menús"), Label("Vibración breve", "tocar"),
+            Label("Barra de estado de Android", "móvil pantalla superior notificaciones hora reloj señal batería mostrar ocultar status bar", fullOnly = true),
+            Label("Barra de navegación de Android", "móvil inferior gestos botones atrás volver píldora navigation bar ocultar navegación"),
+            Label("Rotación automática", "móvil giro giroscopio orientación pantalla bloquear", fullOnly = true)
         ),
         StudioSection.Reading to listOf(
             Label("Tamaño de letra", "fuente texto lectura"), Label("Líneas guardadas", "historial"),
-            Label("Ajustar líneas largas"), Label("Sugerencias al escribir"), Label("Prompt corto")
+            Label("Ajustar líneas largas")
         ),
         StudioSection.Input to listOf(
-            Label("Indicador de Ctrl", "control teclado"), Label("Vibración breve"), Label("Ocultar navegación"),
+            Label("Indicador de Ctrl", "control teclado"), Label("Sugerencias al escribir"),
             Label("Pulsación larga", "gestos copiar limpiar"), Label("Velocidad del historial")
         ),
         StudioSection.Identity to listOf(
-            Label("Identidad de la terminal", "usuario equipo hostname"), Label("Color del prompt")
+            Label("Identidad de la terminal", "usuario equipo hostname"), Label("Color del prompt"), Label("Prompt corto")
         ),
-        StudioSection.Themes to listOf(Label("Fijar tema actual", "favoritos")),
+        StudioSection.Themes to listOf(Label("Temas de la terminal", "paleta colores"), Label("Fijar tema actual", "favoritos")),
         StudioSection.Custom to listOf(
             Label("Mis temas", "editor"), Label("Personalizar colores")
         ),
+        StudioSection.Styles to listOf(
+            Label("Estilos listos", "aspecto apariencia combinación completo ambiente tema")
+        ),
         StudioSection.Menus to listOf(
-            Label("Color de acento", "menús propio sistema material you tono"), Label("Animaciones")
+            Label("Color de acento", "menús propio sistema material you tono"),
+            Label("Desenfoque del cristal", "blur menús"), Label("Transparencia del cristal", "opaco menús")
         ),
         StudioSection.Crt to listOf(
             Label("Líneas CRT", "monitor velocidad intensidad barrido")
@@ -108,6 +119,7 @@ internal object StudioSearch {
             Label("Verificar SHA-256", "verificación comprobar comparar hash huella integridad checksum sha256 suma archivo archivos")
         ),
         StudioSection.Profiles to listOf(Label("Perfiles", "perfil cambiar trabajo guardia")),
+        StudioSection.Schedule to listOf(Label("Horario de perfiles", "automático turno hora programar días")),
         StudioSection.SettingsFile to listOf(
             Label("Exportar ajustes", "exportar importar guardar restaurar configuración preferencias")
         ),
@@ -119,7 +131,7 @@ internal object StudioSearch {
             Label("Frecuentes", "ordenar aplicaciones apps")
         )
     ).flatMap { (section, labels) ->
-        labels.map { label -> Result(section.page, label.title, section) to label.words }
+        labels.map { label -> Result(section.page, label.title, section) to label }
     }.groupBy { it.first.page }
 
     fun results(query: String, full: Boolean, desktop: DesktopShortcut?): List<Result> {
@@ -131,8 +143,8 @@ internal object StudioSearch {
         return StudioPage.entries.mapNotNull { page ->
             if (!page.available(full)) return@mapNotNull null
             val generic = broad || q in titles.getValue(page) || (page == StudioPage.Linux && desktop != null)
-            val match = if (generic) null else controls[page]?.firstOrNull { (_, words) ->
-                terms.all { term -> words.any { word -> word.startsWith(term) } }
+            val match = if (generic) null else controls[page]?.firstOrNull { (_, label) ->
+                (full || !label.fullOnly) && terms.all { term -> label.words.any { word -> word.startsWith(term) } }
             }?.first
             match ?: if (page in pages) Result(page, page.detail) else null
         }

@@ -112,6 +112,12 @@ internal enum class MobileGlyph {
         }
 
         /** Each symbol gets an opaque light or dark version of its hue. */
+        /** Backing for loose artwork that keeps its own colors: light, and never black. */
+        fun plate(art: Int): Int {
+            val light = minOf(art ushr 16 and 255, art ushr 8 and 255, art and 255)
+            return if (light > 205) 0xff66758c.toInt() else 0xfff2f4f7.toInt()
+        }
+
         fun disc(art: Int): Int {
             val r = (art ushr 16) and 255
             val g = (art ushr 8) and 255
