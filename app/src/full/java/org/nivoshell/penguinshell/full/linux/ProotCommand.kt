@@ -76,6 +76,10 @@ object ProotCommand {
         return buildList {
             add("-b"); add("$path:/mnt/desk")
             add("-b"); add("$path/shm:/dev/shm")
+            // Android keeps its own input devices to itself. The library of the image
+            // for connections gains the controllers, only during this session.
+            add("-b"); add("$path/input:/dev/input")
+            add("-b"); add("$path/ps-pad.so:/usr/local/lib/ps-accept.so")
             if (!versionReadable) {
                 add("-b"); add("$path/version:/proc/version")
             }

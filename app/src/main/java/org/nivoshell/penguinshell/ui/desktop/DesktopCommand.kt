@@ -9,7 +9,7 @@ internal object DesktopCommand {
         "editor" to "editor", "writer" to "writer", "calc" to "calc", "impress" to "impress",
         "draw" to "draw", "pdf" to "pdf", "procesos" to "tasks", "ajustes" to "settings",
         "calculadora" to "calculator", "fotos" to "images", "buscar" to "search",
-        "administrar" to "admin", "ssh" to "ssh", "sonido" to "sound",
+        "administrar" to "admin", "ssh" to "ssh", "sonido" to "sound", "juegos" to "games",
         "mosaico" to "grid", "terminales" to "quad"
     )
     private val verbs = listOf("start", "status", "stop", "help") + targets.keys

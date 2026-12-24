@@ -1,0 +1,40 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Start a game with the controller connected, also from a terminal, where
+# programs run without the libraries of the session. Installed as "juego" and
+# in front of the programs that need a first configuration.
+set -u
+umask 077
+name=${0##*/}
+if [[ $name == juego ]]; then
+    if (( $# == 0 )); then
+        echo 'Uso: juego programa' >&2
+        exit 2
+    fi
+else
+    set -- "/usr/bin/$name" "$@"
+fi
+if [[ $name == retroarch ]]; then
+    config=${XDG_CONFIG_HOME:-$HOME/.config}/retroarch
+    # Only the first time. Whatever the user changes later stays as it is.
+    # Its own driver searches for controllers through udev, which has no
+    # service here. The plain menu is also the only one light enough.
+    if [[ ! -e $config/retroarch.cfg && ! -L $config/retroarch.cfg ]] && mkdir -p "$config"; then
+        {
+            if [[ -r /etc/retroarch.cfg ]]; then grep -Ev '^[[:space:]]*(#|$|menu_driver)' /etc/retroarch.cfg; fi
+            printf '%s = "%s"\n' input_joypad_driver sdl2 menu_driver rgui user_language 3 \
+                video_fullscreen true input_menu_toggle_gamepad_combo 4
+        } >"$config/retroarch.cfg"
+    fi
+fi
+# Same identity as the programs that start from the menu. See office-xfce.
+session=/usr/local/lib/ps-session.so:/usr/lib/aarch64-linux-gnu/libnss_wrapper.so
+pad=/usr/local/lib/ps-accept.so
+if [[ -z ${LD_PRELOAD-} && -f $pad ]]; then
+    export LD_PRELOAD=$pad
+    if [[ -f ${XDG_RUNTIME_DIR-}/passwd && -f $XDG_RUNTIME_DIR/group ]]; then
+        export LD_PRELOAD=$session:$pad
+        export NSS_WRAPPER_PASSWD="$XDG_RUNTIME_DIR/passwd" NSS_WRAPPER_GROUP="$XDG_RUNTIME_DIR/group"
+    fi
+fi
+exec "$@"

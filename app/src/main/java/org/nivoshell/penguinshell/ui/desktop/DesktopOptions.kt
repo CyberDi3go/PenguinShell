@@ -41,6 +41,8 @@ internal class DesktopOptions(private val prefs: SharedPreferences) {
     var pointerSize by Choice("pointer-size", 0, 0..2)
     var invertScroll by Switch("scroll-invert", false)
     var clickFeedback by Switch("click-feedback", false)
+    /** See DesktopPads. */
+    var gamepad by Choice("gamepad", DesktopPads.AUTO, DesktopPads.AUTO..DesktopPads.DESKTOP)
     var links by Switch("links", true)
     var orientation by Choice("orientation", 0, 0..2)
     var tab by Choice("tab", 0, 0..3)

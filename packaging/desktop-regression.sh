@@ -174,7 +174,7 @@ for bad in '-oProxyCommand=id' 'a b' 'x;id' '$(id)' 'a@-b' 'host:0' 'host:70000'
     admin "${bad//%/%%}\\nx" || :
     if [[ -e $tmp/result && $bad != 99 ]]; then echo "Accepted $bad" >&2; exit 1; fi
 done
-for verb in admin ssh kits sound; do grep -F "|$verb" "$DESK/start-xfce" >/dev/null; done
+for verb in admin ssh kits sound games; do grep -F "|$verb" "$DESK/start-xfce" >/dev/null; done
 
 # Every word that the panel of the app sends must pass both lists of the guest.
 panel="${DESK%/full/*}/main/java/org/nivoshell/penguinshell/ui/desktop/DesktopPanel.kt"
@@ -227,6 +227,34 @@ if [[ ! -x /usr/bin/firefox && ! -x /usr/bin/chromium && ! -x /usr/bin/firefox-e
 fi
 rm "$bin/ssh"
 echo 'Server list, saved names and rejected destinations passed'
+
+# Games. The first configuration of RetroArch appears once and is then the user's.
+mkdir "$tmp/games"
+sed "s@/usr/bin/@$tmp/games/@g; s@/etc/retroarch.cfg@$tmp/games/base.cfg@g" "$DESK/game-xfce" >"$tmp/games/juego"
+printf '# note\nmenu_driver = "xmb"\nlibretro_directory = "/cores"\n' >"$tmp/games/base.cfg"
+printf '#!/bin/bash\nprintf "%%s|" "$@" >"$TEST/result"\n' >"$tmp/games/program"
+chmod +x "$tmp/games/juego" "$tmp/games/program"
+mkdir "$tmp/games/bin"
+ln -s ../juego "$tmp/games/bin/retroarch"
+ln -s program "$tmp/games/retroarch"
+if bash "$tmp/games/juego" 2>/dev/null; then exit 1; else [[ $? == 2 ]]; fi
+bash "$tmp/games/juego" "$tmp/games/program" 'a b' '$(id)'
+[[ $(<"$tmp/result") == 'a b|$(id)|' ]]
+bash "$tmp/games/bin/retroarch" --verbose
+[[ $(<"$tmp/result") == '--verbose|' ]]
+config=$XDG_CONFIG_HOME/retroarch/retroarch.cfg
+[[ $(grep -c '^menu_driver' "$config") == 1 ]]
+grep -Fx 'input_joypad_driver = "sdl2"' "$config" >/dev/null
+grep -Fx 'libretro_directory = "/cores"' "$config" >/dev/null
+echo mine >"$config"
+bash "$tmp/games/bin/retroarch"
+[[ $(<"$config") == mine ]]
+# Every kit names real packages of the catalog, when it is at hand.
+kits=$(sed -n '/^while :/,$p' "$DESK/games-xfce" | sed -zE "s/\\\\\n//g" | sed -nE "s/^ *[0-9]+\) kit '[^']*' '[^']*' (.*) ;;/\1/p")
+(( $(wc -l <<<"$kits") == 7 ))
+catalog="$DESK/../packages-arm64.txt"
+if [[ -f $catalog ]]; then for package in $kits; do grep -Fx "$package" "$catalog" >/dev/null; done; fi
+echo 'Game launcher, first configuration and kits passed'
 
 mkdir -p "$XDG_CONFIG_HOME/xfce4"
 echo VNC-0 > "$tmp/output"

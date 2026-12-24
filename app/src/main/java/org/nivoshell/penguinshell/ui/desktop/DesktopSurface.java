@@ -1226,10 +1226,53 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
         return (e.isFromSource(InputDevice.SOURCE_MOUSE) && mouse(e)) || super.onHoverEvent(e);
     }
     @Override public boolean onGenericMotionEvent(MotionEvent e) {
+        if(pads!=null && padReady() && pads.motion(e)) return true;
         if(stylus(e)) return super.onGenericMotionEvent(e);
         if(e.isFromSource(InputDevice.SOURCE_MOUSE) || e.getActionMasked()==MotionEvent.ACTION_SCROLL)
             return mouse(e);
         return super.onGenericMotionEvent(e);
+    }
+    /** Game controllers. DesktopPads decides whether each event is for a game or for the pointer. */
+    interface Pads {
+        boolean key(KeyEvent e);
+        boolean motion(MotionEvent e);
+        void release();
+    }
+    private Pads pads;
+    void setPads(Pads next) { pads=next; }
+    boolean padReady() {
+        return frames.active() && !controlsOpen && !closed && wire!=null && frameWidth>0 && hasWindowFocus();
+    }
+    /** Longest side of the desktop, so that crossing it takes the same time at any size. */
+    int padSpan() { return Math.max(frameWidth,frameHeight); }
+    void padMove(float dx,float dy) {
+        if(!padReady() || touching) return;
+        usePhysicalMouse(false);
+        // Fingers and mice keep their own position between two moves of the stick.
+        if(Math.abs(padX-x)>1 || Math.abs(padY-y)>1) { padX=x; padY=y; }
+        padX=Math.max(0,Math.min(frameWidth-1,padX+dx));
+        padY=Math.max(0,Math.min(frameHeight-1,padY+dy));
+        x=Math.round(padX); y=Math.round(padY);
+        move(mouseButtons);
+        followCursor();
+    }
+    void padButtons(int mask) {
+        if(closed || mask==mouseButtons) return;
+        if(mask!=0) flushComposing();
+        if((mask&~mouseButtons)!=0) pulse();
+        mouseButtons=mask;
+        pointer(mask,x,y);
+    }
+    void padScroll(int ticks,boolean horizontal) { if(padReady()) scrollBy(ticks,horizontal); }
+    void padKey(int sym,boolean down) {
+        if(down) flushComposing();
+        send(c->c.key(sym,down));
+    }
+    void padMenu() { if(padReady() && applicationMenu!=null) applicationMenu.run(); }
+    void padKeyboard() {
+        WindowInsets insets=getRootWindowInsets();
+        boolean open=android.os.Build.VERSION.SDK_INT>=30 && insets!=null && insets.isVisible(WindowInsets.Type.ime());
+        if(open) dismissKeyboard(); else keyboard();
     }
     @Override public PointerIcon onResolvePointerIcon(MotionEvent e,int index) {
         if(!frames.active() || controlsOpen || !inside(e.getX(index),e.getY(index)))
@@ -1314,6 +1357,7 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
         if(!focused) releaseInput();
     }
     private void releaseInput() {
+        if(pads!=null) pads.release();
         nextModifiers.take();
         if(imeConnection!=null) imeConnection.composing="";
         for(int i=0;i<held.size();i++) {
@@ -1332,6 +1376,7 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
     }
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         int k=e.getKeyCode();
+        if(pads!=null && padReady() && pads.key(e)) return true;
         if(!frames.active() || controlsOpen || closed || wire==null || !hasWindowFocus() ||
                 k==KeyEvent.KEYCODE_BACK || k==KeyEvent.KEYCODE_HOME)
             return super.dispatchKeyEvent(e);
