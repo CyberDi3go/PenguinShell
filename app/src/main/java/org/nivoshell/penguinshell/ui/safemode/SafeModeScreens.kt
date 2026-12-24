@@ -5,13 +5,6 @@
  */
 package org.nivoshell.penguinshell.ui.safemode
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -26,15 +19,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.nivoshell.penguinshell.R
@@ -86,61 +74,6 @@ fun SafeModeScreen(
                 color = theme.error,
                 modifier = Modifier.fillMaxWidth(),
             )
-        }
-    }
-}
-
-/**
- * Pantalla de primer arranque (preparando el rootfs). Solo UI: LOGICA la alimenta.
- * @param progress 0..1, o null para progreso indeterminado.
- */
-@Composable
-fun FirstRunScreen(
-    theme: TerminalTheme,
-    status: String,
-    progress: Float?,
-    modifier: Modifier = Modifier,
-) {
-    val label = stringResource(R.string.first_run_title)
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Column(Modifier.widthIn(max = 520.dp).fillMaxWidth()) {
-            TermLabel(label, theme, color = theme.prompt, size = 18, bold = true, modifier = Modifier.semantics { heading() })
-            Spacer(Modifier.height(16.dp))
-            val transition = rememberInfiniteTransition(label = "firstRun")
-            val sweep by transition.animateFloat(
-                initialValue = 0f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(tween(1200, easing = LinearEasing), RepeatMode.Restart),
-                label = "sweep",
-            )
-            val p = progress?.coerceIn(0f, 1f)
-            Canvas(
-                Modifier
-                    .fillMaxWidth()
-                    .height(14.dp)
-                    .semantics {
-                        contentDescription = label
-                        if (p != null) progressBarRangeInfo = ProgressBarRangeInfo(p, 0f..1f)
-                        else progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
-                    },
-            ) {
-                drawRect(theme.dim.copy(alpha = 0.4f))
-                if (p != null) {
-                    drawRect(theme.foreground, size = Size(size.width * p, size.height))
-                } else {
-                    val w = size.width * 0.25f
-                    drawRect(theme.foreground, topLeft = Offset((size.width + w) * sweep - w, 0f), size = Size(w, size.height))
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            val pct = p?.let { " ${(it * 100).toInt()} %" } ?: ""
-            TermLabel(status + pct, theme, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
     }
 }

@@ -113,6 +113,21 @@ class DistroEngineTest {
         assertEquals("new", File(st.rootfs("debian"), "x").readText())
     }
 
+    @Test fun anInterruptedRemovalIsNeverTakenForAnInstalledDebian() {
+        val linux = legacy(tmp.newFolder("half"))
+        val st = DistroStore(linux)
+        assertTrue(st.migrateLegacy())
+        val inst = RootfsInstaller(linux.parentFile!!, tmp.newFolder("half-cache"), SecureDownloader(HostPolicy(setOf("deb.debian.org"))))
+        // Android cierra la app justo cuando empieza el borrado.
+        inst.detachForRemoval()
+        assertFalse(inst.isInstalled)
+        assertFalse(st.rootfs("debian").exists())
+        assertFalse(st.heal())
+        assertFalse(st.isInstalled("debian"))
+        inst.remove()
+        assertFalse(File(st.dir("debian"), "rootfs.new").exists())
+    }
+
     @Test fun healMigratedR2Layout() {
         val linux = legacy(tmp.newFolder("heal"))
         val st = DistroStore(linux)
@@ -204,7 +219,6 @@ class DistroEngineTest {
         assertTrue(s.contains("apt-get install -y -q --no-install-recommends sudo ca-certificates"))
         assertFalse(s.contains("useradd") || s.contains("chpasswd") || s.contains("usermod") || s.contains("read -r"))
     }
-
 
     @Test fun carpetaCompartidaSinPermisos() {
         val shared = java.nio.file.Files.createTempDirectory("shared").toFile()

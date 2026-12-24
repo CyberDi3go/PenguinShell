@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.nivoshell.penguinshell.ui.TerminalViewModel
@@ -66,6 +67,12 @@ internal fun LinuxOptions(vm: TerminalViewModel, tab: StudioTab) {
     LaunchedEffect(vm) {
         vm.refreshNet()
         idle = withContext(Dispatchers.IO) { provider.idleMinutes() }
+        // La primera vez el tamaño se mide en segundo plano.
+        repeat(6) {
+            delay(1500)
+            if (vm.linuxStatus?.usedBytes != 0L) return@LaunchedEffect
+            vm.refreshNet()
+        }
     }
     val status=vm.linuxStatus
     val exporting=vm.filesExportBusy
@@ -74,7 +81,7 @@ internal fun LinuxOptions(vm: TerminalViewModel, tab: StudioTab) {
     if (tab == StudioTab.Session) Glass(StudioSection.Session) {
         SectionTitle("Debian y Xfce")
         if(status!=null) {
-            Type(listOf(status.distro,status.version,LinuxStatusSummary.formatBytes(status.usedBytes)).filter {it.isNotBlank()}.joinToString("  ·  "),15,mist)
+            Type(listOf(status.distro,status.version,if (status.usedBytes > 0) LinuxStatusSummary.formatBytes(status.usedBytes) else "").filter {it.isNotBlank()}.joinToString("  ·  "),15,mist)
         }
         val open = vm.desktopSession != null
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),

@@ -127,7 +127,7 @@ fun TerminalApp(vm: TerminalViewModel) {
         remember { MutableStateFlow<PerformanceReader.Sample?>(null) } else null
     val screen = vm.screen
     val inStudio = screen == Screen.Settings || screen == Screen.Palette ||
-        screen == Screen.LinuxStatus || screen == Screen.Distros
+        screen == Screen.LinuxStatus
 
     val mobile = vm.mobileVisible
     val preparingMobile = vm.pendingMobileStart && status !is EngineStatus.Failed

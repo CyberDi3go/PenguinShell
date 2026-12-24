@@ -57,12 +57,12 @@ class TypeCommand : Command {
     override val summary = "Dice si un nombre es una orden, un alias o una app"
     override val usage = "type <nombre>..."
     override val manual = """
-        |type — what a name runs
+        |type — qué abre un nombre
         |
-        |  type ls        ls is a built-in command
-        |  type yt        yt is aliased to 'open youtube'
-        |  type maps      maps opens the app Maps (com.google.android.apps.maps)
-        |See also: which
+        |  type ls        ls es una orden propia
+        |  type yt        yt es un alias de 'open youtube'
+        |  type maps      maps abre la app Maps (com.google.android.apps.maps)
+        |Relacionada: which
     """.trimMargin()
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult =

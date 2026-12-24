@@ -430,8 +430,7 @@ internal fun StudioScreen(vm: TerminalViewModel, settings: TerminalSettings, stu
     var page by remember {
         mutableStateOf(when {
             start != null -> start.page
-            vm.requestApps -> StudioPage.Apps
-            screen == Screen.LinuxStatus || screen == Screen.Distros -> StudioPage.Linux
+            screen == Screen.LinuxStatus -> StudioPage.Linux
             else -> StudioPage.Home
         })
     }
@@ -464,7 +463,6 @@ internal fun StudioScreen(vm: TerminalViewModel, settings: TerminalSettings, stu
         keyboard?.hide()
         vm.closePanels()
     }
-    LaunchedEffect(Unit) { vm.requestApps = false }
     LauncherBackHandler(enabled = page != StudioPage.Home) { go(StudioPage.Home) }
     val options = StudioTab.on(page, BuildConfig.FLAVOR == "full")
     val tab = tabs[page] ?: options.firstOrNull()

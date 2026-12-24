@@ -19,7 +19,6 @@ sin Material), `FontFamily.Monospace`, sin dependencias nuevas.
 | Ajustes (usuario/equipo, tema con vista previa, letra, launcher por defecto, salida de emergencia) | `settings/SettingsScreen.kt` | `EngineEvent.OpenSettings` |
 | Manual | `manual/ManualScreen.kt` | `EngineEvent.OpenManual(topic)` |
 | Modo seguro ("Reiniciar terminal" / "Salir a Android") | `safemode/SafeModeScreens.kt` | el motor no arranca, falla 3 veces seguidas o el arranque anterior murió a medias (`SafeModeGuard`) |
-| Primer arranque (rootfs) | `FirstRunScreen(theme, status, progress)` en `safemode/SafeModeScreens.kt` | solo UI, aún sin conectar |
 
 - Botón de pánico (casita, arriba a la derecha, 48 dp) encima de TODAS las pantallas,
   también en modo seguro. Llama a `EmergencyExit.openHomeChooser` directamente (nunca
@@ -68,9 +67,6 @@ memoria hasta que el real está listo y `FakeEmergencyExit` como valor por defec
    `EmergencyExit` con el contexto de aplicación, así que necesita
    `FLAG_ACTIVITY_NEW_TASK` (como `EmergencyFallback`).
 7. `SetTheme` con id desconocido → la UI pinta el error y no cambia de tema.
-8. `FirstRunScreen` no está conectada: el contrato no tiene estado de preparación del
-   rootfs. Propuesta para fase 3: `val setup: StateFlow<SetupState>` (progreso 0..1 o
-   indeterminado + texto) en `TerminalEngine`, a acordar en el grupo.
 
 ## Fase 2 — novedades de la UI
 
@@ -366,7 +362,7 @@ tecla en un campo vacío): solo en modo sesión, el campo lleva delante un centi
 llega al ViewModel ni se envía, no se pinta (`SentinelTransformation`) y el cursor no puede quedar
 delante. Fuera de la sesión el campo es el de siempre.
 
-**Falsos y tests:** `ui/fake/FakeShellSession` (y `linux` en `FakeEngine`). Tests en
+**Falsos y tests:** `ui/fake/FakeShellSession`. Tests en
 `test/.../ui/linux/LinuxSessionTest.kt` y `SessionBackspaceTest.kt`. Captura `t11_sesion_linux` en `DesignSnapshots` (solo con `-Pdesign`).
 
 ## gestos en la línea, sin fila de teclas
@@ -467,7 +463,7 @@ percent-encoded). Sin OSC 7, `cwd` es `null`.
   sigue mandando `\t`. Si en un mismo envío hay varios, cuenta el último.
 - Orden: primero el predictor de LÓGICA (que ya prioriza historial persistente, rootfs, subcomandos
   y rutas) y, como respaldo, el historial en memoria.
-- TalkBack: `stateDescription` anuncia "prediction: …" como en el modo normal; mientras `running`, la
+- TalkBack: `stateDescription` anuncia "predicción: …" como en el modo normal; mientras `running`, la
   línea sigue con `clearAndSetSemantics {}`.
 - Tests: `test/.../ui/linux/SessionPredictorTest.kt`.
 

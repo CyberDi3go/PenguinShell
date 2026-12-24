@@ -118,10 +118,20 @@ class RootfsInstaller(
     }
 
     fun remove() {
-        marker.delete()
+        detachForRemoval()
         LinuxUser.clear(distroDir); LinuxUser.clearSetup(distroDir)
         FileTree.deleteRecursively(rootfs)
         cleanupPartial()
+    }
+
+    /**
+     * Aparta el sistema de una vez, antes de borrarlo. Si Android cierra la app a mitad del borrado,
+     * [DistroStore.heal] no puede tomar los restos por un Debian completo.
+     */
+    internal fun detachForRemoval() {
+        cleanupPartial()
+        rootfs.renameTo(staging)
+        marker.delete()
     }
 
     private fun cleanupPartial() {

@@ -91,13 +91,6 @@ data class DangerPrompt(
     }
 }
 
-/** estado de exportación/importación de copia única (ajustes + home + distro). */
-data class FullBackupState(
-    val busy: Boolean = false,
-    val message: String? = null,
-    val pendingImportName: String? = null,
-)
-
 /** cuándo pedir confirmación antes de ejecutar. */
 object CommandGuard {
  /**

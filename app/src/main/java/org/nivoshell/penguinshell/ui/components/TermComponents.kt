@@ -5,17 +5,12 @@
  */
 package org.nivoshell.penguinshell.ui.components
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -24,27 +19,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.setProgress
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -55,7 +36,6 @@ import androidx.compose.ui.unit.sp
 import org.nivoshell.penguinshell.R
 import androidx.compose.ui.text.font.Font
 import org.nivoshell.penguinshell.ui.theme.TerminalTheme
-import kotlin.math.roundToInt
 
 /** JetBrains Mono NL 2.304 (OFL-1.1), solo regular y negrita. Licencia en third_party/jetbrains-mono/. */
 val TermFont: FontFamily = FontFamily(
@@ -93,116 +73,6 @@ fun TermButton(
                 textAlign = TextAlign.Center,
             ),
         )
-    }
-}
-
-/**
- * Botón de pánico: siempre visible, 48dp, independiente del motor.
- * Dibuja una casita con Canvas (no depende de fuentes ni de iconos externos).
- */
-@Composable
-fun PanicButton(
-    theme: TerminalTheme,
-    description: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val color = theme.error
-    Box(
-        modifier = modifier
-            .size(48.dp)
-            .semantics { contentDescription = description }
-            .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(Modifier.size(32.dp)) {
-            val s = size.minDimension
-            drawRoundRect(
-                color = theme.background.copy(alpha = 0.85f),
-                cornerRadius = CornerRadius(s * 0.2f),
-            )
-            drawRoundRect(
-                color = color,
-                cornerRadius = CornerRadius(s * 0.2f),
-                style = Stroke(width = s * 0.06f),
-            )
-            val p = Path().apply {
-                moveTo(s * 0.5f, s * 0.22f)
-                lineTo(s * 0.78f, s * 0.48f)
-                lineTo(s * 0.7f, s * 0.48f)
-                lineTo(s * 0.7f, s * 0.78f)
-                lineTo(s * 0.3f, s * 0.78f)
-                lineTo(s * 0.3f, s * 0.48f)
-                lineTo(s * 0.22f, s * 0.48f)
-                close()
-            }
-            drawPath(p, color)
-        }
-    }
-}
-
-/**
- * Deslizador sencillo con aspecto de terminal (sin Material).
- * Accesible: expone rango y acción setProgress para TalkBack.
- */
-@Composable
-fun TermSlider(
-    value: Float,
-    range: ClosedFloatingPointRange<Float>,
-    theme: TerminalTheme,
-    label: String,
-    onValueChange: (Float) -> Unit,
-    onValueChangeFinished: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var widthPx by remember { mutableIntStateOf(1) }
-    val change by rememberUpdatedState(onValueChange)
-    val finished by rememberUpdatedState(onValueChangeFinished)
-    val fraction = ((value - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
-
-    fun valueAt(x: Float): Float {
-        val f = (x / widthPx.coerceAtLeast(1)).coerceIn(0f, 1f)
-        return (range.start + f * (range.endInclusive - range.start)).roundToInt().toFloat()
-    }
-
-    Canvas(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(48.dp)
-            .onSizeChanged { widthPx = it.width }
-            .semantics {
-                contentDescription = label
-                stateDescription = "${value.roundToInt()}"
-                progressBarRangeInfo = ProgressBarRangeInfo(value, range, steps = 0)
-                setProgress { target ->
-                    change(target.coerceIn(range.start, range.endInclusive).roundToInt().toFloat())
-                    finished()
-                    true
-                }
-            }
-            .pointerInput(range) {
-                awaitEachGesture {
-                    val down = awaitFirstDown()
-                    change(valueAt(down.position.x))
-                    down.consume()
-                    while (true) {
-                        val ev = awaitPointerEvent()
-                        val c = ev.changes.firstOrNull { it.id == down.id } ?: break
-                        if (!c.pressed) break
-                        change(valueAt(c.position.x))
-                        c.consume()
-                    }
-                    finished()
-                }
-            },
-    ) {
-        val cy = size.height / 2
-        val r = 9.dp.toPx()
-        val usable = size.width
-        drawLine(theme.dim, Offset(0f, cy), Offset(usable, cy), strokeWidth = 3.dp.toPx())
-        drawLine(theme.foreground, Offset(0f, cy), Offset(usable * fraction, cy), strokeWidth = 3.dp.toPx())
-        val cx = (usable * fraction).coerceIn(r, usable - r)
-        drawRect(theme.cursor, topLeft = Offset(cx - r * 0.6f, cy - r), size = Size(r * 1.2f, r * 2))
     }
 }
 
@@ -250,9 +120,4 @@ fun TermTopBar(title: String, theme: TerminalTheme, onBack: () -> Unit, backLabe
         Spacer(Modifier.width(8.dp))
         TermLabel(title, theme, color = theme.dim, size = 15, maxLines = 2, modifier = Modifier.weight(1f))
     }
-}
-
-@Composable
-fun Swatch(color: Color, modifier: Modifier = Modifier) {
-    Box(modifier.size(14.dp).background(color, RoundedCornerShape(2.dp)))
 }

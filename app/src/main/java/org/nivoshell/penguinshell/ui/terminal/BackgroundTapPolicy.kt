@@ -14,9 +14,6 @@ object BackgroundTapPolicy {
 
     fun isDoubleTap(elapsedSinceLastUpMs: Long, distancePx: Float, timeoutMs: Long, slopPx: Float): Boolean =
         elapsedSinceLastUpMs in 0..timeoutMs && distancePx < slopPx * 4f
-
- /** El doble toque no tiene efecto: ni clear, ni paleta, ni un segundo Intro. */
-    fun runReserved() {}
 }
 
 /**

@@ -204,57 +204,6 @@ fun Modifier.outputGestures(
 }
 
 /**
- * 1.2.0: deslizar a la derecha en cualquier punto de la zona equivale a Tab ([onAccept]):
- * solo rellena la línea, nunca ejecuta. No arranca en las franjas laterales del gesto
- * «atrás» del sistema ni en la esquina de pánico (arriba a la derecha). Escucha en la
- * pasada Main: si un hijo ya consumió el gesto (línea de órdenes, scroll horizontal), no
- * hace nada; así no se dispara dos veces.
- */
-fun Modifier.swipeRightToAccept(onAccept: () -> Unit): Modifier = composed {
-    val accept by rememberUpdatedState(onAccept)
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val dir = androidx.compose.ui.platform.LocalLayoutDirection.current
-    val gestures = WindowInsets.systemGestures
-    val edgeLeft by rememberUpdatedState(gestures.getLeft(density, dir).toFloat())
-    val edgeRight by rememberUpdatedState(gestures.getRight(density, dir).toFloat())
-    pointerInput(Unit) {
-        val threshold = 40.dp.toPx()
-        val corner = GestureMap.PANIC_CORNER_DP.dp.toPx()
-        awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Main)
-            if (down.type != PointerType.Touch) return@awaitEachGesture
-            val left = edgeLeft
-            val right = size.width - edgeRight
-            val p = down.position
-            if (p.x < left || p.x > right) return@awaitEachGesture
-            if (p.x > size.width - corner && p.y < corner) return@awaitEachGesture
-            var dx = 0f
-            var dy = 0f
-            var fired = false
-            while (true) {
-                val ev = awaitPointerEvent(PointerEventPass.Main)
-                if (ev.changes.count { it.pressed } > 1) return@awaitEachGesture
-                val c = ev.changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
-                if (!c.pressed) return@awaitEachGesture
-                if (fired) { c.consume(); continue }
-                if (c.isConsumed) return@awaitEachGesture
-                val d = c.position - c.previousPosition
-                dx += d.x
-                dy += d.y
-                if (dx > threshold && dx > abs(dy) * 1.5f) {
-                    accept()
-                    fired = true
-                    c.consume()
-                } else if (abs(dy) > threshold && abs(dy) > abs(dx)) {
-                    return@awaitEachGesture // scroll vertical
-                }
-            }
-        }
-    }
-}
-
-
-/**
  * política de los deslizamientos horizontales de toda la zona de salida (derecha =
  * autocompletar, izquierda = borrar). Pura y probada en JVM. En el móvil la derecha solo
  * iba sobre la línea (la mitad derecha de la salida consumía todo en la pasada Main y la derecha-
@@ -363,7 +312,6 @@ fun Modifier.horizontalLineSwipes(
         }
     }
 }
-
 
 /** Resultado de un paso del detector de deslizamiento vertical para historial. */
 enum class HistorySwipeAction {
@@ -538,7 +486,7 @@ class VerticalHistorySwipeDetector(
 
 /**
  * 1.2.4: deslizar arriba ([onHistoryPrev]) o abajo ([onHistoryNext]) para recorrer el historial
- * de órdenes sin romper el scroll con mucha salida, ni `swipeRightToAccept`, ni pellizco ni pánico.
+ * de órdenes sin romper el scroll con mucha salida, ni pellizco ni pánico.
  *
  * - En la zona de salida (`LazyColumn`) se usa con [pass] = [PointerEventPass.Initial] y
  * [canScrollBackward]/[canScrollForward] conectados al `LazyListState`: si la lista puede
@@ -674,7 +622,6 @@ fun Modifier.swipeVerticalHistory(
         }
     }
 }
-
 
 /**
  * pellizco a dos dedos para el tamaño de fuente. Escucha en la pasada Initial y

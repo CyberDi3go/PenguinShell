@@ -92,7 +92,7 @@ class SetCommand : Command {
             val key = ConfigSchema.find(keyName) ?: return Outcome.Invalid("set: clave desconocida '${keyName.take(40)}'")
             val raw = rawValue.trim()
             if (key.name == "notifications" && key.parse(raw) == null && !raw.equals("default", true)) {
-                return Outcome.Invalid("set: notifications no está disponible en esta versión (volverá en la 2.0)")
+                return Outcome.Invalid("set: el launcher no lee las notificaciones de Android, así que notifications siempre está en off")
             }
             val value = if (raw.equals("default", true)) key.default() else key.parse(raw)
                 ?: return Outcome.Invalid("set: valor no válido para ${key.name}: '${raw.take(40)}' (${key.allowed})")

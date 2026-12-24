@@ -200,7 +200,6 @@ class TerminalEngineImpl(
 
     private companion object {
         const val STATE_PREFS = "logic_state"
-        const val KEY_LEGEND = "legend_v110_shown"
         const val KEY_START_V28 = "start_hint_v28_shown"
     }
 

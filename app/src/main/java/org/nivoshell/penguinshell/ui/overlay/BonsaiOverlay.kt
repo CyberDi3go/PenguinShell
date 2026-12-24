@@ -131,11 +131,6 @@ class BonsaiEngine(
         return moved
     }
 
-    fun cellAt(x: Int, y: Int): Cell? {
-        if (x !in 0 until safeCols || y !in 0 until safeRows) return null
-        return grid[y * safeCols + x]
-    }
-
     private fun setCell(x: Int, y: Int, ch: Char, kind: BonsaiCellKind, shade: Int) {
         if (x !in 0 until safeCols || y !in 0 until safeRows) return
         val c = grid[y * safeCols + x]

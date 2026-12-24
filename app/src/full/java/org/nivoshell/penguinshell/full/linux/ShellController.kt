@@ -464,6 +464,7 @@ class ShellController(
         if (tail.length > 256) tail.delete(0, tail.length - 256)
     }
     private fun askingPassword(): Boolean = PASSWORD_TAIL.containsMatchIn(tail)
+    private fun askingChoice(): Boolean = CHOICE_TAIL.containsMatchIn(tail) && raw.echoEnabled() == true
 
  /** Línea en curso (lo emitido desde el último salto de línea): para cerrarla con la marca de prompt. */
     private val openLine = StringBuilder()
@@ -539,7 +540,8 @@ class ShellController(
             phase == LinuxPhase.FREE && !hidden -> true
  // tras `sudo`/`su`/`passwd`… y hasta la siguiente marca válida, lo tecleado
  // por adelantado puede ser una contraseña aunque el programa aún no haya quitado el eco.
-            secretRisk -> false
+            // Una pregunta con eco («¿Desea continuar? [S/n]») se contesta a la vista.
+            secretRisk && !askingChoice() -> false
             else -> null
         }
     } ?: raw.echoEnabled()
@@ -704,6 +706,8 @@ class ShellController(
 
         private val CSI = Regex("\u001b\\[[0-9;?]*[ -/]*[@-~]")
         private val PASSWORD_TAIL = Regex("(?i)(password|passphrase|contrase\u00f1a|clave)[^\\n]*:\\s*$")
+        /** `[S/n]`, `(y/N)?` o `(yes/no/[fingerprint])?` al final de lo que ha escrito el programa. */
+        private val CHOICE_TAIL = Regex("[\\[(]\\p{L}{1,8}(/\\[?\\p{L}{1,15}]?){1,3}[])][?:]? *$")
         const val ROOT_WINDOW_MS = 30_000L
         const val HIDDEN_TIMEOUT_MS = 5_000L
  /** El primer arranque en frío de proot puede pasar de 5 s: antes de tiempo se vería el prompt propio de bash. */
