@@ -146,6 +146,9 @@ private fun SessionPage(act: PanelActions) {
         Tiles(open(Glyph.Server, "Servidores SSH", "ssh"), open(Glyph.Activity, "Procesos", "tasks"),
             open(Glyph.Kits, "Instalar herramientas", "kits"))
     }
+    Section("Jugar") {
+        Tiles(open(Glyph.Pad, "Juegos y mando", "games"))
+    }
     Section("Texto entre Debian y Android") {
         Tiles(TileSpec(Glyph.Copy, "Copiar selección", act.copy), TileSpec(Glyph.Paste, "Pegar", act.paste),
             TileSpec(Glyph.Texts, "Mis textos", act.texts))
@@ -304,6 +307,17 @@ private fun ControlPage(options: DesktopOptions, act: PanelActions) {
     }
     Section("Gestos con tres dedos", "A los lados cambias de escritorio. Hacia arriba ves las ventanas y hacia abajo el fondo. " +
         "Un toque hace el clic central. El botón del S Pen hace clic derecho.") { }
+    val connected by DesktopPads.connected.collectAsState()
+    Section("Mando", when {
+        connected.isEmpty() -> "Conecta uno por Bluetooth o por cable. Vale casi cualquiera."
+        options.gamepad == DesktopPads.GAMES -> "El mando solo llega a los juegos."
+        options.gamepad == DesktopPads.DESKTOP -> "El mando siempre mueve el puntero."
+        else -> "En un juego, controla el juego. Fuera de él, la palanca izquierda mueve el puntero, A hace clic, B clic derecho, " +
+            "X abre el teclado e Y el menú."
+    }) {
+        connected.forEach { Label(it, 14, muted, align = TextAlign.Start, modifier = Modifier.padding(start = 3.dp)) }
+        Choices(listOf("Automático", "Solo juegos", "Solo puntero"), options.gamepad) { options.gamepad = it }
+    }
     Section("Entre Debian y Android") {
         Toggle("Portapapeles automático", if (options.clipboard) "Lo copiado en un lado se pega en el otro. No copies contraseñas."
             else "El texto solo pasa cuando pulsas Copiar o Pegar.", options.clipboard) { options.clipboard = it }

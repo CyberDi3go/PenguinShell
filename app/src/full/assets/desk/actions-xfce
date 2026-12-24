@@ -61,6 +61,7 @@ case "$1" in
     [[ $part != admin ]] || part=
     exec xfce4-terminal --disable-server --title='Penguin Administración' \
         -x /bin/bash "$DESK/admin-xfce" ${part:+"$part"} ;;
+  games) exec xfce4-terminal --disable-server --title='Penguin Juegos' -x /bin/bash "$DESK/games-xfce" ;;
   settings) exec xfce4-settings-manager ;;
   calculator) exec galculator ;;
   tasks) exec xfce4-taskmanager ;;

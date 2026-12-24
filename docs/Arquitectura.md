@@ -19,6 +19,7 @@ Las rutas de esta tabla parten de [app/src/main/java/org/nivoshell/penguinshell]
 | Colisiones, giros, formaciones o acelerómetro | `ui/mobile/Flow.java`, `TiltInput.java` | `Squash.java`, `Links.java`, `Sparks.java`, `MobilePacing.java`, `CollisionFeedback.java`, `DrawerReveal.java` y `BackgroundSwipe.java` |
 | Texto, color e historial | `ui/linux/LinuxSessionController.kt` | `ui/linux/VtScreen.kt`, `ui/linux/SessionLineAssembler.kt` y `ui/tabs/TabScreen.kt` |
 | Visor y entrada de Xfce | `ui/desktop/DesktopHost.kt`, `DesktopSurface.java` | `DesktopWire.java`, `DesktopRaster.java` y `DesktopInput.java` |
+| Mandos del modo PC | `ui/desktop/DesktopPads.kt`, `PadServer.kt` | `PadState.kt`, `PadPointer.kt`, `SteamReport.kt` y, en Debian, `packaging/pad.c` |
 
 Las interfaces compartidas están en [api](../app/src/main/java/org/nivoshell/penguinshell/api). El proveedor de Linux, la instalación de Debian y las copias de seguridad pertenecen a [Full](../app/src/full/java/org/nivoshell/penguinshell/full). Mantén las llamadas a Linux detrás del proveedor para que [Play](../app/src/play) pueda compilar sin Debian. El código nativo y la receta del sistema invitado se mantienen en [native](../native) y [packaging](../packaging).
 

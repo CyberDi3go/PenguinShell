@@ -12,6 +12,18 @@ Consulta también la [guía del código](docs/Arquitectura.md) y las [mediciones
 
 Las cuatro bibliotecas ARM64 ya están en el árbol. Compruébalas con `sha256sum --check packaging/native.sha256`. Para reconstruirlas, [el script nativo](native/build-native.sh) obtiene PRoot 5.5.0 y talloc 2.5.0 de sus proyectos originales y verifica sus sumas SHA-256 antes de aplicar los parches. Si hay GPG, comprueba también la firma de talloc. Las pruebas de PRoot descargan el mismo archivo oficial en `native/sources/` en la primera ejecución. Esta caché se genera localmente. Consulta las [fuentes y licencias](THIRD_PARTY_NOTICES.md).
 
+## Mandos del modo PC
+
+`app/src/full/assets/desk/ps-pad.so` se compila de [pad.c](packaging/pad.c). Durante el escritorio ocupa el lugar de `ps-accept.so`, cuyo trabajo también hace. Con GCC 13.3 para ARM64:
+
+```sh
+aarch64-linux-gnu-gcc -shared -fPIC -O2 -Wall -Wextra -Werror -D_FORTIFY_SOURCE=2 -fstack-protector-strong \
+    -fvisibility=hidden -Wl,-z,relro,-z,now,-z,noexecstack,-z,max-page-size=16384 -s \
+    -o app/src/full/assets/desk/ps-pad.so packaging/pad.c
+```
+
+SHA-256: `1407402c8dcd466c1b762dd27c1182505fcafdf8a29ba7a8b438b3f5fe6b1d6f`
+
 ## Imagen de Debian
 
 Git contiene la receta de la imagen, el [inventario de paquetes](packaging/packages.tsv) y el [índice de fuentes de Debian](packaging/SOURCES.md). La compilación Full necesita tres recursos en `app/src/full/assets/` que se preparan localmente.

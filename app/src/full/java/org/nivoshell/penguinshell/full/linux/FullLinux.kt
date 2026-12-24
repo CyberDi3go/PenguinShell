@@ -450,6 +450,7 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
         }
         for (name in listOf("start-xfce", "session-xfce", "actions-xfce", "icons-xfce", "office-xfce",
             "backdrop-xfce", "panel-xfce", "admin-xfce", "sound-xfce", "browse-xfce", "style-xfce",
+            "games-xfce", "game-xfce", "pad-test.py", "ps-pad.so",
             "arrange.py", "penguin.css", "terminal.xml",
             "dusk.svg", "tide.svg", "aurora.svg", "eclipse.svg", "panel.xml", "xsettings.xml", "wallpaper.svg", "xfwm4.xml")) {
             val tmp = File.createTempFile("prepare", ".part", dir)
@@ -467,6 +468,14 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
         }
         check(memory.mkdir() && ProotCommand.safeTmpDir(dir, memory))
         ownerOnly(memory)
+        // Game controllers. The app creates one socket here for each one, see PadServer.
+        val pads = File(dir, "input")
+        if (pads.exists()) {
+            check(ProotCommand.safeTmpDir(dir, pads))
+            FileTree.deleteRecursively(pads)
+        }
+        check(pads.mkdir() && ProotCommand.safeTmpDir(dir, pads))
+        ownerOnly(pads)
         // Keep /proc/self (especially status, maps and fd) live. Only supply
         // the missing version line. Never include device or build identifiers.
         val release = Regex("""^[0-9]+[.][0-9]+(?:[.][0-9]+)?""")

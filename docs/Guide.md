@@ -216,6 +216,7 @@ Type `xfce` at the launcher or select **Ajustes → Linux → Abrir Xfce**. Open
 | `writer` · `calc` · `impress` · `draw` | Installed LibreOffice module |
 | `buscar` · `ajustes` · `procesos` · `calculadora` | Finder, settings, task manager or calculator |
 | `mosaico` · `terminales` | Tile the open windows, or open four terminals in a grid |
+| `juegos` | Install games and emulators from Debian, and test the controller |
 | `ssh` · `administrar` · `sonido` | Connect to a server, administration tools or sound setup |
 | `status` · `stop` · `help` | Session status, confirmed shutdown or help |
 
@@ -239,6 +240,8 @@ The viewer stops requesting frames in the background. Linux programs can continu
 **Saved texts and links.** **Mis textos** keeps up to 30 one-line commands. Tap one to type it at the cursor. It never presses Enter, and it is not meant for passwords. When a Debian program opens a web address and no browser is installed in Debian, Penguin Shell shows the address and asks before opening it in Android.
 
 **Servers.** **Más → Sesión → Servidores SSH** lists the hosts in `~/.ssh/config` or accepts `user@server:port`. The same menu copies your key to a server and installs optional tool sets such as Remmina, nmap, FileZilla and Ansible. APT shows the size and asks first. Android does not grant raw network access, so some nmap and mtr modes can fail.
+
+**Games and controllers.** Connect a controller to Android by Bluetooth or cable. DualSense, DualShock 4, Xbox 360 (cable), Xbox One, Xbox Series and almost any other that Android recognizes work, up to four at once. Games see an Xbox 360 controller, so they show its buttons. Outside a game the left stick moves the pointer, the right one scrolls, A clicks, B right-clicks, X opens the keyboard and Y the Xfce menu. Change this in **Más → Control → Mando**. **Más → Sesión → Juegos y mando**, or `xfce juegos`, installs groups of games from the official Debian repositories after you confirm: RetroArch, ares and PCSX-R, ScummVM and DOSBox, Freedoom, platformers, strategy and SuperTuxKart. From a terminal, start games with `juego program`. Debian draws with the processor, so classic consoles, 2D, adventures and strategy fit best and simple 3D is slow. Steam, Windows games and modern 3D are not viable: stream those from a PC with Steam Link or Moonlight for Android. Steam Controllers work over a cable or their USB receiver after Android asks for permission. That part is experimental and has not been tested with a real one. Over Bluetooth they act as a mouse and keyboard.
 
 **Sound.** It is optional. **Más → Control → Volumen y sonido** installs PulseAudio in Debian. There is no microphone access.
 

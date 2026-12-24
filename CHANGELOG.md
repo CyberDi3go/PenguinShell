@@ -1,6 +1,10 @@
 # Cambios
 
-## Sin publicar · Después de la compilación 52
+## Penguin Shell 2.1.0 Beta · Compilación 53
+
+[Notas de la versión](docs/Release-2.1.0-beta.md) · [Verificación](RELEASE.md) · [Compilación](BUILD.md)
+
+Se instala encima de la compilación 52 y conserva los datos.
 
 **Móvil**
 
@@ -24,9 +28,12 @@
 - Con el fondo de Android, los menús se apoyan en un velo hecho con los colores principales del fondo. Funciona sin permisos y también donde el sistema no deja desenfocar lo que hay detrás de una app.
 - Al actualizar desde la compilación 52 se activan una sola vez la sombra, las conexiones, la vibración al chocar y la onda al tocar el fondo. La elasticidad solo cambia si tenía el valor de fábrica, y tocar dos veces el fondo solo acerca los iconos si no hacía nada.
 
-## Penguin Shell 2.1.0 Beta · Compilación 52
+**Modo PC**
 
-[Notas de la versión](docs/Release-2.1.0-beta.md) · [Verificación](RELEASE.md) · [Compilación](BUILD.md)
+- Compatibilidad con mandos (DualSense, DualShock, Xbox y otros) en los juegos de Debian, con vibración. Fuera de un juego mueven el puntero. Los Steam Controller por USB son experimentales.
+- Menú de juegos y emuladores de Debian que se instalan por grupos, con prueba del mando (`xfce juegos`).
+
+## Penguin Shell 2.1.0 Beta · Compilación 52
 
 **Instalación**
 

@@ -341,6 +341,7 @@ Mira puertos solo en equipos tuyos o para los que tengas permiso.
 | `xfce fotos` o `xfce pdf` | Abre el visor de imágenes o muestra opciones para abrir un PDF. |
 | `xfce buscar`, `xfce ajustes`, `xfce procesos`, `xfce calculadora` | Abre una utilidad del escritorio. |
 | `xfce mosaico` o `xfce terminales` | Reparte las ventanas abiertas o abre cuatro terminales en cuadrícula. |
+| `xfce juegos` | Instala juegos y emuladores de Debian y prueba el mando. |
 | `xfce ssh`, `xfce administrar`, `xfce sonido` | Conecta a un servidor, abre las herramientas de administración o activa el sonido. |
 | `xfce status` | Consulta si la sesión sigue viva. |
 | `xfce stop` | Pide confirmación para cerrar Xfce. Guarda primero los documentos. |
@@ -507,6 +508,29 @@ Abre **Más → Sesión → Servidores SSH** o escribe `xfce ssh`. El menú **Pe
 - **Instalar herramientas** agrupa programas de Debian: básicas (ssh, tmux, htop), redes (dig, mtr, nmap), escritorio remoto (Remmina con RDP y VNC), archivos remotos (FileZilla y Meld), Firefox, datos y registros, y Ansible. APT enseña el tamaño y pide confirmación antes de descargar.
 
 Android no concede acceso de administrador a la red. Las funciones de nmap y mtr que lo exigen pueden fallar.
+
+### Juegos y mandos
+
+Conecta el mando a Android por Bluetooth o por cable. Sirven DualSense, DualShock 4, Xbox 360 por cable, Xbox One, Xbox Series y casi cualquier otro que Android reconozca, hasta cuatro a la vez. No hay que instalar nada en Debian. Todos los juegos lo ven como un mando de Xbox 360, el que mejor conocen, así que los botones de la pantalla serán los de Xbox. El juego puede hacer vibrar los mandos a los que Android llega.
+
+Con el mando en **Automático**, los botones van al juego que esté abierto. Si no hay ninguno, mueven el escritorio:
+
+| Mando | En el escritorio |
+| --- | --- |
+| Palanca izquierda | Mueve el puntero. Con el gatillo izquierdo va más despacio. |
+| Palanca derecha | Desplaza la página. |
+| A, B y pulsar la palanca derecha | Clic, clic derecho y clic central. |
+| X · Y | Teclado de Android · menú de Xfce. |
+| Cruceta, Start, Select | Flechas, Intro y Escape. |
+| LB · RB | Página anterior · siguiente. |
+
+Cámbialo en **Más → Control → Mando**. **Solo puntero** ayuda con los juegos que no usan mando.
+
+**Más → Sesión → Juegos y mando**, o `xfce juegos`, abre un menú con grupos para instalar: consolas clásicas (RetroArch), más consolas (ares y PCSX-R), aventuras y MS-DOS (ScummVM y DOSBox), Freedoom, plataformas, estrategia y SuperTuxKart. Todo sale de los repositorios oficiales de Debian y APT enseña el tamaño y pide confirmación antes de descargar. RetroArch y Freedoom quedan listos para el mando. En ares y PCSX-R se elige la primera vez qué hace cada botón. Los programas que leen `/dev/input/js0` o preguntan a udev, como Mednafen, no ven el mando. También puedes **probar el mando** y ver qué recibe Debian. Desde una terminal, abre los juegos con `juego programa`.
+
+Debian dibuja con el procesador, sin el chip gráfico. Las consolas clásicas, las aventuras, MS-DOS, la estrategia y los juegos en 2D son los más adecuados. El 3D sencillo va justo. Steam, los juegos de Windows y el 3D moderno no son viables: para esos, juega a distancia desde un PC con Steam Link o Moonlight en Android.
+
+**Steam Controller.** El de 2015 y el de 2026 funcionan por cable o con su receptor USB. Si tu Android no los reconoce por sí solo, Penguin Shell pide permiso para usar ese aparato. Por Bluetooth se comportan como un ratón y un teclado. Esta parte está sin probar con un mando real y es experimental.
 
 ### Sonido
 
