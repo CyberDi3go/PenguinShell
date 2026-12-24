@@ -46,7 +46,11 @@ internal object StudioSearch {
             Label("Fondo de Móvil", "temas paletas ambiente foto imagen galería wallpaper inicio táctil pantalla cajón desenfoque blur oscuridad niebla dunas órbita aurora luces dinámico animado")
         ),
         StudioSection.Motion to listOf(
-            Label("Gravedad", "móvil iconos movimiento física inercia inclinación rebote acelerómetro"),
+            Label("Cómo se mueven", "móvil iconos bolitas flotar gravedad orden cuadrícula órbita movimiento física inercia inclinación rebote acelerómetro"),
+            Label("Elasticidad", "móvil iconos bolitas goma aplastar gelatina rebote estirar"),
+            Label("Imán y onda al tocar el fondo", "móvil iconos bolitas mantener pulsado juntar atraer empujar gestos"),
+            Label("Líneas entre iconos", "móvil bolitas conexiones red nodos enlaces"),
+            Label("Máxima fluidez", "móvil 120 Hz 90 FPS fotogramas suave rendimiento"),
             Label("Intensidad del movimiento", "móvil iconos fuerza impulso velocidad"),
             Label("Sensibilidad al agitar", "móvil iconos acelerómetro agitación sacudida impulso golpe vibrar caminar"),
             Label("Luz en movimiento", "móvil iconos estela reflejo destello iluminación"),

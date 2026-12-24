@@ -379,7 +379,7 @@ internal fun MobileMotionControls(vm: TerminalViewModel, s: TerminalSettings) {
 }
 
 @Composable
-private fun MotionSlider(title: String, saved: Int, range: IntRange, hint: String, save: (Int) -> Unit) {
+internal fun MotionSlider(title: String, saved: Int, range: IntRange, hint: String, save: (Int) -> Unit) {
     var draft by remember(saved) { mutableStateOf<Int?>(null) }
     val value = draft ?: saved
     val accent = LocalTint.current

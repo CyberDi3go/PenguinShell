@@ -9,7 +9,7 @@ public final class MobilePacingTest {
         MobilePacing p = new MobilePacing();
         for (float hz : new float[]{60, 59.94f, 90, 120, 144, 165, 240}) {
             for (boolean saving : new boolean[]{true, false}) {
-                p.configure(hz, saving);
+                p.configure(hz, saving, false, 0);
                 assertTrue(p.idleDelay > p.activeDelay);
                 float rate = hz / (1 + (int)(p.activeDelay * hz / 1000));
                 float idle = hz / (1 + (int)(p.idleDelay * hz / 1000));
@@ -23,7 +23,7 @@ public final class MobilePacingTest {
             }
         }
         for (float hz : new float[]{0, -20, Float.POSITIVE_INFINITY, Float.NaN, 900}) {
-            p.configure(hz, false);
+            p.configure(hz, false, true, 0);
             assertEquals(0, p.activeDelay);
             assertEquals(25, p.idleDelay);
         }

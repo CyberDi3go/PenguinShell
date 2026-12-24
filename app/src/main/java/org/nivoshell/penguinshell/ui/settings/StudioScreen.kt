@@ -1478,17 +1478,20 @@ private fun MobileOptions(
     }
     Glass(StudioSection.Motion) {
         SectionTitle("Movimiento")
-        Toggle("Gravedad", s.mobileGravity) { on -> vm.updateSettings { it.copy(mobileGravity = on) } }
+        MobileMotionStyle(vm, s)
         Type(when {
             !s.anim -> "Activa las animaciones en Fondo para que los iconos se muevan."
             !LocalAnimationsEnabled.current -> "Los iconos permanecen quietos mientras Android tenga las animaciones desactivadas."
-            s.mobileShakeSensitivity == 0 -> if (s.mobileGravity)
+            s.mobileShakeSensitivity == 0 && (s.mobileGravity || s.mobileLayout == "free") -> if (s.mobileGravity)
                 "Los iconos caen al inclinar el móvil. Arrastra uno para lanzarlo."
                 else "Los iconos flotan despacio. Arrastra uno para lanzarlo."
             s.mobileGravity -> "Los iconos caen al inclinar el móvil. Una sacudida los impulsa y al apoyarse se detienen."
+            s.mobileLayout == "order" -> "Cada icono tiene su sitio en una cuadrícula y vuelve a él con un muelle. En reposo no gasta batería. El cajón también queda ordenado."
+            s.mobileLayout == "orbit" -> "Los iconos recorren carriles alrededor de la pantalla. El cajón queda ordenado para encontrar las apps."
             else -> "Los iconos flotan despacio. Agita el móvil para impulsarlos o arrastra y suelta uno para lanzarlo."
         }, 13, mist)
         MobileMotionControls(vm, s)
+        MobileBallControls(vm, s)
         Toggle("Luz en movimiento", s.mobileMotionLight) { on ->
             vm.updateSettings { it.copy(mobileMotionLight = on) }
         }
@@ -1502,7 +1505,7 @@ private fun MobileOptions(
                 vm.updateSettings { it.copy(mobileReduceFps = on) }
             }
             Type(if (s.mobileReduceFps) "Con el ahorro de Android, hasta 30 FPS en movimiento y 15 en flote lento."
-                else "Los iconos mantienen el ritmo normal con el ahorro de Android. Hasta 60 FPS al moverse y 30 al flotar.", 13, mist)
+                else "Los iconos siguen a buen ritmo con el ahorro de Android. Hasta 60 FPS al moverse y 30 al flotar.", 13, mist)
         }
         Toggle("Pausar con ahorro de batería", s.mobilePauseOnSaver) { on ->
             vm.updateSettings { it.copy(mobilePauseOnSaver = on) }
@@ -1531,7 +1534,8 @@ private fun MobileOptions(
         s.mobileShakeSensitivity != defaults.mobileShakeSensitivity ||
         s.mobileStatusBar != defaults.mobileStatusBar || s.mobileCollisionHaptics != defaults.mobileCollisionHaptics ||
         s.mobileMotionLight != defaults.mobileMotionLight || s.mobileDrawerButton != defaults.mobileDrawerButton ||
-        s.mobileSearchButton != defaults.mobileSearchButton || s.mobileReduceFps != defaults.mobileReduceFps
+        s.mobileSearchButton != defaults.mobileSearchButton || s.mobileReduceFps != defaults.mobileReduceFps ||
+        s.withDefaultBalls() != s
     Chip("Restablecer ajustes de Móvil", modifier = Modifier.fillMaxWidth(), enabled = changed) {
         vm.updateSettings {
             it.copy(mobileIconSize = defaults.mobileIconSize, mobileGravity = defaults.mobileGravity,
@@ -1540,7 +1544,7 @@ private fun MobileOptions(
                 mobileShakeSensitivity = defaults.mobileShakeSensitivity,
                 mobileStatusBar = defaults.mobileStatusBar, mobileCollisionHaptics = defaults.mobileCollisionHaptics,
                 mobileMotionLight = defaults.mobileMotionLight, mobileDrawerButton = defaults.mobileDrawerButton,
-                mobileSearchButton = defaults.mobileSearchButton, mobileReduceFps = defaults.mobileReduceFps)
+                mobileSearchButton = defaults.mobileSearchButton, mobileReduceFps = defaults.mobileReduceFps).withDefaultBalls()
         }
     }
 }

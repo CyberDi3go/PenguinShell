@@ -212,6 +212,16 @@ data class TerminalSettings(
     val mobileReduceFps: Boolean = false,
     /** 0 suppresses sensor impulses without changing gravity or touch. */
     val mobileShakeSensitivity: Int = 100,
+    /** Icon arrangement while gravity is off: free|order|orbit (`set icon-layout`). */
+    val mobileLayout: String = "free",
+    /** How much an icon flattens and wobbles. 0 keeps every icon rigid. */
+    val mobileElasticity: Int = 80,
+    /** Up to 120 fps during gestures and fast motion on screens that support it. */
+    val mobileSmooth: Boolean = true,
+    /** Hold the background to gather the icons, tap it to push them away. */
+    val mobileFieldGestures: Boolean = true,
+    /** Lines between nearby icons on Home. */
+    val mobileLinks: Boolean = true,
 )
 
 /** Copia de seguridad e importación de la configuración (fichero local). LOGICA (data) lo implementa. */

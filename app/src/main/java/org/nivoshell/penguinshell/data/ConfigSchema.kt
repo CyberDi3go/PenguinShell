@@ -47,6 +47,8 @@ object ConfigSchema {
     val MOBILE_ICON_SIZES = 28..80
     val MOBILE_INTENSITIES = 60..140
     val SHAKE_SENSITIVITY = 0..150
+    val MOBILE_ELASTICITY = 0..100
+    val MOBILE_LAYOUTS = listOf("free", "order", "orbit")
 
     private fun scrollback(v: String): String? =
         v.trim().toIntOrNull()?.takeIf { it in MIN_SCROLLBACK..MAX_SCROLLBACK }?.toString()
@@ -124,6 +126,19 @@ object ConfigSchema {
             { s, v -> s.copy(mobileShakeSensitivity = v.toInt()) }),
         Key("icon-gravity", "on|off", "let mobile icons fall and roll", { b(it.mobileGravity) },
             ::onOff, { s, v -> s.copy(mobileGravity = v == "on") }),
+        Key("icon-layout", MOBILE_LAYOUTS.joinToString("|"), "how mobile icons arrange themselves without gravity",
+            { it.mobileLayout }, { v -> v.trim().lowercase().takeIf { it in MOBILE_LAYOUTS } },
+            { s, v -> s.copy(mobileLayout = v) }),
+        Key("icon-elasticity", "0-100", "how much mobile icons squash and wobble (0 is rigid)",
+            { it.mobileElasticity.toString() },
+            { v -> v.trim().toIntOrNull()?.takeIf { it in MOBILE_ELASTICITY }?.toString() },
+            { s, v -> s.copy(mobileElasticity = v.toInt()) }),
+        Key("icon-smooth", "on|off", "use up to 120 fps for mobile icons while they move fast", { b(it.mobileSmooth) },
+            ::onOff, { s, v -> s.copy(mobileSmooth = v == "on") }),
+        Key("icon-field", "on|off", "hold the mobile background to gather icons, tap it to push them", { b(it.mobileFieldGestures) },
+            ::onOff, { s, v -> s.copy(mobileFieldGestures = v == "on") }),
+        Key("icon-links", "on|off", "draw lines between nearby mobile icons", { b(it.mobileLinks) },
+            ::onOff, { s, v -> s.copy(mobileLinks = v == "on") }),
         Key("icon-haptics", "on|off", "haptic feedback when icons hit each other or the edges", { b(it.mobileCollisionHaptics) },
             ::onOff, { s, v -> s.copy(mobileCollisionHaptics = v == "on") }),
         Key("drawer-button", "on|off", "show an app drawer shortcut on mobile home", { b(it.mobileDrawerButton) },

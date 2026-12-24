@@ -200,6 +200,8 @@ class SettingsStoreImpl(context: Context) : SettingsStore {
             scrollback = s.scrollback.coerceIn(ConfigSchema.MIN_SCROLLBACK, ConfigSchema.MAX_SCROLLBACK),
             mobileIntensity = s.mobileIntensity.coerceIn(ConfigSchema.MOBILE_INTENSITIES),
             mobileShakeSensitivity = s.mobileShakeSensitivity.coerceIn(ConfigSchema.SHAKE_SENSITIVITY),
+            mobileElasticity = s.mobileElasticity.coerceIn(ConfigSchema.MOBILE_ELASTICITY),
+            mobileLayout = s.mobileLayout.takeIf { it in ConfigSchema.MOBILE_LAYOUTS } ?: "free",
             mobileIconSize = s.mobileIconSize.coerceIn(ConfigSchema.MOBILE_ICON_SIZES),
             gestureDoubleTap = "none",
             gestureLongPress = s.gestureLongPress.let { if (it == "palette") "copy" else it }.takeIf { it in ConfigSchema.GESTURE_ACTIONS } ?: "copy",
