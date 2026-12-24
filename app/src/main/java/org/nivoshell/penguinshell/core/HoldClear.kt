@@ -162,13 +162,11 @@ class ClearFader(private val doClear: () -> Unit, private val onFading: (Boolean
 }
 
 /**
- * paneles y ajustes: fundido con una escala mínima (solo capa). Con `set anim off`, al instante.
+ * paneles y ajustes: un fundido corto, sin movimiento. Con `set anim off`, al instante.
  */
 object PanelFx {
-    const val ENTER_MS = 240
-    const val EXIT_MS = 160
-    const val ENTER_SCALE = 0.97f
-    const val EXIT_SCALE = 0.985f
+    const val ENTER_MS = 160
+    const val EXIT_MS = 120
 
     fun enterMs(anim: Boolean): Int = if (anim) ENTER_MS else 0
     fun exitMs(anim: Boolean): Int = if (anim) EXIT_MS else 0

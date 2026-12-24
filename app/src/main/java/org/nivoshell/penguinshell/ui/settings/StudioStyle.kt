@@ -70,7 +70,7 @@ internal object StudioStyle {
     val factory: Map<String, String> = mapOf(
         "accent-source" to AccentMode.Preset.token, "accent" to StudioAccent.Mint.name,
         "glass" to "2", "glass-tone" to GlassTone.Medium.ordinal.toString(), "background" to "0", "background-pattern" to "0", "background-blur" to "12",
-        "background-shade" to "66", "background-motion" to "off", "mobile-background" to "0",
+        "background-shade" to "66", "background-motion" to "off", "mobile-background" to MobilePhoto.ANDROID.toString(),
         "mobile-blur" to "0", "mobile-shade" to "24", "crt-strength" to "2", "crt-speed" to "2",
         "crt-on" to "", "crt-off" to "", "monitor" to "off"
     )

@@ -61,7 +61,6 @@ private val stroke = GlassInk.line
 private val mint: Color @Composable get() = LocalTint.current
 
 // Keep terminal utilities searchable without a second list of settings.
-// Keep terminal utilities searchable without a second list of settings.
 private val descriptions = mapOf(
     "Ctrl+R" to "Buscar en el historial", "help" to "Ayuda", "man" to "Manual",
     "hide" to "Ocultar una aplicación", "unhide" to "Mostrar una aplicación oculta",
@@ -83,12 +82,12 @@ private fun SearchField(
     onSubmit: () -> Unit,
     edit: (String) -> Unit
 ) {
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(16.dp)
     var focused by remember { mutableStateOf(false) }
-    val outline = if (focused) mint.copy(alpha = .82f) else stroke
-    val icon = if (focused) mint else mist
+    val outline = if (focused) mist.copy(alpha = .6f) else Color.Transparent
+    val icon = mist
     Row(Modifier.fillMaxWidth().clip(shape).background(GlassInk.well)
-        .border(if (focused) 2.dp else 1.dp, outline, shape)
+        .border(1.dp, outline, shape)
         .heightIn(min = if (compact) 48.dp else 54.dp)
         .padding(start = if (compact) 8.dp else 15.dp, end = if (value.isEmpty()) 12.dp else 2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -163,9 +162,8 @@ private class IndexState(section: StudioSection? = null) {
 private fun ResultHeading(title: String, count: Int) {
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 5.dp).semantics(mergeDescendants = true) { heading() },
         horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
-        Type(title, 15, mist, FontWeight.SemiBold)
-        Type(count.toString(), 13, mint, FontWeight.SemiBold,
-            Modifier.background(mint.copy(alpha = .10f), CircleShape).padding(horizontal = 8.dp, vertical = 2.dp))
+        Type(title, 14, mist)
+        Type(count.toString(), 14, mist)
     }
 }
 
@@ -183,18 +181,21 @@ private class Chrome(
 }
 
 @Composable
-private fun TitleRow(page: StudioPage, iconDone: Boolean, showVersion: Boolean, lines: Int, back: () -> Unit, done: () -> Unit) {
+private fun TitleRow(page: StudioPage, iconDone: Boolean, lines: Int, back: () -> Unit, done: () -> Unit) {
     val home = page == StudioPage.Home
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
         if (!home) RoundAction("Atrás", click = back) { BackMark() }
         Column(Modifier.weight(1f)) {
-            if (showVersion) Type("Penguin Shell " + BuildConfig.VERSION_NAME, 13, mint, FontWeight.SemiBold)
             BasicText(page.title, Modifier.semantics { heading() },
-                style = TextStyle(color = snow, fontSize = if (home) 30.sp else 23.sp,
-                    lineHeight = if (home) 35.sp else 27.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.3).sp),
+                style = TextStyle(color = snow, fontSize = if (home) 28.sp else 21.sp,
+                    lineHeight = if (home) 35.sp else 27.sp, fontWeight = FontWeight.Medium),
                 maxLines = lines, overflow = TextOverflow.Ellipsis)
         }
-        if (iconDone) RoundAction("Listo", mint, done) { CheckMark(night) } else Chip("Listo", true, click = done)
+        if (iconDone) RoundAction("Listo", null, done) { CheckMark(mint) }
+        else Box(Modifier.clip(CircleShape).studioFocus(CircleShape).hand().clickable(role = Role.Button, onClick = done)
+            .heightIn(min = 48.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+            Type("Listo", 15, mint, FontWeight.Medium)
+        }
     }
 }
 
@@ -291,7 +292,7 @@ private fun Index(
                     if (result != null) open(result) else keyboard?.hide()
                 }, edit = index::edit)
             }
-            if (compact) RoundAction("Listo", mint, chrome.close) { CheckMark(night) }
+            if (compact) RoundAction("Listo", null, chrome.close) { CheckMark(mint) }
         }
     } }) { top ->
         LazyColumn(chrome.column, state = index.list, verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -299,7 +300,7 @@ private fun Index(
             if (sideBySide) item(key = "startup") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     Box(Modifier.weight(1f)) { StartupCard(vm, desktop, exit) }
-                    Box(Modifier.weight(1.2f)) { PageTiles(categories, ::summary, ::open) }
+                    Box(Modifier.weight(1.2f)) { SectionLinks(categories.map { it.copy(detail = summary(it.page)) }, ::open) }
                 }
             }
             // The sections come first. A search for the start mode shows its card on top.
@@ -311,7 +312,7 @@ private fun Index(
                 }
             }
             if (!sideBySide && categories.isNotEmpty()) item(key = "categories") {
-                if (q.isEmpty()) PageTiles(categories, ::summary, ::open) else SectionLinks(categories, ::open)
+                SectionLinks(if (q.isEmpty()) categories.map { it.copy(detail = summary(it.page)) } else categories, ::open)
             }
             if (startup && q.isEmpty() && !sideBySide) item(key = "startup") { StartupCard(vm, null, exit) }
             if (monitor) item(key = "performance") {
@@ -372,6 +373,9 @@ private fun Index(
             if (home && q.isEmpty() && !startup) item(key = "android") {
                 Chip("Elegir pantalla de inicio de Android", modifier = Modifier.fillMaxWidth(), click = exit)
             }
+            if (home && q.isEmpty()) item(key = "version") {
+                Type("Penguin Shell " + BuildConfig.VERSION_NAME, 12, mist, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+            }
             if (picks.isNotEmpty()) item(key = "cmd-title") { ResultHeading("Comandos", picks.size) }
             items(picks,key={"cmd-"+it.command}) {e->
                 Row(Modifier.fillMaxWidth().pane(RoundedCornerShape(20.dp))
@@ -397,27 +401,21 @@ private fun Index(
 }
 
 /**
- * The destination replaces the old page immediately. Only its display layer moves,
+ * The destination replaces the old page immediately. Only its display layer fades in,
  * so there is never a second search field, photo picker or Linux status collector.
  * Opening the whole sheet is animated separately by the host.
  */
 @Composable
-private fun Modifier.pageMotion(target: Any, forward: Boolean, animate: Boolean): Modifier {
+private fun Modifier.pageMotion(target: Any, animate: Boolean): Modifier {
     var running by remember(target) { mutableStateOf(animate) }
     if (!running) return this
     val progress = remember(target) { Animatable(0f) }
     LaunchedEffect(progress, animate) {
-        if (animate) progress.animateTo(1f, tween(200, easing = GlassEasing))
+        if (animate) progress.animateTo(1f, tween(GLASS_MS, easing = GlassEasing))
         running = false
     }
     if (!animate) return this
-    val leftToRight = LocalLayoutDirection.current == LayoutDirection.Ltr
-    val direction = if (forward == leftToRight) 1f else -1f
-    return graphicsLayer {
-        val remaining = 1f - progress.value
-        translationX = direction * remaining * 22.dp.toPx()
-        alpha = 1f - remaining * .5f
-    }
+    return graphicsLayer { alpha = progress.value }
 }
 
 @Composable
@@ -466,11 +464,11 @@ internal fun StudioScreen(vm: TerminalViewModel, settings: TerminalSettings, stu
     val options = StudioTab.on(page)
     val tab = tabs[page] ?: options.firstOrNull()
     val scroll = tab?.let { scrolls.getOrPut(it) { ScrollState(0) } }
-    val position: () -> Int = { scroll?.value ?: index.list.firstVisibleItemScrollOffset }
     val tone = if (opaque) GlassTone.Dense else studio.glassTone
+    // Android's wallpaper stays sharp behind the window, so it needs a thicker veil to be as quiet.
+    val veil = if (opaque) 1f else if (vm.mobileVisible && studio.androidWallpaper) maxOf(tone.veil, .9f) else tone.veil
     CompositionLocalProvider(LocalTint provides tint, LocalGlassTone provides tone) {
-        Box(Modifier.fillMaxSize().background(night.copy(alpha = if (opaque) 1f else tone.veil))) {
-            Ambience(tint, theme.palette[4], position)
+        Box(Modifier.fillMaxSize().background(night.copy(alpha = veil))) {
             BoxWithConstraints(Modifier.fillMaxSize().padding(start = insets.calculateStartPadding(direction),
                 end = insets.calculateEndPadding(direction), bottom = insets.calculateBottomPadding())) {
                 // TerminalApp already reserves the IME inset. On a landscape phone there
@@ -489,14 +487,13 @@ internal fun StudioScreen(vm: TerminalViewModel, settings: TerminalSettings, stu
                 val wide = page == StudioPage.Home && BuildConfig.FLAVOR == "full" &&
                     scale <= 1.3f && maxWidth >= (720 * scale.coerceAtLeast(1f)).dp
                 val chrome = Chrome(!opaque, inset, insets.calculateTopPadding(), if (wide) 960.dp else 640.dp, animations, ::close)
-                val showVersion = page == StudioPage.Home && height >= 580.dp && maxWidth >= 320.dp && scale <= 1.25f
                 val lines = if (height < 350.dp) 1 else 2
                 val title: @Composable () -> Unit = {
-                    TitleRow(page, StudioLayout.iconDone(width, scale, page != StudioPage.Home), showVersion, lines,
+                    TitleRow(page, StudioLayout.iconDone(width, scale, page != StudioPage.Home), lines,
                         back = { go(StudioPage.Home) }, done = ::close)
                 }
                 Box(Modifier.fillMaxSize().semantics { paneTitle = page.title }
-                    .pageMotion(page, page != StudioPage.Home, transitioned && animations)
+                    .pageMotion(page, transitioned && animations)
                     .onPreviewKeyEvent { event ->
                         if (hasSearch && event.isCtrlPressed && event.key == Key.F) {
                             if (event.type == KeyEventType.KeyDown) index.requester.requestFocus()
@@ -521,7 +518,7 @@ internal fun StudioScreen(vm: TerminalViewModel, settings: TerminalSettings, stu
                                 tabs[page] = next
                             }
                         } }) { top ->
-                            Page(vm, settings, studio, theme, image, tab, section, scroll, top, chrome, options)
+                            Page(vm, settings, studio, theme, image, tab, section, scroll, top, chrome)
                         }
                     }
                 }
@@ -533,18 +530,18 @@ internal fun StudioScreen(vm: TerminalViewModel, settings: TerminalSettings, stu
 @Composable
 private fun Page(
     vm: TerminalViewModel, s: TerminalSettings, studio: Studio, theme: TerminalTheme, image: ImageBitmap?,
-    tab: StudioTab, section: StudioSection?, scroll: ScrollState, top: Dp, chrome: Chrome, options: List<StudioTab>
+    tab: StudioTab, section: StudioSection?, scroll: ScrollState, top: Dp, chrome: Chrome
 ) {
     val focus = LocalFocusManager.current
     val jump = remember(tab, section) { section?.takeIf { it in tab.sections && tab.sections.size > 1 }?.let { StudioJump(it, scroll) } }
-    // Turning to another tab slides toward its side. The first one appears with the page itself.
-    val visited = remember { arrayOf(tab, tab) }
-    if (visited[1] != tab) { visited[0] = visited[1]; visited[1] = tab }
-    val forward = options.indexOf(tab) >= options.indexOf(visited[0])
+    // The first tab appears with the page itself. The others fade in.
+    val first = remember { tab }
+    var turned by remember { mutableStateOf(false) }
+    if (tab != first) turned = true
     CompositionLocalProvider(LocalStudioJump provides jump) {
         key(tab) {
             // The bar keeps the scroll container full height, so the page can slide under it.
-            Column(chrome.column.verticalScroll(scroll).pageMotion(tab, forward, chrome.animate && visited[0] != tab)) {
+            Column(chrome.column.verticalScroll(scroll).pageMotion(tab, chrome.animate && turned)) {
                 Spacer(Modifier.height(top + 8.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     when (tab.page) {

@@ -17,7 +17,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,11 +40,9 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlin.math.roundToInt
@@ -468,10 +465,8 @@ internal fun MobileSlider(
         val first = Offset(if (rtl) size.width - pad else pad, center.y)
         val last = Offset(size.width - first.x, center.y)
         val thumb = first + (last - first) * progress
-        drawLine(Color.White.copy(alpha = .16f), first, last, 6.dp.toPx(), StrokeCap.Round)
-        drawLine(accent, first, thumb, 6.dp.toPx(), StrokeCap.Round)
-        if (draft != null) drawCircle(accent.copy(alpha = .22f), 18.dp.toPx(), thumb)
-        drawCircle(Color.White, 11.dp.toPx(), thumb)
-        drawCircle(accent, 7.5.dp.toPx(), thumb)
+        drawLine(Color.White.copy(alpha = .14f), first, last, 4.dp.toPx(), StrokeCap.Round)
+        drawLine(accent, first, thumb, 4.dp.toPx(), StrokeCap.Round)
+        drawCircle(accent, 9.dp.toPx(), thumb)
     }
 }

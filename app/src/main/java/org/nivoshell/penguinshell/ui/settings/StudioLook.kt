@@ -30,19 +30,19 @@ private val mist = GlassInk.soft
 /** A complete look with one tap: accent, glass, terminal theme, both backgrounds and icon style. */
 internal enum class ReadyLook(
     val title: String, val theme: String, val accent: StudioAccent, val glass: Int, val tone: GlassTone,
-    val scene: Int, val terminal: Int, val oneColor: Boolean = false, val simple: Boolean = false, val crt: Boolean = false
+    val scene: Int, val terminal: Int, val oneColor: Boolean = false, val crt: Boolean = false
 ) {
-    Penguin("Pingüino", "carbon", StudioAccent.Mint, 2, GlassTone.Medium, 0, 0),
+    Penguin("Pingüino", "carbon", StudioAccent.Mint, 2, GlassTone.Medium, MobilePhoto.ANDROID, 0),
     Polar("Polar", "frost", StudioAccent.Ice, 3, GlassTone.Clear, MobileScene.Orbit.source, 3),
     Dusk("Atardecer", "sunset", StudioAccent.Peach, 2, GlassTone.Medium, MobileScene.Dunes.source, 3),
     Aurora("Aurora", "abyss", StudioAccent.Lavender, 3, GlassTone.Clear, MobileScene.Aurora.source, 3),
     Forest("Niebla", "kelp", StudioAccent.Lime, 2, GlassTone.Clear, MobileScene.Mist.source, 3),
-    Servers("Sala de servidores", "lagoon", StudioAccent.Cyan, 2, GlassTone.Medium, MobilePhoto.LINKED, 3, simple = true),
+    Servers("Sala de servidores", "lagoon", StudioAccent.Cyan, 2, GlassTone.Medium, MobilePhoto.LINKED, 3),
     Phosphor("Fósforo", "green-crt", StudioAccent.Lime, 1, GlassTone.Dense, 0, 0, oneColor = true, crt = true),
-    Paper("Sobrio", "pencil", StudioAccent.Cloud, 0, GlassTone.Dense, 0, 0, oneColor = true);
+    Paper("Sobrio", "pencil", StudioAccent.Cloud, 0, GlassTone.Dense, 0, 0);
 
     fun applyTo(s: TerminalSettings) =
-        s.copy(themeId = theme, mobileTintIcons = oneColor, mobileMinimalIcons = simple)
+        s.copy(themeId = theme, mobileTintIcons = oneColor, mobileMinimalIcons = false)
 
     fun applyTo(studio: Studio) {
         studio.selectAccent(accent)
@@ -67,7 +67,7 @@ internal fun LookPage(vm: TerminalViewModel, s: TerminalSettings, studio: Studio
             SetupActions(studio, setup) { busy, run ->
                 Glass(StudioSection.Styles) {
                     SectionTitle("Estilos listos")
-                    Type("Cambian a la vez el tema, el acento, el cristal, los fondos y los iconos. Puedes deshacerlo.", 14, mist)
+                    Type("Cambian a la vez el tema, el acento, el cristal y los fondos. Puedes deshacerlo.", 14, mist)
                     LookGrid(ReadyLook.entries.firstOrNull { it.matches(s, studio) }, !busy) { look ->
                         run { setup.wear(look); "Estilo ${look.title} aplicado." }
                     }
@@ -139,31 +139,18 @@ private fun LookTile(look: ReadyLook, chosen: Boolean, enabled: Boolean, modifie
     val theme = remember(look) { TerminalThemes.byId(look.theme) }
     val shape = RoundedCornerShape(20.dp)
     Column(modifier.clip(shape).background(GlassInk.well)
-        .border(if (chosen) 2.dp else 1.dp, if (chosen) accent else GlassInk.line, shape)
+        .border(1.5.dp, if (chosen) GlassInk.text else Color.Transparent, shape)
         .studioFocus(shape).hand(enabled).selectable(chosen, enabled = enabled, role = Role.RadioButton, onClick = pick)) {
-        Box(Modifier.fillMaxWidth().height(92.dp).clearAndSetSemantics { }) {
+        Box(Modifier.fillMaxWidth().height(84.dp).clearAndSetSemantics { }) {
             val scene = MobileScene.from(look.scene)
             if (scene != null) MobileScenery(scene)
             else Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(
                 androidx.compose.ui.graphics.lerp(theme.background, accent, .34f), theme.background, theme.background))))
-            Row(Modifier.align(Alignment.TopEnd).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                val dots = if (look.oneColor) listOf(accent, accent.copy(alpha = .7f), accent.copy(alpha = .45f))
-                    else listOf(accent, theme.prompt, theme.palette[4])
-                for (dot in dots) Box(Modifier.size(15.dp).background(dot, CircleShape)
-                    .border(1.dp, Color.White.copy(alpha = .35f), CircleShape))
-            }
-            Row(Modifier.align(Alignment.BottomStart).padding(9.dp)
-                .background(theme.background.copy(alpha = if (look.glass == 0) 1f else .74f), RoundedCornerShape(11.dp))
-                .border(1.dp, Color.White.copy(alpha = .2f), RoundedCornerShape(11.dp))
-                .padding(horizontal = 9.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Type("❯", 13, theme.prompt, FontWeight.Bold, mono = true)
-                Type("ssh", 13, theme.foreground, mono = true)
-            }
+            Box(Modifier.align(Alignment.BottomStart).padding(12.dp).size(12.dp).background(accent, CircleShape))
         }
         Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Type(look.title, 14, if (chosen) accent else snow, FontWeight.SemiBold, Modifier.weight(1f))
-            if (chosen) CheckMark(accent)
+            Type(look.title, 14, if (chosen) snow else mist, FontWeight.Medium, Modifier.weight(1f))
         }
     }
 }
@@ -206,9 +193,8 @@ private fun AccentSwatches(studio: Studio) {
                         Box(Modifier.size(48.dp).clip(CircleShape)
                             .semantics { contentDescription = option.label }
                             .studioFocus(CircleShape).hand().selectable(chosen, role = Role.RadioButton) { studio.selectAccent(option) }
-                            .padding(3.dp).border(if (chosen) 2.dp else 1.dp, if (chosen) option.color else GlassInk.line, CircleShape)
-                            .padding(5.dp).background(Brush.linearGradient(listOf(
-                                androidx.compose.ui.graphics.lerp(option.color, Color.White, .3f), option.color)), CircleShape),
+                            .padding(3.dp).border(1.5.dp, if (chosen) option.color else Color.Transparent, CircleShape)
+                            .padding(5.dp).background(option.color, CircleShape),
                             contentAlignment = Alignment.Center) {
                             if (chosen) CheckMark(GlassInk.night)
                         }

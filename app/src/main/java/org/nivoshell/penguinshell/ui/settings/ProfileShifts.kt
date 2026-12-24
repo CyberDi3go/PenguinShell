@@ -109,7 +109,7 @@ internal fun ScheduleOptions(profiles: List<LauncherProfile>?, shifts: List<Prof
             Box(Modifier.weight(1f).heightIn(min = 48.dp).aspectRatio(1f, matchHeightConstraintsFirst = false).clip(CircleShape).studioFocus(CircleShape)
                 .semantics { contentDescription = ProfileShift.names[i] }
                 .toggleable(on, role = Role.Checkbox) { days = days xor (1 shl i) }.padding(3.dp)
-                .background(if (on) accent.copy(alpha = .22f) else GlassInk.well, CircleShape)
+                .background(if (on) GlassInk.chosen else Color.Transparent, CircleShape)
                 .border(1.dp, if (on) accent.copy(alpha = .6f) else Color.White.copy(alpha = .1f), CircleShape),
                 contentAlignment = Alignment.Center) {
                 Type(letter, 15, if (on) accent else soft, FontWeight.SemiBold)

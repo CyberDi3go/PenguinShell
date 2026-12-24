@@ -33,8 +33,8 @@ private fun ArchiveHeading(title: String, format: String) {
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SectionTitle(title)
-        Type(format, 12, mint, FontWeight.SemiBold, Modifier
-            .background(mint.copy(alpha = .1f), RoundedCornerShape(7.dp))
+        Type(format, 12, mist, FontWeight.Medium, Modifier
+            .background(GlassInk.well, RoundedCornerShape(7.dp))
             .padding(horizontal = 8.dp, vertical = 3.dp), mono = true)
     }
 }
@@ -140,7 +140,10 @@ internal fun LinuxOptions(vm: TerminalViewModel, tab: StudioTab) {
 }
 
 @Composable
-internal fun OpenDesktop(vm: TerminalViewModel, primary: Boolean = false, modifier: Modifier = Modifier.fillMaxWidth()) {
+internal fun OpenDesktop(vm: TerminalViewModel, primary: Boolean = false,
+                         button: @Composable (title: String, enabled: Boolean, click: () -> Unit) -> Unit = { title, enabled, click ->
+                             Chip(title, primary, Modifier.fillMaxWidth(), enabled, click)
+                         }) {
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val title = when {
@@ -148,7 +151,7 @@ internal fun OpenDesktop(vm: TerminalViewModel, primary: Boolean = false, modifi
         else -> "Abrir Xfce"
     }
     val ready = !vm.fullBackupBusy && !vm.installingDesktop && !vm.linuxPassword && vm.pendingConfirm == null
-    Chip(title, primary, modifier, enabled = ready) {
+    button(title, ready) {
         focus.clearFocus()
         keyboard?.hide()
         vm.closePanels()

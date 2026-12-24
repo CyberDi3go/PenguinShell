@@ -50,7 +50,7 @@ internal object StudioSearch {
             Label("Letras para saltar", "móvil cajón abecedario índice alfabeto")
         ),
         StudioSection.Wallpaper to listOf(
-            Label("Fondo de Móvil", "ambiente foto imagen galería wallpaper inicio táctil pantalla cajón desenfoque blur oscuridad niebla dunas órbita aurora luces dinámico animado")
+            Label("Fondo de Móvil", "ambiente foto imagen galería wallpaper android inicio táctil pantalla cajón desenfoque blur oscuridad niebla dunas órbita aurora luces dinámico animado")
         ),
         StudioSection.HomeScene to listOf(
             Label("Reloj grande de fondo", "móvil inicio hora fecha"), Label("Sombra bajo los iconos", "móvil bolitas relieve")

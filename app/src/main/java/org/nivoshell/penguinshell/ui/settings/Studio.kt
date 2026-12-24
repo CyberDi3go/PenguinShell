@@ -203,6 +203,7 @@ internal class Studio(private val context: Context) {
         prefs.getInt("mobileSource", -1), prefs.getBoolean("mobileBackground", false)
     ))
         private set
+    val androidWallpaper: Boolean get() = mobileSource == MobilePhoto.ANDROID
     val mobileBackground: Boolean get() = mobileSource == MobilePhoto.LINKED
     var mobileRevision by mutableIntStateOf(0)
         private set

@@ -274,7 +274,10 @@ fun TerminalApp(vm: TerminalViewModel) {
     ) {
  // el fundido del tema vive en un composable que SOLO pinta el color, para no
  // recomponer el árbol de la terminal en cada fotograma.
-        ThemeFadeBackground(color = themeBg, modifier = Modifier.fillMaxSize())
+        // With the Android wallpaper the window itself is transparent while the touch home is up.
+        val throughWindow = (mobile || preparingMobile) && studio.androidWallpaper && status !is EngineStatus.Failed
+        org.nivoshell.penguinshell.ui.settings.WallpaperWindow(throughWindow)
+        if (!throughWindow) ThemeFadeBackground(color = themeBg, modifier = Modifier.fillMaxSize())
         if (studio.source != 0 && !mobile && !preparingMobile && !vm.desktopVisible && status !is EngineStatus.Failed && (screen == Screen.Terminal || inStudio)) {
             StudioBackground(studio,theme,wallpaper,if(studio.motion) vm.followTick else 0,themeAnim)
         }
@@ -479,16 +482,11 @@ private fun Panel(visible: Boolean, background: androidx.compose.ui.graphics.Col
     val anim = LocalAnimationsEnabled.current
     AnimatedVisibility(
         visible = visible,
- // entrada con desaceleración enfática (240 ms) y salida con aceleración (160 ms); solo capa
- // (alfa + escala mínima). Sin animar con `set anim off`.
-        enter = if (anim) {
-            fadeIn(tween(org.nivoshell.penguinshell.core.PanelFx.ENTER_MS, easing = PanelDecelerate)) +
-                androidx.compose.animation.scaleIn(tween(org.nivoshell.penguinshell.core.PanelFx.ENTER_MS, easing = PanelDecelerate), initialScale = org.nivoshell.penguinshell.core.PanelFx.ENTER_SCALE)
-        } else androidx.compose.animation.EnterTransition.None,
-        exit = if (anim) {
-            fadeOut(tween(org.nivoshell.penguinshell.core.PanelFx.EXIT_MS, easing = PanelAccelerate)) +
-                androidx.compose.animation.scaleOut(tween(org.nivoshell.penguinshell.core.PanelFx.EXIT_MS, easing = PanelAccelerate), targetScale = org.nivoshell.penguinshell.core.PanelFx.EXIT_SCALE)
-        } else androidx.compose.animation.ExitTransition.None,
+        // Only a short fade. Nothing slides or grows. `set anim off` removes it.
+        enter = if (anim) fadeIn(tween(org.nivoshell.penguinshell.core.PanelFx.ENTER_MS, easing = PanelDecelerate))
+            else androidx.compose.animation.EnterTransition.None,
+        exit = if (anim) fadeOut(tween(org.nivoshell.penguinshell.core.PanelFx.EXIT_MS, easing = PanelAccelerate))
+            else androidx.compose.animation.ExitTransition.None,
     ) {
         Box(
             Modifier

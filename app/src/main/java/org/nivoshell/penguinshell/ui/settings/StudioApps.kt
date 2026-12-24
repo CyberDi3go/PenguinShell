@@ -55,11 +55,11 @@ internal fun AppRow(
             .heightIn(min = if (compact) 48.dp else 58.dp).padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (showInitial) Box(
-                Modifier.size(34.dp).background(mint.copy(alpha = .12f), CircleShape).clearAndSetSemantics { },
+                Modifier.size(34.dp).background(GlassInk.well, CircleShape).clearAndSetSemantics { },
                 contentAlignment = Alignment.Center
             ) {
                 val initial = app.label.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar() ?: '•'
-                Type(initial.toString(), 16, mint, FontWeight.Bold)
+                Type(initial.toString(), 15, mist, FontWeight.Medium)
             }
             Column(Modifier.weight(1f)) {
                 Type(app.label, 16, snow, FontWeight.Medium)

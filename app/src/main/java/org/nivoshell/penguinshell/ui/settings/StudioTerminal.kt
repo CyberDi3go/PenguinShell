@@ -50,7 +50,7 @@ private fun Themes(options:List<TerminalTheme>,current:String,select:(TerminalTh
             val shape=RoundedCornerShape(19.dp)
             val chosen=current==t.id
             Column(Modifier.width(width).clip(shape).background(t.background)
-                .border(if(chosen) 2.dp else 1.dp,if(chosen) mint else stroke,shape)
+                .border(if(chosen) 1.5.dp else 1.dp,if(chosen) snow else stroke,shape)
                 .studioFocus(shape, t.foreground).hand().selectable(chosen,role=Role.RadioButton){select(t)}
                 .padding(14.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
                 Row(Modifier.fillMaxWidth().clearAndSetSemantics { },verticalAlignment=Alignment.CenterVertically) {
@@ -58,9 +58,9 @@ private fun Themes(options:List<TerminalTheme>,current:String,select:(TerminalTh
                     Spacer(Modifier.weight(1f))
                     if(chosen) CheckMark(t.prompt)
                 }
-                Type(t.displayName,14,t.foreground,FontWeight.SemiBold)
+                Type(t.displayName,14,t.foreground,FontWeight.Medium)
                 Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) {
-                    for(i in listOf(14,4,5,3,1)) Box(Modifier.size(13.dp).background(t.palette[i],CircleShape))
+                    for(i in listOf(14,4,5,3,1)) Box(Modifier.size(8.dp).background(t.palette[i],CircleShape))
                 }
             }
         }
@@ -124,9 +124,7 @@ private fun Preview(theme:TerminalTheme, studio:Studio, settings:TerminalSetting
         Box(Modifier.matchParentSize()) { StudioBackground(studio,theme,image,0,false) }
         Column(Modifier.fillMaxWidth().padding(18.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
             Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                for (i in listOf(1,3,2)) Box(Modifier.size(8.dp).background(theme.palette[i],CircleShape))
-                Spacer(Modifier.weight(1f))
-                Type(theme.displayName,13,theme.foreground,FontWeight.SemiBold)
+                Type(theme.displayName,13,theme.foreground.copy(alpha=.75f))
             }
             // The preview always uses sample text, even when a session is running.
             val prompt=if(settings.promptStyle=="corto") "~ ❯" else "user@android:~ $"
@@ -283,7 +281,7 @@ internal fun TerminalPage(
                 items(SettingsStoreImpl.PROMPT_COLORS) { choice ->
                     val labels=listOf("Tema","Verde","Blanco","Cian","Ámbar","Azul","Magenta","Rojo")
                     val selected=choice==s.promptColor
-                    Column(Modifier.clip(RoundedCornerShape(15.dp)).background(if (selected) Color.White.copy(alpha = .16f) else GlassInk.well)
+                    Column(Modifier.clip(RoundedCornerShape(15.dp)).background(if (selected) GlassInk.chosen else Color.Transparent)
                         .studioFocus().hand().selectable(selected, role = Role.RadioButton) { vm.setPromptColor(choice) }
                         .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                         .padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally,
