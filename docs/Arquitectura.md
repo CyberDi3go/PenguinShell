@@ -21,6 +21,7 @@ Las rutas de esta tabla parten de [app/src/main/java/org/nivoshell/penguinshell]
 | Visor y entrada de Xfce | `ui/desktop/DesktopHost.kt`, `DesktopSurface.java` | `DesktopWire.java`, `DesktopRaster.java`, `DesktopInput.java` y `RelativePointer.java` |
 | Mandos del modo PC | `ui/desktop/DesktopPads.kt`, `PadServer.kt` | `PadState.kt`, `PadPointer.kt`, `SteamReport.kt` y, en Debian, `packaging/pad.c` y `pad-test.py` |
 | Sonido y Firefox del modo PC | `ui/desktop/DesktopAudio.kt` y, en Full, `DesktopPrograms.kt` | En `assets/desk`, `programs-xfce`, `sound-xfce`, `dress-xfce` y `firefox.js`. `packaging/programs.sh` prepara los paquetes |
+| 3D de Debian con el chip del móvil | `ui/desktop/DesktopGpu.kt`, `native/gpu/ps-gpu.c` | `packaging/gpu.c`, `native/build-gpu.sh` y su parche |
 
 Las interfaces compartidas están en [api](../app/src/main/java/org/nivoshell/penguinshell/api). El proveedor de Linux, la instalación de Debian y las copias de seguridad pertenecen a [Full](../app/src/full/java/org/nivoshell/penguinshell/full). Mantén las llamadas a Linux detrás del proveedor para que [Play](../app/src/play) pueda compilar sin Debian. El código nativo y la receta del sistema invitado se mantienen en [native](../native) y [packaging](../packaging).
 
@@ -79,6 +80,15 @@ No guardes texto de la terminal, búsquedas, rutas personales ni nombres de apps
 `DesktopWire` valida dimensiones y lee rectángulos RFB del socket local. El lector conserva como máximo un bloque de 32.768 píxeles por operación. `DesktopRaster` prepara el bloque RGB565 fuera del bloqueo de la vista. Si el bloque tiene al menos 4.096 píxeles, ancho par, filas sin relleno y orden de bytes compatible, lo copia al bitmap de destino con un lienzo de software. Los otros bloques pasan por la expansión de color y `setPixels`.
 
 Solo el lector reutiliza el bloque temporal. El lienzo de la vista accede a la imagen bajo el mismo bloqueo que la copia final. Tras cambiar la resolución se conserva la imagen anterior hasta poder presentar la nueva. El lector debe terminar de consumir un bloque antes de reutilizar sus bytes. `FrameGate` coordina la pausa y el modo de velocidad con una única petición en curso.
+
+## Del 3D de Debian al chip del móvil
+
+Debian no puede abrir el chip gráfico, y Android sí. Mesa trae en Debian el controlador `virpipe`, que envía las órdenes de OpenGL por un socket en lugar de dibujar. Al otro lado, `libpsgpu.so` las repite con virglrenderer sobre el OpenGL ES de Android y devuelve cada imagen por memoria compartida. Por eso no depende del fabricante del chip.
+
+- `DesktopGpu` arranca `libpsgpu.so` como un proceso aparte, fuera de PRoot, y lo cierra al cerrar su entrada. El programa prueba el controlador en un proceso hijo antes de ofrecerlo y rechaza los que dibujan por software.
+- Cada programa de Debian tiene su propio proceso al otro lado. Si el controlador se cierra, cae solo ese programa. Con dos fallos seguidos el servicio se retira.
+- `desk/gpu/ready` está bloqueado con `flock` mientras se aceptan programas. El kernel suelta el bloqueo con el proceso, así que un archivo olvidado no engaña a nadie.
+- `packaging/gpu.c` lo comprueba al empezar cada programa y pone `GALLIUM_DRIVER`. Sin servicio, y en navegadores, LibreOffice y programas GTK, Mesa dibuja con el procesador. Un valor puesto por el usuario se respeta.
 
 ## Antes de integrar
 

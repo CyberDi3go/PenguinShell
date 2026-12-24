@@ -177,7 +177,7 @@ Debian runs inside the app with the same permissions. Install only programs you 
 
 ## What it does not do yet
 
-This is a beta. The desktop has no graphics acceleration and Debian does not start services with systemd. There is no microphone, and Firefox runs without its inner sandbox. The app is in Spanish. Save your documents before closing a session.
+This is a beta. 3D on the desktop uses the graphics chip of the phone experimentally, and Debian does not start services with systemd. There is no microphone, and Firefox runs without its inner sandbox. The app is in Spanish. Save your documents before closing a session.
 
 ## Look inside
 

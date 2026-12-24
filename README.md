@@ -177,7 +177,7 @@ Debian funciona dentro de la app y con sus mismos permisos. Instala solo program
 
 ## Lo que todavía no hace
 
-Es una beta. El escritorio no usa la tarjeta gráfica y Debian no arranca servicios con systemd. No hay micrófono y Firefox funciona sin su aislamiento interno. Steam, los programas de Windows y el 3D moderno no funcionan dentro de Debian. Guarda tus documentos antes de cerrar una sesión.
+Es una beta. El 3D del escritorio usa el chip gráfico del móvil de forma experimental y Debian no arranca servicios con systemd. No hay micrófono y Firefox funciona sin su aislamiento interno. Steam, los programas de Windows y el 3D moderno no funcionan dentro de Debian. Guarda tus documentos antes de cerrar una sesión.
 
 ## Para quien quiera mirar dentro
 

@@ -518,9 +518,10 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
         }
         // The guest needs a writable POSIX shared memory directory even when
         // Android has no /dev/shm. Game controllers get one socket each in input, see
-        // PadServer, and the screen has its own in x11. They live only for this desktop,
+        // PadServer, the screen has its own in x11 and
+        // 3D programs find the graphics chip in gpu, see DesktopGpu. They live only for this desktop,
         // outside backups.
-        for (name in listOf("shm", "input", "x11")) {
+        for (name in listOf("shm", "input", "x11", "gpu")) {
             val part = File(dir, name)
             if (part.exists()) {
                 check(ProotCommand.safeTmpDir(dir, part))
@@ -1115,7 +1116,7 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
 
     private fun files(nativeDir: File, inst: RootfsInstaller): List<String> {
         val out = mutableListOf<String>()
-        for (n in listOf("libproot.so", "libproot-loader.so", "libtalloc.so", "libtlpty.so")) {
+        for (n in listOf("libproot.so", "libproot-loader.so", "libtalloc.so", "libtlpty.so", "libpsgpu.so")) {
             val f = File(nativeDir, n)
             out += "$n: " + if (f.isFile) "${f.length()} bytes" + (if (f.canExecute()) ", exec" else ", NOT exec") else "MISSING"
         }

@@ -45,6 +45,24 @@ The third-party components retain their own licenses. Paths shown as
 
 - First-party code: `native/tlpty/tlpty.c`, GNU GPLv3 or later (`LICENSE`).
 
+## virglrenderer 1.3.0 and libepoxy 1.5.10 (MIT)
+
+Both are linked into `libpsgpu.so`, the program that lets Debian draw 3D with the
+graphics driver of the phone. No driver is included. Built by `native/build-gpu.sh`.
+
+- virglrenderer. Copyright Red Hat Inc., Collabora Ltd. and contributors. Derived from Mesa in many parts.
+  - Source: https://gitlab.freedesktop.org/virgl/virglrenderer
+  - Tarball: https://deb.debian.org/debian/pool/main/v/virglrenderer/virglrenderer_1.3.0.orig.tar.bz2
+  - SHA-256 of that tarball: `088040d130eaa0458a978fe7867fbfb1fcf1fdff52bf3b27a00658828bc4189f`
+  - License: MIT (`licenses/MIT-virglrenderer.txt`)
+  - First-party patch, under the same license: `native/patches/virglrenderer-android.patch`
+- libepoxy. Copyright Intel Corporation. Generated code derived from files of The Khronos Group Inc.
+  - Source: https://github.com/anholt/libepoxy
+  - Tarball: https://deb.debian.org/debian/pool/main/libe/libepoxy/libepoxy_1.5.10.orig.tar.gz
+  - SHA-256 of that tarball: `a7ced37f4102b745ac86d6a70a9da399cc139ff168ba6b8002b4d8d43c900c15`
+  - License: MIT (`licenses/MIT-libepoxy.txt`)
+- `native/gpu/ps-gpu.c` and `packaging/gpu.c` are first-party code, GNU GPLv3 or later (`LICENSE`).
+
 ## ZXing core 3.5.3 (Apache-2.0)
 
 - Artifact: `com.google.zxing:core:3.5.3` (Maven Central)

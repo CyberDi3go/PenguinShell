@@ -27,6 +27,11 @@ Se instala encima de las compilaciones 52, 53 y 54 y conserva los datos.
 - El sonido y Firefox llegan también a quien ya tenía Debian. Se añaden una vez, sin conexión, la primera vez que se abre el modo PC. Se puede seguir usando el escritorio mientras tanto. Hacen falta unos 800 MB libres.
 - Los programas abiertos desde una terminal de Xfce reciben el sonido y el mando igual que los del menú.
 
+**3D en el Modo PC**
+
+- Los juegos y programas 3D de Debian usan el chip gráfico del móvil. Antes lo dibujaba todo el procesador y SuperTuxKart no pasaba de una imagen por segundo. Es experimental: falta medirlo en un móvil real.
+- Si el móvil no lo permite o el chip falla, dibuja el procesador, como hasta ahora. En **Más → Pantalla → Fluidez** ves quién dibuja y puedes apagarlo.
+
 ## Penguin Shell 2.1.0 Beta · Compilación 54
 
 Se instala encima de las compilaciones 52 y 53 y conserva los datos.
