@@ -4,6 +4,8 @@
 
     <!-- Solo para «timer»: se pide/activa al usarlo, nunca al arrancar (Android 13+). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Pulses when the icons hit something. Android grants it without asking. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <!-- Visibilidad de paquetes mínima (Android 11+): solo apps lanzables y launchers.
          Sin QUERY_ALL_PACKAGES (decisión de ARQUITECTO, fase 2). -->

@@ -38,13 +38,13 @@ class StudioSnapshots {
     }
 
     private fun shot(section: StudioSection? = null, look: ReadyLook = ReadyLook.Penguin, font: Float = 1f,
-                     prepare: (Studio) -> Unit = {}) {
+                     change: (TerminalSettings) -> TerminalSettings = { it }, prepare: (Studio) -> Unit = {}) {
         val app = SnapshotApp(paparazzi.context)
         val vm = TerminalViewModel(app)
         val studio = Studio(app)
         look.applyTo(studio)
         prepare(studio)
-        val s = look.applyTo(TerminalSettings(host = "penguin", favorites = List(5) { "org.example.a$it" }))
+        val s = change(look.applyTo(TerminalSettings(host = "penguin", favorites = List(5) { "org.example.a$it" })))
         paparazzi.snapshot {
             CompositionLocalProvider(LocalAnimationsEnabled provides false, LocalActivityResultRegistryOwner provides owner,
                 LocalDensity provides Density(LocalDensity.current.density, font)) {
@@ -71,6 +71,7 @@ class StudioSnapshots {
     @Test fun landingWithLargeText() = shot(font = 1.7f)
     @Test fun icons() = shot(StudioSection.Icons, ReadyLook.Aurora)
     @Test fun motion() = shot(StudioSection.Motion)
+    @Test fun motionWithoutPhysics() = shot(StudioSection.Motion, change = { it.copy(mobilePhysics = false) })
     @Test fun gestures() = shot(StudioSection.Gestures, ReadyLook.Polar)
     @Test fun wallpaper() = shot(StudioSection.Wallpaper, ReadyLook.Forest)
     @Test fun drawer() = shot(StudioSection.Drawer, ReadyLook.Aurora)

@@ -12,7 +12,7 @@ import java.nio.charset.CharacterCodingException
 internal data class LauncherProfile(val name: String, val config: String, val style: Map<String, String>) {
     /** Changing profile never renames the terminal user or the computer. */
     fun settings(current: TerminalSettings): TerminalSettings? =
-        (ConfigParser.parse(config) as? ConfigParser.Result.Ok)?.parsed
+        ConfigParser.parseStored(config)?.parsed
             // Rendered favorites are omitted when the list is empty.
             ?.applyTo(current.copy(favorites = emptyList()))
             ?.copy(user = current.user, host = current.host)
@@ -89,7 +89,9 @@ internal object SettingsFile {
     }
 
     fun parse(
-        bytes: ByteArray, isBuiltin: (String) -> Boolean = { false }, aliases: Map<String, String> = emptyMap()
+        bytes: ByteArray, isBuiltin: (String) -> Boolean = { false }, aliases: Map<String, String> = emptyMap(),
+        /** Written by the app itself: an option that this version does not know costs only itself. */
+        stored: Boolean = false
     ): Result {
         if (bytes.size > MAX_BYTES) return Result.Fail("El archivo es demasiado grande para ser de ajustes.")
         val text = try {
@@ -137,7 +139,8 @@ internal object SettingsFile {
         if (names.size > LauncherProfile.MAX) return Result.Fail("El archivo tiene más de ${LauncherProfile.MAX} perfiles.")
         val profiles = names.map { name ->
             val body = blocks.getValue("profile" to name).joinToString("\n")
-            val check = ConfigParser.parse(body)
+            val check = if (stored) ConfigParser.parseStored(body)?.let { ConfigParser.Result.Ok(it.parsed) }
+                ?: ConfigParser.Result.Ok(ConfigParser.Parsed()) else ConfigParser.parse(body)
             // A profile holds options and favorites, never aliases or groups.
             if (check is ConfigParser.Result.Fail) return invalid(check)
             check as ConfigParser.Result.Ok

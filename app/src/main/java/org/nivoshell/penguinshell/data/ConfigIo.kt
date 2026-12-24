@@ -15,10 +15,10 @@ import java.time.format.DateTimeFormatter
 
 /** Entrada/salida del archivo de configuración: Descargas por MediaStore y SAF. Sin permisos. */
 object ConfigIo {
-    /** Guarda el texto en Descargas (Android 10+, sin permisos). Devuelve el nombre del archivo. */
     /** Nombre sugerido del archivo de configuración. */
-    fun fileName(): String = "terminal-launcher-config-" +
-        LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")) + ".txt"
+    fun fileName(): String = "penguinshell-config-" + stamp() + ".txt"
+
+    private fun stamp() = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
 
     /** 1.2.11: escribe en el documento elegido con SAF (sin permisos). */
     fun write(context: Context, uri: Uri, text: String) {
@@ -27,19 +27,30 @@ object ConfigIo {
         } ?: error("no se pudo abrir el fichero")
     }
 
-    fun exportToDownloads(context: Context, text: String): String {
-        val name = fileName()
+    /** Guarda el texto en Descargas (Android 10+, sin permisos). Devuelve el nombre del archivo. */
+    fun exportToDownloads(context: Context, text: String): String =
+        create(context, MediaStore.Downloads.EXTERNAL_CONTENT_URI, Environment.DIRECTORY_DOWNLOADS, fileName(), "text/plain") {
+            it.write(text.toByteArray(Charsets.UTF_8))
+        }
+
+    /** Guarda la imagen en Imágenes, sin permisos. Devuelve el nombre del archivo. */
+    fun savePicture(context: Context, picture: android.graphics.Bitmap): String =
+        create(context, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, Environment.DIRECTORY_PICTURES, "penguinshell-${stamp()}.png", "image/png") {
+            check(picture.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
+        }
+
+    private fun create(context: Context, where: Uri, folder: String, name: String, type: String, write: (java.io.OutputStream) -> Unit): String {
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)
-            put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
-            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+            put(MediaStore.MediaColumns.MIME_TYPE, type)
+            put(MediaStore.MediaColumns.RELATIVE_PATH, folder)
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
         val cr = context.applicationContext.contentResolver
-        val uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+        val uri = cr.insert(where, values)
             ?: error("no se pudo crear el fichero")
         try {
-            cr.openOutputStream(uri)?.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+            cr.openOutputStream(uri)?.use(write)
                 ?: error("no se pudo escribir el fichero")
             cr.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
         } catch (e: Exception) {

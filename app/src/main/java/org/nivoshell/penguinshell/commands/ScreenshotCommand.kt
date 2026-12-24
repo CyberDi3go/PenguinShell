@@ -9,7 +9,7 @@ import org.nivoshell.penguinshell.core.Command
 import org.nivoshell.penguinshell.core.CommandContext
 import org.nivoshell.penguinshell.core.CommandResult
 
-/** Guarda la terminal visible como PNG. Lo hace la UI con el selector del sistema, sin permisos. */
+/** Guarda la terminal visible como PNG en Imágenes. Lo hace la UI, sin permisos. */
 class ScreenshotCommand : Command {
     override val name = "screenshot"
     override val summary = "Guarda la terminal como imagen PNG"

@@ -124,19 +124,14 @@ data class TerminalSettings(
 )
 data class HeaderStatus(val batteryPercent: Int? = null, val charging: Boolean = false, val notificationCount: Int? = null)
 interface StatusProvider { val status: StateFlow<HeaderStatus> }
-interface BackupService {
-    suspend fun export(): Result<String>
-    suspend fun import(uri: android.net.Uri): Result<Unit>
-}
 ```
 
-`AppDependencies` tiene dos puntos nuevos; si devuelven `null` o lanzan, la UI usa los falsos
+`AppDependencies` tiene un punto nuevo; si devuelve `null` o lanza, la UI usa el falso
 de `ui/fake/`. Estado a 23-nov 13:28: LOGICA ya los ha conectado a
-`StatusProviderImpl` y `BackupServiceImpl`, y `SettingsStoreImpl` ya guarda los campos nuevos:
+`StatusProviderImpl`, y `SettingsStoreImpl` ya guarda los campos nuevos:
 
 ```kotlin
 fun createStatusProvider(context: Context): StatusProvider? = StatusProviderImpl(context)
-fun createBackupService(context: Context, settings: SettingsStore): BackupService? = BackupServiceImpl(...)
 ```
 
 ## Qué tiene que hacer LOGICA (fase 2)
@@ -148,14 +143,9 @@ fun createBackupService(context: Context, settings: SettingsStore): BackupServic
    exista, `notificationCount = null` y la UI no pinta nada. Conectarlo en
    `AppDependencies.createStatusProvider`. `status` debe ser un StateFlow barato;
    la UI lo recoge solo con la app visible.
-2. **BackupService**: `export()` devuelve un texto para el usuario (p. ej. dónde quedó el
-   fichero); `import(uri)` lee el documento con `contentResolver` (sin permisos) y aplica
-   los ajustes vía `SettingsStore`. Ambos se llaman en el hilo principal desde una
-   corrutina: el trabajo de disco debe ir en `Dispatchers.IO` dentro. Conectar en
-   `AppDependencies.createBackupService`.
-3. **SettingsStore**: guardar y cargar los campos nuevos (`showClock`, `showBattery`,
+2. **SettingsStore**: guardar y cargar los campos nuevos (`showClock`, `showBattery`,
    `showNotifications`, `favorites`). La UI escribe en ellos con `update { it.copy(...) }`.
-4. **Favoritos**: la UI ejecuta `open <favorito>` tal cual (el favorito puede tener
+3. **Favoritos**: la UI ejecuta `open <favorito>` tal cual (el favorito puede tener
    espacios; `open` une los argumentos). Las órdenes `fav` del motor deben usar
    `settings.favorites` (no una lista aparte) para que ajustes, barra y paleta coincidan.
 5. **fastfetch**: registrar la orden `fastfetch` y emitir

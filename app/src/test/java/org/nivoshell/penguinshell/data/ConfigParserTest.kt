@@ -7,6 +7,7 @@ package org.nivoshell.penguinshell.data
 
 import org.nivoshell.penguinshell.api.TerminalSettings
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -128,5 +129,27 @@ class ConfigParserTest {
         assertTrue(plan.lines.contains("alias yt: open yt → open youtube"))
         assertTrue(plan.lines.any { it.startsWith("fav:") })
         assertEquals(4, plan.lines.size)
+    }
+
+    /** An update that drops or narrows an option must never reset everything else. */
+    @Test fun loGuardadoConservaTodoLoQueSeEntiende() {
+        val s = TerminalSettings(user = "ana", host = "mobile", fontSizeSp = 17f, favorites = listOf("Maps"))
+        val saved = ConfigParser.render(s) + "\nnot-a-key = on\ntheme = no-existe\nfont\n"
+        assertTrue(ConfigParser.parse(saved) is ConfigParser.Result.Fail)
+        val stored = ConfigParser.parseStored(saved.toByteArray())!!
+        assertEquals(s, SettingsStoreImpl.sanitize(stored.parsed.applyTo(TerminalSettings())))
+        assertEquals(3, stored.skipped.size)
+        for (unreadable in listOf("esto no es nada", "x = 1\ny = 2", "user = ana\n".repeat(ConfigParser.MAX_LINES + 1)))
+            assertNull(unreadable.take(30), ConfigParser.parseStored(unreadable))
+        assertNull(ConfigParser.parseStored(byteArrayOf(0xC3.toByte(), 0x28)))
+        assertEquals(TerminalSettings(), ConfigParser.parseStored("")!!.parsed.applyTo(TerminalSettings()))
+    }
+
+    /** `collision-sound` left the app after build 53. Files saved until then still have it. */
+    @Test fun unaClaveRetiradaNoMolestaEnNingunSitio() {
+        val text = "collision-sound = on\nuser = ana"
+        assertEquals("ana", ok(text).applyTo(TerminalSettings()).user)
+        assertEquals(emptyList<String>(), ConfigParser.parseStored(text)!!.skipped)
+        for (key in ConfigSchema.KEYS) assertFalse(key.name, ConfigSchema.retired(key.name))
     }
 }

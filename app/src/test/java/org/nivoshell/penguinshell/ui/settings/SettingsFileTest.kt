@@ -119,4 +119,16 @@ class SettingsFileTest {
         assertEquals("Sin animaciones", line(StudioPage.General, TerminalSettings(anim = false)))
         assertEquals("Usas Trabajo", line(StudioPage.Profiles))
     }
+
+    /** The app's own list of profiles survives an option that this version does not have. */
+    @Test fun savedProfilesSurviveAnUnknownOption() {
+        val text = SettingsFile.render(SettingsBundle("", profiles = listOf(
+            LauncherProfile.of("Trabajo", settings, look), LauncherProfile.of("Casa", TerminalSettings(), StudioStyle.factory)
+        ))).replace("[profile Casa]\n", "[profile Casa]\nfuture-option = on\n")
+        assertTrue(parse(text) is SettingsFile.Result.Fail)
+        val profiles = (SettingsFile.parse(text.toByteArray(), stored = true) as SettingsFile.Result.Ok).bundle.profiles!!
+        assertEquals(listOf("Trabajo", "Casa"), profiles.map { it.name })
+        assertEquals(settings, profiles[0].settings(settings))
+        assertNotNull(profiles[1].settings(settings))
+    }
 }

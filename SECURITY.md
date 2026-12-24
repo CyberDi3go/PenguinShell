@@ -14,7 +14,7 @@ El monitor y los widgets de rendimiento comparten lecturas en memoria mientras s
 
 La búsqueda de Inicio ordena las aplicaciones visibles en el dispositivo y descarta la consulta al cerrar el panel. Penguin Shell no la envía a ningún servidor ni la guarda en el historial de la terminal. El teclado que uses aplica su propia política de tratamiento de texto.
 
-La vibración opcional de los choques usa la respuesta táctil de Android. Respeta el ajuste del sistema y no solicita un permiso de vibración.
+La vibración opcional de los choques usa el permiso normal `android.permission.VIBRATE`, que solo permite hacer vibrar el móvil. Android lo concede al instalar, sin preguntar. Se apaga en **Ajustes → Móvil → Movimiento** y respeta los ajustes de vibración del sistema.
 
 La edición completa declara `android.permission.REQUEST_DELETE_PACKAGES` para abrir la confirmación del desinstalador del sistema. La pulsación larga muestra las opciones. Solo al tocar **Desinstalar** se vuelve a comprobar el identificador de la app, el perfil y las políticas de Android. No se ofrece para el launcher, aplicaciones del sistema ni perfiles de trabajo. Se añade una consulta limitada a los controladores de `ACTION_DELETE` para el esquema `package`.
 

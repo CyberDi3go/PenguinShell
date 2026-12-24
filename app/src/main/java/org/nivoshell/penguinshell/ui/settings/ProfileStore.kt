@@ -40,7 +40,7 @@ internal class ProfileStore(context: Context) {
     private fun read(): List<LauncherProfile> {
         if (!file.baseFile.exists()) return emptyList()
         return try {
-            val result = SettingsFile.parse(file.readFully())
+            val result = SettingsFile.parse(file.readFully(), stored = true)
             if (result is SettingsFile.Result.Ok) result.bundle.profiles.orEmpty() else {
                 // Keep the unreadable original. The next save must not destroy it.
                 file.baseFile.copyTo(File(file.baseFile.path + ".broken"), overwrite = true)

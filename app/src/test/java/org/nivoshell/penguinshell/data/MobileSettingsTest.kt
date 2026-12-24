@@ -30,11 +30,13 @@ class MobileSettingsTest {
         assertFalse(settings.mobileMinimalIcons)
         assertTrue(settings.mobileStatusBar)
         assertTrue(settings.mobileCollisionHaptics)
-        // Relief, rebound and connections from the start. Sound and sparks are a choice.
+        // Relief, rebound and connections from the start. Sparks are a choice.
         assertTrue(settings.mobileShadow && settings.mobileLinks && settings.mobileFieldGestures)
         assertEquals("line", settings.mobileLinkStyle)
         assertEquals(50, settings.mobileElasticity)
-        assertFalse(settings.mobileCollisionSound || settings.mobileMotionLight || settings.mobileLively)
+        assertTrue(settings.mobilePhysics)
+        assertEquals("", settings.mobileOrder)
+        assertFalse(settings.mobileMotionLight || settings.mobileLively)
         assertEquals("magnet", settings.mobileHold)
         assertFalse(settings.mobileGravity)
         assertFalse(settings.mobileAutoRotate)
@@ -47,7 +49,7 @@ class MobileSettingsTest {
             mobileShakeSensitivity = 68,
             mobileIconSize = 53, mobileIntensity = 128, mobileGravity = true, mobileAutoRotate = true,
             mobilePauseOnSaver = true, mobileMinimalIcons = true, mobileStatusBar = false,
-            mobileCollisionHaptics = true, mobileCollisionSound = true, mobileMotionLight = true, mobileLively = true,
+            mobileCollisionHaptics = true, mobilePhysics = false, mobileOrder = "app.photos,terminal,@group/red", mobileMotionLight = true, mobileLively = true,
             mobileLayout = "orbit", mobileElasticity = 55, mobileSmooth = false,
             mobileFieldGestures = true, mobileLinks = true,
             mobileDrawerStyle = "names", mobileLetterRail = false, mobileFrequent = false, mobileShadow = true,
@@ -112,7 +114,7 @@ class MobileSettingsTest {
         val plain = TerminalSettings(mobileElasticity = 35, mobileShadow = false, mobileLinks = false,
             mobileFieldGestures = false, mobileCollisionHaptics = false, favorites = listOf("app.music"))
         assertEquals(TerminalSettings(favorites = listOf("app.music")), SettingsStoreImpl.relief(plain))
-        val chosen = plain.copy(mobileElasticity = 0, mobileCollisionSound = true, mobileMinimalIcons = true,
+        val chosen = plain.copy(mobileElasticity = 0, mobilePhysics = false, mobileMinimalIcons = true,
             mobileLively = true, mobileIconSize = 52, mobileHold = "terminal", mobileLinkStyle = "stars", haptic = false)
         val back = SettingsStoreImpl.relief(chosen)
         assertEquals(chosen.copy(mobileShadow = true, mobileLinks = true, mobileFieldGestures = true,
