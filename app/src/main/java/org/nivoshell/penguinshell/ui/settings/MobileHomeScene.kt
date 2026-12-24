@@ -22,32 +22,6 @@ import androidx.compose.ui.unit.sp
 
 private val lift = Shadow(Color.Black.copy(.45f), Offset(0f, 1f), 8f)
 
-/** A large clock behind the icons. It changes once a minute and never while covered. */
-@Composable
-internal fun HomeClock(live: Boolean, modifier: Modifier = Modifier) {
-    val reading = rememberClock(live)
-    HomeClockFace(reading.value, reading.caption, modifier)
-}
-
-@Composable
-internal fun HomeClockFace(time: String, date: String, modifier: Modifier = Modifier) {
-    BoxWithConstraints(modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = "$time, $date" },
-        contentAlignment = Alignment.Center) {
-        // "a. m." and "p. m." go small, next to the date, where the day fits.
-        val digits = time.takeWhile { it.isDigit() || it == ':' || it == '.' }.trimEnd('.')
-        val half = time.drop(digits.length).trim()
-        val size = with(LocalDensity.current) { minOf(maxWidth * .29f, 128.dp, LocalConfiguration.current.screenHeightDp.dp * .2f).toSp() }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            BasicText(digits, maxLines = 1, style = TextStyle(color = Color.White.copy(.92f), fontSize = size,
-                lineHeight = size, letterSpacing = (-2).sp, fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Thin,
-                textAlign = TextAlign.Center, shadow = lift))
-            BasicText(listOf(date, half).filter { it.isNotEmpty() }.joinToString(" · "), maxLines = 1,
-                style = TextStyle(color = Color.White.copy(.78f), fontSize = 17.sp,
-                    fontWeight = FontWeight.Medium, shadow = lift))
-        }
-    }
-}
-
 /** Only while Home has nothing but the launcher's own icons. */
 @Composable
 internal fun FirstSteps(up: String?, modifier: Modifier = Modifier) {

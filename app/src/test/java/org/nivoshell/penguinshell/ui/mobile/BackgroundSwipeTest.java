@@ -27,11 +27,11 @@ public final class BackgroundSwipeTest {
         }
     }
 
-    @Test public void drawerFiltersGoesBackAndTurnsPages() {
+    @Test public void drawerSearchesOrGoesBack() {
         assertEquals(FILTER_DRAWER, resolve(2, -60, 1, 200, true));
         assertEquals(BACK, resolve(-12, 72, 1, 200, true));
-        assertEquals(LEFT, resolve(-110, 0, 1, 200, true));
-        assertEquals(RIGHT, resolve(110, 5, 1, 200, true));
+        assertEquals(FILTER_DRAWER, resolve(-110, 0, 1, 200, true));
+        assertEquals(FILTER_DRAWER, resolve(110, 5, 1, 200, true));
     }
 
     @Test public void aDoubleTapNeedsTwoCloseAndSeparateTouches() {

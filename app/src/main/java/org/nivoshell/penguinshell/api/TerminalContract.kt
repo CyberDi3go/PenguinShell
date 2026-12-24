@@ -260,8 +260,6 @@ data class TerminalSettings(
     val mobileLetterRail: Boolean = true,
     /** Soft shadow under every icon. */
     val mobileShadow: Boolean = false,
-    /** Large clock and date behind the icons of Home. */
-    val mobileClock: Boolean = false,
     /** App groups (see AppTags) with their own ball on Home, separated by commas. */
     val mobileGroups: String = "",
 )

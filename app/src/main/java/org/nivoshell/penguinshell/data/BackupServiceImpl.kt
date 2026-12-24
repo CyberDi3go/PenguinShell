@@ -85,7 +85,6 @@ class BackupServiceImpl(
                     .put("mobileDrawerStyle", s.mobileDrawerStyle)
                     .put("mobileLetterRail", s.mobileLetterRail)
                     .put("mobileShadow", s.mobileShadow)
-                    .put("mobileClock", s.mobileClock)
                     .put("mobileGroups", s.mobileGroups)
                     .put("favorites", JSONArray(s.favorites)))
                 .put("aliases", JSONObject(store.aliases() as Map<*, *>))
@@ -181,7 +180,6 @@ class BackupServiceImpl(
                         mobileDrawerStyle = js.optString("mobileDrawerStyle", cur.mobileDrawerStyle),
                         mobileLetterRail = js.optBoolean("mobileLetterRail", cur.mobileLetterRail),
                         mobileShadow = js.optBoolean("mobileShadow", cur.mobileShadow),
-                        mobileClock = js.optBoolean("mobileClock", cur.mobileClock),
                         mobileGroups = js.optString("mobileGroups", cur.mobileGroups),
                         favorites = favs ?: cur.favorites,
                     )

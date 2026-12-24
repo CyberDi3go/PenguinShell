@@ -86,7 +86,7 @@ public final class Flow {
     private boolean edgeToEdge;
     private float[] cutouts, obstacles;
     private int obstacleEnd;
-    private float top, cameraBand, ceiling;
+    private float top, bottom, cameraBand;
     private float margin, spacing, maxSpeed, gravityScale;
     private float intensity = 1f, bounce = .86f, contactBounce = .88f;
     private boolean gravity, frozen, sleeping;
@@ -98,7 +98,7 @@ public final class Flow {
 
     /** Free motion, a tidy grid held by springs, or lanes that circle the screen. */
     public static final int FREE = 0, ORDER = 1, ORBIT = 2;
-    private int formation, shelf;
+    private int formation;
     // Orbiting falls back to the grid when the tracks have no room for every disc.
     private boolean arranged, orbiting;
     // Share of the diameter that a cornered disc gives up under the finger.
@@ -166,7 +166,7 @@ public final class Flow {
         boolean rotate = (width > height) != (w > h);
         for (Item item : items) {
             item.x *= w / width;
-            item.y *= h / height;
+            if (!river) item.y *= h / height;
         }
         width = w;
         height = h;
@@ -201,23 +201,16 @@ public final class Flow {
         }
     }
 
-    /** Dp at the top that no disc enters, for a fixed panel such as the large clock.
-     * A panel that would take almost half of a short screen is ignored. */
-    public void setCeiling(float dp) {
-        if (!(dp > 0)) dp = 0;
-        if (ceiling == dp) return;
-        ceiling = dp;
-        if (reserved() > 0) for (Item item : items) item.y = Math.max(item.y, dp);
-        layout(false);
-        wake();
-    }
-
-    private float reserved() { return ceiling < height * .45f ? ceiling : 0; }
-
     private void fitTop(float diameter) {
+        if (river) {
+            // The stream has banks on its sides only. Its ends belong to the scroll.
+            top = cameraBand = -OPEN;
+            bottom = OPEN;
+            obstacleEnd = 0;
+            return;
+        }
         float r = diameter * .5f;
         top = edgeToEdge ? r : margin;
-        if (reserved() > 0) top = Math.max(top, ceiling + r);
         cameraBand = 0;
         obstacleEnd = 0;
         if (cutouts == null) return;
@@ -284,21 +277,6 @@ public final class Flow {
         if (softness == amount) return;
         softness = amount;
         for (Item p : items) p.skin.clear();
-    }
-
-    /** Room for this many discs in fixed rows and columns, filled from the first one.
-     * A page with a few apps then keeps the places of a full one. 0 centers a compact grid. */
-    public void setShelf(int capacity) {
-        if (shelf == capacity) return;
-        shelf = capacity;
-        arrange();
-        if (arranged) settleInPlace();
-        wake();
-    }
-
-    /** Skip the way home, for a new page. */
-    public void settle() {
-        if (arranged) settleInPlace();
     }
 
     public void setFormation(int next) {
@@ -395,6 +373,7 @@ public final class Flow {
 
     /** Assign a resting place to each disc. Never moves a disc by itself. */
     private void arrange() {
+        if (river) return;
         arranged = orbiting = false;
         int n = items.length;
         if (n == 0 || formation == FREE || spacing == 0) return;
@@ -406,21 +385,6 @@ public final class Flow {
         }
         float pad = margin - items[0].size * .5f;
         float w = width - 2 * pad, h = Math.max(1, floor - roof);
-        if (formation == ORDER && shelf >= n) {
-            int across = Math.max(1, Math.min((int) (w / (spacing * 1.04f)), (int) Math.ceil(Math.sqrt(shelf * w / h))));
-            int down = (shelf + across - 1) / across;
-            if (down == 1 || h / (down - 1) >= spacing * 1.02f) {
-                float stepX = w / across, stepY = down == 1 ? 0 : Math.min(h / (down - 1), stepX * 1.5f);
-                float first = roof + (h - stepY * (down - 1)) * .5f;
-                for (int i = 0; i < n; i++) {
-                    items[i].homeX = pad + (i % across + .5f) * stepX;
-                    items[i].homeY = first + i / across * stepY;
-                    items[i].homeVx = items[i].homeVy = 0;
-                }
-                arranged = true;
-                return;
-            }
-        }
         // A compact block of roughly square proportions for a few favourites.
         // Add columns until every row fits, up to the full width of a drawer.
         int widest = Math.max(1, (int) (w / (spacing * 1.06f)));
@@ -602,6 +566,10 @@ public final class Flow {
         wake();
         fast = false;
         int n = items.length;
+        if (river && n != 0) {
+            layoutRiver(reset);
+            return;
+        }
         if (n == 0) {
             peakImpact = 0;
             heads = next = null;
@@ -611,7 +579,7 @@ public final class Flow {
             return;
         }
         float pad = Math.min(9, Math.min(width, height) * .04f);
-        float w = width - 2 * pad, h = height - 2 * pad - reserved();
+        float w = width - 2 * pad, h = height - 2 * pad;
         int cols = 1;
         float best = 0;
         for (int c = 1; c <= n; c++) {
@@ -647,7 +615,7 @@ public final class Flow {
                 int row = i / cols;
                 float colWidth = w / Math.min(cols, n - row * cols);
                 p.x = pad + (i % cols + .5f) * colWidth + .34f * (colWidth - spacing) * p.dx;
-                p.y = pad + reserved() + (row + .5f) * rowHeight + .34f * (rowHeight - spacing) * p.dy;
+                p.y = pad + (row + .5f) * rowHeight + .34f * (rowHeight - spacing) * p.dy;
                 p.vx = gravity ? 0 : p.dx * p.pace;
                 p.vy = gravity ? 0 : p.dy * p.pace;
                 p.rim = 0;
@@ -670,6 +638,7 @@ public final class Flow {
     /** The small-scene cache and the indexed drawer share one safety band. */
     private void fitTo(float size, float pad) {
         margin = pad + size * .5f;
+        bottom = height - margin;
         fitTop(size);
         spacing = pitch(size);
     }
@@ -723,9 +692,9 @@ public final class Flow {
     public void drag(float x, float y, float elapsedSeconds) {
         if (held == null || !Float.isFinite(x) || !Float.isFinite(y)) return;
         overX = x - clamp(x, margin, width - margin);
-        overY = y - clamp(y, top, height - margin);
+        overY = y - clamp(y, top, bottom);
         x = clamp(x, margin, width - margin);
-        y = clamp(y, top, height - margin);
+        y = clamp(y, top, bottom);
         float dx = x - held.x, dy = y - held.y;
         if (dx == 0 && dy == 0) return;
         // Sweep across coalesced samples to detect contacts along the entire path.
@@ -739,7 +708,7 @@ public final class Flow {
         // A sweep is clamped before integration, so it never reaches the usual
         // bounce path. Only movement into the edge contributes to the peak.
         if (x == margin || x == width - margin) impact(held, null, Math.abs(held.vx), dx < 0 ? -1 : 1, 0);
-        if (y == top || y == height - margin) impact(held, null, Math.abs(held.vy), 0, dy < 0 ? -1 : 1);
+        if (y == top || y == bottom) impact(held, null, Math.abs(held.vy), 0, dy < 0 ? -1 : 1);
         float startX = held.x, startY = held.y;
         boolean hitCamera = false;
         for (int s = 1; s <= slices; s++) {
@@ -874,6 +843,10 @@ public final class Flow {
         this.frozen = false;
         if (!(dt >= 1e-6f) || !Float.isFinite(time) || items.length == 0) return;
         dt = Math.min(.1f, dt);
+        if (river) {
+            stepRiver(dt, time, Float.isFinite(tx) ? clamp(tx, -1, 1) : 0);
+            return;
+        }
         tx = Float.isFinite(tx) ? clamp(tx, -1, 1) : 0;
         ty = Float.isFinite(ty) ? clamp(ty, -1, 1) : 0;
         // Only the gravity mode follows the slope. A tidy grid can rest at any angle.
@@ -954,7 +927,7 @@ public final class Flow {
                 limitSpeed(p, maxSpeed);
                 p.x += h * .5f * (vx + p.vx);
                 p.y += h * .5f * (vy + p.vy);
-                if (p.x < margin || p.x > width - margin || p.y < top || p.y > height - margin) {
+                if (p.x < margin || p.x > width - margin || p.y < top || p.y > bottom) {
                     bounceAtEdges(p, h);
                 }
                 if (p.y < cameraBand) camera(p, h, false);
@@ -977,6 +950,340 @@ public final class Flow {
         }
         finish(dt);
         if (softness > 0) deform(dt);
+    }
+
+    // ---- The drawer: one continuous stream of live discs under the finger ----
+
+    private static final float OPEN = 1e6f;
+    private boolean river, touching;
+    // How far the stream has moved up, its limit and the speed of the content, in dp.
+    private float scroll, reach, run, goal = Float.NaN;
+    private float rowStep, touchX, touchY;
+    private int across;
+    // Discs on the screen or about to enter it. Only these are simulated.
+    private Item[] stream = new Item[0];
+    private int near;
+
+    /** Loose staggered rows that scroll without an end wall. Every disc floats
+     * around its own place, so it can drift, yield and bump, and is still easy to find. */
+    public void setRiver(boolean enabled) {
+        if (river == enabled) return;
+        river = enabled;
+        scroll = run = 0;
+        goal = Float.NaN;
+        touching = false;
+        arranged = orbiting = false;
+        for (Item p : items) { p.astray = 0; p.ghost = false; }
+        layout(true);
+    }
+
+    public boolean isRiver() { return river; }
+
+    private void layoutRiver(boolean reset) {
+        float pad = Math.min(9, width * .04f);
+        float size = Math.min(requestedSize, (width - 2 * pad) * .26f);
+        fitTo(size, pad);
+        maxSpeed = Math.min(MAX_SPEED, 94f * spacing);
+        heads = next = null;
+        pairA = pairB = null;
+        pairCount = ALL_PAIRS;
+        int n = items.length;
+        if (stream.length < n) stream = new Item[n];
+        else Arrays.fill(stream, null);
+        near = 0;
+        float room = width - 2 * pad;
+        across = Math.max(2, (int) (room / (size + 20)));
+        float step = room / across;
+        rowStep = Math.max(size + 36, step * 1.1f);
+        float first = size * .5f + 12;
+        int rows = 0;
+        for (int i = 0, column = 0; i < n; i++) {
+            int inRow = across - (rows & 1);
+            Item p = items[i];
+            p.homeX = pad + (column + .5f + .5f * (rows & 1)) * step;
+            p.homeY = first + rows * rowStep;
+            p.homeVx = p.homeVy = 0;
+            if (++column == inRow || i == n - 1) { column = 0; rows++; }
+        }
+        reach = Math.max(0, first + (rows - 1) * rowStep + size * .5f + 28 - height);
+        scroll = clamp(scroll, 0, reach);
+        run = 0;
+        goal = Float.NaN;
+        arranged = true;
+        for (Item p : items) {
+            p.homeY -= scroll;
+            // On the way to another row the discs would only block each other.
+            boolean far = Math.abs(p.x - p.homeX) + Math.abs(p.y - p.homeY) > .7f * spacing;
+            if (reset || p.size == 0 || far && p != held) {
+                p.x = p.homeX;
+                p.y = p.homeY;
+                p.vx = p.vy = p.rim = p.a = 0;
+                // It appears in its new place. The view lets it grow in again.
+                if (!reset) p.born = 0;
+            }
+            p.size = size;
+            p.pulse = 0;
+            bounds(p);
+        }
+        peakImpact = 0;
+        gatherStream();
+    }
+
+    private void gatherStream() {
+        near = 0;
+        float edge = 1.2f * spacing;
+        for (Item p : items) {
+            boolean seen = p == held || p.homeY > -edge && p.homeY < height + edge
+                    || Math.abs(p.y - p.homeY) > spacing && p.y > -edge && p.y < height + edge;
+            if (seen) stream[near++] = p;
+            else {
+                p.x = p.homeX;
+                p.y = p.homeY;
+                p.vx = p.vy = p.rim = p.a = p.pulse = p.astray = 0;
+                p.ghost = false;
+                p.skin.clear();
+            }
+        }
+    }
+
+    /** Back to the first row, with every disc in its place. */
+    public void settle() {
+        if (!river) return;
+        scroll = 0;
+        layout(true);
+    }
+
+    /** Show the first row at once. The discs keep their formation. */
+    public void rewind() {
+        if (!river) return;
+        run = 0;
+        goal = Float.NaN;
+        shift(scroll, true);
+    }
+
+    /** Move the content. Discs far from the finger follow a little later, like beads in water. */
+    private void shift(float d, boolean rigid) {
+        scroll -= d;
+        float slack = .5f * spacing;
+        for (Item p : items) {
+            p.homeY += d;
+            if (p == held) continue;
+            float late = rigid ? 0 : (calm ? .24f : .36f)
+                    * Math.min(1, Math.abs(p.y - touchY) / 420) * (1 + .22f * p.dx);
+            float y = p.y + d * (1 - late);
+            // The delay never builds up into a jumble, and a thrown disc keeps its flight.
+            p.y = late > 0 && Math.abs(y - p.homeY) > slack && Math.abs(y - p.homeY) > Math.abs(p.y + d - p.homeY)
+                    ? p.y + d : y;
+        }
+    }
+
+    /** The finger takes the stream. True if it was still running, so the touch only stops it. */
+    public boolean catchStream(float x, float y) {
+        boolean running = Math.abs(run) > 60 || !Float.isNaN(goal);
+        run = 0;
+        goal = Float.NaN;
+        touchX = x;
+        touchY = y;
+        return running;
+    }
+
+    /** Follow the finger, in dp. Past either end the content resists. */
+    public void pullStream(float d, float x, float y, boolean rigid) {
+        if (!river || !Float.isFinite(d) || !Float.isFinite(x) || !Float.isFinite(y)) return;
+        touching = true;
+        touchX = x;
+        touchY = y;
+        float past = scroll < 0 ? -scroll : scroll > reach ? scroll - reach : 0;
+        if (past > 0 && (scroll < 0) == (d > 0)) d *= .5f * Math.max(0, 1 - past / 170);
+        shift(d, rigid);
+        wake();
+    }
+
+    /** Content velocity in dp/s, positive downwards. */
+    public void releaseStream(float speed) {
+        touching = false;
+        run = Float.isFinite(speed) && Math.abs(speed) > 50 ? clamp(speed, -7000, 7000) : 0;
+    }
+
+    /** Bring an item below the upper edge, or just into view. */
+    public void seek(String id, boolean toTop) {
+        Item p = byId.get(id);
+        if (!river || p == null) return;
+        float place = p.homeY + scroll - p.size * .5f - 12, target = place;
+        if (!toTop) {
+            if (p.homeY - p.size * .5f >= 4 && p.homeY + p.size * .5f <= height - 4) return;
+            if (p.homeY > height * .5f) target = place + p.size + 24 - height;
+        }
+        touchY = height * .5f;
+        run = 0;
+        goal = clamp(target, 0, reach);
+    }
+
+    /** Whole screens, for a wheel, a keyboard or a screen reader. False at the end. */
+    public boolean page(float screens) {
+        float from = Float.isNaN(goal) ? scroll : goal;
+        float to = clamp(from + screens * height, 0, reach);
+        if (!river || Math.abs(to - from) < 1) return false;
+        touchY = height * .5f;
+        run = 0;
+        goal = to;
+        return true;
+    }
+
+    /** Glide, spring back from an end or travel to a letter. True while it moves. */
+    public boolean advanceStream(float dt, boolean rigid) {
+        if (!river || touching || !(dt > 0)) return false;
+        dt = Math.min(dt, .1f);
+        if (!Float.isNaN(goal)) {
+            float left = goal - scroll;
+            if (Math.abs(left) < .4f) {
+                shift(-left, true);
+                goal = Float.NaN;
+                return false;
+            }
+            shift(-left * (1 - (float) Math.exp(-11 * dt)), rigid);
+            return true;
+        }
+        float past = scroll < 0 ? scroll : scroll > reach ? scroll - reach : 0;
+        if (past != 0) {
+            // Critically damped. It comes back once and stays.
+            int steps = (int) Math.ceil(dt * 120);
+            float h = dt / steps, x = past, side = Math.signum(past);
+            for (int i = 0; i < steps; i++) {
+                float v = -run;
+                v += (-180 * x - 26.8f * v) * h;
+                run = -v;
+                x += v * h;
+            }
+            if (x * side <= 0 || Math.abs(x) < .3f && Math.abs(run) < 12) { x = 0; run = 0; }
+            shift(past - x, rigid);
+            return x != 0;
+        }
+        if (run == 0) return false;
+        float keep = (float) Math.exp(-2.1f * dt);
+        shift(run * (1 - keep) / 2.1f, rigid);
+        run *= keep;
+        if (Math.abs(run) < 9) run = 0;
+        return true;
+    }
+
+    /** How far the first row has been pulled below its place, in dp. */
+    public float pulled() { return river ? Math.max(0, -scroll) : 0; }
+    public boolean canScroll(int direction) { return river && (direction < 0 ? scroll > 1 : scroll < reach - 1); }
+    float scrolled() { return scroll; }
+    float reach() { return reach; }
+
+    /** Index of the first item whose row is fully visible. */
+    public int firstVisible() {
+        if (!river || items.length == 0) return 0;
+        // At the very end the last rows can never get to the top. Spread the difference.
+        float row = reach <= 0 ? 0 : clamp(scroll, 0, reach) / rowStep;
+        int rows = (int) (row + .45f);
+        int index = rows / 2 * (2 * across - 1) + (rows & 1) * across;
+        return Math.min(items.length - 1, index);
+    }
+
+    private void stepRiver(float dt, float time, float tx) {
+        gatherStream();
+        if (waves != 0) spreadWaves(dt);
+        float peak2 = 0;
+        float fade = (float) Math.exp(-16 * dt);
+        for (int i = 0; i < near; i++) {
+            Item p = stream[i];
+            p.startX = p.x;
+            p.startY = p.y;
+            if (p.pulse > 0) p.pulse = p.pulse > .012f ? p.pulse * fade : 0;
+            if (p != held) peak2 = Math.max(peak2, p.vx*p.vx + p.vy*p.vy);
+        }
+        fast = touching || magnet || waves != 0 || run != 0 || !Float.isNaN(goal) || peak2 > 26 * 26;
+        int slices = Math.max((int) Math.ceil(dt * 60 - .12f),
+                (int) Math.ceil(dt * Math.sqrt(peak2) / (.4f * spacing)));
+        slices = Math.min(16, Math.max(1, slices));
+        float h = dt / slices;
+        float sway = (calm ? 5.5f : 9) * intensity;
+        float lean = 8 * tx, damping = calm ? 9.4f : 6.2f;
+        float still = (float) Math.exp(-3.8f * h);
+        sweptPass = false;
+        for (int s = 0; s < slices; s++) {
+            for (int i = 0; i < near; i++) {
+                Item p = stream[i];
+                if (p == held) continue;
+                float vx = p.vx, vy = p.vy;
+                p.contact = p.rebounding = false;
+                p.oldX = p.x;
+                p.oldY = p.y;
+                p.rim *= still;
+                float mx = magnetX - p.x, my = magnetY - p.y;
+                if (magnet && mx*mx + my*my < 250 * 250) {
+                    pull(p, h);
+                } else {
+                    // Its own slow loop around its place. No two neighbours share the phase.
+                    float t = time * (.62f + .02f * p.pace);
+                    float gx = p.homeX + lean + sway * (float) Math.sin(t + 5 * p.dx + 3 * p.dy);
+                    float gy = p.homeY + sway * (float) Math.cos(.83f * t + 4 * p.dy - 2 * p.dx);
+                    if (touching) {
+                        // Discs make way for the finger that moves the stream.
+                        float dx = p.homeX - touchX, dy = p.homeY - touchY;
+                        float d = (float) Math.sqrt(dx*dx + dy*dy);
+                        if (d < 120 && d > 1) {
+                            float give = 13 * (1 - d / 120) / d;
+                            gx += dx * give;
+                            gy += dy * give;
+                        }
+                    }
+                    float dx = gx - p.x, dy = gy - p.y, d2 = dx*dx + dy*dy;
+                    if (d2 < .16f * spacing * spacing) { p.astray = 0; p.ghost = false; }
+                    else p.astray += h;
+                    if (p.astray > 1.1f) p.ghost = true;
+                    // From far away it glides home instead of snapping.
+                    float k = 46 * Math.min(1, 130 / (float) Math.sqrt(d2 + 1));
+                    p.vx += (k * dx - damping * p.vx) * h;
+                    p.vy += (k * dy - damping * p.vy) * h;
+                }
+                limitSpeed(p, maxSpeed);
+                p.x += h * .5f * (vx + p.vx);
+                p.y += h * .5f * (vy + p.vy);
+                if (p.x < margin || p.x > width - margin) bounceAtEdges(p, h);
+            }
+            resolveRiver(3, spacing);
+        }
+        for (int i = 0; i < near; i++) {
+            Item p = stream[i];
+            if (p == held) continue;
+            if (p.rim != 0) p.a += clamp(2 * p.rim / p.size, -5, 5) * dt;
+            p.a *= (float) Math.exp(-5 * dt);
+        }
+        if (softness > 0) {
+            if (held != null) squeeze();
+            for (int i = 0; i < near; i++) {
+                Item p = stream[i];
+                if (!calm && p != held && !p.contact) p.skin.fly(p.vx, p.vy, softness);
+                p.skin.advance(dt, calm);
+            }
+        }
+    }
+
+    private float resolveRiver(int passes, float distance) {
+        float error = 0;
+        for (int pass = 0; pass < passes; pass++) {
+            error = 0;
+            for (int i = 1; i < near; i++) {
+                Item a = stream[i];
+                for (int j = 0; j < i; j++) {
+                    float correction = collide(a, stream[j], distance);
+                    if (correction > error) error = correction;
+                }
+            }
+            if (error == 0) break;
+            for (int i = 0; i < near; i++) {
+                Item p = stream[i];
+                if (!p.moved) continue;
+                p.moved = false;
+                if (p.x < margin || p.x > width - margin) bounds(p);
+            }
+            if (error <= distance * .016f) break;
+        }
+        return error;
     }
 
     /** Slightly underdamped, so a thrown icon overshoots its place once. */
@@ -1017,7 +1324,11 @@ public final class Flow {
      * the width that both discs have to give up. A wall doubles the effect, and
      * moves the flattened side back against the edge. */
     private void squeeze() {
-        if (heads != null && pairCount != ALL_PAIRS) {
+        if (river) {
+            for (int i = 1; i < near; i++) {
+                for (int j = 0; j < i; j++) press(stream[i], stream[j]);
+            }
+        } else if (heads != null && pairCount != ALL_PAIRS) {
             for (int k = 0; k < pairCount; k++) press(pairA[k], pairB[k]);
         } else {
             for (int i = 1; i < items.length; i++) {
@@ -1027,7 +1338,7 @@ public final class Flow {
         for (Item p : items) {
             float r = p.size * .5f;
             float side = p.x <= margin + .5f ? -1 : p.x >= width - margin - .5f ? 1 : 0;
-            float end = p.y <= top + .5f ? -1 : p.y >= height - margin - .5f ? 1 : 0;
+            float end = p.y <= top + .5f ? -1 : p.y >= bottom - .5f ? 1 : 0;
             if (p == held) {
                 if (overX != 0) p.skin.press(.34f * (1 - (float) Math.exp(-Math.abs(overX) / 42)), 1, 0);
                 if (overY != 0) p.skin.press(.34f * (1 - (float) Math.exp(-Math.abs(overY) / 42)), 0, 1);
@@ -1173,7 +1484,7 @@ public final class Flow {
 
     private float wall(Item p, float nx, float ny, float speed, float h) {
         boolean arrived = nx != 0 ? p.startX != (nx < 0 ? margin : width - margin)
-                                   : p.startY != (ny < 0 ? top : height - margin);
+                                   : p.startY != (ny < 0 ? top : bottom);
         return reflect(p, nx, ny, speed, h, arrived);
     }
 
@@ -1197,7 +1508,7 @@ public final class Flow {
      * portion of tangential velocity into spin instead of clipping the path. */
     private void bounceAtEdges(Item p, float h) {
         float x = clamp(p.x, margin, width - margin);
-        float y = clamp(p.y, top, height - margin);
+        float y = clamp(p.y, top, bottom);
         p.contact = true;
         // A disc resting against a wall still needs stack support along the
         // wall. Skip that filter only when there was an actual rebound.
@@ -1212,14 +1523,14 @@ public final class Flow {
             float n = p.y < y ? -1 : 1;
             float e = wall(p, 0, n, n * p.vy, h);
             if (e > 0) p.rebounding = true;
-            p.y = clamp(y + (y - p.y) * e, top, height - margin);
+            p.y = clamp(y + (y - p.y) * e, top, bottom);
             if (gravity) p.vx *= 1 - 1.9f * h * Math.abs(tiltY);
         }
     }
 
     private void bounds(Item p) {
         float x = clamp(p.x, margin, width - margin);
-        float y = clamp(p.y, top, height - margin);
+        float y = clamp(p.y, top, bottom);
         if (p != held) {
             if (x != p.x) {
                 float n = p.x < x ? -1 : 1;
@@ -1304,7 +1615,7 @@ public final class Flow {
                 }
                 if (h > 0 && e > 0) {
                     float reflectedX = clamp(x - nx * e * depth, margin, width - margin);
-                    float reflectedY = clamp(y - ny * e * depth, top, height - margin);
+                    float reflectedY = clamp(y - ny * e * depth, top, bottom);
                     if (obstacleEnd == 4 || !insideOtherCutout(reflectedX, reflectedY, r, i)) {
                         x = reflectedX;
                         y = reflectedY;
@@ -1427,6 +1738,7 @@ public final class Flow {
     private float resolve(int passes) { return resolve(passes, spacing); }
 
     private float resolve(int passes, float distance) {
+        if (river) return resolveRiver(passes, distance);
         float error = 0;
         for (int pass = 0; pass < passes; pass++) {
             error = 0;
@@ -1446,7 +1758,7 @@ public final class Flow {
                 p.moved = false;
                 // Interior contacts need only the displacement check.
                 if (p.x < margin || p.x > width - margin || p.y < top
-                        || p.y > height - margin || p.y < cameraBand) {
+                        || p.y > bottom || p.y < cameraBand) {
                     bounds(p);
                 }
                 checkDisplacement(p);
@@ -1544,7 +1856,7 @@ public final class Flow {
             if (a.y < cameraBand && Math.abs(dy) < .35f * distance) {
                 if (held == null) free = a.y >= b.y ? a : b;
                 free.y += .55f * overlap;
-            } else if (Math.abs(dy) < .01f * distance && (a.y <= top || a.y >= height - margin)) {
+            } else if (Math.abs(dy) < .01f * distance && (a.y <= top || a.y >= bottom)) {
                 free.y += a.y <= top ? overlap * .6f : -overlap * .6f;
             }
             if (Math.abs(dx) < .01f * distance && (a.x <= margin || a.x >= width - margin)) {
@@ -1560,7 +1872,7 @@ public final class Flow {
             if (Math.abs(dy) < band && Math.abs(tiltX) > Math.abs(tiltY) * 4) {
                 Item uphill = tiltX * dx > 0 ? a : b;
                 if (uphill.y < top + band) uphill.y += overlap * .2f;
-                else if (uphill.y > height - margin - band) uphill.y -= overlap * .2f;
+                else if (uphill.y > bottom - band) uphill.y -= overlap * .2f;
             } else if (Math.abs(dx) < band && Math.abs(tiltY) > Math.abs(tiltX) * 4) {
                 Item uphill = tiltY * dy > 0 ? a : b;
                 if (uphill.x < margin + band) uphill.x += overlap * .2f;
@@ -1611,14 +1923,14 @@ public final class Flow {
 
     private boolean atEdge(Item p) {
         float near = .1f * spacing;
-        return p.x <= margin + near || p.x >= width - margin - near || p.y <= top + near || p.y >= height - margin - near;
+        return p.x <= margin + near || p.x >= width - margin - near || p.y <= top + near || p.y >= bottom - near;
     }
 
     /** A nearly frontal push pins a rubber disc to the wall. It stays there and
      * flattens until it has no more width to give, then slips out sideways. */
     private boolean grips(Item p) {
         float x = clamp(p.x, margin, width - margin);
-        float y = clamp(p.y, top, height - margin);
+        float y = clamp(p.y, top, bottom);
         if (x == p.x && y == p.y) return false;
         float dx = x - held.x, dy = y - held.y, soft = softContact();
         if (dx*dx + dy*dy < soft * soft) return false;
@@ -1640,7 +1952,7 @@ public final class Flow {
      * contacts. Move it along the wall to the closest free tangent instead. */
     private void slideAroundFinger(Item p, float distance) {
         float x = clamp(p.x, margin, width - margin);
-        float y = clamp(p.y, top, height - margin);
+        float y = clamp(p.y, top, bottom);
         boolean side = x != p.x, floor = y != p.y;
         if (!side && !floor) return;
         bounds(p);
@@ -1650,8 +1962,8 @@ public final class Flow {
         if (side) {
             float offset = (float) Math.sqrt(contact2 - dx*dx);
             if (dy < 0 || (dy == 0 && y > height / 2)) offset = -offset;
-            if (held.y + offset < top || held.y + offset > height - margin) offset = -offset;
-            if (held.y + offset >= top && held.y + offset <= height - margin) {
+            if (held.y + offset < top || held.y + offset > bottom) offset = -offset;
+            if (held.y + offset >= top && held.y + offset <= bottom) {
                 p.y = held.y + offset;
                 return;
             }

@@ -32,7 +32,7 @@ internal fun MobileDrawerOptions(vm: TerminalViewModel, s: TerminalSettings) {
         }
     }
     Type(if (s.mobileDrawerStyle == "names") "Una cuadrícula con el nombre de cada app y tus grupos arriba. Se recorre de arriba abajo."
-        else "Solo las bolitas, con espacio entre ellas.", 13, GlassInk.soft)
+        else "Todas las apps flotan en un único espacio que se recorre con el dedo.", 13, GlassInk.soft)
     Toggle("Letras para saltar", s.mobileLetterRail, "Desliza el dedo por el borde derecho del cajón para ir a una letra.") { on ->
         vm.updateSettings { it.copy(mobileLetterRail = on) }
     }

@@ -68,8 +68,7 @@ internal class MobileContent(
             labels[id] = mobileDestinations.getValue(id)
         }
         if (drawer) {
-            control("back")
-            if (!searching && showSearch) control("find")
+            if (!searching) control("find")
         }
         for (app in apps) {
             val key = app.packageName

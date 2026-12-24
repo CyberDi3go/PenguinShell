@@ -182,8 +182,6 @@ object ConfigSchema {
             ::onOff, { s, v -> s.copy(mobileLetterRail = v == "on") }),
         Key("icon-shadow", "on|off", "sombra suave bajo los iconos", { b(it.mobileShadow) },
             ::onOff, { s, v -> s.copy(mobileShadow = v == "on") }),
-        Key("home-clock", "on|off", "reloj grande detrás de los iconos del inicio", { b(it.mobileClock) },
-            ::onOff, { s, v -> s.copy(mobileClock = v == "on") }),
         Key("home-groups", "none|grupo,grupo", "grupos de apps (tag) con bolita propia en el inicio",
             { it.mobileGroups.ifEmpty { "none" } }, { v -> HomeGroups.parse(v)?.ifEmpty { "none" } },
             { s, v -> s.copy(mobileGroups = HomeGroups.parse(v).orEmpty()) }),

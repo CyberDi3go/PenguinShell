@@ -50,7 +50,7 @@ class MobileSettingsTest {
             mobileLayout = "orbit", mobileElasticity = 55, mobileSmooth = false,
             mobileFieldGestures = true, mobileLinks = true,
             mobileDrawerStyle = "names", mobileLetterRail = false, mobileShadow = true,
-            mobileClock = true, mobileGroups = "red,mi-trabajo",
+            mobileGroups = "red,mi-trabajo",
             favorites = listOf("app.music", "app.photos")
         )
         assertEquals(altered, load(ConfigParser.render(altered)))

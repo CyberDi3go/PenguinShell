@@ -43,7 +43,7 @@ class MobileArtworkReplay {
         val sizes = index.apps.associate { it.packageName to 64 }
         val catalog = MobileCatalog<Drawable>().apply { prepare(sizes.keys, 1, sizes) }
         val art = MobileArtwork(catalog, 1, sizes) { icon(Color.GRAY) }
-        fun page(shown: List<App>) = MobileContent(shown, art, mapOf("back" to icon(Color.WHITE)),
+        fun page(shown: List<App>) = MobileContent(shown, art, mapOf("find" to icon(Color.WHITE)),
             index, drawer = true, searching = false, showSearch = false, showDrawer = false, widgets = emptyList())
         fun center(slot: Int): Rect {
             FloatingHome::class.java.getDeclaredField("running").apply {

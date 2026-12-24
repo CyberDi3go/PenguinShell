@@ -31,18 +31,19 @@ Type `movil` or choose **Ajustes → Inicio predeterminado → Abrir Móvil**. C
 | See all apps | Swipe up from empty space | Ctrl + D |
 | Open Android notifications | Swipe down from empty space on Home | — |
 | Quick app search | Swipe left or right from empty space on Home | Ctrl + F |
-| Filter inside the drawer | Swipe up again | Ctrl + F |
+| Move through the drawer | Swipe up or down, also on the icons | Wheel, Page Up and Page Down |
+| Filter inside the drawer | Tap the magnifier or swipe sideways from a gap | Ctrl + F |
 | Open an app | Tap its icon | Arrows or Tab, then Enter |
 | Manage an app | Hold until the ring closes | Shift + Enter, Menu or secondary click |
-| Close the filter or the drawer | Swipe down from a gap in the drawer or use Back | Esc |
+| Close the filter or the drawer | Pull down from the start of the drawer or use Back | Esc |
 
 With a screen reader, the **Abrir notificaciones de Android** action on the home screen also opens the notification panel.
 
 These are the default gestures. Holding an empty spot gathers the icons. In **Móvil → Gestos** you can give each swipe, a double tap and the long press another action: drawer, search, notifications, terminal, Debian desktop, settings, performance monitor, next profile, flashlight or nothing. The long press also offers the icon magnet. From the terminal, try `set swipe-right terminal` or `set double-tap profile`.
 
-Starting on an icon or widget drags it. To search, start between icons and away from the screen edges to avoid triggering Android’s Back gesture. If your device blocks Penguin Shell from opening the notification shade, swipe down from the top edge of the screen.
+Starting on an icon or widget drags it. In the drawer, drag it sideways. To search, start between icons and away from the screen edges to avoid triggering Android’s Back gesture. If your device blocks Penguin Shell from opening the notification shade, swipe down from the top edge of the screen.
 
-Inside the drawer, horizontal swipes turn the page. Swiping down closes the filter first. Swipe down again to return to favorites.
+Inside the drawer, swipe up or down to move through it. Pulling down from its start closes the filter first. Pull down again to return to favorites.
 
 <p align="center">
   <a href="guide/search.png"><img src="guide/search.png" width="29%" alt="Quick search"></a>
@@ -58,7 +59,7 @@ Search suggests up to five local matches. Try initials, omit accents or use the 
 
 **Groups.** Choose **Poner en un grupo** in the menu of an app and type a name. Home gets one ball with its apps inside. Tap it to open them. Hold it or press **Editar** to change the name or the apps. These are the same groups as the `tag` command, with room for 12 on Home.
 
-**Drawer.** The balls sit in tidy pages. Swipe sideways on an empty spot to turn the page and down to close it. In **Ajustes → Móvil → Cajón** you can switch to a grid with app names and your groups on top. In both, slide along the **letters** at the right edge to reach an app. From the terminal, use `set drawer-style names` and `set letter-rail off`.
+**Drawer.** All your apps float in one continuous space, in alphabetical order. Move it with a finger and it glides when you let go. The balls make way, bump into each other and return to their place. Drag one sideways to throw it, or hold an empty spot to gather the ones nearby. Slide along the **letters** at the right edge to reach an app. In **Ajustes → Móvil → Cajón** you can switch to a grid with app names and your groups on top. From the terminal, use `set drawer-style names` and `set letter-rail off`.
 
 **Flashlight.** Pick **Linterna** as a gesture or search for it. It needs no permission and never opens the camera.
 
