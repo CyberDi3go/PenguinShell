@@ -5,6 +5,8 @@
  */
 package org.nivoshell.penguinshell.ui.linux
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -69,7 +71,7 @@ fun PackageOfferDialog(theme: TerminalTheme, source: PackageOfferSource) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             BasicText(LinuxHelpTexts.OFFER_TITLE, style = style.copy(color = theme.prompt, fontSize = 17.sp, fontWeight = FontWeight.Bold))
-            BasicText(LinuxHelpTexts.OFFER_BODY, style = style)
+            BasicText(LinuxHelpTexts.OFFER_BODY, style = style, modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OfferButton(LinuxHelpTexts.OFFER_NO, theme.dim, bold = false, onClick = gate::decline, modifier = Modifier.focusRequester(noFocus))
                 OfferButton(LinuxHelpTexts.OFFER_YES, theme.prompt, bold = true, onClick = gate::accept)

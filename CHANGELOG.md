@@ -41,6 +41,7 @@
 - Al terminar una orden de más de diez segundos se ve cuánto ha tardado (`set duration off` lo quita).
 - Cursor de bloque, barra o subrayado (`set cursor bar`).
 - La predicción al escribir incluye los programas de Debian más usados.
+- El teclado ya no tapa las ventanas. Crear la cuenta de Debian, cambiar la contraseña, guardar un servidor o una orden y editar una nota suben con él y dejan siempre a la vista el campo y el botón principal.
 - La terminal no se mueve: sin fundidos al limpiar, al completar ni al cambiar de pestaña. El cursor parpadea sin degradado ni halo.
 - Los mensajes, la ayuda y los manuales de la terminal están en español.
 - Al arrancar Debian con órdenes en espera ya no aparece texto suelto de Bash.

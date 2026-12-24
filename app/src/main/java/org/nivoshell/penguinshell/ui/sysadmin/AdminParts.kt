@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package org.nivoshell.penguinshell.ui.sysadmin
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ColumnScope
+import org.nivoshell.penguinshell.ui.components.staysInView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -102,7 +108,7 @@ internal fun Field(
     onDone: () -> Unit = {}, onChange: (String) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
-    Column(modifier) {
+    Column(modifier.staysInView()) {
         if (label.isNotEmpty()) Words(label, ink.faint, Modifier.padding(start = 4.dp, bottom = 4.dp), size = 13)
         PrivateIme {
             BasicTextField(
@@ -131,5 +137,14 @@ internal fun Field(
         }
     }
 }
+
+/** Formulario: los campos se desplazan y [foot] (el aviso y «Guardar») queda siempre a la vista, también con el teclado. */
+@Composable
+internal fun AdminForm(foot: @Composable ColumnScope.() -> Unit, fields: @Composable ColumnScope.() -> Unit) =
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp), content = fields)
+        Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = foot)
+    }
 
 private const val MAX_FIELD = 1000

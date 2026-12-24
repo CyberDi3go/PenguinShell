@@ -5,6 +5,16 @@
  */
 package org.nivoshell.penguinshell.ui.linux
 
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxSize
+import org.nivoshell.penguinshell.ui.components.staysInView
+import org.nivoshell.penguinshell.ui.components.clearOfKeyboard
 import android.app.Activity
 import android.app.KeyguardManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -145,14 +155,23 @@ private fun PasswdForm(theme: TerminalTheme, provider: LinuxProvider) {
         val b = again.value
         if (a != null && b != null) message = PasswdUi.submit(a, b, provider::onNewPassword)
     }
-    Dialog(onDismissRequest = cancel, properties = DialogProperties(dismissOnClickOutside = false)) {
+    // Sin ventana aparte: así sube con el teclado igual que el resto de la app.
+    org.nivoshell.penguinshell.ui.LauncherBackHandler(onBack = cancel)
+    Box(
+        Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = .6f))
+            .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false).consume() } }
+            .clearOfKeyboard().padding(16.dp)
+            .semantics { paneTitle = PasswdUi.FORM_TITLE },
+        contentAlignment = Alignment.Center,
+    ) {
         Column(
-            Modifier
+            Modifier.widthIn(max = 480.dp)
                 .background(theme.background, RoundedCornerShape(6.dp))
                 .border(1.dp, theme.prompt, RoundedCornerShape(6.dp))
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+          Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             BasicText(PasswdUi.FORM_TITLE, style = style.copy(color = theme.prompt, fontSize = 17.sp))
             BasicText(PasswdUi.FORM_HINT, style = dim)
             Field(theme, "Contraseña", dim) {
@@ -175,6 +194,7 @@ private fun PasswdForm(theme: TerminalTheme, provider: LinuxProvider) {
                     onDone = { submit() },
                 )
             }
+          }
             message?.let {
                 BasicText(it, style = style.copy(color = theme.error, fontSize = 14.sp), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
@@ -203,7 +223,7 @@ private fun PasswdRunning(theme: TerminalTheme) {
 
 @Composable
 private fun Field(theme: TerminalTheme, label: String, labelStyle: TextStyle, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.staysInView(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         BasicText(label, style = labelStyle)
         Box(
             Modifier

@@ -265,7 +265,10 @@ private fun ServerForm(
         }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    AdminForm(foot = {
+        error?.let { Words(it, ink.bad, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+        Pill("Guardar", ink, Modifier.fillMaxWidth(), filled = true, enabled = !busy) { save() }
+    }) {
         Field("Nombre corto", name, ink, hint = "web") { name = it }
         Field("Dirección", host, ink, hint = "192.168.1.10", type = KeyboardType.Uri) { host = it }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -279,8 +282,6 @@ private fun ServerForm(
             Field("Clave SSH en Debian (vacío: la habitual)", key, ink, hint = "~/.ssh/id_ed25519") { key = it }
             Field("Dirección física, para encenderlo por red", mac, ink, hint = "AA:BB:CC:DD:EE:FF", last = true, onDone = ::save) { mac = it }
         } else Pill("Más opciones", ink) { more = true }
-        error?.let { Words(it, ink.bad, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
-        Pill("Guardar", ink, Modifier.fillMaxWidth(), filled = true, enabled = !busy) { save() }
         if (old != null) Pill(if (sure) "Toca otra vez para borrarlo" else "Borrar servidor", ink, Modifier.fillMaxWidth(), color = ink.bad, enabled = !busy) {
             if (!sure) sure = true else {
                 busy = true
@@ -342,11 +343,12 @@ private fun SnippetForm(ink: AdminInk, old: Snippet?, store: AdminStore, done: (
             if (why == null) done("Orden guardada.") else error = why
         }
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Field("Título", title, ink, hint = "Reiniciar la web", type = KeyboardType.Text) { title = it }
-        Field("Orden", command, ink, hint = "sudo systemctl restart nginx", last = true, onDone = ::save) { command = it }
+    AdminForm(foot = {
         error?.let { Words(it, ink.bad, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
         Pill("Guardar", ink, Modifier.fillMaxWidth(), filled = true) { save() }
+    }) {
+        Field("Título", title, ink, hint = "Reiniciar la web", type = KeyboardType.Text) { title = it }
+        Field("Orden", command, ink, hint = "sudo systemctl restart nginx", last = true, onDone = ::save) { command = it }
         Words("No escribas contraseñas en una orden: se guarda tal cual en el móvil.", ink.faint, size = 13)
     }
 }
