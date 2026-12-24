@@ -358,6 +358,7 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
         clearLens();
         input.shutdownNow();
         disconnect();
+        quietly(relativeSocket);
     }
     @Override public void start(int w,int h) {
         Bitmap next=Bitmap.createBitmap(w,h,Bitmap.Config.RGB_565);
@@ -418,15 +419,18 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
     @Override public void cursor(int w,int h,int hotX,int hotY,int[] argb) {
         // createBitmap expects straight alpha. Copy the premultiplied values as they are.
         Bitmap next=null;
+        int seen=0;
         if(w>0 && h>0) {
             for(int i=0;i<argb.length;i++) {
                 int c=argb[i]; // The bytes of a bitmap in memory are R, G, B, A.
+                seen|=c;
                 argb[i]=(c&0xff00ff00) | (c&0xff)<<16 | (c>>>16)&0xff;
             }
             next=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
             next.copyPixelsFromBuffer(java.nio.IntBuffer.wrap(argb));
         }
         pointer=next==null ? null : new Pointer(next,hotX,hotY);
+        pointerHidden(seen>>>24==0);
         if(frames.active()) {
             postInvalidateOnAnimation();
             if(physicalMouse) post(this::refreshMouseIcon);
@@ -440,7 +444,8 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
     /** Xfce warped the pointer, e.g. to a corner with Alt+F8. Continue from there. */
     @Override public void pointerMoved(int px,int py) {
         post(()->{
-            if(closed || touching || mouseButtons!=0 || frameWidth==0 || (px==x && py==y)) return;
+            // A game that turns with the mouse puts it back in the centre all the time.
+            if(closed || free() || touching || mouseButtons!=0 || frameWidth==0 || (px==x && py==y)) return;
             x=Math.max(0,Math.min(frameWidth-1,px));
             y=Math.max(0,Math.min(frameHeight-1,py));
             padX=x; padY=y;
@@ -448,6 +453,154 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
             pointer(0,x,y);
             invalidate();
         });
+    }
+    // While a program hides the pointer, only the distance of each movement
+    // counts. It is what 3D games do to look around without ever reaching an edge.
+    private volatile boolean hidden;
+    private boolean drifting; // The last movement was a distance.
+    /** Mice, pens and direct touches point at a place, even if a program draws its own pointer. */
+    private boolean free() { return hidden && (drifting || (trackpad && !physicalMouse && penButton==0)); }
+    private volatile LocalSocket relativeSocket;
+    private RelativePointer relative; // Like the wire, only for the input thread.
+    private boolean relativeFailed;
+    private void pointerHidden(boolean now) {
+        if(hidden==now) return;
+        hidden=now;
+        if(now) return;
+        post(()->{ if(!hidden) freeMouse(); });
+        send(c->{
+            if(relative==null) return;
+            int[] at=relative.position();
+            pointerMoved(at[0],at[1]);
+        });
+    }
+    private RelativePointer relative() {
+        if(relative!=null || relativeFailed || closed) return relative;
+        LocalSocket local=new LocalSocket();
+        try {
+            File dir=new File(getContext().getFilesDir(),"desk");
+            byte[] cookie=null;
+            File[] runs=dir.listFiles((parent,name)->name.matches("r[.][a-zA-Z0-9]{6}"));
+            if(runs!=null) for(File run:runs) {
+                File key=new File(run,"Xauthority");
+                if(cookie==null && Files.isRegularFile(key.toPath(),LinkOption.NOFOLLOW_LINKS))
+                    try(InputStream in=new BufferedInputStream(new FileInputStream(key))) { cookie=RelativePointer.cookie(in); }
+            }
+            if(cookie==null) throw new IOException();
+            local.connect(new LocalSocketAddress(new File(dir,DISPLAY).getPath(),LocalSocketAddress.Namespace.FILESYSTEM));
+            if(local.getPeerCredentials().getUid()!=Process.myUid()) throw new IOException();
+            local.setSoTimeout(3000);
+            RelativePointer next=new RelativePointer(local.getInputStream(),local.getOutputStream());
+            next.open(cookie);
+            relativeSocket=local;
+            if(closed) throw new IOException();
+            relative=next;
+        } catch(IOException | RuntimeException without) {
+            // The pointer still goes from place to place, as in the rest of the desktop.
+            relativeFailed=true;
+            quietly(local);
+        }
+        return relative;
+    }
+    private static final String DISPLAY="x11/X27";
+    private static void quietly(Closeable c) { try { if(c!=null) c.close(); } catch(IOException ignored) { } }
+    private void closeRelative() {
+        quietly(relativeSocket);
+        relativeSocket=null;
+        relative=null;
+    }
+    /** Run by the input thread. A button is always released where it was pressed. */
+    private interface Step { void run(RelativePointer p) throws IOException; }
+    private boolean relatively(boolean wanted,Step step) {
+        RelativePointer p=wanted ? relative() : relative;
+        if(p==null) return false;
+        try {
+            if(!wanted) {
+                if(p.held()!=0) p.buttons(0);
+                return false;
+            }
+            step.run(p);
+            return true;
+        } catch(IOException lost) {
+            relativeFailed=true;
+            closeRelative();
+            return false;
+        }
+    }
+    private int wireButtons;
+    private void press(DesktopWire c,boolean wanted,int mask,int px,int py) throws IOException {
+        if(wanted && wireButtons!=0) {
+            // Pressed before the program hid the pointer. Release it without moving anything.
+            int[] at={px,py};
+            relatively(true,p->{ int[] now=p.position(); at[0]=now[0]; at[1]=now[1]; });
+            px=at[0]; py=at[1];
+        } else if(relatively(wanted,p->p.buttons(mask))) return;
+        wireButtons=mask;
+        c.pointer(mask,px,py);
+    }
+    private float driftX,driftY;
+    private Nudge nudge;
+    private final class Nudge implements Command {
+        int dx,dy;
+        final int mask,px,py;
+        Nudge(int mask,int dx,int dy) { this.mask=mask; this.dx=dx; this.dy=dy; px=x; py=y; }
+        public void send(DesktopWire c) throws IOException {
+            int a,b;
+            synchronized(motionLock) {
+                if(nudge==this) nudge=null;
+                a=dx; b=dy;
+            }
+            if(!relatively(true,p->p.move(a,b))) c.pointer(mask,px,py);
+        }
+    }
+    /** True when the movement needs no place on the screen. */
+    private boolean nudge(int mask,float dx,float dy) {
+        if(!hidden) { driftX=driftY=0; drifting=false; return false; }
+        drifting=true;
+        driftX+=dx; driftY+=dy;
+        int stepX=(int)driftX, stepY=(int)driftY;
+        driftX-=stepX; driftY-=stepY;
+        if(stepX==0 && stepY==0) return true;
+        // Kept only for the case that the display does not accept distances.
+        x=Math.max(0,Math.min(frameWidth-1,x+stepX));
+        y=Math.max(0,Math.min(frameHeight-1,y+stepY));
+        padX=x; padY=y;
+        synchronized(motionLock) {
+            if(nudge!=null && nudge.mask==mask) { nudge.dx+=stepX; nudge.dy+=stepY; frames.boost(); return true; }
+            Nudge next=new Nudge(mask,stepX,stepY);
+            send(next);
+            nudge=next;
+        }
+        return true;
+    }
+    // Android keeps its own arrow on the screen, and it stops at the edges. Ask for the bare
+    // mouse only when the pointer stays hidden after moving: typing hides it as well.
+    private long hiddenMove;
+    private static final long CAPTURE_MS=250;
+    private void watchMouse() {
+        if(!hidden) { hiddenMove=0; return; }
+        long now=SystemClock.uptimeMillis();
+        if(hiddenMove==0) hiddenMove=now;
+        else if(now-hiddenMove>=CAPTURE_MS && !hasPointerCapture() && hasWindowFocus()) requestPointerCapture();
+    }
+    private void freeMouse() {
+        hiddenMove=0;
+        if(hasPointerCapture()) releasePointerCapture();
+    }
+    @Override public boolean onCapturedPointerEvent(MotionEvent e) {
+        if(!frames.active() || controlsOpen || closed || !hidden || !e.isFromSource(InputDevice.SOURCE_MOUSE_RELATIVE)) {
+            freeMouse();
+            return false;
+        }
+        drifting=true;
+        int state=buttons(e.getButtonState());
+        float dx=e.getX(),dy=e.getY();
+        for(int i=0;i<e.getHistorySize();i++) { dx+=e.getHistoricalX(i); dy+=e.getHistoricalY(i); }
+        int action=e.getActionMasked();
+        if(action==MotionEvent.ACTION_MOVE && (dx!=0 || dy!=0)) nudge(mouseButtons,dx*pointerSpeed,dy*pointerSpeed);
+        if(state!=mouseButtons) { mouseButtons=state; pointer(state,x,y); }
+        if(action==MotionEvent.ACTION_SCROLL) turnWheel(e,state);
+        return true;
     }
     private void drawPointer(Canvas canvas) {
         Pointer p=pointer;
@@ -897,6 +1050,7 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
             tail=null;
             samples.reset();
         }
+        if(!(cmd instanceof Nudge)) synchronized(motionLock) { nudge=null; }
         DesktopWire c=wire;
         if(c==null || closed) return;
         frames.boost();
@@ -926,6 +1080,7 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
         }
     }
     private void move(int mask) {
+        drifting=false;
         if(pointer!=null && !physicalMouse) postInvalidateOnAnimation();
         synchronized(motionLock) {
             if(!samples.changed(mask,x,y)) return;
@@ -935,11 +1090,19 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
         }
     }
     private void pointer(int button,int px,int py) {
-        send(c->c.pointer(button,px,py));
+        boolean free=free();
+        send(c->press(c,free,button,px,py));
     }
     private void wheel(int mask,int dx,int dy) {
         int px=x, py=y;
-        send(c->c.wheel(mask,px,py,dx,dy));
+        boolean free=free();
+        send(c->{
+            if(relatively(free,p->{
+                for(int i=0;i<Math.min(8,Math.abs(dy));i++) p.click(dy>0 ? 8 : 16);
+                for(int i=0;i<Math.min(8,Math.abs(dx));i++) p.click(dx>0 ? 64 : 32);
+            })) return;
+            c.wheel(mask,px,py,dx,dy);
+        });
     }
     private void scrollBy(int ticks,boolean horizontal) {
         if(invertScroll) ticks=-ticks;
@@ -948,7 +1111,8 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
     private void click(int button) {
         pulse();
         int px=x, py=y;
-        send(c->c.click(button,px,py));
+        boolean free=free();
+        send(c->{ if(!relatively(free,p->p.click(button))) c.click(button,px,py); });
     }
     private final DesktopInput.Fling fling=new DesktopInput.Fling();
     private final DesktopInput.TripleSwipe triple=new DesktopInput.TripleSwipe();
@@ -1058,6 +1222,7 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
         if(!pad.move(e.getX(),e.getY(),e.getEventTime(),density,zoom,slop)) return;
         removeCallbacks(longTap);
         beginPadDrag();
+        if(nudge(dragging?1:0,pad.deltaX*pointerSpeed,pad.deltaY*pointerSpeed)) return;
         padX=Math.max(0,Math.min(frameWidth-1,padX+pad.deltaX*pointerSpeed));
         padY=Math.max(0,Math.min(frameHeight-1,padY+pad.deltaY*pointerSpeed));
         x=Math.round(padX); y=Math.round(padY);
@@ -1090,6 +1255,7 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
         if(penButton!=0) return true;
         usePhysicalMouse(false);
         if(action==MotionEvent.ACTION_DOWN) {
+            freeMouse();
             stopFling();
             triple.end();
             if(velocity==null) velocity=VelocityTracker.obtain(); else velocity.clear();
@@ -1106,6 +1272,7 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
         // Anchor a direct two-finger scroll to the first point, even when it moves.
         if (!trackpad && (action==MotionEvent.ACTION_DOWN || !scrolling)) {
             if(action==MotionEvent.ACTION_DOWN && !inside(e.getX(),e.getY())) return false;
+            drifting=false;
             x=DesktopInput.pixel(e.getX(),target.left,target.width(),frameWidth);
             y=DesktopInput.pixel(e.getY(),target.top,target.height(),frameHeight);
         }
@@ -1209,16 +1376,19 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
         // MOVE mask must not silently release a corner that was just grabbed.
         if((action==MotionEvent.ACTION_SCROLL || action==MotionEvent.ACTION_MOVE) && state==0) state=mouseButtons;
         else mouseButtons=state;
+        watchMouse();
         if(action==MotionEvent.ACTION_HOVER_MOVE || action==MotionEvent.ACTION_MOVE) move(state);
         else if(action!=MotionEvent.ACTION_SCROLL) pointer(state,x,y);
-        if(action==MotionEvent.ACTION_SCROLL) {
-            wheelY+=e.getAxisValue(MotionEvent.AXIS_VSCROLL);
-            wheelX+=e.getAxisValue(MotionEvent.AXIS_HSCROLL);
-            int stepsY=(int)wheelY,stepsX=(int)wheelX;
-            wheelX-=stepsX; wheelY-=stepsY;
-            if(stepsX!=0 || stepsY!=0) wheel(state,stepsX,stepsY);
-            else move(state);
-        }
+        if(action==MotionEvent.ACTION_SCROLL && !turnWheel(e,state)) move(state);
+        return true;
+    }
+    private boolean turnWheel(MotionEvent e,int state) {
+        wheelY+=e.getAxisValue(MotionEvent.AXIS_VSCROLL);
+        wheelX+=e.getAxisValue(MotionEvent.AXIS_HSCROLL);
+        int stepsY=(int)wheelY,stepsX=(int)wheelX;
+        wheelX-=stepsX; wheelY-=stepsY;
+        if(stepsX==0 && stepsY==0) return false;
+        wheel(state,stepsX,stepsY);
         return true;
     }
     @Override public boolean onHoverEvent(MotionEvent e) {
@@ -1226,7 +1396,6 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
         return (e.isFromSource(InputDevice.SOURCE_MOUSE) && mouse(e)) || super.onHoverEvent(e);
     }
     @Override public boolean onGenericMotionEvent(MotionEvent e) {
-        if(pads!=null && padReady() && pads.motion(e)) return true;
         if(stylus(e)) return super.onGenericMotionEvent(e);
         if(e.isFromSource(InputDevice.SOURCE_MOUSE) || e.getActionMasked()==MotionEvent.ACTION_SCROLL)
             return mouse(e);
@@ -1234,8 +1403,6 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
     }
     /** Game controllers. DesktopPads decides whether each event is for a game or for the pointer. */
     interface Pads {
-        boolean key(KeyEvent e);
-        boolean motion(MotionEvent e);
         void release();
     }
     private Pads pads;
@@ -1248,6 +1415,7 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
     void padMove(float dx,float dy) {
         if(!padReady() || touching) return;
         usePhysicalMouse(false);
+        if(nudge(mouseButtons,dx,dy)) return;
         // Fingers and mice keep their own position between two moves of the stick.
         if(Math.abs(padX-x)>1 || Math.abs(padY-y)>1) { padX=x; padY=y; }
         padX=Math.max(0,Math.min(frameWidth-1,padX+dx));
@@ -1288,6 +1456,8 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
         getContext().getSystemService(InputMethodManager.class).hideSoftInputFromWindow(getWindowToken(),0);
     }
     @Override public boolean onKeyPreIme(int code,KeyEvent e) {
+        // Keyboards of Android see every key first, and some keep those of a controller.
+        if(DesktopPads.INSTANCE.key(e)) return true;
         if(code==KeyEvent.KEYCODE_ESCAPE && e.getDeviceId()!=KeyCharacterMap.VIRTUAL_KEYBOARD)
             return dispatchKeyEvent(e);
         return super.onKeyPreIme(code,e);
@@ -1357,6 +1527,7 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
         if(!focused) releaseInput();
     }
     private void releaseInput() {
+        freeMouse();
         if(pads!=null) pads.release();
         nextModifiers.take();
         if(imeConnection!=null) imeConnection.composing="";
@@ -1376,7 +1547,6 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
     }
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         int k=e.getKeyCode();
-        if(pads!=null && padReady() && pads.key(e)) return true;
         if(!frames.active() || controlsOpen || closed || wire==null || !hasWindowFocus() ||
                 k==KeyEvent.KEYCODE_BACK || k==KeyEvent.KEYCODE_HOME)
             return super.dispatchKeyEvent(e);

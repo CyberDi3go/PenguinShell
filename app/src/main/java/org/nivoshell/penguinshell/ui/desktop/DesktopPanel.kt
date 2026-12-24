@@ -146,9 +146,6 @@ private fun SessionPage(act: PanelActions) {
         Tiles(open(Glyph.Server, "Servidores SSH", "ssh"), open(Glyph.Activity, "Procesos", "tasks"),
             open(Glyph.Kits, "Instalar herramientas", "kits"))
     }
-    Section("Jugar") {
-        Tiles(open(Glyph.Pad, "Juegos y mando", "games"))
-    }
     Section("Texto entre Debian y Android") {
         Tiles(TileSpec(Glyph.Copy, "Copiar selección", act.copy), TileSpec(Glyph.Paste, "Pegar", act.paste),
             TileSpec(Glyph.Texts, "Mis textos", act.texts))
@@ -310,13 +307,20 @@ private fun ControlPage(options: DesktopOptions, act: PanelActions) {
     val connected by DesktopPads.connected.collectAsState()
     Section("Mando", when {
         connected.isEmpty() -> "Conecta uno por Bluetooth o por cable. Vale casi cualquiera."
-        options.gamepad == DesktopPads.GAMES -> "El mando solo llega a los juegos."
+        options.gamepad == DesktopPads.PROGRAMS -> "El mando solo llega a los programas que lo usan."
         options.gamepad == DesktopPads.DESKTOP -> "El mando siempre mueve el puntero."
-        else -> "En un juego, controla el juego. Fuera de él, la palanca izquierda mueve el puntero, A hace clic, B clic derecho, " +
+        else -> "Si un programa usa el mando, es para él. Si no, la palanca izquierda mueve el puntero, A hace clic, B clic derecho, " +
             "X abre el teclado e Y el menú."
     }) {
         connected.forEach { Label(it, 14, muted, align = TextAlign.Start, modifier = Modifier.padding(start = 3.dp)) }
-        Choices(listOf("Automático", "Solo juegos", "Solo puntero"), options.gamepad) { options.gamepad = it }
+        Choices(listOf("Automático", "Solo programas", "Solo puntero"), options.gamepad) { options.gamepad = it }
+        var trying by remember { mutableStateOf(false) }
+        DisposableEffect(trying) {
+            if (trying) { DesktopPads.test(true); act.adjust("pad") }
+            onDispose { if (trying) DesktopPads.test(false) }
+        }
+        if (trying) PadCheck(connected)
+        Action(if (trying) "Terminar la prueba" else "Probar el mando", modifier = Modifier.fillMaxWidth()) { trying = !trying }
     }
     Section("Entre Debian y Android") {
         Toggle("Portapapeles automático", if (options.clipboard) "Lo copiado en un lado se pega en el otro. No copies contraseñas."
@@ -333,6 +337,38 @@ private fun ControlPage(options: DesktopOptions, act: PanelActions) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Action("Con un toque", modifier = Modifier.weight(1f)) { act.adjust("single") }
             Action("Con dos toques", modifier = Modifier.weight(1f)) { act.adjust("double") }
+        }
+    }
+}
+
+/** Follows a button from the controller to Debian, so that the step that fails is in sight. */
+@Composable
+private fun PadCheck(connected: List<String>) {
+    val check by DesktopPads.check.collectAsState()
+    Column(Modifier.fillMaxWidth().padding(horizontal = 3.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PadStep("Android reconoce el mando", connected.isNotEmpty(), when {
+            check.failure != null -> "El modo PC no ha podido preparar los mandos. Cierra Xfce y vuelve a abrirlo."
+            connected.isNotEmpty() -> connected.joinToString()
+            check.others.isNotEmpty() -> "Android ve ${check.others.joinToString()}, pero no como un mando."
+            else -> "No hay ninguno. Conéctalo en los ajustes de Bluetooth de Android o por cable."
+        })
+        PadStep("Llegan los botones", check.heard,
+            check.pressed.joinToString().ifEmpty { "Pulsa cualquier botón o mueve una palanca." })
+        PadStep("Debian lo recibe", check.debian,
+            if (check.debian) "Los programas de Debian pueden usarlo." else "Tarda unos segundos en responder.")
+        PadStep("Programas que lo usan ahora", check.users.isNotEmpty(),
+            check.users.joinToString().ifEmpty { "Ninguno. Si tienes uno abierto y no sale aquí, no ha encontrado el mando." })
+    }
+}
+
+@Composable
+private fun PadStep(title: String, done: Boolean, detail: String) {
+    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { stateDescription = if (done) "Correcto" else "Pendiente" },
+        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.padding(top = 5.dp).size(9.dp).background(if (done) mint else white.copy(alpha = .22f), CircleShape))
+        Column(Modifier.weight(1f)) {
+            Label(title, 14, align = TextAlign.Start)
+            Label(detail, 13, muted, align = TextAlign.Start, lines = 3)
         }
     }
 }

@@ -79,6 +79,8 @@ object ProotCommand {
             // Android keeps its own input devices to itself. The library of the image
             // for connections gains the controllers, only during this session.
             add("-b"); add("$path/input:/dev/input")
+            // The connection of the screen, for the movements of mice and controllers.
+            add("-b"); add("$path/x11:/tmp/.X11-unix")
             add("-b"); add("$path/ps-pad.so:/usr/local/lib/ps-accept.so")
             if (!versionReadable) {
                 add("-b"); add("$path/version:/proc/version")

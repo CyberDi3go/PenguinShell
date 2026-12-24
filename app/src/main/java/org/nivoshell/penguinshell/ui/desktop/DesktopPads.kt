@@ -33,14 +33,33 @@ import java.io.File
  */
 internal object DesktopPads {
     const val AUTO = 0
-    const val GAMES = 1
+    const val PROGRAMS = 1
     const val DESKTOP = 2
 
     /** Names of the connected controllers, for the panel. */
     private val names = MutableStateFlow<List<String>>(emptyList())
     val connected: StateFlow<List<String>> get() = names
 
+    /** What the test of the panel shows, one step after another. */
+    data class Check(
+        /** Why this session has no controllers at all, or null. */
+        val failure: String? = null,
+        /** Outside devices that Android does not present as a controller. */
+        val others: List<String> = emptyList(),
+        val pressed: List<String> = emptyList(),
+        /** Something arrived since the test began, and came back from Debian. */
+        val heard: Boolean = false,
+        val debian: Boolean = false,
+        /** Programs of Debian that have a controller open now. */
+        val users: List<String> = emptyList(),
+    )
+    private val status = MutableStateFlow(Check())
+    val check: StateFlow<Check> get() = status
+    private var testing = false
+
     private var hub: Hub? = null
+    private var surface: DesktopSurface? = null
+    private var mode = AUTO
 
     /** Follows the session, not the screen: a game keeps its controller during a trip to the terminal. */
     fun update(context: Context, session: ShellSession?, dir: File) {
@@ -51,16 +70,28 @@ internal object DesktopPads {
         names.value = emptyList()
         if (session == null || !session.isRunning.value) return
         val folder = File(dir, PadServer.FOLDER)
-        if (!folder.isDirectory) return
-        hub = runCatching { Hub(context.applicationContext, session, folder) }.getOrNull()
+        val made = runCatching { check(folder.isDirectory) { "input" }; Hub(context.applicationContext, session, folder) }
+        hub = made.getOrNull()
+        status.value = Check(failure = made.exceptionOrNull()?.let { it::class.java.simpleName })
+        hub?.adopt()
     }
 
-    fun attach(surface: DesktopSurface, mode: Int) {
-        val hub = hub ?: return
-        hub.mode = mode
-        if (hub.surface !== surface) { hub.surface = surface; surface.setPads(hub) }
+    fun attach(view: DesktopSurface, choice: Int) {
+        if (mode != choice) { mode = choice; hub?.release() }
+        if (surface !== view) { surface = view; hub?.adopt() }
     }
-    fun detach(surface: DesktopSurface) { hub?.let { if (it.surface === surface) { it.release(); it.surface = null } } }
+    fun detach(view: DesktopSurface) { if (surface === view) { hub?.release(); surface = null; view.setPads(null) } }
+
+    /** Every event of the window passes here first, whatever has the focus. False leaves it to Android. */
+    fun key(e: KeyEvent): Boolean = listener()?.key(e) == true
+    fun motion(e: MotionEvent): Boolean = listener()?.motion(e) == true
+    private fun listener(): Hub? = hub?.takeIf { testing || surface?.padReady() == true }
+
+    fun test(on: Boolean) {
+        if (testing == on) return
+        testing = on
+        hub?.test(on)
+    }
 
     private class Pad(val name: String, val slot: Int) {
         val state = PadState()
@@ -93,12 +124,9 @@ internal object DesktopPads {
 
     private class Hub(val context: Context, val session: ShellSession, folder: File) :
         DesktopSurface.Pads, InputManager.InputDeviceListener, PadPointer.Output, Choreographer.FrameCallback, SteamPads.Listener {
-        var mode = AUTO
-            set(value) { if (field != value) { field = value; release() } }
-        var surface: DesktopSurface? = null
         private val handler = Handler(Looper.getMainLooper())
         private val input = context.getSystemService(InputManager::class.java)
-        private val server = PadServer(folder) { slot, rumble ->
+        private val server = PadServer(folder, { handler.post(::report) }) { slot, rumble ->
             val (strong, weak, millis) = Triple(rumble.strong, rumble.weak, rumble.millis)
             handler.post { vibrate(slot, strong, weak, millis) }
         }
@@ -114,7 +142,7 @@ internal object DesktopPads {
         init {
             input.registerInputDeviceListener(this, handler)
             InputDevice.getDeviceIds().forEach(::onInputDeviceAdded)
-            steam.start()
+            runCatching { steam.start() } // Never at the expense of the rest.
             watch = scope.launch(Dispatchers.Main.immediate) { session.isRunning.first { !it }; if (hub === this@Hub) update(context, null, folder) else close() }
         }
 
@@ -123,11 +151,25 @@ internal object DesktopPads {
             closed = true
             release()
             surface?.setPads(null)
-            surface = null
             input.unregisterInputDeviceListener(this)
             steam.stop()
             server.close()
             watch.cancel()
+        }
+
+        fun adopt() { surface?.setPads(this) }
+
+        fun test(on: Boolean) {
+            release()
+            server.test(on)
+            status.value = status.value.copy(pressed = emptyList(), heard = false, debian = false, others = if (on) strangers() else emptyList())
+        }
+        private fun strangers() = InputDevice.getDeviceIds().toList().mapNotNull(InputDevice::getDevice)
+            .filter { it.isExternal && !it.isVirtual && it.id !in pads }.map { it.name }.distinct()
+        /** The server has news: a program came or went, or Debian answered. */
+        private fun report() {
+            if (closed || hub !== this) return
+            status.value = status.value.copy(users = server.users(), debian = testing && server.answered)
         }
 
         private fun add(id: Int, name: String): Pad? {
@@ -142,11 +184,16 @@ internal object DesktopPads {
             server.disconnect(pad.slot)
             tell()
         }
-        private fun tell() { if (!closed) names.value = pads.values.sortedBy { it.slot }.map { it.name } }
+        private fun tell() {
+            if (closed) return
+            names.value = pads.values.sortedBy { it.slot }.map { it.name }
+            if (testing) status.value = status.value.copy(others = strangers())
+        }
 
         override fun onInputDeviceAdded(id: Int) {
             val device = InputDevice.getDevice(id) ?: return
             if (isPad(device)) add(id, device.name)?.layout = Layout(device)
+            else if (testing) tell()
         }
         override fun onInputDeviceRemoved(id: Int) = remove(id)
         override fun onInputDeviceChanged(id: Int) {
@@ -162,10 +209,10 @@ internal object DesktopPads {
             return (d.supportsSource(InputDevice.SOURCE_GAMEPAD) && named[0] && named[1]) || (sticks && (named[0] || named[2]))
         }
 
-        override fun key(e: KeyEvent): Boolean {
+        fun key(e: KeyEvent): Boolean {
             val pad = pads[e.deviceId] ?: return false
             val down = e.action == KeyEvent.ACTION_DOWN
-            if (e.repeatCount > 0) return e.keyCode != KeyEvent.KEYCODE_BACK || toGame()
+            if (e.repeatCount > 0) return e.keyCode != KeyEvent.KEYCODE_BACK || testing || toGame()
             val s = pad.state
             when (val k = e.keyCode) {
                 KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
@@ -179,14 +226,14 @@ internal object DesktopPads {
                 KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_7 -> if (pad.layout?.analog != true) s.trigger(PadState.LT, if (down) 1f else 0f)
                 KeyEvent.KEYCODE_BUTTON_R2, KeyEvent.KEYCODE_BUTTON_8 -> if (pad.layout?.analog != true) s.trigger(PadState.RT, if (down) 1f else 0f)
                 // The select button of some old models. Outside a game it still goes back.
-                KeyEvent.KEYCODE_BACK -> if (toGame()) s.press(PadState.SELECT, down) else return false
+                KeyEvent.KEYCODE_BACK -> if (testing || toGame()) s.press(PadState.SELECT, down) else return false
                 else -> s.press(BUTTONS[k] ?: return false, down)
             }
             changed(pad)
             return true
         }
 
-        override fun motion(e: MotionEvent): Boolean {
+        fun motion(e: MotionEvent): Boolean {
             val pad = pads[e.deviceId] ?: return false
             val layout = pad.layout ?: return false
             if (!e.isFromSource(InputDevice.SOURCE_JOYSTICK) || e.actionMasked != MotionEvent.ACTION_MOVE) return false
@@ -202,10 +249,16 @@ internal object DesktopPads {
             return true
         }
 
-        private fun toGame() = mode == GAMES || (mode == AUTO && server.playing)
+        private fun toGame() = mode == PROGRAMS || (mode == AUTO && server.playing)
 
         private fun changed(pad: Pad) {
-            if (toGame()) { pointer.release(); server.update(pad.slot, pad.state) }
+            if (testing) {
+                val pressed = pad.state.describe()
+                // One short pulse, so that the motors can be felt too.
+                if (pad.state.has(PadState.A) && PadState.NAMES[PadState.A] !in status.value.pressed) vibrate(pad.slot, 0x9000, 0x9000, 180)
+                status.value = status.value.copy(pressed = pressed, heard = status.value.heard || pressed.isNotEmpty())
+                server.update(pad.slot, pad.state)
+            } else if (toGame()) { pointer.release(); server.update(pad.slot, pad.state) }
             else {
                 pointer.update(pad.state, SystemClock.uptimeMillis())
                 if (pointer.moving && !ticking && surface != null) {
@@ -241,7 +294,7 @@ internal object DesktopPads {
         override fun steamState(id: Int, state: PadState) {
             val pad = add(id, "Steam Controller") ?: return
             // While Android shows something else, the raw controller keeps talking. Do not listen.
-            if (surface?.padReady() != true || pad.state.same(state)) return
+            if ((!testing && surface?.padReady() != true) || pad.state.same(state)) return
             pad.state.copyFrom(state)
             changed(pad)
         }

@@ -13,6 +13,13 @@ Se instala encima de las compilaciones 52, 53 y 54 y conserva los datos.
 - Un toque en un hueco enciende la misma luz un momento en lugar de dibujar un aro. Tampoco queda el aro al abrir el cajón.
 - **Luz en movimiento** es solo una estela suave al lanzar un icono.
 
+**Mando, teclado y ratón en el Modo PC**
+
+- Los botones del mando llegan a los programas aunque el teclado de Android esté abierto o el escritorio no tenga el foco. Antes podían perderse por el camino.
+- **Probar el mando**, en **Más → Control → Mando**, enseña en qué paso falla: si Android lo reconoce, si llegan los botones, si Debian los recibe y qué programa lo está usando.
+- En los programas que giran la vista con el ratón, el ratón, el panel táctil y la palanca ya no se paran al llegar al borde de la pantalla.
+- Se quitan el menú de juegos y la orden `xfce juegos`. Lo que ya hubieras instalado en Debian se conserva.
+
 ## Penguin Shell 2.1.0 Beta · Compilación 54
 
 Se instala encima de las compilaciones 52 y 53 y conserva los datos.
@@ -77,8 +84,7 @@ Se instala encima de la compilación 52 y conserva los datos.
 
 **Modo PC**
 
-- Compatibilidad con mandos (DualSense, DualShock, Xbox y otros) en los juegos de Debian, con vibración. Fuera de un juego mueven el puntero. Los Steam Controller por USB son experimentales.
-- Menú de juegos y emuladores de Debian que se instalan por grupos, con prueba del mando (`xfce juegos`).
+- Compatibilidad con mandos (DualSense, DualShock, Xbox y otros) en los programas de Debian, con vibración. Cuando ninguno lo usa, mueven el puntero. Los Steam Controller por USB son experimentales.
 
 ## Penguin Shell 2.1.0 Beta · Compilación 52
 
