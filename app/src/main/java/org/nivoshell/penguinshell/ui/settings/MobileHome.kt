@@ -566,7 +566,7 @@ internal fun MobileHome(
                 MobileNamedDrawer(index, tags, catalog::get, accent, animate, settings.mobileLetterRail, settings.haptic,
                     onLaunch = { app, icon -> if (active && resumed && selected == null) launch(app, icon) },
                     onOptions = { app -> if (active && resumed && app in currentApps) selection = app },
-                    onClose = { drawer = false })
+                    onClose = { drawer = false }, handy = handy)
             }
         }
         // An app that is choosing its groups, the name of an open group, or nothing.
@@ -595,7 +595,9 @@ internal fun MobileHome(
                             null
                         }
                         vm.updateSettings { it.copy(mobileGroups = HomeGroups.names(it.mobileGroups)
-                            .joinToString(",") { old -> if (old == name) renamed else old }) }
+                            .joinToString(",") { old -> if (old == name) renamed else old },
+                            mobileOrder = if (renamed == name) it.mobileOrder else HomeOrder.rename(it.mobileOrder,
+                                FloatingHome.GROUP_PREFIX + name, FloatingHome.GROUP_PREFIX + renamed)) }
                     }
                 },
                 onUnpin = {

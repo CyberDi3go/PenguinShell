@@ -145,7 +145,7 @@ private fun CheckBadge(on: Boolean, accent: Color, modifier: Modifier) {
 internal fun MobileNamedDrawer(
     index: VisibleAppIndex, groups: Map<String, List<String>>, artwork: (App) -> Drawable, accent: Color,
     animated: Boolean, rail: Boolean, haptic: Boolean, onLaunch: (App, Rect) -> Unit, onOptions: (App) -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit, handy: List<App> = emptyList()
 ) {
     val sorted = remember(index) { AppLetters.sorted(index.apps) }
     val tabs = remember(groups, sorted) {
@@ -198,8 +198,6 @@ internal fun MobileNamedDrawer(
                 Spacer(Modifier.height(6.dp))
             }
             Box(Modifier.fillMaxWidth().weight(1f)) {
-                if (rows.isEmpty()) BasicText("Ninguna aplicación coincide", Modifier.align(Alignment.TopCenter).padding(28.dp)
-                    .semantics { liveRegion = LiveRegionMode.Polite }, style = TextStyle(color = PanelQuiet, fontSize = 15.sp))
                 val cell = 82.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
                 val strip = rail && query.isBlank() && letters.all.size >= 4
                 LazyVerticalGrid(GridCells.Adaptive(cell), Modifier.fillMaxSize(), state,
@@ -219,8 +217,10 @@ internal fun MobileNamedDrawer(
                     Modifier.align(Alignment.CenterEnd).padding(end = 2.dp, top = 8.dp, bottom = 16.dp)) { lit = it }
             }
             MobileDrawerBar(query, rows.size, accent, 0, onFocus = { }, onQuery = { query = it }, animated = animated,
-                onSubmit = { if (query.isNotBlank()) rows.singleOrNull()?.let { onLaunch(it, Rect()) } },
-                onClose = { query = "" })
+                onSubmit = { if (query.isNotBlank()) rows.firstOrNull()?.let { onLaunch(it, Rect()) } },
+                onClose = { query = "" }, handy = if (handy.size < 3) null else ({
+                    HandyApps(handy, artwork, onLaunch, onOptions)
+                }))
         }
     }
 }

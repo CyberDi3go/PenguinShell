@@ -188,7 +188,8 @@ public final class StillFlowTest {
                     jump = Math.max(jump, (float) Math.hypot(now[2*i] - last[2*i], now[2*i + 1] - last[2*i + 1]));
                 last = now;
             }
-            assertTrue("They travel, they do not jump: " + jump, jump < 40);
+            // Some cross half the screen in a quarter of a second. A jump would take one frame.
+            assertTrue("They travel, they do not jump: " + jump, jump < 60);
             assertEquals(420, flow.sight(), 0);
             run(flow, 1);
             assertEquals("The first row stays", first, flow.firstVisible(), 4);

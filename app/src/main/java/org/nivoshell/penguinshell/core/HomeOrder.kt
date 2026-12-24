@@ -33,4 +33,8 @@ object HomeOrder {
         while (next.hasNext()) out += next.next()
         return out.takeLast(MAX).joinToString(",")
     }
+
+    /** A group with a new name stays where it was. */
+    fun rename(stored: String, old: String, new: String): String =
+        stored.split(',').filter { it.isNotEmpty() && it != new }.joinToString(",") { if (it == old) new else it }
 }

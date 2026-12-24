@@ -16,7 +16,7 @@ Las rutas de esta tabla parten de [app/src/main/java/org/nivoshell/penguinshell]
 | Resolución de nombres al pulsar Intro | `core/AppMatcher.kt`, `core/AppGhost.kt` | `core/AcceptSuggestion.kt`, `core/EnterAppGhost.kt` y `previewInput` en el modelo de vista |
 | Búsqueda móvil y favoritas | `ui/settings/VisibleAppIndex.kt`, `MobileSuggestions.kt` | `MobileQuickSearch.kt`, `MobileQuickAnswers.kt`, `SubnetMath.kt`, `MobileHome.kt` y las pruebas de nombres repetidos |
 | Iconos, widgets o etiquetas para TalkBack | `ui/settings/MobileContent.kt`, `MobileArtwork.kt` | `MobileIcon.kt`, `MobileCatalog.kt`, `MobileWidgets.kt` y `ui/mobile/FloatingHome.java` |
-| Colisiones, giros, formaciones o acelerómetro | `ui/mobile/Flow.java`, `TiltInput.java` | `Squash.java`, `Links.java`, `Sparks.java`, `MobilePacing.java`, `CollisionFeedback.java`, `DrawerReveal.java` y `BackgroundSwipe.java` |
+| Colisiones, giros, formaciones o acelerómetro | `ui/mobile/Flow.java`, `TiltInput.java` | `Squash.java`, `Links.java`, `Sparks.java`, `MobilePacing.java`, `CollisionFeedback.java`, `ImpactBuzz.java`, `DrawerReveal.java` y `BackgroundSwipe.java` |
 | Texto, color e historial | `ui/linux/LinuxSessionController.kt` | `ui/linux/VtScreen.kt`, `ui/linux/SessionLineAssembler.kt` y `ui/tabs/TabScreen.kt` |
 | Visor y entrada de Xfce | `ui/desktop/DesktopHost.kt`, `DesktopSurface.java` | `DesktopWire.java`, `DesktopRaster.java` y `DesktopInput.java` |
 | Mandos del modo PC | `ui/desktop/DesktopPads.kt`, `PadServer.kt` | `PadState.kt`, `PadPointer.kt`, `SteamReport.kt` y, en Debian, `packaging/pad.c` |
@@ -56,6 +56,10 @@ Con el dedo sobre un icono, `Flow.cushion` reparte la presión entre los que for
 `Elastic.kt` reúne el muelle y la resistencia de todas las superficies de Compose. `SheetMotion` mueve menús, paneles y páginas con el dedo, conserva la velocidad al soltar y avisa al fondo mediante `LocalGlassPull`. `ElasticEdges` hace lo mismo con el final de las listas. Un trazo que ya ha movido la lista no arrastra la hoja, para no cerrarla sin querer. En el inicio, `DrawerReveal` tiene su propio muelle y `FloatingHome` lo sujeta mientras dura el gesto. La vista cambia de página al empezar el trazo y pide `RETURN` si el dedo la devuelve.
 
 `Orden` y `Órbita` asignan un lugar a cada icono y lo atraen con un muelle. Las colisiones siguen activas. Un icono atrapado durante 0,8 segundos puede pasar por encima de los demás para volver a su sitio.
+
+Sin físicas (`Flow.setPhysics(false)`), cada icono va a su asiento con un muelle, sin choques ni acelerómetro. `HomeOrder` guarda el orden que se da a mano, también en Orden con físicas. Cambiar el alto del cajón con `Flow.resize` mueve los iconos a las filas que quedan por encima del teclado. El mundo del inicio no cambia de tamaño mientras el cajón está a la vista.
+
+`CollisionFeedback` decide cuándo y con qué fuerza se nota un choque, y cuenta también las sacudidas. `ImpactBuzz` lo lleva al motor de vibración en un hilo propio que nunca acumula pulsos. `TiltInput` descarta el eco de esa vibración para no leerlo como un golpe.
 
 `MobilePacing` pide hasta 120 FPS solo durante los gestos y el movimiento rápido. Si más de un tercio de los últimos 90 fotogramas llega tarde, vuelve a 60 durante 20 segundos.
 

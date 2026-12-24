@@ -31,7 +31,7 @@ Choose which one the Home button opens in **Ajustes → Inicio predeterminado** 
 
 Every icon is a rubber ball with weight and inertia, in its original colors. Corner it against an edge and it softly flattens under your finger. Your Android wallpaper shows behind them.
 
-You choose how they move: **Flotar** (float), **Gravedad** (gravity) to make them roll as you tilt the phone, **Orden** (a grid) or **Órbita** (slowly turning rings). Icons have depth, bounce softly and are joined by connections you can change. If you prefer more of a show, you can turn on spin, lights and sound.
+You choose how they move: **Flotar** (float), **Gravedad** (gravity) to make them roll as you tilt the phone, **Orden** (a grid) or **Órbita** (slowly turning rings). Icons have depth, bounce softly and are joined by connections you can change. If you prefer more of a show, you can turn on spin and lights. If you want them to stay still, turn physics off in the settings.
 
 - **All your apps** float in a single space, in alphabetical order. Scroll it with your finger or jump with the letters on the edge. If you prefer, switch to a grid with names.
 - **Up to 50 favorites** on the home screen. You can also gather several apps in a group.
