@@ -22,25 +22,44 @@ Choose which one the Home button opens in **Ajustes → Inicio predeterminado** 
 
 ## Mobile: icons with physics
 
-<img src="docs/readme/fisicas.webp" width="34%" align="right" alt="Icons fall, roll and pile up as the phone turns">
+<p align="center">
+  <img src="docs/readme/gravedad.webp" width="32%" alt="Icons fall, roll and pile up as the phone turns">
+  <img src="docs/readme/iman.webp" width="32%" alt="A magnet gathers the icons and letting go scatters them">
+  <img src="docs/readme/formas.webp" width="32%" alt="Icons go from floating to a grid and then to a ring">
+</p>
+<p align="center"><sub>Gravity · Icon magnet · Float, Grid and Orbit</sub></p>
 
-Every icon is a body with weight, spin and inertia. Throw one and it hits the rest. Turn on **gravity** and they pile up at the bottom. Tilt the phone and they roll that way.
+Every icon is a rubber ball with weight, spin and inertia. Throw one and it stretches, hits the rest and gives off sparks. Corner it against an edge and it flattens under your finger. Apps open by growing out of their own icon.
 
-Widgets are spheres too: clock, battery, CPU, memory and music controls. They move with everything else and always stay upright so you can read them.
+You choose how they move: **Flotar** (float), **Gravedad** (gravity) to make them roll as you tilt the phone, **Orden** (a grid) or **Órbita** (slowly turning rings).
 
-| Gesture | What it opens |
+| Gesture on an empty spot | What it does |
 | --- | --- |
-| Swipe up on an empty spot | All apps |
+| Short tap | A wave pushes nearby icons |
+| Hold | A magnet gathers them. Let go and they scatter |
+| Swipe up | All apps |
 | Swipe sideways | Quick search |
 | Swipe down | Android notifications |
-| Hold an app | Its options |
 
-You can adjust size, strength, vibration and sensitivity. In battery saver, you can lower the frame rate or stop the motion.
+You can change what each swipe, the double tap and the long press do. For example, open the terminal, the Debian desktop or the next profile. Hold an app to see its options.
 
-<br clear="right">
+Widgets are balls too: clock, battery, CPU, memory and music controls. They always stay upright so you can read them. **Máxima fluidez** (maximum smoothness) raises motion to 120 FPS on compatible screens. In battery saver, you can lower the frame rate or stop the motion.
 
-<p align="center"><img src="docs/readme/movil.webp" width="100%" alt="Home with widgets, app drawer, quick search and an app menu"></p>
-<p align="center"><sub>Home · All apps · Quick search · App options</sub></p>
+<p align="center"><img src="docs/readme/movil.webp" width="100%" alt="Home with widgets, app drawer, search showing the details of a network, and an app menu"></p>
+<p align="center"><sub>Home · All apps · Answers in search · App options</sub></p>
+
+### A search that also answers
+
+It finds apps even if you get a letter wrong. It also settles work questions on the spot, offline. Tap an answer to copy it.
+
+| Type | You get |
+| --- | --- |
+| `192.168.10.77/26` | Network, hosts, first and last address, and masks. IPv6 too |
+| `12 GiB / 100 Mbps` | How long the copy will take |
+| `port 443` `http 502` `exit 137` | What each number means |
+| `chmod 750` `0xFF` `unix 1700000000` | Permissions, number bases and dates |
+| `15% of 350` | The result |
+| `wifi` `vpn` `adb` | That Android settings screen |
 
 ## Terminal: your phone from the keyboard
 
@@ -78,9 +97,17 @@ A desktop with windows, a file manager, an editor and a terminal. One finger mov
 
 ## Make it yours
 
-<p align="center"><img src="docs/readme/ajustes.webp" width="100%" alt="Settings: default home, icons, themes and Linux"></p>
+<p align="center"><img src="docs/readme/ajustes.webp" width="100%" alt="Settings by section, configurable gestures, terminal themes and profiles"></p>
+<p align="center"><sub>Settings · Gestures · Themes · Profiles</sub></p>
 
-Settings are searchable and show a preview. There are terminal themes and an editor to make your own. You can also choose the accent color, the blur and the background: Mist, Dunes, Orbit, Aurora, your own photo or black. For nostalgia, there is an old monitor effect.
+- **Icons.** With their original artwork, simplified or in a single color. You can also use an icon pack you have installed.
+- **Color.** Pick a swatch, your own hue or, from Android 12, the color of your wallpaper.
+- **Backgrounds.** Mist, Dunes, Orbit, Aurora, your own photo or black.
+- **Terminal.** 38 themes, an editor to make your own and an old monitor effect.
+- **Profiles.** Save up to eight, such as Work and Home, and switch between them with a gesture.
+- **A copy of your settings.** Export them to a file and bring them back later. You see what will change before applying it. The file is not encrypted.
+
+Settings are searchable and each section shows what you have chosen. If you don't like a profile change, you can undo it.
 
 ## Install
 
@@ -91,7 +118,7 @@ Settings are searchable and show a preview. There are terminal themes and an edi
 3. To make it your home screen, type `setdefault` and confirm in Android.
 4. To set up Debian, type `linux` or `xfce`. The first time takes a while. Keep the app open and create a user with a password.
 
-> **Already have an earlier version?** Read the new release notes before installing and [back up your files](docs/Guide.md#backups-and-updates). Keep the old one installed until you have checked that nothing is missing.
+> **Already have an earlier version?** 2.1.0 installs as a separate app, next to versions 1.x and 2.0.x, with its own settings and its own Debian. Move your files before uninstalling the old one. Later versions will install on top of 2.1.0. [How to switch](docs/Guide.md#backups-and-updates).
 
 **To go back to your usual launcher**, type `home` or hold three fingers on the terminal.
 

@@ -22,25 +22,44 @@ Eliges cuál aparece al pulsar Inicio en **Ajustes → Inicio predeterminado**. 
 
 ## Móvil: iconos con físicas
 
-<img src="docs/readme/fisicas.webp" width="34%" align="right" alt="Los iconos caen, ruedan y se amontonan al girar el teléfono">
+<p align="center">
+  <img src="docs/readme/gravedad.webp" width="32%" alt="Los iconos caen, ruedan y se amontonan al girar el teléfono">
+  <img src="docs/readme/iman.webp" width="32%" alt="Un imán junta los iconos y al soltar salen lanzados">
+  <img src="docs/readme/formas.webp" width="32%" alt="Los iconos pasan de flotar a una cuadrícula y después a un anillo">
+</p>
+<p align="center"><sub>Gravedad · Imán de iconos · Flotar, Orden y Órbita</sub></p>
 
-Cada icono es un cuerpo con peso, giro e inercia. Lánzalo y chocará con los demás. Activa la **gravedad** y se amontonarán abajo. Inclina el teléfono y rodarán hacia ese lado.
+Cada icono es una bola de goma con peso, giro e inercia. Lánzalo y se estira, choca con los demás y suelta chispas. Acorrálalo contra un borde y se aplasta bajo el dedo. Las apps se abren creciendo desde su propio icono.
 
-Los widgets también son esferas: reloj, batería, CPU, memoria y controles de música. Se mueven con el resto y siempre quedan derechos para poder leerlos.
+Tú eliges cómo se mueven: **Flotar**, **Gravedad** para que rueden al inclinar el teléfono, **Orden** en cuadrícula u **Órbita** en anillos que giran despacio.
 
-| Gesto | Qué abre |
+| Gesto en un hueco | Qué hace |
 | --- | --- |
-| Deslizar arriba en un hueco | Todas las aplicaciones |
+| Toque corto | Una onda empuja los iconos cercanos |
+| Mantener pulsado | Un imán los junta. Al soltar, salen lanzados |
+| Deslizar arriba | Todas las aplicaciones |
 | Deslizar a un lado | Búsqueda rápida |
 | Deslizar abajo | Notificaciones de Android |
-| Mantener una app | Sus opciones |
 
-El tamaño, la fuerza, la vibración y la sensibilidad se ajustan. Con ahorro de batería puedes bajar los fotogramas o parar el movimiento.
+Puedes cambiar lo que hace cada deslizamiento, el doble toque y la pulsación larga. Por ejemplo, abrir la terminal, el escritorio de Debian o el siguiente perfil. Si mantienes pulsada una app, verás sus opciones.
 
-<br clear="right">
+Los widgets también son bolas: reloj, batería, CPU, memoria y controles de música. Siempre quedan derechos para poder leerlos. **Máxima fluidez** sube el movimiento hasta 120 FPS en pantallas compatibles. Con ahorro de batería puedes bajar los fotogramas o parar el movimiento.
 
-<p align="center"><img src="docs/readme/movil.webp" width="100%" alt="Inicio con widgets, cajón de aplicaciones, búsqueda rápida y menú de una app"></p>
-<p align="center"><sub>Inicio · Todas las aplicaciones · Búsqueda rápida · Opciones de una app</sub></p>
+<p align="center"><img src="docs/readme/movil.webp" width="100%" alt="Inicio con widgets, cajón de aplicaciones, búsqueda con los datos de una red y menú de una app"></p>
+<p align="center"><sub>Inicio · Todas las aplicaciones · Respuestas en la búsqueda · Opciones de una app</sub></p>
+
+### Una búsqueda que también responde
+
+Encuentra apps aunque te equivoques en una letra. También resuelve dudas de trabajo al momento y sin conexión. Toca la respuesta para copiarla.
+
+| Escribe | Obtienes |
+| --- | --- |
+| `192.168.10.77/26` | Red, equipos, primera y última dirección y máscaras. También IPv6 |
+| `12 GiB / 100 Mbps` | Cuánto tardará la copia |
+| `puerto 443` `http 502` `exit 137` | Qué significa cada número |
+| `chmod 750` `0xFF` `unix 1700000000` | Permisos, bases numéricas y fechas |
+| `15% de 350` | El resultado |
+| `wifi` `vpn` `adb` | Esa pantalla de los ajustes de Android |
 
 ## Terminal: el móvil a golpe de teclado
 
@@ -78,9 +97,17 @@ Un escritorio con ventanas, gestor de archivos, editor y terminal. Un dedo mueve
 
 ## A tu manera
 
-<p align="center"><img src="docs/readme/ajustes.webp" width="100%" alt="Ajustes: inicio predeterminado, iconos, temas y Linux"></p>
+<p align="center"><img src="docs/readme/ajustes.webp" width="100%" alt="Ajustes por secciones, gestos configurables, temas de la terminal y perfiles"></p>
+<p align="center"><sub>Ajustes · Gestos · Temas · Perfiles</sub></p>
 
-Los ajustes tienen buscador y muestran una vista previa. Hay temas para la terminal y un editor para crear los tuyos. También puedes elegir el color de acento, el desenfoque y el fondo: Niebla, Dunas, Órbita, Aurora, una foto tuya o negro. Para nostálgicos, hay un efecto de monitor antiguo.
+- **Iconos.** Con su dibujo original, simplificados o de un solo color. También puedes usar un paquete de iconos que tengas instalado.
+- **Color.** Elige una muestra, tu propio tono o, desde Android 12, el color de tu fondo de pantalla.
+- **Fondos.** Niebla, Dunas, Órbita, Aurora, una foto tuya o negro.
+- **Terminal.** 38 temas, un editor para crear los tuyos y un efecto de monitor antiguo.
+- **Perfiles.** Guarda hasta ocho, por ejemplo Trabajo y Casa, y cambia entre ellos con un gesto.
+- **Copia de tus ajustes.** Expórtalos a un archivo y recupéralos después. Antes de aplicarlos ves qué va a cambiar. El archivo no está cifrado.
+
+Los ajustes tienen buscador y cada sección muestra lo que tienes elegido. Si un cambio de perfil no te convence, puedes deshacerlo.
 
 ## Instalar
 
@@ -91,7 +118,7 @@ Los ajustes tienen buscador y muestran una vista previa. Hay temas para la termi
 3. Para usarla como pantalla de inicio, escribe `setdefault` y confirma en Android.
 4. Para preparar Debian, escribe `linux` o `xfce`. La primera vez tarda un poco. Deja la app abierta y crea un usuario con contraseña.
 
-> **¿Ya tienes una versión anterior?** Lee las notas de la nueva antes de instalar y [guarda tus archivos](docs/Guia.md#guardar-tus-archivos-fuera-del-móvil). No desinstales la anterior hasta comprobar que lo tienes todo.
+> **¿Ya tienes una versión anterior?** La 2.1.0 se instala como una app aparte, junto a las versiones 1.x y 2.0.x, con sus propios ajustes y su propio Debian. Pasa tus archivos antes de desinstalar la antigua. Las siguientes versiones se instalarán encima de la 2.1.0. [Cómo hacer el cambio](docs/Guia.md#si-ya-usas-penguin-shell).
 
 **Para volver a tu launcher de siempre**, escribe `home` o mantén tres dedos sobre la terminal.
 
