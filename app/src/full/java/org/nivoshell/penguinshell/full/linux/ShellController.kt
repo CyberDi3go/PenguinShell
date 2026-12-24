@@ -202,7 +202,7 @@ class ShellController(
         synchronized(lock) {
             if (ended) return
             val now = clock()
-            if (hidden && now - hiddenSince > HIDDEN_TIMEOUT_MS) {
+            if (hidden && now - hiddenSince > (if (phase == LinuxPhase.STARTING) START_TIMEOUT_MS else HIDDEN_TIMEOUT_MS)) {
  // parando, la salida sigue oculta (eco del exit, «logout») hasta el final.
                 hidden = stopReason != null
                 hiddenSince = now
@@ -296,6 +296,10 @@ class ShellController(
 
  // ------------------------------------------------------------ salida
 
+    /**
+     * Bash puede escribir su prompt (`bash-5.2$ `) antes de que [start] mande la línea oculta.
+     * Esa salida no es de ninguna orden: se descarta igual que la que llega hasta la primera marca.
+     */
     fun onRaw(text: String) {
         val events = ArrayList<() -> Unit>()
         synchronized(lock) {
@@ -308,7 +312,7 @@ class ShellController(
                 }
             }
             for (p in pieces) when (p) {
-                is MarkFilter.Piece.Text -> { noteTail(p.text); if (!hidden) put(filterEcho(p.text)) }
+                is MarkFilter.Piece.Text -> { noteTail(p.text); if (started && !hidden) put(filterEcho(p.text)) }
                 is MarkFilter.Piece.Prompt -> onPrompt(p.who as Who, p.exitCode, p.cwd, events)
                 is MarkFilter.Piece.Exit -> if (p.who == Who.USER && !root) {
                     cleanExit = true
@@ -699,6 +703,8 @@ class ShellController(
         private val PASSWORD_TAIL = Regex("(?i)(password|passphrase|contrase\u00f1a|clave)[^\\n]*:\\s*$")
         const val ROOT_WINDOW_MS = 30_000L
         const val HIDDEN_TIMEOUT_MS = 5_000L
+ /** El primer arranque en frío de proot puede pasar de 5 s: antes de tiempo se vería el prompt propio de bash. */
+        const val START_TIMEOUT_MS = 20_000L
         const val STOP_GRACE_MS = 3_000L
         const val IDLE_CHECK_MS = 5_000L
         const val COMPLETION_TIMEOUT_MS = 2_000L

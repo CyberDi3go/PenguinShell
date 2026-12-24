@@ -94,6 +94,30 @@ class R6ShellTest {
 
  // ------------------------------------------------------------ arranque y marcas
 
+    @Test fun elPromptPropioDeBashAntesDeArrancarNoSeVe() {
+        val c = controller()
+        c.prestart()
+        c.onRaw("\u001b[?2004hbash-5.2\$ ")
+        startFree(c)
+        assertTrue("texto suelto: $out", out.none { "bash-5.2" in it })
+    }
+
+    @Test fun unArranqueLentoNoDescubreLaLineaOculta() {
+        val c = controller()
+        ctrlRef = c
+        c.start()
+        c.onRaw("bash-5.2\$ __tl_n=…")
+        tickFor(12_000)
+        c.onRaw("resto del eco\r\n")
+        assertEquals(LinuxPhase.STARTING, c.state.phase)
+        assertTrue("texto suelto: $out", out.isEmpty())
+        // Si la marca no llega nunca, la salida se acaba enseñando para poder ver qué pasa.
+        tickFor(10_000)
+        c.onRaw("aviso\n")
+        assertEquals(LinuxPhase.BUSY, c.state.phase)
+        assertTrue(out.any { "aviso" in it })
+    }
+
     @Test fun arranqueOcultoNonceNoExportadoNiVisible() {
         val c = controller()
         val n = startFree(c)
