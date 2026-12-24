@@ -58,7 +58,7 @@ final class ImpactBuzz {
     }
 
     private VibrationEffect effect(float strength) {
-        if (crisp && (strength < .5f || !scaled)) return VibrationEffect.startComposition().addPrimitive(strength < .4f
+        if (Build.VERSION.SDK_INT >= 30 && crisp && (strength < .5f || !scaled)) return VibrationEffect.startComposition().addPrimitive(strength < .4f
                 ? VibrationEffect.Composition.PRIMITIVE_TICK : VibrationEffect.Composition.PRIMITIVE_CLICK,
                 Math.min(1, .35f + .8f * strength)).compose();
         // A longer push also moves the slower motors, which need some time to be felt.

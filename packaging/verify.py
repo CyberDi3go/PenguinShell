@@ -26,7 +26,7 @@ for flag in ('allowBackup','usesCleartextTraffic'):
 assert sum('android:exported(' in l and l.endswith('=true') for l in manifest.splitlines())==1
 perms=set(re.findall(r"uses-permission: name='([^']+)'",badging))
 print('Permissions:',sorted(perms))
-allowed={'android.permission.EXPAND_STATUS_BAR','android.permission.BIND_APPWIDGET','android.permission.REQUEST_DELETE_PACKAGES','android.permission.INTERNET','android.permission.FOREGROUND_SERVICE','android.permission.FOREGROUND_SERVICE_SPECIAL_USE',package+'.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'}
+allowed={'android.permission.EXPAND_STATUS_BAR','android.permission.BIND_APPWIDGET','android.permission.REQUEST_DELETE_PACKAGES','android.permission.INTERNET','android.permission.FOREGROUND_SERVICE','android.permission.FOREGROUND_SERVICE_SPECIAL_USE','android.permission.VIBRATE',package+'.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'}
 assert perms==allowed and 'android.permission.INTERNET' in perms
 with zipfile.ZipFile(apk) as z:
     assert hashlib.sha256(z.read('assets/packages-arm64.txt')).hexdigest()=='077dd8a80a0f59000ec3a90d626aaae92560eb6943bca5366aa4ebc7de75f4ee'
