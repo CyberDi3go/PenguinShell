@@ -45,10 +45,10 @@ object PasswordSetupRules {
  /** Mensaje visible (inglés). Nunca incluye la contraseña. */
     fun message(r: Result): String? = when (r) {
         Result.OK -> null
-        Result.EMPTY -> "Enter a password (no line breaks or control characters)."
-        Result.MISMATCH -> "Passwords do not match."
-        Result.TOO_LONG -> "Password is too long (max $MAX_LENGTH)."
-        Result.INVALID -> "Password contains an invalid character."
+        Result.EMPTY -> "Escribe una contraseña (sin saltos de línea ni caracteres de control)."
+        Result.MISMATCH -> "Las contraseñas no coinciden."
+        Result.TOO_LONG -> "La contraseña es demasiado larga (máximo $MAX_LENGTH)."
+        Result.INVALID -> "La contraseña tiene un carácter no válido."
     }
 
  /** Comparación en tiempo constante respecto al contenido (sin crear Strings). */

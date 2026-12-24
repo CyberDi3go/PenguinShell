@@ -58,18 +58,18 @@ object GestureMap {
  /** Cambia algo persistente. */
         val mutates: Boolean = false,
     ) {
-        SWIPE_RIGHT_INPUT(Zone.INPUT, Action.COMPLETE, null, "TAB", "swipe → anywhere: complete (Tab)", false),
-        SWIPE_LEFT_INPUT(Zone.INPUT, Action.CLEAR_LINE, null, null, "swipe ← anywhere: clear the command line", false),
-        SWIPE_UP_INPUT(Zone.INPUT, Action.HISTORY_PREV, "history", "↑", "swipe ↑ on input: previous command", false),
-        SWIPE_DOWN_INPUT(Zone.INPUT, Action.HISTORY_NEXT, "history", "↓", "swipe ↓ on input: next command", false),
-        LONG_PRESS_BACKGROUND(Zone.BACKGROUND, Action.OPEN_PALETTE, "palette", null, "hold 2 fingers: settings and palette (or type settings)", true),
-        DOUBLE_TAP_BACKGROUND(Zone.OUTPUT, Action.JUMP_END, null, null, "double-tap output: jump to the end, follow output", false),
-        LONG_PRESS_OUTPUT(Zone.OUTPUT, Action.COPY_LINE, null, null, "hold an output line: copy it", false),
+        SWIPE_RIGHT_INPUT(Zone.INPUT, Action.COMPLETE, null, "TAB", "desliza → en cualquier sitio: completar (Tab)", false),
+        SWIPE_LEFT_INPUT(Zone.INPUT, Action.CLEAR_LINE, null, null, "desliza ← en cualquier sitio: borrar la línea", false),
+        SWIPE_UP_INPUT(Zone.INPUT, Action.HISTORY_PREV, "history", "↑", "desliza ↑ en la línea: orden anterior", false),
+        SWIPE_DOWN_INPUT(Zone.INPUT, Action.HISTORY_NEXT, "history", "↓", "desliza ↓ en la línea: orden siguiente", false),
+        LONG_PRESS_BACKGROUND(Zone.BACKGROUND, Action.OPEN_PALETTE, "palette", null, "mantén 2 dedos: ajustes y paleta (o escribe settings)", true),
+        DOUBLE_TAP_BACKGROUND(Zone.OUTPUT, Action.JUMP_END, null, null, "doble toque en la salida: ir al final y seguirla", false),
+        LONG_PRESS_OUTPUT(Zone.OUTPUT, Action.COPY_LINE, null, null, "mantén una línea de la salida: copiarla", false),
  // No ejecuta ninguna orden: cambia la letra en vivo y la UI la guarda (se deshace con `set font default`).
-        PINCH_OUTPUT(Zone.OUTPUT, Action.FONT_ZOOM, "set", null, "pinch output: font size (set font <n>)", false, mutates = true),
-        THREE_FINGER_HOLD(Zone.ANY, Action.PANIC, "home", null, "3-finger hold 0.8s: exit to another launcher", true),
-        CORNER_HOLD(Zone.CORNER, Action.PANIC, "home", null, "hold top-right corner 1.5s: exit", true),
-        LONG_PRESS_INPUT(Zone.INPUT, Action.PASTE, null, null, "hold the command line: paste (never runs)", false),
+        PINCH_OUTPUT(Zone.OUTPUT, Action.FONT_ZOOM, "set", null, "pellizco en la salida: tamaño de letra (set font <n>)", false, mutates = true),
+        THREE_FINGER_HOLD(Zone.ANY, Action.PANIC, "home", null, "3 dedos quietos 0,8 s: salir a otro launcher", true),
+        CORNER_HOLD(Zone.CORNER, Action.PANIC, "home", null, "mantén la esquina superior derecha 1,5 s: salir", true),
+        LONG_PRESS_INPUT(Zone.INPUT, Action.PASTE, null, null, "mantén la línea de órdenes: pegar (nunca ejecuta)", false),
     }
 
     const val PANIC_THREE_FINGER_MS = 800L
@@ -83,9 +83,9 @@ object GestureMap {
 
  /** Leyenda del primer arranque (dos líneas tenues, una sola vez; `help gestos` la repite). */
     val LEGEND = listOf(
-        "swipe → complete · ← clear the line · ↑↓ history · 2-finger hold: palette and settings",
-        "exit: 3-finger hold or exit · settings: settings",
-        "help start: first steps · help gestures: all gestures",
+        "desliza → completar · ← borrar la línea · ↑↓ historial · 2 dedos quietos: paleta y ajustes",
+        "salir: 3 dedos quietos o exit · ajustes: settings",
+        "help start: primeros pasos · help gestures: todos los gestos",
     )
 
  /** Pista tenue en la línea vacía (se apaga con `set hint off`). */

@@ -247,7 +247,7 @@ interface LinuxProvider {
  */
     fun onNewPassword(password: CharArray, confirmation: CharArray): String? {
         password.fill('\u0000'); confirmation.fill('\u0000')
-        return "linux passwd: not available"
+        return "linux passwd: no disponible"
     }
 
  /** Cancela `linux passwd` en cualquier paso salvo [PasswdFlow.Running]. No cambia nada. */
@@ -257,7 +257,7 @@ interface LinuxProvider {
  * pestañas. null si se puede abrir una terminal Debian más; si no, el motivo en una línea.
  * Por defecto (play / sin Linux) no hay pestañas.
  */
-    fun tabUnavailableReason(): String? = "tab: Debian tabs need Linux (full version)"
+    fun tabUnavailableReason(): String? = "tab: las pestañas de Debian necesitan Linux (versión completa)"
 
  /**
  * abre una terminal Debian independiente (su propio proot, pty y bash con su historial

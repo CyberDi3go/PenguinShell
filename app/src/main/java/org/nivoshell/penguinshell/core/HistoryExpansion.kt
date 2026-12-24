@@ -46,7 +46,7 @@ object HistoryExpansion {
             if (c == '\'') quoted = !quoted
             val next = line.getOrNull(i + 1)
             if (!quoted && c == '!' && (next == '!' || next == '$') && (i == 0 || line[i - 1].isWhitespace() || line[i - 1] in "|;&(")) {
-                val last = history.lastOrNull() ?: return Result.Fail("!${next}: event not found")
+                val last = history.lastOrNull() ?: return Result.Fail("!${next}: no está en el historial")
                 sb.append(if (next == '!') last else lastWord(last))
                 changed = true
                 i += 2
@@ -57,7 +57,7 @@ object HistoryExpansion {
         }
         if (!changed) return Result.None
         val out = sb.toString().trim()
-        if (out.length > LineParser.MAX_LINE) return Result.Fail("line is too long")
+        if (out.length > LineParser.MAX_LINE) return Result.Fail("la línea es demasiado larga")
         return Result.Expanded(out)
     }
 
@@ -79,10 +79,10 @@ object HistoryExpansion {
                 "!$word" to history.lastOrNull { it.startsWith(word) }
             }
         }
-        if (found == null) return Result.Fail("${designator.take(40)}: event not found")
+        if (found == null) return Result.Fail("${designator.take(40)}: no está en el historial")
         val rest = line.substring(designator.length)
         val out = (found + rest).trim()
-        if (out.length > LineParser.MAX_LINE) return Result.Fail("line is too long")
+        if (out.length > LineParser.MAX_LINE) return Result.Fail("la línea es demasiado larga")
         return Result.Expanded(out)
     }
 }

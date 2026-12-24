@@ -13,26 +13,26 @@ import org.nivoshell.penguinshell.core.CommandResult
 class CalcCommand : Command {
     override val name = "calc"
     override val aliases = listOf("bc", "=")
-    override val summary = "Calculator: + - * / % ^ !, parentheses, functions, pi, e, hex/binary"
-    override val usage = "calc <expr>"
+    override val summary = "Calculadora: + - * / % ^ !, paréntesis, funciones, pi, e, hexadecimal y binario"
+    override val usage = "calc <expresión>"
     override val manual = """
-        |calc — calculator
+        |calc — calculadora
         |
-        |  calc 2*(3+4)^2      operators + - * / % ^ and parentheses
-        |  calc sqrt(2)        functions: sqrt cbrt exp ln log log2 abs sign
+        |  calc 2*(3+4)^2      operadores + - * / % ^ y paréntesis
+        |  calc sqrt(2)        funciones: sqrt cbrt exp ln log log2 abs sign
         |                      round floor ceil sin cos tan asin acos atan
         |                      sinh cosh tanh deg rad
-        |  calc 5!             factorial (whole numbers 0-170)
-        |  calc 0xff + 0b101   hexadecimal and binary numbers
-        |  calc 2*pi           constants: pi, tau, phi, e
-        |Angles are in radians: sin(rad(30)) for degrees, deg(pi) = 180.
-        |A comma is a decimal point: 2,5 = 2.5
+        |  calc 5!             factorial (enteros de 0 a 170)
+        |  calc 0xff + 0b101   números hexadecimales y binarios
+        |  calc 2*pi           constantes: pi, tau, phi, e
+        |Los ángulos van en radianes: sin(rad(30)) para grados, deg(pi) = 180.
+        |La coma es el separador decimal: 2,5 = 2.5
     """.trimMargin()
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
-        if (args.isEmpty()) return CommandResult.error("Usage: calc <expr>")
+        if (args.isEmpty()) return CommandResult.error("Uso: calc <expresión>")
         val expr = args.joinToString(" ")
-        if (expr.length > MAX_LEN) return CommandResult.error("calc: expression is too long")
+        if (expr.length > MAX_LEN) return CommandResult.error("calc: la expresión es demasiado larga")
         return try {
             CommandResult.ok(format(evaluate(expr)))
         } catch (e: IllegalArgumentException) {
@@ -46,7 +46,7 @@ class CalcCommand : Command {
 
         /** Evalúa una expresión. Lanza IllegalArgumentException con un mensaje en español. */
         fun evaluate(expr: String): Double {
-            if (expr.length > MAX_LEN) throw IllegalArgumentException("expression is too long")
+            if (expr.length > MAX_LEN) throw IllegalArgumentException("la expresión es demasiado larga")
             return Parser(expr).parseAll()
         }
 
@@ -63,7 +63,7 @@ class CalcCommand : Command {
         private var depth = 0
 
         private fun finite(v: Double, overflow: String = "overflow"): Double {
-            if (v.isNaN()) throw IllegalArgumentException("not a number")
+            if (v.isNaN()) throw IllegalArgumentException("no es un número")
             if (v.isInfinite()) throw IllegalArgumentException(overflow)
             return v
         }
@@ -71,12 +71,12 @@ class CalcCommand : Command {
         fun parseAll(): Double {
             val v = expr()
             skip()
-            if (i < s.length) throw IllegalArgumentException("unexpected token '${s[i]}'")
+            if (i < s.length) throw IllegalArgumentException("símbolo inesperado: '${s[i]}'")
             return v
         }
 
         private fun factorial(v: Double): Double {
-            if (v < 0 || v > 170 || v != Math.floor(v)) throw IllegalArgumentException("factorial needs a whole number 0-170")
+            if (v < 0 || v > 170 || v != Math.floor(v)) throw IllegalArgumentException("el factorial necesita un entero de 0 a 170")
             var r = 1.0
             for (k in 2..v.toInt()) r *= k
             return r
@@ -100,12 +100,12 @@ class CalcCommand : Command {
                 eat('*') || eat('×') -> finite(v * power())
                 eat('/') || eat('÷') -> {
                     val d = power()
-                    if (d == 0.0) throw IllegalArgumentException("division by zero")
+                    if (d == 0.0) throw IllegalArgumentException("división por cero")
                     finite(v / d)
                 }
                 eat('%') -> {
                     val d = power()
-                    if (d == 0.0) throw IllegalArgumentException("division by zero")
+                    if (d == 0.0) throw IllegalArgumentException("división por cero")
                     finite(v % d)
                 }
                 else -> return v
@@ -118,7 +118,7 @@ class CalcCommand : Command {
         }
 
         private fun unary(): Double {
-            if (++depth > MAX_DEPTH) throw IllegalArgumentException("nesting too deep")
+            if (++depth > MAX_DEPTH) throw IllegalArgumentException("demasiados niveles anidados")
             try {
                 return when {
                     eat('-') -> finite(-unary())
@@ -136,7 +136,7 @@ class CalcCommand : Command {
 
         private fun atom(): Double {
             skip()
-            if (++depth > MAX_DEPTH) throw IllegalArgumentException("nesting too deep")
+            if (++depth > MAX_DEPTH) throw IllegalArgumentException("demasiados niveles anidados")
             try {
                 if (eat('(')) {
                     val v = expr()
@@ -149,7 +149,7 @@ class CalcCommand : Command {
                     i += 2
                     val ds = i
                     while (i < s.length && Character.digit(s[i], radix) >= 0) i++
-                    if (i == ds || i - ds > (if (radix == 16) 13 else 52)) throw IllegalArgumentException("invalid number")
+                    if (i == ds || i - ds > (if (radix == 16) 13 else 52)) throw IllegalArgumentException("número no válido")
                     return s.substring(ds, i).toLong(radix).toDouble()
                 }
                 if (i < s.length && (s[i].isDigit() || s[i] == '.' || s[i] == ',')) {
@@ -161,19 +161,19 @@ class CalcCommand : Command {
                         while (i < s.length && s[i].isDigit()) i++
                     }
                     val n = s.substring(start, i).replace(',', '.').toDoubleOrNull()
-                        ?: throw IllegalArgumentException("invalid number")
-                    return finite(n, "invalid number")
+                        ?: throw IllegalArgumentException("número no válido")
+                    return finite(n, "número no válido")
                 }
                 if (i < s.length && s[i].isLetter()) { i++; while (i < s.length && s[i].isLetterOrDigit()) i++ }
                 val id = s.substring(start, i).lowercase()
-                if (id.isEmpty()) throw IllegalArgumentException(if (i < s.length) "unexpected token '${s[i]}'" else "incomplete expression")
+                if (id.isEmpty()) throw IllegalArgumentException(if (i < s.length) "símbolo inesperado: '${s[i]}'" else "expresión incompleta")
                 when (id) {
                     "pi", "π" -> return Math.PI
                     "tau" -> return 2 * Math.PI
                     "phi" -> return (1 + Math.sqrt(5.0)) / 2
                     "e" -> return Math.E
                 }
-                if (!eat('(')) throw IllegalArgumentException("unknown identifier: $id")
+                if (!eat('(')) throw IllegalArgumentException("identificador desconocido: $id")
                 val a = expr()
                 if (!eat(')')) throw IllegalArgumentException("missing ')'")
                 return finite(
@@ -200,7 +200,7 @@ class CalcCommand : Command {
                         "tanh" -> Math.tanh(a)
                         "deg" -> Math.toDegrees(a)
                         "rad" -> Math.toRadians(a)
-                        else -> throw IllegalArgumentException("unknown function: $id")
+                        else -> throw IllegalArgumentException("función desconocida: $id")
                     },
                 )
             } finally {

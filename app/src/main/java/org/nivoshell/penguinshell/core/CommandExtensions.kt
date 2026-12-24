@@ -44,11 +44,11 @@ object CommandExtensions {
 /** `linux` cuando el APK no trae Linux (play). */
 class LinuxUnavailableCommand : Command {
     override val name = NAME
-    override val summary = "Debian Linux (GitHub version only)"
-    override val manual = "linux - Debian Linux shell. Not available in this version."
+    override val summary = "Debian Linux (solo en la versión de GitHub)"
+    override val manual = "linux - terminal de Debian Linux. No está disponible en esta versión."
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult =
-        CommandResult.error("linux: not available in this version")
+        CommandResult.error("linux: no está disponible en esta versión")
 
     companion object {
         const val NAME = "linux"

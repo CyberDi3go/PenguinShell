@@ -19,17 +19,17 @@ import org.nivoshell.penguinshell.ui.fastfetch.TerminalMetrics
  */
 class QrCommand : Command {
     override val name = "qr"
-    override val summary = "Render a QR code from text or clipboard"
-    override val usage = "qr [text]"
+    override val summary = "Dibuja un código QR con un texto o con el portapapeles"
+    override val usage = "qr [texto]"
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
         val text = args.joinToString(" ").ifEmpty { ctx.android.clipboardGet() }.trim()
-        if (text.isEmpty()) return CommandResult.error("Usage: qr <text>")
-        if (text.length > 600) return CommandResult.error("qr: text is too long (max 600)")
+        if (text.isEmpty()) return CommandResult.error("Uso: qr <texto>")
+        if (text.length > 600) return CommandResult.error("qr: el texto es demasiado largo (máximo 600)")
         val m = try {
             Encoder.encode(text, ErrorCorrectionLevel.L, mapOf(EncodeHintType.CHARACTER_SET to "UTF-8")).matrix
         } catch (e: Exception) {
-            return CommandResult.error("qr: failed to generate QR code")
+            return CommandResult.error("qr: no se pudo crear el código QR")
         }
         val q = 2 // zona de silencio (módulos)
         val size = m.width + 2 * q
@@ -57,7 +57,7 @@ class QrCommand : Command {
             lines += sb.toString()
             y += 2
         }
-        if (size > cols) lines += "Warning: QR ($size cols) is wider than the screen ($cols). Rotate device or reduce font size."
+        if (size > cols) lines += "Aviso: el QR ($size columnas) es más ancho que la pantalla ($cols). Gira el móvil o reduce la letra."
         return CommandResult.ok(*lines.toTypedArray())
     }
 }

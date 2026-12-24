@@ -20,7 +20,7 @@ object ErrorStyle {
         val first = text.substringBefore('\n')
         val rest = if (text.contains('\n')) "\n" + text.substringAfter('\n') else ""
         val head = when {
-            first.startsWith("Usage: ") -> "$name: usage: ${first.removePrefix("Usage: ")}"
+            first.startsWith("Usage: ") -> "$name: uso: ${first.removePrefix("Uso: ")}"
             first.startsWith("usage: ") -> "$name: $first"
             PREFIXED.containsMatchIn(first) -> first
             else -> "$name: ${lowerFirst(first)}"

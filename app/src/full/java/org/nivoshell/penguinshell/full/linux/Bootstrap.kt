@@ -75,12 +75,12 @@ object Bootstrap {
         "      traceroute) p=traceroute;; nmap) p=nmap;; nc|netcat) p=netcat-openbsd;; whois) p=whois;; tree) p=tree;;\n" +
         "      ip|ss) p=iproute2;; unzip) p=unzip;; zip) p=zip;; file) p=file;; lsof) p=lsof;; mtr) p=mtr-tiny;;\n" +
         "      systemctl|service|journalctl|reboot|shutdown)\n" +
-        "        printf '%s: no systemd in proot. Start programs directly; see: tl-limits\\n' \"¤1\" >&2; return 127;;\n" +
+        "        printf '%s: aquí no hay systemd. Arranca los programas directamente; mira: tl-limits\\n' \"¤1\" >&2; return 127;;\n" +
         "    esac\n" +
         "    if [ -n \"¤p\" ]; then\n" +
-        "      printf '%s: not installed. Install it with: sudo apt install %s (or a profile: tl-setup list)\\n' \"¤1\" \"¤p\" >&2\n" +
+        "      printf '%s: no está instalado. Instálalo con: sudo apt install %s (o con un perfil: tl-setup list)\\n' \"¤1\" \"¤p\" >&2\n" +
         "    else\n" +
-        "      printf 'bash: %s: command not found\\n' \"¤1\" >&2\n" +
+        "      printf 'bash: %s: orden no encontrada\\n' \"¤1\" >&2\n" +
         "    fi\n" +
         "    return 127\n" +
         "  }\n" +
@@ -134,10 +134,10 @@ object Bootstrap {
  * (validado con HostnameRule antes de llegar aquí). Temporal + fsync + rename.
  */
     fun writeHostname(rootfs: File, host: String) {
-        require(org.nivoshell.penguinshell.core.HostnameRule.isValid(host)) { "invalid hostname" }
+        require(org.nivoshell.penguinshell.core.HostnameRule.isValid(host)) { "nombre de equipo no válido" }
         val etc = realDir(rootfs, "etc")
         for (n in listOf("hostname", "hosts", "bash.bashrc")) {
-            if (Files.isSymbolicLink(File(etc, n).toPath())) throw java.io.IOException("refusing to overwrite symlink: $n")
+            if (Files.isSymbolicLink(File(etc, n).toPath())) throw java.io.IOException("no se sobrescribe un enlace: $n")
         }
         writeAtomic(File(etc, "hostname"), ShellScripts.hostnameFile(host))
         writeAtomic(File(etc, "hosts"), ShellScripts.hostsFile(host))
@@ -153,11 +153,11 @@ object Bootstrap {
  */
     fun writeAtomic(f: File, text: String, perms: String = "rw-------") {
         val dest = f.toPath()
-        val parent = dest.parent ?: throw java.io.IOException("no parent: ${f.path}")
+        val parent = dest.parent ?: throw java.io.IOException("sin carpeta: ${f.path}")
         if (Files.isSymbolicLink(parent) || !Files.isDirectory(parent, LinkOption.NOFOLLOW_LINKS)) {
-            throw java.io.IOException("parent is not a real directory: ${f.path}")
+            throw java.io.IOException("la carpeta no es una carpeta real: ${f.path}")
         }
-        if (Files.isSymbolicLink(dest)) throw java.io.IOException("refusing to overwrite symlink: ${f.path}")
+        if (Files.isSymbolicLink(dest)) throw java.io.IOException("no se sobrescribe un enlace: ${f.path}")
         val tmp = parent.resolve(".${f.name}.tl-tmp")
         if (Files.exists(tmp, LinkOption.NOFOLLOW_LINKS) || Files.isSymbolicLink(tmp)) Files.deleteIfExists(tmp)
         java.io.FileOutputStream(tmp.toFile()).use { o -> o.write(text.toByteArray(Charsets.UTF_8)); o.fd.sync() }
@@ -175,9 +175,9 @@ object Bootstrap {
         for (part in rel.split('/')) {
             cur = File(cur, part)
             val p = cur.toPath()
-            if (Files.isSymbolicLink(p)) throw IOException("unexpected symlink: $rel")
+            if (Files.isSymbolicLink(p)) throw IOException("enlace inesperado: $rel")
             if (!Files.exists(p, LinkOption.NOFOLLOW_LINKS)) Files.createDirectory(p)
-            else if (!Files.isDirectory(p, LinkOption.NOFOLLOW_LINKS)) throw IOException("not a directory: $rel")
+            else if (!Files.isDirectory(p, LinkOption.NOFOLLOW_LINKS)) throw IOException("no es una carpeta: $rel")
         }
         return cur
     }

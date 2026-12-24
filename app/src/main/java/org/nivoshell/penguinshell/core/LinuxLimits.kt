@@ -8,14 +8,14 @@ package org.nivoshell.penguinshell.core
 /** límites reales de proot, para `linux limits`, `tl-limits` y los avisos de bash. */
 object LinuxLimits {
     val LINES = listOf(
-        "Debian runs in proot as a normal Android app: no root on the phone, no kernel modules.",
-        "No systemd: systemctl, service and journalctl do not work. Start programs directly (e.g. 'tmux', 'python3 -m http.server 8080').",
-        "No ports below 1024: servers must listen on 1024 or higher (e.g. 8080, 2222).",
-        "sudo gives root inside Debian only (files, apt), not real root of the kernel: no mount, no iptables, no raw sockets.",
-        "ping and traceroute may fail if Android forbids ICMP for apps; use 'curl -I' or 'nc -vz host port' instead.",
-        "nmap works for TCP connect scans ('nmap -sT'); SYN/OS scans need raw sockets and fail.",
-        "Sessions keep running while you use other apps (foreground service); Android may still stop them in deep sleep.",
-        "Shared folder: /mnt/shared is the app folder Android/data/<app>/files/shared (USB or Files app); no storage permission.",
+        "Debian funciona con proot como una app normal de Android: sin root en el móvil y sin módulos del núcleo.",
+        "Sin systemd: systemctl, service y journalctl no funcionan. Arranca los programas directamente (por ejemplo 'tmux' o 'python3 -m http.server 8080').",
+        "Sin puertos por debajo de 1024: los servidores tienen que escuchar en el 1024 o más (por ejemplo 8080 o 2222).",
+        "sudo da root solo dentro de Debian (ficheros, apt), no el root real del núcleo: ni mount, ni iptables, ni sockets en bruto.",
+        "ping y traceroute pueden fallar si Android no deja usar ICMP a las apps; usa la orden 'red' del launcher, 'curl -I' o 'nc -vz equipo puerto'.",
+        "nmap funciona con conexiones TCP ('nmap -sT'); los análisis SYN y de sistema necesitan sockets en bruto y fallan.",
+        "Las sesiones siguen mientras usas otras apps (servicio en primer plano); aun así, Android puede pararlas en reposo profundo.",
+        "Carpeta compartida: /mnt/shared es la carpeta de la app Android/data/<app>/files/shared (por USB o con la app Archivos); sin permiso de almacenamiento.",
     )
 
     val TEXT: String get() = LINES.joinToString("\n")
@@ -26,6 +26,6 @@ object LinuxLimits {
     fun script(): String {
         require(LINES.all { SAFE_TEXT.matches(it) && '\'' !in it.replace("'", "") })
         val body = LINES.joinToString("\n") { "printf '%s\\n' '" + it.replace("'", "'\\''") + "'" }
-        return "#!/bin/sh\n# PenguinShell: limits of proot.\n$body\n"
+        return "#!/bin/sh\n# PenguinShell: límites de proot.\n$body\n"
     }
 }

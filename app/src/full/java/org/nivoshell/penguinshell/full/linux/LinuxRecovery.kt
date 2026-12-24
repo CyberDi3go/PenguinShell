@@ -15,7 +15,7 @@ import java.io.File
  * terminar bien; si sigue ahí al arrancar, la anterior no terminó bien.
  */
 object LinuxRecovery {
-    const val NOTICE = "Linux restarted clean after the app was closed."
+    const val NOTICE = "Linux se ha reiniciado limpio tras cerrarse la app."
 
     fun marker(linuxDir: File) = File(linuxDir, "session.running")
 

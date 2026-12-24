@@ -39,6 +39,6 @@ object ThemePreview {
 
     fun lines(currentId: String?): List<String> {
         val cur = TerminalThemes.canonical(currentId)
-        return TerminalThemes.all.map { line(it, it.id == cur) } + "Usage: theme <name>"
+        return TerminalThemes.all.map { line(it, it.id == cur) } + "Uso: theme <nombre>"
     }
 }

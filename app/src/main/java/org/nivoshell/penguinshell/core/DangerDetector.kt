@@ -19,11 +19,11 @@ object DangerDetector {
     fun check(command: String): String? {
         val c = command.trim()
         return when {
-            rmRoot.containsMatchIn(c) -> "Deletes the whole system or your home."
-            pipeShell.containsMatchIn(c) -> "Runs a script downloaded from the internet without reviewing it."
-            ddDevice.containsMatchIn(c) -> "Writes directly over a disk device."
-            mkfs.containsMatchIn(c) -> "Formats a filesystem."
-            forkBomb.containsMatchIn(c) -> "Fork bomb: blocks the session."
+            rmRoot.containsMatchIn(c) -> "Borra todo el sistema o tu carpeta personal."
+            pipeShell.containsMatchIn(c) -> "Ejecuta un script descargado de internet sin revisarlo."
+            ddDevice.containsMatchIn(c) -> "Escribe directamente encima de un disco."
+            mkfs.containsMatchIn(c) -> "Formatea un sistema de ficheros."
+            forkBomb.containsMatchIn(c) -> "Bomba fork: bloquea la sesión."
             else -> null
         }
     }

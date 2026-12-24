@@ -36,9 +36,9 @@ object TabRules {
             a == listOf("new") || a == listOf("+") -> Cmd.New
             a == listOf("next") -> Cmd.Next
             a == listOf("close") || a == listOf("x") -> Cmd.Close(null)
-            a.size == 2 && a[0] == "close" -> a[1].toIntOrNull()?.takeIf { it in 1..MAX }?.let { Cmd.Close(it) } ?: Cmd.Bad("tab: no tab '${a[1].take(8)}'")
-            a.size == 1 && a[0].toIntOrNull() != null -> a[0].toInt().takeIf { it in 1..MAX }?.let { Cmd.Go(it) } ?: Cmd.Bad("tab: no tab '${a[0].take(8)}'")
-            else -> Cmd.Bad("tab: usage: $USAGE")
+            a.size == 2 && a[0] == "close" -> a[1].toIntOrNull()?.takeIf { it in 1..MAX }?.let { Cmd.Close(it) } ?: Cmd.Bad("tab: no existe la pestaña '${a[1].take(8)}'")
+            a.size == 1 && a[0].toIntOrNull() != null -> a[0].toInt().takeIf { it in 1..MAX }?.let { Cmd.Go(it) } ?: Cmd.Bad("tab: no existe la pestaña '${a[0].take(8)}'")
+            else -> Cmd.Bad("tab: uso: $USAGE")
         }
     }
 

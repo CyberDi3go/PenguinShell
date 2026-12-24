@@ -118,8 +118,8 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
 
  /** `linux passwd`: null = empezado (la UI confirma el bloqueo); si no, el motivo para la terminal. */
     override fun startPasswd(): String? {
-        val inst = installer ?: return "linux passwd: not available"
-        if (!inst.isInstalled) return "linux: ${activeName} is not installed. Type 'linux install'."
+        val inst = installer ?: return "linux passwd: no disponible"
+        if (!inst.isInstalled) return "linux: ${activeName} no está instalado. Escribe 'linux install'."
         val user = LinuxUser.read(inst.distroDir)
         val log = linuxLog(inst)
         return passwd.start(PasswdService.Target(
@@ -127,7 +127,7 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
             user = user,
             specFor = { script ->
                 passwdSpecOverride?.invoke(script) ?: run {
-                    val c = app ?: throw java.io.IOException("not ready")
+                    val c = app ?: throw java.io.IOException("no está listo")
                     val tmp = ProotCommand.tmpDir(c.cacheDir)
                     runCatching { tmp.mkdirs(); ownerOnly(tmp) }
                     ProotCommand.build(File(c.applicationInfo.nativeLibraryDir), inst.rootfs, tmp, user = null, script = script,
@@ -139,7 +139,7 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
         ))
     }
 
-    private fun passwdBusyText() = "linux: a password change is in progress ('linux passwd'). Finish or cancel it first."
+    private fun passwdBusyText() = "linux: hay un cambio de contraseña en marcha ('linux passwd'). Termínalo o cancélalo antes."
 
     override fun prepare(mode: LinuxCommand.Mode) {
         this.mode = mode
@@ -200,12 +200,12 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
         lastSetupError = null
         var bytes: ByteArray? = null
         return try {
-            val inst = installer ?: throw GuestAccounts.SetupException("Linux is not ready")
-            if (!inst.isInstalled) throw GuestAccounts.SetupException("${inst.spec.name} is not installed")
-            if (!LinuxUser.isValid(user)) throw GuestAccounts.SetupException("invalid user name '$user'")
+            val inst = installer ?: throw GuestAccounts.SetupException("Linux no está listo")
+            if (!inst.isInstalled) throw GuestAccounts.SetupException("${inst.spec.name} no está instalado")
+            if (!LinuxUser.isValid(user)) throw GuestAccounts.SetupException("nombre de usuario no válido: '$user'")
             if (!LinuxUser.validPassword(pw)) throw GuestAccounts.SetupException(
-                "invalid password: " + (org.nivoshell.penguinshell.core.PasswordRules.reject(pw) ?: "not accepted"))
-            if (backupRunning || active?.isRunning?.value == true) throw GuestAccounts.SetupException("Linux is busy")
+                "contraseña no válida: " + (org.nivoshell.penguinshell.core.PasswordRules.reject(pw) ?: "no aceptada"))
+            if (backupRunning || active?.isRunning?.value == true) throw GuestAccounts.SetupException("Linux está ocupado")
             bytes = LinuxUser.passwordLine(pw).let { line -> line.copyOf(line.size - 1).also { line.fill(0) } }
             val hash = Sha512Crypt.hash(bytes, Sha512Crypt.newSalt())
             bytes.fill(0)
@@ -257,7 +257,7 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
     override fun networkEnabled(): Boolean? = installer?.let { NetSwitch(it.linuxDir).enabled }
 
     override fun setNetwork(on: Boolean) {
-        val inst = installer ?: throw java.io.IOException("not ready")
+        val inst = installer ?: throw java.io.IOException("no está listo")
         inst.linuxDir.mkdirs()
         NetSwitch(inst.linuxDir).set(on)
     }
@@ -387,12 +387,12 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
     fun mainRunning(): Boolean = active?.isRunning?.value == true
 
     override fun tabUnavailableReason(): String? {
-        val inst = installer ?: return "tab: Linux is not available"
-        if (!inst.isInstalled) return "tab: install Debian first ('linux install')"
-        if (LinuxUser.read(inst.distroDir) == null || LinuxUser.packagesPending(inst.distroDir)) return "tab: start Linux once first (type 'linux')"
-        if (passwd.isActive || backupRunning) return "tab: busy, try again in a moment"
+        val inst = installer ?: return "tab: Linux no está disponible"
+        if (!inst.isInstalled) return "tab: instala Debian primero ('linux install')"
+        if (LinuxUser.read(inst.distroDir) == null || LinuxUser.packagesPending(inst.distroDir)) return "tab: abre Linux una vez primero (escribe 'linux')"
+        if (passwd.isActive || backupRunning) return "tab: ocupado, prueba otra vez en un momento"
         val cur = active
-        if (cur != null && cur.isRunning.value && cur !is ShellController && cur !is ProotShellSession) return "tab: an installation is in progress"
+        if (cur != null && cur.isRunning.value && cur !is ShellController && cur !is ProotShellSession) return "tab: hay una instalación en marcha"
         return null
     }
 
@@ -683,18 +683,18 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
 
     @Synchronized
     private fun beginBackup(importing: Boolean, documentsOnly: Boolean = false): RootfsInstaller {
-        val inst = installer ?: throw java.io.IOException("Linux is not ready.")
-        if (backupRunning) throw java.io.IOException("Another backup is in progress.")
+        val inst = installer ?: throw java.io.IOException("Linux no está listo.")
+        if (backupRunning) throw java.io.IOException("Hay otra copia en marcha.")
         if (passwd.isActive) throw java.io.IOException(passwdBusyText())
         val cur = active
         if (cur != null && cur.isRunning.value) {
  // Exportar con la shell abierta se permite (lo que se esté escribiendo puede quedar a medias).
-            if (cur !is ProotShellSession && cur !is ShellController) throw java.io.IOException("A Linux installation is in progress. Try again when it ends.")
-            if (importing) throw java.io.IOException("Close the Linux session first ('exit').")
+            if (cur !is ProotShellSession && cur !is ShellController) throw java.io.IOException("Hay una instalación de Linux en marcha. Prueba otra vez cuando termine.")
+            if (importing) throw java.io.IOException("Cierra antes la sesión de Linux ('exit').")
         }
         if (!documentsOnly && currentDesktop() != null) throw java.io.IOException("Cierra el escritorio antes de copiar Debian.")
-        if (importing && tabInfo.isNotEmpty()) throw java.io.IOException("Close the other tabs first ('tab close').")
-        if (!importing && !inst.isInstalled) throw java.io.IOException("Linux is not installed.")
+        if (importing && tabInfo.isNotEmpty()) throw java.io.IOException("Cierra antes las otras pestañas ('tab close').")
+        if (!importing && !inst.isInstalled) throw java.io.IOException("Linux no está instalado.")
         backupRunning = true
         return inst
     }
@@ -712,7 +712,7 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
     override fun exportUserFiles(out: java.io.OutputStream): Result<Int> = runCatching {
         val inst = beginBackup(importing = false, documentsOnly = true)
         try {
-            val user = LinuxUser.read(inst.distroDir) ?: throw java.io.IOException("no user")
+            val user = LinuxUser.read(inst.distroDir) ?: throw java.io.IOException("sin usuario")
             HomeZip.export(inst.distroDir.toPath(), user, out)
         } finally {
             backupRunning = false
@@ -805,7 +805,7 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
  // nunca dos proot sobre el mismo rootfs (ni reparación con una sesión viva).
  // las pestañas no cuentan (el arranque convive con ellas y se salta la reparación).
         if (ProotGate.exclusiveHeld(inst.rootfs)) {
-            return messageSession(if (passwd.isActive) passwdBusyText() else "linux: Linux is still stopping. Try again in a moment.")
+            return messageSession(if (passwd.isActive) passwdBusyText() else "linux: Linux todavía se está cerrando. Prueba otra vez en un momento.")
         }
         return try {
             lateinit var ctrl: ShellController
@@ -868,17 +868,17 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
                 },
                 onFailed = { e ->
                     val why = LinuxUser.describe(e)
-                    runCatching { log.append(LinuxDiagnostics.logText(now(), device(c), spec, files(nativeDir, inst), -1, 0, "start failed: $why\n")) }
-                    ctrl.startFailed("linux: cannot start ${inst.spec.name} ($why). Type 'linux log' for details.")
+                    runCatching { log.append(LinuxDiagnostics.logText(now(), device(c), spec, files(nativeDir, inst), -1, 0, "no arrancó: $why\n")) }
+                    ctrl.startFailed("linux: no se puede arrancar ${inst.spec.name} ($why). Escribe 'linux log' para ver los detalles.")
                 })
             Thread({
-                if (!seq.run()) ctrl.startFailed("linux: Linux is still stopping. Try again in a moment.")
+                if (!seq.run()) ctrl.startFailed("linux: Linux todavía se está cerrando. Prueba otra vez en un momento.")
             }, "linux-start").apply { isDaemon = true }.start()
             ctrl
         } catch (e: Throwable) {
             val why = LinuxUser.describe(e)
-            runCatching { log.append(LinuxDiagnostics.logText(now(), device(c), spec, files(nativeDir, inst), -1, 0, "start failed: $why\n")) }
-            messageSession("linux: cannot start ${inst.spec.name} ($why). Type 'linux log' for details.")
+            runCatching { log.append(LinuxDiagnostics.logText(now(), device(c), spec, files(nativeDir, inst), -1, 0, "no arrancó: $why\n")) }
+            messageSession("linux: no se puede arrancar ${inst.spec.name} ($why). Escribe 'linux log' para ver los detalles.")
         }
     }
 
@@ -904,8 +904,8 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
         if (o.repair != L2sRepair.Result.NOTHING || o.migrated || o.warning != null) runCatching {
             val mig = when {
                 o.migrated -> "applied"
-                o.warning != null -> "skipped: ${o.detail ?: o.warning}"
-                else -> "already done"
+                o.warning != null -> "omitido: ${o.detail ?: o.warning}"
+                else -> "ya estaba hecho"
             }
             log.append("=== Linux prepare ${now()} ===\nl2s repair: ${o.repair}; migration v${LinuxMigration.VERSION}: $mig\n")
         }
@@ -943,7 +943,7 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
     }
 
     override fun setHostname(name: String): Result<Unit> = runCatching {
-        require(org.nivoshell.penguinshell.core.HostnameRule.isValid(name)) { "invalid hostname" }
+        require(org.nivoshell.penguinshell.core.HostnameRule.isValid(name)) { "nombre de equipo no válido" }
         val inst = installer
         if (inst != null && inst.isInstalled) Bootstrap.writeHostname(inst.rootfs, name)
         refreshIdleState()
@@ -986,7 +986,7 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
         val nativeDir = File(c.applicationInfo.nativeLibraryDir)
         val tmp = ProotCommand.tmpDir(c.cacheDir)
         val user = LinuxUser.read(inst.distroDir) ?: return messageSession(
-            "linux: set the password of your Linux user first (type 'linux' again).")
+            "linux: pon antes la contraseña de tu usuario de Linux (escribe 'linux' otra vez).")
  // el usuario ya existe (GuestAccounts); falta solo la pasada de paquetes, como root.
         val setupName = if (LinuxUser.packagesPending(inst.distroDir)) user else null
         val spec = if (setupName != null) {
@@ -999,7 +999,7 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
  // un solo proot por rootfs también en la pasada de alta.
         val token = Any()
         if (!ProotGate.tryAcquire(inst.rootfs, token)) {
-            return messageSession(if (passwd.isActive) passwdBusyText() else "linux: Linux is still stopping. Try again in a moment.")
+            return messageSession(if (passwd.isActive) passwdBusyText() else "linux: Linux todavía se está cerrando. Prueba otra vez en un momento.")
         }
         return try {
             Bootstrap.apply(inst.rootfs, family = inst.spec.family, host = currentHost())
@@ -1020,8 +1020,8 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
         } catch (e: Throwable) {
             ProotGate.release(inst.rootfs, token)
             val why = LinuxUser.describe(e)
-            runCatching { log.append(LinuxDiagnostics.logText(now(), device(c), spec, files(nativeDir, inst), -1, 0, "start failed: $why\n")) }
-            messageSession("linux: cannot start ${inst.spec.name} ($why). Type 'linux log' for details.")
+            runCatching { log.append(LinuxDiagnostics.logText(now(), device(c), spec, files(nativeDir, inst), -1, 0, "no arrancó: $why\n")) }
+            messageSession("linux: no se puede arrancar ${inst.spec.name} ($why). Escribe 'linux log' para ver los detalles.")
         }
     }
 
@@ -1057,7 +1057,7 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
         val name = if (reinstall) "linux reset" else "linux install"
         return TaskSession(name, { isCancelled ->
             if (reinstall) {
-                print("Removing ${inst.spec.name}...")
+                print("Borrando ${inst.spec.name}...")
                 inst.remove()
             }
             if (isCancelled()) throw java.io.IOException("cancelled")

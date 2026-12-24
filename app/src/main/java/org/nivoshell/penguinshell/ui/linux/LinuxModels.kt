@@ -26,7 +26,7 @@ data class LinuxStatusSummary(
                     userLabel = "—",
                     networkLabel = "Unavailable",
                     diskLabel = "—",
-                    distroLabel = "Not installed",
+                    distroLabel = "No instalado",
                     sessionLabel = if (sessionRunning) "Running" else "Idle",
                 )
             } else {

@@ -12,7 +12,7 @@ import org.nivoshell.penguinshell.core.CommandResult
 class EnvCommand : Command {
     override val name = "env"
     override val aliases = listOf("printenv")
-    override val summary = "Show session environment variables"
+    override val summary = "Muestra las variables de la sesión"
     override val usage = "env"
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {

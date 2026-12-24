@@ -39,7 +39,7 @@ internal object HomeZip {
             zip.setLevel(Deflater.BEST_SPEED)
             val writer = Writer(zip)
             Files.newDirectoryStream(distro).use { stream ->
-                val dir = stream as? SecureDirectoryStream<Path> ?: throw IOException("secure directory required")
+                val dir = stream as? SecureDirectoryStream<Path> ?: throw IOException("hace falta una carpeta segura")
                 dir.newDirectoryStream(distro.fileSystem.getPath("rootfs"), NOFOLLOW_LINKS).use { root ->
                     root.newDirectoryStream(distro.fileSystem.getPath("home"), NOFOLLOW_LINKS).use { homes ->
                         homes.newDirectoryStream(distro.fileSystem.getPath(user), NOFOLLOW_LINKS).use { home ->
@@ -63,12 +63,12 @@ internal object HomeZip {
 
         private fun attributes(dir: SecureDirectoryStream<Path>, name: Path): BasicFileAttributes =
             dir.getFileAttributeView(name, BasicFileAttributeView::class.java, NOFOLLOW_LINKS)
-                ?.readAttributes() ?: throw IOException("attributes unavailable")
+                ?.readAttributes() ?: throw IOException("no se pueden leer los atributos")
 
         fun visit(dir: SecureDirectoryStream<Path>, prefix: String, depth: Int) {
-            if (depth > MAX_DEPTH) throw IOException("too many nested folders")
+            if (depth > MAX_DEPTH) throw IOException("demasiadas carpetas anidadas")
             val view = dir.getFileAttributeView(BasicFileAttributeView::class.java)
-                ?: throw IOException("attributes unavailable")
+                ?: throw IOException("no se pueden leer los atributos")
             val before = view.readAttributes().lastModifiedTime()
             for (entry in dir) {
                 checkCopyActive()
@@ -78,10 +78,10 @@ internal object HomeZip {
                 val attrs = attributes(dir, name)
                 if (!attrs.isRegularFile && !attrs.isDirectory) continue
                 if (part.isEmpty() || part.any { it == '\\' || it == ':' || it == '\uFFFD' || it.isISOControl() })
-                    throw IOException("nonportable name")
+                    throw IOException("nombre que no vale en otros sistemas")
                 val path = prefix + part + if (attrs.isDirectory) "/" else ""
                 names += path.toByteArray().size
-                if (++entries > MAX_ENTRIES || names > MAX_NAMES) throw IOException("too much ZIP metadata")
+                if (++entries > MAX_ENTRIES || names > MAX_NAMES) throw IOException("demasiados datos en el índice del ZIP")
                 zip.putNextEntry(ZipEntry(path).apply { time = attrs.lastModifiedTime().toMillis() })
                 if (attrs.isDirectory) {
                     zip.closeEntry()
@@ -94,21 +94,21 @@ internal object HomeZip {
                             buffer.clear()
                             buffer.limit(minOf(buffer.capacity().toLong(), remaining).toInt())
                             val n = channel.read(buffer)
-                            if (n <= 0) throw IOException("file changed")
+                            if (n <= 0) throw IOException("el fichero ha cambiado")
                             zip.write(buffer.array(), 0, n)
                             remaining -= n
                         }
                         val after = attributes(dir, name)
                         if (!after.isRegularFile || after.fileKey() != attrs.fileKey() ||
                             after.size() != attrs.size() || channel.size() != attrs.size() ||
-                            after.lastModifiedTime() != attrs.lastModifiedTime()) throw IOException("file changed")
+                            after.lastModifiedTime() != attrs.lastModifiedTime()) throw IOException("el fichero ha cambiado")
                     }
                     zip.closeEntry()
                     files++
                 }
             }
             // A rename or deletion could otherwise omit a document without touching its contents.
-            if (view.readAttributes().lastModifiedTime() != before) throw IOException("folder changed")
+            if (view.readAttributes().lastModifiedTime() != before) throw IOException("la carpeta ha cambiado")
         }
     }
 }

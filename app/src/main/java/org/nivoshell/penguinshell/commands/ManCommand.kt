@@ -12,19 +12,19 @@ import org.nivoshell.penguinshell.core.ManualTexts
 
 class ManCommand : Command {
     override val name = "man"
-    override val summary = "Open the manual for a command"
-    override val usage = "man [command]"
+    override val summary = "Abre el manual de una orden"
+    override val usage = "man [orden]"
     override val manual = """
-        |man — manual screen
+        |man — pantalla del manual
         |
-        |Without a name: the manual index by category.
-        |Topics: man pipe (text filters), man gestures.
+        |Sin nombre: el índice por categorías.
+        |Temas: man pipe (filtros de texto), man gestures.
     """.trimMargin()
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
         val topic = args.firstOrNull()
         if (topic != null && topic.lowercase() !in ManualTexts.TOPICS && ctx.registry.find(topic) == null) {
-            return CommandResult.error("man: no manual entry for '${topic.take(40)}'")
+            return CommandResult.error("man: no hay manual para '${topic.take(40)}'")
         }
         return CommandResult(
             action = CommandResult.Action.OPEN_MANUAL,

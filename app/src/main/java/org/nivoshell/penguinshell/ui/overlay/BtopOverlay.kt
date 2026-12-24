@@ -446,7 +446,7 @@ object BtopFormatter {
                 percent = snap.storage.usedPercent,
                 barColor = thermalColor(snap.storage.usedPercent),
             )
-            val freeLine = "Free  ${formatBytes(snap.storage.freeBytes)} available on /data"
+            val freeLine = "Libres  ${formatBytes(snap.storage.freeBytes)} en /data"
             appendBoxLine(w, COLOR_BORDER_DISK) {
                 val txt = fitText(freeLine, inner)
                 withStyle(SpanStyle(color = COLOR_DIM)) { append(txt) }
@@ -505,7 +505,7 @@ object BtopFormatter {
                 .take(10)
             if (threads.isEmpty()) {
                 appendBoxLine(w, COLOR_BORDER_PROC) {
-                    val txt = fitText("No thread details available", inner)
+                    val txt = fitText("No hay detalles de los hilos", inner)
                     withStyle(SpanStyle(color = COLOR_DIM)) { append(txt) }
                     append(" ".repeat((inner - txt.length).coerceAtLeast(0)))
                 }
@@ -538,7 +538,7 @@ object BtopFormatter {
             }
 
             // Nota honesta (1 línea) + pie con info del sistema/estado
-            val note = fitText("Android hides other apps' processes (no root)", inner)
+            val note = fitText("Android oculta los procesos de otras apps (sin root)", inner)
             appendBoxLine(w, COLOR_BORDER_PROC) {
                 withStyle(SpanStyle(color = COLOR_DIM)) { append(note) }
                 append(" ".repeat((inner - note.length).coerceAtLeast(0)))
@@ -902,7 +902,7 @@ fun BtopOverlay(
             val snap = snapshot
             if (snap == null) {
                 BasicText(
-                    text = "Sampling system metrics…",
+                    text = "Midiendo el sistema…",
                     style = monoStyle.copy(color = BtopFormatter.COLOR_DIM),
                 )
             } else {

@@ -48,8 +48,8 @@ object LinuxLauncherHooks {
         val cur = settings?.settings?.value?.host ?: env["HOSTNAME"] ?: HostnameRule.DEFAULT
         if (rest.isEmpty()) return CommandResult.ok("hostname = $cur")
         val v = if (rest.size == 1 && rest[0] == "default") HostnameRule.DEFAULT else rest.joinToString(" ").trim().lowercase(java.util.Locale.ROOT)
-        HostnameRule.reject(v)?.let { return CommandResult.error("set: hostname: invalid name ($it; RFC 1123, 1-63)") }
-        if (v == cur) return CommandResult.info("hostname: $v (unchanged)")
+        HostnameRule.reject(v)?.let { return CommandResult.error("set: hostname: nombre no válido ($it; RFC 1123, 1-63)") }
+        if (v == cur) return CommandResult.info("hostname: $v (sin cambios)")
         settings?.update { it.copy(host = v) }
         env["HOSTNAME"] = v
         val p = provider()
@@ -62,7 +62,7 @@ object LinuxLauncherHooks {
         return CommandResult.info("hostname: $cur → $v$linux", *later)
     }
 
-    const val RUNNING_HOSTNAME_NOTE = "The prompt uses it now; Linux's own 'hostname' changes the next time Linux starts."
+    const val RUNNING_HOSTNAME_NOTE = "El prompt ya lo usa; el 'hostname' de Linux cambia la próxima vez que arranque Linux."
 
     private fun idle(rest: List<String>): CommandResult {
         val p = provider()
@@ -71,14 +71,14 @@ object LinuxLauncherHooks {
         if (rest.isEmpty()) return CommandResult.ok("linux idle = $cur min (${IdlePolicy.MIN_MINUTES}-${IdlePolicy.MAX_MINUTES})")
         val raw = if (rest.size == 1 && rest[0] == "default") IdlePolicy.DEFAULT_MINUTES.toString() else rest.joinToString(" ")
         val n = IdlePolicy.parse(raw)
-            ?: return CommandResult.error("set: linux idle: use a whole number of minutes from ${IdlePolicy.MIN_MINUTES} to ${IdlePolicy.MAX_MINUTES}")
-        if (!p.setIdleMinutes(n)) return CommandResult.error("set: linux idle: could not save")
+            ?: return CommandResult.error("set: linux idle: escribe un número entero de minutos, de ${IdlePolicy.MIN_MINUTES} a ${IdlePolicy.MAX_MINUTES}")
+        if (!p.setIdleMinutes(n)) return CommandResult.error("set: linux idle: no se pudo guardar")
         return CommandResult.info("linux idle: $cur → $n min")
     }
 
  /** `which`: misma decisión que el reparto real, sin arrancar nada. */
     fun which(args: List<String>, isLauncherCommand: (String) -> Boolean, appFor: (String) -> String?): CommandResult {
-        if (args.isEmpty()) return CommandResult.error("which: usage: which <name>...")
+        if (args.isEmpty()) return CommandResult.error("which: uso: which <nombre>...")
         val p = provider()
         val linux = linuxState(p)
         val ctx = LineRouter.Context(isLauncherCommand, { runCatching { p.hasGuestCommand(it) }.getOrDefault(false) }, { appFor(it) != null }, linux,
@@ -87,11 +87,11 @@ object LinuxLauncherHooks {
             val word = w.take(64)
             val r = LineRouter.decide(word, ctx)
             when (r.target) {
-                LineRouter.Target.LAUNCHER -> "$word: launcher command"
-                LineRouter.Target.LINUX -> if (r.rootSwitch) "$word: Linux (as 'sudo -i')" else "$word: Linux command"
-                LineRouter.Target.NO_LINUX -> "$word: Linux command (${r.message})"
+                LineRouter.Target.LAUNCHER -> "$word: orden del launcher"
+                LineRouter.Target.LINUX -> if (r.rootSwitch) "$word: Linux (como 'sudo -i')" else "$word: orden de Linux"
+                LineRouter.Target.NO_LINUX -> "$word: orden de Linux (${r.message})"
                 LineRouter.Target.APP -> "$word: app (${appFor(word.removePrefix("@")) ?: word.removePrefix("@")})"
-                LineRouter.Target.UNKNOWN -> "$word: not found"
+                LineRouter.Target.UNKNOWN -> "$word: no se encuentra"
             }
         }
         return CommandResult.ok(*lines.toTypedArray())

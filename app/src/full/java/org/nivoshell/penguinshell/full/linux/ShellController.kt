@@ -169,7 +169,7 @@ class ShellController(
             val n = queue.size
             queue.clear()
             put(message.trimEnd('\n') + "\n")
-            if (n > 0) put("linux: $n queued command(s) discarded.\n")
+            if (n > 0) put("linux: $n órdenes en cola descartadas.\n")
         }
         onExit(-1, null)
     }
@@ -284,7 +284,7 @@ class ShellController(
             val rest = filter.flush()
             if (!hidden && rest.isNotEmpty()) put(rest)
             if (message != null && stopReason == null && !cleanExit) put(message)
-            if (dropped > 0) put("linux: $dropped queued command(s) discarded.\n")
+            if (dropped > 0) put("linux: $dropped órdenes en cola descartadas.\n")
             phase = LinuxPhase.STOPPED; root = false; cwd = null
             publish()
         }
@@ -376,7 +376,7 @@ class ShellController(
             when {
                 phase == LinuxPhase.STARTING || hidden || !started -> {
  // cola con tope; sin eco en ningún sitio hasta la marca válida.
-                    if (queue.size >= MAX_QUEUE || command.length > MAX_QUEUED_CHARS) put("linux: too many commands while starting; '${command.take(40).filter { it >= ' ' }}' dropped.\n")
+                    if (queue.size >= MAX_QUEUE || command.length > MAX_QUEUED_CHARS) put("linux: demasiadas órdenes mientras arranca; se descarta '${command.take(40).filter { it >= ' ' }}'.\n")
                     else queue.addLast(Triple(command, rootSwitch, phase == LinuxPhase.STARTING || !started))
                     publish()
                 }

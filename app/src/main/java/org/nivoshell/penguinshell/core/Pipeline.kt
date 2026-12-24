@@ -57,35 +57,35 @@ object Pipeline {
 
     fun parseFilter(segment: String): Parsed {
         val t = Tokenizer.parse(segment)
-        if (t.unclosedQuote) return Parsed.Fail("pipe: unclosed quotes")
+        if (t.unclosedQuote) return Parsed.Fail("pipe: comillas sin cerrar")
         val tok = t.tokens
-        if (tok.isEmpty()) return Parsed.Fail("pipe: missing command after '|'")
+        if (tok.isEmpty()) return Parsed.Fail("pipe: falta la orden después de '|'")
         val name = tok[0].lowercase(Locale.ROOT)
         val args = tok.drop(1)
         return when (name) {
             "grep" -> grep(args)
-            "head" -> count(args, "head")?.let { Parsed.Ok(Filter.Head(it)) } ?: Parsed.Fail("head: usage: head [-n] N")
-            "tail" -> count(args, "tail")?.let { Parsed.Ok(Filter.Tail(it)) } ?: Parsed.Fail("tail: usage: tail [-n] N")
+            "head" -> count(args, "head")?.let { Parsed.Ok(Filter.Head(it)) } ?: Parsed.Fail("head: uso: head [-n] N")
+            "tail" -> count(args, "tail")?.let { Parsed.Ok(Filter.Tail(it)) } ?: Parsed.Fail("tail: uso: tail [-n] N")
             "wc" -> when (args.singleOrNull() ?: if (args.isEmpty()) "" else "?") {
                 "" -> Parsed.Ok(Filter.Wc('a'))
                 "-l" -> Parsed.Ok(Filter.Wc('l'))
                 "-w" -> Parsed.Ok(Filter.Wc('w'))
                 "-c", "-m" -> Parsed.Ok(Filter.Wc('c'))
-                else -> Parsed.Fail("wc: usage: wc [-l|-w|-c]")
+                else -> Parsed.Fail("wc: uso: wc [-l|-w|-c]")
             }
             "sort" -> {
                 val flags = args.joinToString("").replace("-", "")
-                if (args.any { !it.startsWith("-") } || flags.any { it != 'r' && it != 'n' }) Parsed.Fail("sort: usage: sort [-r] [-n]")
+                if (args.any { !it.startsWith("-") } || flags.any { it != 'r' && it != 'n' }) Parsed.Fail("sort: uso: sort [-r] [-n]")
                 else Parsed.Ok(Filter.Sort('r' in flags, 'n' in flags))
             }
             "uniq" -> when {
                 args.isEmpty() -> Parsed.Ok(Filter.Uniq(false))
                 args == listOf("-c") -> Parsed.Ok(Filter.Uniq(true))
-                else -> Parsed.Fail("uniq: usage: uniq [-c]")
+                else -> Parsed.Fail("uniq: uso: uniq [-c]")
             }
-            "rev" -> if (args.isEmpty()) Parsed.Ok(Filter.Rev) else Parsed.Fail("rev: usage: rev")
+            "rev" -> if (args.isEmpty()) Parsed.Ok(Filter.Rev) else Parsed.Fail("rev: uso: rev")
             "tr" -> tr(args)
-            else -> Parsed.Fail("pipe: '${name.take(30)}' can't follow '|'. Filters: ${FILTERS.joinToString(", ")}")
+            else -> Parsed.Fail("pipe: '${name.take(30)}' no puede ir detrás de '|'. Filtros: ${FILTERS.joinToString(", ")}")
         }
     }
 
@@ -100,15 +100,15 @@ object Pipeline {
                     'i' -> i = true
                     'v' -> v = true
                     'c' -> c = true
-                    else -> return Parsed.Fail("grep: unknown option -$f. Usage: grep [-i] [-v] [-c] text")
+                    else -> return Parsed.Fail("grep: opción desconocida -$f. Uso: grep [-i] [-v] [-c] texto")
                 }
             } else rest += a
         }
-        if (rest.isEmpty()) return Parsed.Fail("grep: usage: grep [-i] [-v] [-c] text")
+        if (rest.isEmpty()) return Parsed.Fail("grep: uso: grep [-i] [-v] [-c] texto")
         return Parsed.Ok(Filter.Grep(rest.joinToString(" "), i, v, c))
     }
 
-    private const val TR_USAGE = "tr: usage: tr SET1 SET2  or  tr -d SET (ranges like a-z allowed)"
+    private const val TR_USAGE = "tr: uso: tr GRUPO1 GRUPO2  o  tr -d GRUPO (valen rangos como a-z)"
     private const val MAX_SET = 4096
 
     private fun tr(args: List<String>): Parsed {

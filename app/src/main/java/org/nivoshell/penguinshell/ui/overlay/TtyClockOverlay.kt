@@ -319,7 +319,7 @@ fun TtyClockOverlay(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BasicText(
-                text = "[tap/c] ${clockColor.id}",
+                text = "[toque/c] ${clockColor.id}",
                 style = hudStyle.copy(color = clockColor.color),
                 modifier = Modifier
                     .heightIn(min = 38.dp)

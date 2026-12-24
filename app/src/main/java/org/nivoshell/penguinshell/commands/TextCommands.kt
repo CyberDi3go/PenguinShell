@@ -77,16 +77,16 @@ class TimerCommand(
 /** seq: secuencias numéricas (enteros o decimales), como GNU seq pero acotado. */
 class SeqCommand : Command {
     override val name = "seq"
-    override val summary = "Print a sequence of numbers"
-    override val usage = "seq [first [step]] last"
+    override val summary = "Muestra una serie de números"
+    override val usage = "seq [primero [paso]] último"
     override val manual = """
-        |seq — number sequences
+        |seq — series de números
         |
         |  seq 5           1 2 3 4 5
-        |  seq 2 5         2 to 5
+        |  seq 2 5         del 2 al 5
         |  seq 10 -2 0     10 8 6 4 2 0
-        |  seq 0 0.5 2     decimals work too
-        |Max ${MAX} numbers. Combine with pipes: seq 100 | grep 7
+        |  seq 0 0.5 2     también con decimales
+        |Máximo ${MAX} números. Úsalo con filtros: seq 100 | grep 7
     """.trimMargin()
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult =
@@ -99,19 +99,19 @@ class SeqCommand : Command {
         const val MAX = 10_000
 
         fun generate(args: List<String>): Result<List<String>> {
-            if (args.isEmpty() || args.size > 3) return Result.failure(IllegalArgumentException("usage: seq [first [step]] last"))
+            if (args.isEmpty() || args.size > 3) return Result.failure(IllegalArgumentException("uso: seq [primero [paso]] último"))
             val nums = args.map { a ->
                 (if (a.length <= 30) a.replace(',', '.').toBigDecimalOrNull() else null)
-                    ?: return Result.failure(IllegalArgumentException("invalid number '${a.take(30)}'"))
+                    ?: return Result.failure(IllegalArgumentException("número no válido '${a.take(30)}'"))
             }
             val first = if (nums.size >= 2) nums[0] else BigDecimal.ONE
             val step = if (nums.size == 3) nums[1] else BigDecimal.ONE
             val last = nums.last()
-            if (step.signum() == 0) return Result.failure(IllegalArgumentException("step can't be 0"))
+            if (step.signum() == 0) return Result.failure(IllegalArgumentException("el paso no puede ser 0"))
             val out = ArrayList<String>()
             var v = first
             while (if (step.signum() > 0) v <= last else v >= last) {
-                if (out.size >= MAX) return Result.failure(IllegalArgumentException("too many numbers (max $MAX)"))
+                if (out.size >= MAX) return Result.failure(IllegalArgumentException("demasiados números (máximo $MAX)"))
                 out += v.stripTrailingZeros().toPlainString()
                 v += step
             }
@@ -123,18 +123,18 @@ class SeqCommand : Command {
 /** rev: invierte el texto dado (por grafemas, emojis incluidos). También existe como filtro `| rev`. */
 class RevCommand : Command {
     override val name = "rev"
-    override val summary = "Reverse text"
-    override val usage = "rev <text>"
+    override val summary = "Da la vuelta a un texto"
+    override val usage = "rev <texto>"
     override val manual = """
-        |rev — reverse text
+        |rev — da la vuelta a un texto
         |
-        |  rev hello        olleh
-        |  apps | rev       as a filter, reverses each line
+        |  rev hola         aloh
+        |  apps | rev       como filtro, da la vuelta a cada línea
     """.trimMargin()
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
         val t = args.joinToString(" ")
-        if (t.isEmpty()) return CommandResult.error("Usage: $usage")
+        if (t.isEmpty()) return CommandResult.error("Uso: $usage")
         return CommandResult.ok(Pipeline.reverseText(t.take(2000)))
     }
 }

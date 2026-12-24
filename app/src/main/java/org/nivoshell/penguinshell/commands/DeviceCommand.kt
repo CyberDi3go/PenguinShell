@@ -12,7 +12,7 @@ import org.nivoshell.penguinshell.core.CommandResult
 class DeviceCommand : Command {
     override val name = "device"
     override val aliases = listOf("info")
-    override val summary = "Compact device summary"
+    override val summary = "Resumen breve del dispositivo"
     override val usage = "device"
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
@@ -21,7 +21,7 @@ class DeviceCommand : Command {
         lines += "------------------------"
         lines += ctx.android.deviceInfo()
         lines += ctx.android.batteryInfo()
-        lines += "Default launcher: " + if (ctx.android.isDefaultHome()) "yes (this app)" else "no"
+        lines += "Launcher predeterminado: " + if (ctx.android.isDefaultHome()) "sí (esta app)" else "no"
         return CommandResult.ok(*lines.toTypedArray())
     }
 }

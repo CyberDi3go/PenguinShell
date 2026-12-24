@@ -227,7 +227,7 @@ object HtopFormatter {
         }
         return listOf(
             "Tasks: " to tasksVal,
-            "Load average: " to loadVal,
+            "Carga media: " to loadVal,
             "Uptime: " to uptimeVal,
             "Battery: " to batVal,
         )
@@ -347,20 +347,20 @@ object HtopFormatter {
 
     /** Texto de ayuda inline de `F1Help`. */
     fun helpLines(): List<String> = listOf(
-        "htop — Penguin Shell (classic Linux process/thread viewer)",
+        "htop — Penguin Shell (monitor clásico de procesos e hilos)",
         "",
-        "  F1         Toggle this help screen",
-        "  F2 / F6    Cycle sort column (TID / PRI / S / NAME)",
-        "  Tap header Sort by tapped column or flip direction",
-        "  F3 / /     Filter threads by name, TID, or state",
-        "  F5         Force immediate metrics refresh",
-        "  F10 / q    Quit back to terminal",
+        "  F1         Muestra u oculta esta ayuda",
+        "  F2 / F6    Cambia la columna de orden (TID / PRI / S / NAME)",
+        "  Cabecera   Toca una columna para ordenar o invertir el orden",
+        "  F3 / /     Filtra los hilos por nombre, TID o estado",
+        "  F5         Vuelve a medir ahora",
+        "  F10 / q    Sale a la terminal",
         "",
-        "Thread states: R=Runnable  W=Waiting  T=Timed  B=Blocked  N=New",
-        "Note: Android without root hides other apps' processes; only",
-        "this launcher's real PID threads and device telemetry are shown.",
+        "Estados: R=En marcha  W=Espera  T=Espera con tiempo  B=Bloqueado  N=Nuevo",
+        "Nota: sin root, Android oculta los procesos de otras apps; solo",
+        "salen los hilos reales de este launcher y los datos del móvil.",
         "",
-        "Tap anywhere or press F1 / Esc to close help.",
+        "Toca o pulsa F1 / Esc para cerrar la ayuda.",
     )
 }
 
@@ -491,7 +491,7 @@ fun HtopOverlay(
                 val snap = snapshot
                 if (snap == null) {
                     BasicText(
-                        text = "Loading htop metrics…",
+                        text = "Midiendo…",
                         style = monoStyle.copy(color = HtopFormatter.COLOR_DIM),
                     )
                 } else {
@@ -563,7 +563,7 @@ fun HtopOverlay(
                 if (snap != null && rows.isEmpty()) {
                     item(key = "empty") {
                         BasicText(
-                            text = if (filterQuery.isNotBlank()) "No threads matching \"$filterQuery\"" else "No thread entries available",
+                            text = if (filterQuery.isNotBlank()) "Ningún hilo coincide con \"$filterQuery\"" else "No hay hilos que mostrar",
                             style = monoStyle.copy(color = HtopFormatter.COLOR_DIM),
                             modifier = Modifier.padding(vertical = 6.dp, horizontal = 4.dp),
                         )
@@ -615,7 +615,7 @@ fun HtopOverlay(
             // Nota honesta de 1 línea sobre el sandbox de Android sin root
             val pidLabel = snap?.app?.pid?.toString() ?: "—"
             BasicText(
-                text = "Android without root hides other apps (showing PID $pidLabel threads)",
+                text = "Sin root, Android oculta las demás apps (hilos del PID $pidLabel)",
                 style = monoStyle.copy(color = HtopFormatter.COLOR_DIM, fontSize = 10.5.sp, lineHeight = 13.sp),
                 maxLines = 1,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),

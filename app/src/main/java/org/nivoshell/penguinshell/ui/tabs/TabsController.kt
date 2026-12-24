@@ -71,7 +71,7 @@ class TabsController(
         TabRules.Cmd.New -> newTab()?.let { it to true } ?: (null to false)
         TabRules.Cmd.List -> list() to false
         TabRules.Cmd.Next -> { next(); null to false }
-        is TabRules.Cmd.Go -> if (c.n > total) "tab: no tab ${c.n} (${total} open)" to true else { select(c.n - 1); null to false }
+        is TabRules.Cmd.Go -> if (c.n > total) "tab: no existe la pestaña ${c.n} (hay ${total})" to true else { select(c.n - 1); null to false }
         is TabRules.Cmd.Close -> close(c.n?.minus(1) ?: index)?.let { it to true } ?: (null to false)
         is TabRules.Cmd.Bad -> c.message to true
     }
@@ -80,14 +80,14 @@ class TabsController(
         for (i in 0 until total) {
             if (i > 0) append('\n')
             append(if (i == index) "* " else "  ").append(i + 1).append("  ")
-            append(if (i == 0) "main terminal" else (tabs[i - 1].title ?: "debian") + if (tabs[i - 1].session == null) " (starting)" else "")
+            append(if (i == 0) "terminal principal" else (tabs[i - 1].title ?: "debian") + if (tabs[i - 1].session == null) " (starting)" else "")
         }
     }
 
  /** Abre una pestaña y salta a ella. Devuelve el motivo si no se puede. */
     fun newTab(script: String? = null, title: String? = null): String? {
-        if (!TabRules.canAdd(total)) { haptic(HapticPolicy.Kind.HistoryEdge); return "tab: limit reached (${TabRules.MAX} tabs)" }
-        val reason = runCatching { provider().tabUnavailableReason() }.getOrElse { "tab: Linux is not available" }
+        if (!TabRules.canAdd(total)) { haptic(HapticPolicy.Kind.HistoryEdge); return "tab: no caben más (máximo ${TabRules.MAX} pestañas)" }
+        val reason = runCatching { provider().tabUnavailableReason() }.getOrElse { "tab: Linux no está disponible" }
         if (reason != null) { haptic(HapticPolicy.Kind.HistoryEdge); return reason }
         val t = TabTerm(TabRules.freeSlot(tabs.map { it.slot }.toSet()), script, title)
         tabs.add(t)
@@ -140,8 +140,8 @@ class TabsController(
 
  /** Cierra la pestaña [i] (desde 0). La 0 es la principal y no se cierra. */
     fun close(i: Int): String? {
-        if (i == 0) return "tab: tab 1 is the main terminal ('exit' leaves Linux there)"
-        val t = tabs.getOrNull(i - 1) ?: return "tab: no tab ${i + 1}"
+        if (i == 0) return "tab: la pestaña 1 es la terminal principal ('exit' sale de Linux ahí)"
+        val t = tabs.getOrNull(i - 1) ?: return "tab: no existe la pestaña ${i + 1}"
         remove(t)
         runCatching { t.session?.close() }
         t.job?.cancel()
@@ -196,12 +196,12 @@ class TabsController(
         if (t.starting || t.closed) return
         t.starting = true
         t.job = scope.launch(io) {
-            val opened = runCatching { provider().openTab(t.slot, cols, rows, t.script) }.getOrNull()
+            val opened = runCatching { if (t.script == null) provider().openTab(t.slot, cols, rows) else provider().openTab(t.slot, cols, rows, t.script) }.getOrNull()
             if (opened == null) {
  // permite reintentar (toque o nuevo tamaño); antes quedaba bloqueada para siempre.
                 t.starting = false
                 withContext(main) {
-                    t.screen.feed("tab: could not start Debian (see 'linux log'). Tap to retry.\r\n")
+                    t.screen.feed("tab: no se pudo arrancar Debian (mira 'linux log'). Toca para reintentar.\r\n")
                     t.version++
                 }
                 return@launch

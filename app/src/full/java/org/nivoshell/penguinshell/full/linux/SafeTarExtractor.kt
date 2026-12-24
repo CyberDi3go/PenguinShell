@@ -107,7 +107,7 @@ class SafeTarExtractor(
             if (++st.entries > limits.entries) throw Violation("too many entries in archive")
             if (backup && st.manifest == null) {
                 if (e.name != BackupRules.MANIFEST || !e.isRegular) throw Violation("not a PenguinShell backup (no manifest)")
-                if (e.size > limits.manifestBytes) throw Violation("manifest too large")
+                if (e.size > limits.manifestBytes) throw Violation("el índice de la copia es demasiado grande")
                 st.manifest = BackupRules.parseManifest(r.readBytes(e.size), supportedDistros)
                 continue
             }
@@ -128,7 +128,7 @@ class SafeTarExtractor(
                 if (joined == BackupRules.LAUNCHER_DIR && e.type == '5') { r.skipRest(); continue }
                 if (joined == BackupRules.SETTINGS && e.isRegular) {
                     if (st.settings != null) throw Violation("duplicate launcher settings")
-                    if (e.size > limits.settingsBytes) throw Violation("launcher settings too large")
+                    if (e.size > limits.settingsBytes) throw Violation("los ajustes del launcher ocupan demasiado")
                     st.settings = r.readBytes(e.size); continue
                 }
                 rel = BackupRules.rootfsRel(parts) ?: throw Violation("unexpected entry in backup")

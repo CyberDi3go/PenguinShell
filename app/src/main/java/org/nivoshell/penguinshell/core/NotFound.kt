@@ -27,12 +27,12 @@ object NotFound {
         return sb.toString()
     }
 
-    fun line(name: String): String = "bash: ${sanitize(name)}: command not found"
+    fun line(name: String): String = "bash: ${sanitize(name)}: orden no encontrada"
 
     fun result(name: String, didYouMean: String? = null): CommandResult = CommandResult(
         listOfNotNull(
             OutputLine(line(name), OutputLine.Kind.STDERR),
-            didYouMean?.let { OutputLine("Did you mean '${sanitize(it)}'?", OutputLine.Kind.INFO) },
+            didYouMean?.let { OutputLine("¿Querías decir '${sanitize(it)}'?", OutputLine.Kind.INFO) },
         ),
         exitCode = CODE,
     )

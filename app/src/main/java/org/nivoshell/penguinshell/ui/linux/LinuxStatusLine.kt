@@ -16,10 +16,10 @@ import org.nivoshell.penguinshell.api.PackageInstall
  */
 object LinuxStatusLine {
     const val STARTING = "starting…"
-    const val INSTALLING = "installing recommended packages…"
-    const val INSTALL_WAITING = "recommended packages: installed on next Linux start"
-    const val FAILED_PREFIX = "recommended packages not installed: "
-    const val FAILED_SUFFIX = " (will be offered again)"
+    const val INSTALLING = "instalando los paquetes recomendados…"
+    const val INSTALL_WAITING = "paquetes recomendados: se instalan en el próximo arranque de Linux"
+    const val FAILED_PREFIX = "paquetes recomendados sin instalar: "
+    const val FAILED_SUFFIX = " (se volverán a ofrecer)"
     const val MAX_MSG = 120
 
     fun text(s: LinuxShellState): String? {
@@ -28,8 +28,8 @@ object LinuxStatusLine {
             is PackageInstall.Failed -> return FAILED_PREFIX + clean(p.message) + FAILED_SUFFIX
             else -> Unit
         }
-        if (s.phase == LinuxPhase.STARTING) return if (s.queued > 0) "$STARTING (${s.queued} queued)" else STARTING
-        if (s.queued > 0) return "${s.queued} queued"
+        if (s.phase == LinuxPhase.STARTING) return if (s.queued > 0) "$STARTING (${s.queued} en cola)" else STARTING
+        if (s.queued > 0) return "${s.queued} en cola"
         if (s.packageInstall == PackageInstall.Queued) return INSTALL_WAITING
         return null
     }

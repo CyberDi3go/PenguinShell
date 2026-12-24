@@ -62,14 +62,14 @@ object ConfigParser {
         isBuiltin: (String) -> Boolean = { false },
         existingAliases: Map<String, String> = emptyMap(),
     ): Result {
-        if (bytes.size > MAX_BYTES) return Result.Fail(listOf("file is too large (max ${MAX_BYTES / 1024} KB)"))
+        if (bytes.size > MAX_BYTES) return Result.Fail(listOf("el fichero es demasiado grande (máximo ${MAX_BYTES / 1024} KB)"))
         val text = try {
             Charsets.UTF_8.newDecoder()
                 .onMalformedInput(CodingErrorAction.REPORT)
                 .onUnmappableCharacter(CodingErrorAction.REPORT)
                 .decode(ByteBuffer.wrap(bytes)).toString()
         } catch (_: CharacterCodingException) {
-            return Result.Fail(listOf("not a valid UTF-8 text file"))
+            return Result.Fail(listOf("no es un fichero de texto UTF-8 válido"))
         }
         return parse(text, isBuiltin, existingAliases)
     }
@@ -80,13 +80,13 @@ object ConfigParser {
         existingAliases: Map<String, String> = emptyMap(),
     ): Result {
         if (text.length > MAX_BYTES || text.toByteArray(Charsets.UTF_8).size > MAX_BYTES) {
-            return Result.Fail(listOf("file is too large (max ${MAX_BYTES / 1024} KB)"))
+            return Result.Fail(listOf("el fichero es demasiado grande (máximo ${MAX_BYTES / 1024} KB)"))
         }
         val body = text.removePrefix("\uFEFF")
         val lines = body.split("\r\n", "\n", "\r")
         // Un salto final no cuenta como línea.
         val count = if (lines.lastOrNull()?.isEmpty() == true) lines.size - 1 else lines.size
-        if (count > MAX_LINES) return Result.Fail(listOf("too many lines ($count; max $MAX_LINES)"))
+        if (count > MAX_LINES) return Result.Fail(listOf("demasiadas líneas ($count; máximo $MAX_LINES)"))
 
         val errors = ArrayList<String>()
         val settings = LinkedHashMap<String, String>()
@@ -95,23 +95,23 @@ object ConfigParser {
         val aliasLine = HashMap<String, Int>()
         val tags = LinkedHashMap<String, List<String>>()
 
-        fun err(n: Int, msg: String) { if (errors.size < MAX_ERRORS) errors += "line $n: $msg" }
+        fun err(n: Int, msg: String) { if (errors.size < MAX_ERRORS) errors += "línea $n: $msg" }
 
         for ((i, raw) in lines.withIndex()) {
             val n = i + 1
             val line = raw.trim()
             if (line.isEmpty() || line.startsWith("#")) continue
-            if (raw.any { it.isISOControl() && it != '\t' }) { err(n, "control characters are not allowed"); continue }
+            if (raw.any { it.isISOControl() && it != '\t' }) { err(n, "no se admiten caracteres de control"); continue }
             val eq = line.indexOf('=')
-            if (eq <= 0) { err(n, "expected 'key = value'"); continue }
+            if (eq <= 0) { err(n, "se esperaba 'clave = valor'"); continue }
             val key = line.substring(0, eq).trim()
             val value = line.substring(eq + 1).trim()
             when {
                 key.startsWith(ConfigSchema.ALIAS_PREFIX) -> {
                     val name = key.removePrefix(ConfigSchema.ALIAS_PREFIX)
                     when {
-                        name in aliases -> err(n, "duplicate alias '$name'")
-                        aliases.size >= MAX_ALIASES -> err(n, "too many aliases (max $MAX_ALIASES)")
+                        name in aliases -> err(n, "alias repetido '$name'")
+                        aliases.size >= MAX_ALIASES -> err(n, "demasiados alias (máximo $MAX_ALIASES)")
                         else -> { aliases[name] = value; aliasLine[name] = n }
                     }
                 }
@@ -119,11 +119,11 @@ object ConfigParser {
                     val g = AppTags.normName(key.removePrefix(ConfigSchema.TAG_PREFIX))
                     val pkgs = unquote(value).split(',').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
                     when {
-                        g == null -> err(n, "invalid group name (1-24 of a-z 0-9 _ -)")
-                        g in tags -> err(n, "duplicate group '$g'")
-                        tags.size >= AppTags.MAX_GROUPS -> err(n, "too many groups (max ${AppTags.MAX_GROUPS})")
-                        pkgs.size > AppTags.MAX_APPS -> err(n, "too many apps in '$g' (max ${AppTags.MAX_APPS})")
-                        pkgs.any { !AppTags.validPackage(it) } -> err(n, "invalid package name in '$g'")
+                        g == null -> err(n, "nombre de grupo no válido (1-24 de a-z 0-9 _ -)")
+                        g in tags -> err(n, "grupo repetido '$g'")
+                        tags.size >= AppTags.MAX_GROUPS -> err(n, "demasiados grupos (máximo ${AppTags.MAX_GROUPS})")
+                        pkgs.size > AppTags.MAX_APPS -> err(n, "demasiadas apps en '$g' (máximo ${AppTags.MAX_APPS})")
+                        pkgs.any { !AppTags.validPackage(it) } -> err(n, "nombre de paquete no válido en '$g'")
                         else -> tags[g] = pkgs
                     }
                 }
@@ -131,20 +131,20 @@ object ConfigParser {
                     val v = unquote(value)
                     val list = favorites ?: ArrayList<String>().also { favorites = it }
                     when {
-                        v.isEmpty() -> err(n, "empty fav")
-                        v.length > 200 -> err(n, "fav is too long (max 200)")
-                        list.size >= SettingsStoreImpl.MAX_FAVS -> err(n, "too many favorites (max ${SettingsStoreImpl.MAX_FAVS})")
+                        v.isEmpty() -> err(n, "fav vacía")
+                        v.length > 200 -> err(n, "fav es demasiado larga (máximo 200)")
+                        list.size >= SettingsStoreImpl.MAX_FAVS -> err(n, "demasiadas favoritas (máximo ${SettingsStoreImpl.MAX_FAVS})")
                         v !in list -> list += v
                     }
                 }
                 else -> {
                     val k = ConfigSchema.find(key)
                     when {
-                        k == null -> err(n, "unknown key '$key'")
-                        k.name in settings -> err(n, "duplicate key '${k.name}'")
+                        k == null -> err(n, "clave desconocida '$key'")
+                        k.name in settings -> err(n, "clave repetida '${k.name}'")
                         else -> {
                             val norm = k.parse(unquote(value))
-                            if (norm == null) err(n, "invalid value for '${k.name}': '${value.take(40)}' (${k.allowed})")
+                            if (norm == null) err(n, "valor no válido para '${k.name}': '${value.take(40)}' (${k.allowed})")
                             else settings[k.name] = norm
                         }
                     }
@@ -172,14 +172,14 @@ object ConfigParser {
         tags: Map<String, List<String>> = emptyMap(),
     ): String {
         val sb = StringBuilder()
-        sb.append("# PenguinShell configuration\n")
-        sb.append("# key = value; lines starting with # are comments.\n")
-        sb.append("# Change with 'set <key> <value>'; run 'man config' for key details.\n\n")
+        sb.append("# Configuración de PenguinShell\n")
+        sb.append("# clave = valor; las líneas que empiezan por # son comentarios.\n")
+        sb.append("# Cambia un ajuste con 'set <clave> <valor>'; 'man config' lo explica.\n\n")
         for (k in ConfigSchema.KEYS) {
             sb.append(k.name).append(" = ").append(k.get(s)).append('\n')
         }
         if (s.favorites.isNotEmpty()) {
-            sb.append("\n# Favorites (one per line)\n")
+            sb.append("\n# Favoritas (una por línea)\n")
             s.favorites.forEach { sb.append(ConfigSchema.FAV_KEY).append(" = ").append(oneLine(it)).append('\n') }
         }
         if (aliases.isNotEmpty()) {
@@ -187,7 +187,7 @@ object ConfigParser {
             aliases.forEach { (k, v) -> sb.append(ConfigSchema.ALIAS_PREFIX).append(k).append(" = ").append(oneLine(v)).append('\n') }
         }
         if (tags.isNotEmpty()) {
-            sb.append("\n# App groups (package names, comma-separated)\n")
+            sb.append("\n# Grupos de apps (nombres de paquete separados por comas)\n")
             tags.toSortedMap().forEach { (g, l) -> sb.append(ConfigSchema.TAG_PREFIX).append(g).append(" = ").append(l.joinToString(", ")).append('\n') }
         }
         return sb.toString()

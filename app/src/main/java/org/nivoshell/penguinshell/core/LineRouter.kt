@@ -55,8 +55,8 @@ object LineRouter {
         val linuxRunning: Boolean = false,
     )
 
-    const val NOT_INSTALLED = "Linux is not installed. Type 'linux install debian'."
-    const val NOT_AVAILABLE = "Linux is not available in this version."
+    const val NOT_INSTALLED = "Linux no está instalado. Escribe 'linux install debian'."
+    const val NOT_AVAILABLE = "Linux no está disponible en esta versión."
     const val ROOT_COMMAND = "sudo -i"
 
  /** Subórdenes propias de `linux`; cualquier otra palabra tras `linux` se ejecuta en Linux. */

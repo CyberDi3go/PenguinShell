@@ -80,7 +80,7 @@ class TerminalEngineImpl(
         val result = try {
             engine.stageConfig(ConfigIo.read(appContext, uri))
         } catch (e: Exception) {
-            CommandResult.error("config import: could not read file (${e.javaClass.simpleName})")
+            CommandResult.error("config import: no se pudo leer el fichero (${e.javaClass.simpleName})")
         }
         emitResult(result)
     }.flowOn(Dispatchers.IO)

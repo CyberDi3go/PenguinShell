@@ -42,7 +42,7 @@ class LinuxCommand(
  * `linux passwd`. null = empezado (la UI confirma el bloqueo de pantalla y pide la
  * contraseña); si no, el motivo en una línea (Linux en marcha, sin usuario, sin chpasswd…).
  */
-        fun startPasswd(): String? = "linux passwd: not available"
+        fun startPasswd(): String? = "linux passwd: no disponible"
  /** hay un `linux passwd` en curso (espera a la UI o aplicando). */
         val passwdActive: Boolean get() = false
     }
@@ -50,24 +50,24 @@ class LinuxCommand(
     enum class Mode { SHELL, INSTALL, RESET }
 
     override val name = "linux"
-    override val summary = "Debian Linux shell (proot)"
+    override val summary = "Terminal de Debian Linux (proot)"
     override val usage = "linux [install|setup [profile]|reset|remove|log|red [on|off]|passwd|limits]"
     override val manual = """
-        linux - Debian ${RootfsSpec.DEBIAN_VERSION} shell (bash, apt) running in proot, no root needed.
-        linux install   verify and install the bundled Debian image offline
-        debian-ui       start or resume Xfce
-        linux           open bash; type 'exit' to come back
-        linux reset     reinstall Debian from scratch (type it twice to confirm); also 'linux reinstall'
-        linux remove    delete Debian and all its files (type it twice to confirm)
-        linux log       show the log of the last Linux start
-        linux setup     list package profiles; 'linux setup sysadmin' installs the sysadmin toolkit with apt
-        linux limits    what proot can and cannot do (no systemd, no ports below 1024, no real root)
-        linux legacy    old Ubuntu/Fedora installs left on disk (only Debian is supported); 'linux legacy remove'
-        linux passwd    set a new password for your Linux user without knowing the old one
-                        (Linux must be stopped: type 'exit' first; asks for your screen lock first)
+        linux - terminal de Debian ${RootfsSpec.DEBIAN_VERSION} (bash, apt) con proot, sin root en el móvil.
+        linux install   comprueba e instala sin conexión la imagen de Debian incluida
+        debian-ui       abre Xfce o vuelve a él
+        linux           abre bash; escribe 'exit' para volver
+        linux reset     reinstala Debian desde cero (escríbelo dos veces para confirmar); también 'linux reinstall'
+        linux remove    borra Debian y todos sus ficheros (escríbelo dos veces para confirmar)
+        linux log       muestra el registro del último arranque de Linux
+        linux setup     lista los perfiles de paquetes; 'linux setup sysadmin' instala las herramientas de administrador con apt
+        linux limits    qué puede y qué no puede hacer proot (sin systemd, sin puertos por debajo de 1024, sin root real)
+        linux legacy    instalaciones antiguas de Ubuntu o Fedora que quedan en disco (solo se admite Debian); 'linux legacy remove'
+        linux passwd    pone una contraseña nueva a tu usuario de Linux sin saber la anterior
+                        (Linux tiene que estar parado: escribe 'exit' antes; pide primero el bloqueo de pantalla)
     """.trimIndent() + "\n\n" + org.nivoshell.penguinshell.core.LinuxHelp.TEXT
 
-    private val ONLY_DEBIAN = "Only Debian ${RootfsSpec.DEBIAN_VERSION} is supported (Ubuntu and Fedora were removed)."
+    private val ONLY_DEBIAN = "Solo se admite Debian ${RootfsSpec.DEBIAN_VERSION} (Ubuntu y Fedora se quitaron)."
 
     private var pendingConfirm: String? = null
     private var pendingAt = 0L
@@ -87,16 +87,16 @@ class LinuxCommand(
         if (sub == "red" || sub == "net") return net(args.getOrNull(1)?.lowercase(), args.size)
         if (sub == "distro") return CommandResult.ok(ONLY_DEBIAN + legacyNote())
         if (backend.openTabs > 0 && (sub in TAB_BLOCKED || (sub == "legacy" && args.size > 1))) {
-            return CommandResult.error("linux: close the other tabs first ('tab list', 'tab close <n>').")
+            return CommandResult.error("linux: cierra antes las otras pestañas ('tab list', 'tab close <n>').")
         }
         if (sub == "legacy") return legacy(args.getOrNull(1)?.lowercase(), args.size, confirm)
         if (sub == "limits") return CommandResult.ok(org.nivoshell.penguinshell.core.LinuxLimits.TEXT)
         if (sub == "setup") return setup(args.drop(1))
         if (sub == "install" && args.size == 2) {
             val id = args[1].lowercase()
-            if (id != RootfsSpec.DEFAULT_ID) return CommandResult.error("linux install: $ONLY_DEBIAN Type 'linux install'.")
-            if (backend.isBusy) return CommandResult.error("linux: busy, wait for the current operation")
-            if (backend.isInstalled) return CommandResult.error("linux: ${backend.activeName} is already installed")
+            if (id != RootfsSpec.DEFAULT_ID) return CommandResult.error("linux install: $ONLY_DEBIAN Escribe 'linux install'.")
+            if (backend.isBusy) return CommandResult.error("linux: ocupado, espera a que termine la operación en marcha")
+            if (backend.isInstalled) return CommandResult.error("linux: ${backend.activeName} ya está instalado")
             backend.prepareInstall(id)
             return open(Mode.INSTALL)
         }
@@ -104,33 +104,33 @@ class LinuxCommand(
         if (sub == "passwd") {
  // primero el candado de pantalla (lo pide la UI), luego la contraseña dos veces.
             return backend.startPasswd()?.let { CommandResult.error(it) }
-                ?: CommandResult.ok("linux passwd: confirm your screen lock, then type the new password twice.")
+                ?: CommandResult.ok("linux passwd: confirma el bloqueo de pantalla y escribe dos veces la contraseña nueva.")
         }
         if (sub == "log") return backend.log()?.let { CommandResult.ok(it.trimEnd()) }
-            ?: CommandResult.ok("linux: no log yet")
-        if (backend.passwdActive) return CommandResult.error("linux: a password change is in progress ('linux passwd'). Finish or cancel it first.")
-        if (backend.isBusy && sub != null) return CommandResult.error("linux: busy, wait for the current operation")
+            ?: CommandResult.ok("linux: todavía no hay registro")
+        if (backend.passwdActive) return CommandResult.error("linux: hay un cambio de contraseña en marcha ('linux passwd'). Termínalo o cancélalo antes.")
+        if (backend.isBusy && sub != null) return CommandResult.error("linux: ocupado, espera a que termine la operación en marcha")
         return when (sub) {
             null -> when {
-                backend.isBusy -> CommandResult.error("linux: a Linux session is already running")
-                !backend.isInstalled -> CommandResult.error("linux: ${backend.activeName} is not installed. Type 'linux install'.")
+                backend.isBusy -> CommandResult.error("linux: ya hay una sesión de Linux abierta")
+                !backend.isInstalled -> CommandResult.error("linux: ${backend.activeName} no está instalado. Escribe 'linux install'.")
                 else -> open(Mode.SHELL)
             }
             "install" ->
-                if (backend.isInstalled) CommandResult.error("linux: ${backend.activeName} is already installed")
+                if (backend.isInstalled) CommandResult.error("linux: ${backend.activeName} ya está instalado")
                 else { backend.prepareInstall(null); open(Mode.INSTALL) }
             "reset", "remove" -> {
-                if (sub == "remove" && !backend.isInstalled) return CommandResult.error("linux: ${backend.activeName} is not installed")
+                if (sub == "remove" && !backend.isInstalled) return CommandResult.error("linux: ${backend.activeName} no está instalado")
                 if (confirm != sub || clock() - pendingAt > CONFIRM_MS) {
                     pendingConfirm = sub
                     pendingAt = clock()
-                    val what = if (sub == "reset") "reinstall ${backend.activeName}" else "delete ${backend.activeName}"
-                    return CommandResult.ok("linux: this will $what and all its files. Type 'linux $typed' again to confirm.")
+                    val what = if (sub == "reset") "reinstalar ${backend.activeName}" else "borrar ${backend.activeName}"
+                    return CommandResult.ok("linux: esto va a $what y todos sus ficheros. Escribe 'linux $typed' otra vez para confirmar.")
                 }
                 if (sub == "reset") open(Mode.RESET)
                 else try {
                     backend.remove()
-                    CommandResult.ok("${backend.activeName} removed.")
+                    CommandResult.ok("${backend.activeName} borrado.")
                 } catch (e: Exception) {
                     CommandResult.error("linux remove: " + friendlyError(e))
                 }
@@ -141,14 +141,14 @@ class LinuxCommand(
 
     private fun net(arg: String?, n: Int): CommandResult {
         if (n > 2) return usageError()
-        val now = backend.networkEnabled() ?: return CommandResult.error("linux red: not available")
+        val now = backend.networkEnabled() ?: return CommandResult.error("linux red: no disponible")
         return when (arg) {
-            null -> CommandResult.ok("linux red: network is " + if (now) "on" else "off")
+            null -> CommandResult.ok("linux red: la red está " + if (now) "on" else "off")
             "on", "off" -> try {
                 backend.setNetwork(arg == "on")
                 CommandResult.ok(
-                    if (arg == "on") "linux red: network on."
-                    else "linux red: network off for new connections. Open ones stay alive until the Linux session restarts."
+                    if (arg == "on") "linux red: red activada."
+                    else "linux red: red desactivada para conexiones nuevas. Las abiertas siguen hasta que se reinicie la sesión de Linux."
                 )
             } catch (e: Exception) {
                 CommandResult.error("linux red: " + friendlyError(e))
@@ -160,25 +160,25 @@ class LinuxCommand(
     private fun legacyNote(): String {
         val old = backend.legacyDistros()
         if (old.isEmpty()) return ""
-        return "\nFound an old ${old.joinToString(" and ")} install on disk. It is no longer supported and is never started; " +
-            "your Debian files are not affected. Type 'linux legacy remove' to free its space."
+        return "\nHay una instalación antigua de ${old.joinToString(" y ")} en el disco. Ya no se usa ni se arranca; " +
+            "tus ficheros de Debian no cambian. Escribe 'linux legacy remove' para liberar su espacio."
     }
 
  /** `linux legacy` informa; `linux legacy remove` (dos veces) borra Ubuntu/Fedora antiguos. Debian no se toca. */
     private fun legacy(arg: String?, n: Int, confirm: String?): CommandResult {
         if (n > 2) return usageError()
         val old = backend.legacyDistros()
-        if (arg == null) return CommandResult.ok(if (old.isEmpty()) "linux legacy: nothing to clean. Only Debian is used." else legacyNote().trim())
+        if (arg == null) return CommandResult.ok(if (old.isEmpty()) "linux legacy: nada que limpiar. Solo se usa Debian." else legacyNote().trim())
         if (arg != "remove") return usageError()
-        if (old.isEmpty()) return CommandResult.ok("linux legacy: nothing to remove.")
-        if (backend.isBusy) return CommandResult.error("linux: busy, wait for the current operation")
+        if (old.isEmpty()) return CommandResult.ok("linux legacy: nada que borrar.")
+        if (backend.isBusy) return CommandResult.error("linux: ocupado, espera a que termine la operación en marcha")
         if (confirm != "legacy" || clock() - pendingAt > CONFIRM_MS) {
             pendingConfirm = "legacy"; pendingAt = clock()
-            return CommandResult.ok("linux legacy: this deletes the old ${old.joinToString(" and ")} files (Debian stays). Type 'linux legacy remove' again to confirm.")
+            return CommandResult.ok("linux legacy: esto borra los ficheros antiguos de ${old.joinToString(" y ")} (Debian se queda). Escribe 'linux legacy remove' otra vez para confirmar.")
         }
         return try {
             val gone = backend.removeLegacy()
-            CommandResult.ok("linux legacy: removed ${gone.joinToString(" and ").ifEmpty { "nothing" }}.")
+            CommandResult.ok("linux legacy: borrado: ${gone.joinToString(" y ").ifEmpty { "nada" }}.")
         } catch (e: Exception) {
             CommandResult.error("linux legacy: " + friendlyError(e))
         }
@@ -189,11 +189,11 @@ class LinuxCommand(
         val name = args.firstOrNull()?.lowercase()
         if (name == null) return CommandResult.ok(org.nivoshell.penguinshell.core.LinuxProfiles.listing())
         val p = org.nivoshell.penguinshell.core.LinuxProfiles.byName(name)
-            ?: return CommandResult.error("linux setup: unknown profile '${name.take(30)}'. " + org.nivoshell.penguinshell.core.LinuxProfiles.names())
-        if (!backend.isInstalled) return CommandResult.error("linux setup: Debian is not installed. Type 'linux install' first.")
+            ?: return CommandResult.error("linux setup: perfil desconocido '${name.take(30)}'. " + org.nivoshell.penguinshell.core.LinuxProfiles.names())
+        if (!backend.isInstalled) return CommandResult.error("linux setup: Debian no está instalado. Escribe antes 'linux install'.")
         return CommandResult.ok(
-            "linux setup ${p.name}: open Linux ('linux') and run:\n  ${p.command()}\n" +
-                "It installs with apt: ${p.packages.joinToString(" ")}",
+            "linux setup ${p.name}: abre Linux ('linux') y ejecuta:\n  ${p.command()}\n" +
+                "Instala con apt: ${p.packages.joinToString(" ")}",
         )
     }
 
@@ -202,7 +202,7 @@ class LinuxCommand(
         return CommandResult(action = CommandResult.Action.OPEN_LINUX)
     }
 
-    private fun usageError() = CommandResult.error("linux: usage: $usage")
+    private fun usageError() = CommandResult.error("linux: uso: $usage")
 
     companion object {
  /** lo que modifica el rootfs no se hace con pestañas abiertas. */

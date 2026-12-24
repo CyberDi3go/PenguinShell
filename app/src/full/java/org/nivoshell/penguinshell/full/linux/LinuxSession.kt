@@ -19,7 +19,7 @@ class LinuxSession(
     @Volatile var isRunning = false; private set
 
     fun start(rows: Int, cols: Int) {
-        check(proc == null) { "already started" }
+        check(proc == null) { "ya estaba en marcha" }
         val p = backend.spawn(spec, rows.coerceIn(5, 500), cols.coerceIn(20, 1000))
         proc = p
         isRunning = true

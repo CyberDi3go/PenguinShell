@@ -13,9 +13,9 @@ object LinuxHelp {
         listOf(
             "debian-ui      Abre o recupera Xfce. En el primer inicio prepara Debian sin conexión.",
             "debian-ui status   Estado del escritorio.   debian-ui stop   Cerrar con confirmación.",
-            "Routing: '!cmd' always runs in Linux; 'open <app>' or '@app' always opens the app.",
-            "Order: launcher commands, then Linux commands (PATH), then apps. 'which <name>' tells where it goes.",
-            "Linux starts on the first Linux command and stops after the idle time; typing an app name never starts it.",
+            "Reparto: '!orden' siempre va a Linux; 'open <app>' o '@app' siempre abre la app.",
+            "Orden: primero el launcher, después Linux (PATH) y al final las apps. 'which <nombre>' dice adónde va.",
+            "Linux arranca con la primera orden de Linux y se para tras un rato sin uso; escribir el nombre de una app nunca lo arranca.",
         )
 
     val TEXT: String get() = LINES.joinToString("\n")

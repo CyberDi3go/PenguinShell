@@ -145,7 +145,7 @@ interface TerminalEngine {
     ): org.nivoshell.penguinshell.core.AppGhost.Ghost? = null
 
  /** abre la app con esa clave; null si se abrió, o el mensaje de error. */
-    fun launchApp(key: String): String? = "Apps are not available."
+    fun launchApp(key: String): String? = "Las aplicaciones no están disponibles."
 }
 
 /** Ajustes persistentes. LOGICA (módulo data) lo implementa. */

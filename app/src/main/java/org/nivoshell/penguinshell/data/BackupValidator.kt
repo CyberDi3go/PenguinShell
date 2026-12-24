@@ -21,21 +21,21 @@ object BackupValidator {
     }
 
     fun validate(bytes: ByteArray): Result {
-        if (bytes.size > MAX_BYTES) return Result.Fail("backup file is too large")
+        if (bytes.size > MAX_BYTES) return Result.Fail("la copia es demasiado grande")
         val text = try {
             String(bytes, Charsets.UTF_8)
         } catch (_: Exception) {
-            return Result.Fail("backup is corrupted or unreadable")
+            return Result.Fail("la copia está dañada o no se puede leer")
         }
         val root = try {
             JsonLite.parseObject(text)
         } catch (_: Exception) {
-            return Result.Fail("backup is corrupted or unreadable")
+            return Result.Fail("la copia está dañada o no se puede leer")
         }
         val format = root.string("format") ?: ""
-        if (format != FORMAT && format != FORMAT_LEGACY) return Result.Fail("not a PenguinShell backup")
+        if (format != FORMAT && format != FORMAT_LEGACY) return Result.Fail("no es una copia de PenguinShell")
         val version = root.int("version")
-        if (version != SUPPORTED_VERSION) return Result.Fail("unsupported backup version")
+        if (version != SUPPORTED_VERSION) return Result.Fail("versión de la copia no compatible")
         val themeId = root.obj("settings")?.string("themeId")
         return Result.Ok(themeId)
     }
@@ -62,8 +62,8 @@ internal object JsonLite {
         val p = Parser(text)
         val v = p.parseValue()
         p.skip()
-        require(p.done) { "trailing data after JSON" }
-        return v as? Obj ?: error("expected JSON object")
+        require(p.done) { "sobran datos tras el JSON" }
+        return v as? Obj ?: error("se esperaba un objeto JSON")
     }
 
     private class Parser(private val s: String) {
@@ -74,7 +74,7 @@ internal object JsonLite {
 
         fun parseValue(): Any? {
             skip()
-            if (i >= s.length) error("incomplete JSON")
+            if (i >= s.length) error("JSON incompleto")
             return when (s[i]) {
                 '{' -> parseObj()
                 '[' -> parseArr()
@@ -83,7 +83,7 @@ internal object JsonLite {
                 'f' -> { expect("false"); false }
                 'n' -> { expect("null"); null }
                 '-', in '0'..'9' -> parseNum()
-                else -> error("unexpected JSON token")
+                else -> error("elemento JSON inesperado")
             }
         }
 
@@ -94,7 +94,7 @@ internal object JsonLite {
             if (peek('}')) { i++; return Obj(map) }
             while (true) {
                 skip()
-                require(i < s.length && s[i] == '"') { "invalid key" }
+                require(i < s.length && s[i] == '"') { "clave no válida" }
                 val k = parseStr()
                 skip()
                 require(peek(':')) { "missing ':'" }
@@ -104,7 +104,7 @@ internal object JsonLite {
                 when {
                     peek(',') -> i++
                     peek('}') -> { i++; return Obj(map) }
-                    else -> error("unclosed object")
+                    else -> error("objeto sin cerrar")
                 }
             }
         }
@@ -120,7 +120,7 @@ internal object JsonLite {
                 when {
                     peek(',') -> i++
                     peek(']') -> { i++; return out }
-                    else -> error("unclosed array")
+                    else -> error("lista sin cerrar")
                 }
             }
         }
@@ -132,7 +132,7 @@ internal object JsonLite {
                 when (val c = s[i++]) {
                     '"' -> return sb.toString()
                     '\\' -> {
-                        if (i >= s.length) error("incomplete escape sequence")
+                        if (i >= s.length) error("secuencia de escape incompleta")
                         when (val e = s[i++]) {
                             '"', '\\', '/' -> sb.append(e)
                             'b' -> sb.append('\b')
@@ -141,36 +141,36 @@ internal object JsonLite {
                             'r' -> sb.append('\r')
                             't' -> sb.append('\t')
                             'u' -> {
-                                require(i + 4 <= s.length) { "incomplete unicode escape" }
+                                require(i + 4 <= s.length) { "escape Unicode incompleto" }
                                 sb.append(s.substring(i, i + 4).toInt(16).toChar())
                                 i += 4
                             }
-                            else -> error("invalid escape sequence")
+                            else -> error("secuencia de escape no válida")
                         }
                     }
                     else -> sb.append(c)
                 }
             }
-            error("unclosed string")
+            error("texto sin cerrar")
         }
 
         private fun parseNum(): Number {
             val start = i
             if (peek('-')) i++
-            require(i < s.length && s[i].isDigit()) { "invalid number" }
+            require(i < s.length && s[i].isDigit()) { "número no válido" }
             if (s[i] == '0') i++ else while (i < s.length && s[i].isDigit()) i++
             var dec = false
             if (peek('.')) {
                 dec = true
                 i++
-                require(i < s.length && s[i].isDigit()) { "invalid number" }
+                require(i < s.length && s[i].isDigit()) { "número no válido" }
                 while (i < s.length && s[i].isDigit()) i++
             }
             if (i < s.length && (s[i] == 'e' || s[i] == 'E')) {
                 dec = true
                 i++
                 if (i < s.length && (s[i] == '+' || s[i] == '-')) i++
-                require(i < s.length && s[i].isDigit()) { "invalid number" }
+                require(i < s.length && s[i].isDigit()) { "número no válido" }
                 while (i < s.length && s[i].isDigit()) i++
             }
             val raw = s.substring(start, i)
@@ -181,7 +181,7 @@ internal object JsonLite {
         }
 
         private fun expect(w: String) {
-            require(s.startsWith(w, i)) { "unexpected JSON token" }
+            require(s.startsWith(w, i)) { "elemento JSON inesperado" }
             i += w.length
         }
 

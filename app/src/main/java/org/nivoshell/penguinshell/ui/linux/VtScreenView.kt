@@ -60,7 +60,7 @@ fun VtScreenView(
         modifier.fillMaxSize().background(theme.background)
             // El gesto de toque deja pasar el pellizco y el desplazamiento del historial.
             .onCleanTap(onTap)
-            .semantics { contentDescription = "Full-screen terminal" },
+            .semantics { contentDescription = "Terminal a pantalla completa" },
     ) {
         val cols = (constraints.maxWidth / cell.width.coerceAtLeast(1)).coerceAtLeast(VtScreen.MIN)
         val rows = (constraints.maxHeight / cell.height.coerceAtLeast(1)).coerceAtLeast(VtScreen.MIN)
@@ -112,7 +112,7 @@ fun RestartSessionDialog(theme: TerminalTheme, onYes: () -> Unit, onNo: () -> Un
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            BasicText("Restart the session now?", style = style)
+            BasicText("¿Reiniciar la sesión ahora?", style = style)
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 DialogButton("Yes", theme, primary = true, onClick = onYes, modifier = Modifier.focusRequester(yesFocus))
                 DialogButton("No", theme, primary = false, onClick = onNo)

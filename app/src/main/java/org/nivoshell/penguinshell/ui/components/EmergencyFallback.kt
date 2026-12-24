@@ -40,7 +40,7 @@ object EmergencyFallback {
         val attempts = listOf(
             {
                 val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-                Intent.createChooser(home, "Choose home screen")
+                Intent.createChooser(home, "Elige la pantalla de inicio")
             },
             { Intent(Settings.ACTION_HOME_SETTINGS) },
             { Intent(Settings.ACTION_SETTINGS) },

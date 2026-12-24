@@ -28,7 +28,7 @@ class SecureDownloader(
             var current = url
             var hops = 0
             while (true) {
-                if (!policy.isAllowed(current)) throw IOException("blocked host")
+                if (!policy.isAllowed(current)) throw IOException("servidor bloqueado")
                 val conn = open(current)
                 conn.instanceFollowRedirects = false
                 conn.connectTimeout = 20_000
@@ -38,14 +38,14 @@ class SecureDownloader(
                     val code = conn.responseCode
                     if (code in 300..399) {
                         val next = policy.resolveRedirect(current, conn.getHeaderField("Location"))
-                            ?: throw IOException("redirect outside allowed hosts")
-                        if (++hops > MAX_REDIRECTS) throw IOException("too many redirects")
+                            ?: throw IOException("redirección a un servidor no permitido")
+                        if (++hops > MAX_REDIRECTS) throw IOException("demasiadas redirecciones")
                         current = next
                         continue
                     }
                     if (code != 200) throw IOException("HTTP $code")
                     val len = conn.contentLengthLong
-                    if (len >= 0 && len != expectedSize) throw VerifyException("size mismatch")
+                    if (len >= 0 && len != expectedSize) throw VerifyException("el tamaño no coincide")
                     conn.inputStream.use { input ->
                         part.outputStream().buffered().use { out ->
                             copyVerified(input, out, expectedSize, expectedSha256, progress)
@@ -56,7 +56,7 @@ class SecureDownloader(
                 }
                 break
             }
-            if (!part.renameTo(dest)) throw IOException("cannot save download")
+            if (!part.renameTo(dest)) throw IOException("no se puede guardar la descarga")
         } catch (e: Exception) {
             part.delete()
             dest.delete()
@@ -75,7 +75,7 @@ class SecureDownloader(
             val n = input.read(buf)
             if (n < 0) break
             total += n
-            if (total > expectedSize) throw VerifyException("size mismatch")
+            if (total > expectedSize) throw VerifyException("el tamaño no coincide")
             md.update(buf, 0, n)
             out.write(buf, 0, n)
             if (progress != null && (total - lastReport >= REPORT_STEP || total == expectedSize)) {
@@ -83,9 +83,9 @@ class SecureDownloader(
                 progress.onBytes(total, expectedSize)
             }
         }
-        if (total != expectedSize) throw VerifyException("size mismatch")
+        if (total != expectedSize) throw VerifyException("el tamaño no coincide")
         val hex = md.digest().joinToString("") { "%02x".format(it) }
-        if (!hex.equals(expectedSha256, ignoreCase = true)) throw VerifyException("checksum mismatch")
+        if (!hex.equals(expectedSha256, ignoreCase = true)) throw VerifyException("la suma de comprobación no coincide")
     }
 
     companion object {

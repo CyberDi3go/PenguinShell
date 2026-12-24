@@ -49,11 +49,11 @@ import org.nivoshell.penguinshell.ui.theme.TerminalTheme
 
 /** decisiones puras de la UI de `linux passwd` (con test). */
 object PasswdUi {
-    const val LOCK_TITLE = "Change Linux password"
-    const val LOCK_BODY = "Confirm your screen lock to change the Linux user password."
-    const val FORM_TITLE = "New Linux password"
-    const val FORM_HINT = "Used by sudo. It is never stored by the app."
-    const val RUNNING = "Changing password…"
+    const val LOCK_TITLE = "Cambiar la contraseña de Linux"
+    const val LOCK_BODY = "Confirma el bloqueo de pantalla para cambiar la contraseña del usuario de Linux."
+    const val FORM_TITLE = "Contraseña nueva de Linux"
+    const val FORM_HINT = "La usa sudo. La app nunca la guarda."
+    const val RUNNING = "Cambiando la contraseña…"
 
  /** null = lanzar la confirmación del bloqueo; si no, la respuesta directa a LÓGICA. */
     fun lockDecision(deviceSecure: Boolean, intentAvailable: Boolean): DeviceLockResult? = when {
@@ -87,7 +87,7 @@ object PasswdUi {
         val again = SecretInput.read(b)
         a.clear(); b.clear()
         return try {
-            runCatching { onNew(pw, again) }.getOrElse { "Could not change the password." }
+            runCatching { onNew(pw, again) }.getOrElse { "No se pudo cambiar la contraseña." }
         } finally {
  // LÓGICA ya los pone a cero; esto solo es por si acaso (después de la llamada).
             SecretInput.wipe(pw); SecretInput.wipe(again)
@@ -160,17 +160,17 @@ private fun PasswdForm(theme: TerminalTheme, provider: LinuxProvider) {
                     textColor = theme.foreground,
                     textSizeSp = 16f,
                     modifier = Modifier.fillMaxWidth(),
-                    description = "New password input",
+                    description = "Contraseña nueva",
                     requestFocus = true,
                     onReady = { pw.value = it },
                 )
             }
-            Field(theme, "Confirm password", dim) {
+            Field(theme, "Repite la contraseña", dim) {
                 SecretField(
                     textColor = theme.foreground,
                     textSizeSp = 16f,
                     modifier = Modifier.fillMaxWidth(),
-                    description = "Confirm new password input",
+                    description = "Repite la contraseña nueva",
                     onReady = { again.value = it },
                     onDone = { submit() },
                 )

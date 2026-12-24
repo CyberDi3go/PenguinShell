@@ -15,7 +15,7 @@ object LinuxProfiles {
     }
 
     val BASIC = Profile(
-        "basic", "editors, pager, manuals, tmux, curl, git",
+        "basic", "editores, paginador, manuales, tmux, curl, git",
         listOf("nano", "vim", "less", "man-db", "htop", "tmux", "curl", "wget", "git", "bash-completion", "ca-certificates"),
     )
 
@@ -29,7 +29,7 @@ object LinuxProfiles {
     )
 
     val DEV = Profile(
-        "dev", "compilers and tools: build-essential, python3 with venv/pip, git, make",
+        "dev", "compiladores y herramientas: build-essential, python3 con venv/pip, git, make",
         listOf("build-essential", "git", "python3", "python3-pip", "python3-venv", "make", "pkg-config", "gdb", "curl"),
     )
 
@@ -40,9 +40,9 @@ object LinuxProfiles {
     fun names(): String = "Profiles: " + ALL.joinToString(", ") { it.name }
 
     fun listing(): String = buildString {
-        append("Package profiles (installed with apt inside Debian):\n")
+        append("Perfiles de paquetes (se instalan con apt dentro de Debian):\n")
         for (p in ALL) append("  ${p.name.padEnd(9)} ${p.summary}\n")
-        append("Run 'tl-setup <profile>' in Linux, e.g. 'tl-setup sysadmin'.")
+        append("Ejecuta 'tl-setup <perfil>' en Linux, por ejemplo 'tl-setup sysadmin'.")
     }
 
     private val SAFE = Regex("[a-z0-9][a-z0-9.+-]*")

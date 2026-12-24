@@ -687,7 +687,7 @@ private fun unwrapSentinel(raw: TextFieldValue, previousLocal: String): Sentinel
 }
 
 /** Lo único que anuncia TalkBack mientras se escribe una contraseña. */
-const val PASSWORD_INPUT_LABEL = "Password input"
+const val PASSWORD_INPUT_LABEL = "Contraseña"
 
 /** Oculta el centinela de la sesión y aplica [inner] al texto visible. */
 private class SentinelTransformation(private val inner: VisualTransformation) : VisualTransformation {

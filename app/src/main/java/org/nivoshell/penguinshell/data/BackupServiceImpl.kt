@@ -83,16 +83,16 @@ class BackupServiceImpl(
             }
             val cr = app.contentResolver
             val uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                ?: error("could not create file")
+                ?: error("no se pudo crear el fichero")
             try {
                 cr.openOutputStream(uri)?.use { it.write(o.toString(2).toByteArray(Charsets.UTF_8)) }
-                    ?: error("could not write file")
+                    ?: error("no se pudo escribir el fichero")
                 cr.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
             } catch (e: Exception) {
                 cr.delete(uri, null, null)
                 throw e
             }
-            "Backup saved to Downloads/$name"
+            "Copia guardada en Descargas/$name"
         }
     }
 
@@ -101,7 +101,7 @@ class BackupServiceImpl(
             val bytes = app.contentResolver.openInputStream(uri)?.use { input ->
                 val buf = input.readNBytesCompat(MAX_BYTES + 1)
                 buf
-            } ?: error("could not read file")
+            } ?: error("no se pudo leer el fichero")
             when (val v = BackupValidator.validate(bytes)) {
                 is BackupValidator.Result.Fail -> error(v.message)
                 is BackupValidator.Result.Ok -> Unit

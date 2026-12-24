@@ -12,7 +12,7 @@ import org.nivoshell.penguinshell.core.CommandResult
 /** Guarda la terminal visible como PNG. Lo hace la UI con el selector del sistema, sin permisos. */
 class ScreenshotCommand : Command {
     override val name = "screenshot"
-    override val summary = "Save the terminal view as a PNG image"
+    override val summary = "Guarda la terminal como imagen PNG"
     override val usage = "screenshot"
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult =
