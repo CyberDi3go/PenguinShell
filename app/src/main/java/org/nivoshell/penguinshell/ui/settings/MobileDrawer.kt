@@ -37,19 +37,26 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/** True while the scene behind a panel is really blurred. Only then can the panel be glass. */
+internal val LocalFrost = staticCompositionLocalOf { false }
+
 /** The same ink and light direction under the search lens and the app menu. */
 @Composable
 internal fun Modifier.mobilePanel(
     accent: Color, shape: Shape, transform: GraphicsLayerScope.() -> Unit = {}
 ): Modifier {
-    val fill = remember(accent) {
-        Brush.linearGradient(listOf(
+    val frosted = LocalFrost.current
+    val fill = remember(accent, frosted) {
+        if (frosted) Brush.verticalGradient(listOf(
+            lerp(Color(0xff223048), accent, .09f).copy(.70f), Color(0xb81a2536), Color(0xc4121a28)
+        )) else Brush.linearGradient(listOf(
             lerp(Color(0xff141e2c), accent, .074f).copy(.97f),
             Color(0xf8111925), Color(0xfa0b1019)
         ))
     }
-    val edge = remember(accent) {
-        Brush.linearGradient(listOf(accent.copy(.38f), Color.White.copy(.066f), Color.White.copy(.155f)))
+    val edge = remember(accent, frosted) {
+        if (frosted) Brush.verticalGradient(listOf(lerp(Color.White, accent, .3f).copy(.34f), Color.White.copy(.07f)))
+        else Brush.linearGradient(listOf(accent.copy(.38f), Color.White.copy(.066f), Color.White.copy(.155f)))
     }
     return graphicsLayer {
         this.shape = shape

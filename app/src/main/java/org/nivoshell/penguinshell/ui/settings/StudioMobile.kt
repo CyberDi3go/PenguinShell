@@ -33,7 +33,14 @@ internal fun MobilePage(
             Toggle("Botón del cajón de apps", s.mobileDrawerButton) { on -> vm.updateSettings { it.copy(mobileDrawerButton = on) } }
             Toggle("Botón de búsqueda", s.mobileSearchButton) { on -> vm.updateSettings { it.copy(mobileSearchButton = on) } }
         }
-        StudioTab.Scene -> Glass(StudioSection.Wallpaper) { MobileWallpaper(studio, theme, image) }
+        StudioTab.Drawer -> Glass(StudioSection.Drawer) {
+            MobileDrawerOptions(vm, s)
+            Type("Para crear un grupo, mantén pulsada una app y elige «Poner en un grupo».", 13, mist)
+        }
+        StudioTab.Scene -> {
+            Glass(StudioSection.Wallpaper) { MobileWallpaper(studio, theme, image) }
+            Glass(StudioSection.HomeScene) { MobileSceneOptions(vm, s) }
+        }
         StudioTab.Widgets -> Glass(StudioSection.Widgets) { MobileWidgetOptions() }
         else -> Unit
     }

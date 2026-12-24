@@ -55,7 +55,8 @@ internal enum class StudioTab(val page: StudioPage, val title: String, vararg va
     Icons(StudioPage.Mobile, "Iconos", StudioSection.Icons),
     Motion(StudioPage.Mobile, "Movimiento", StudioSection.Motion),
     Gestures(StudioPage.Mobile, "Gestos", StudioSection.Gestures),
-    Scene(StudioPage.Mobile, "Fondo", StudioSection.Wallpaper),
+    Drawer(StudioPage.Mobile, "Cajón", StudioSection.Drawer),
+    Scene(StudioPage.Mobile, "Fondo", StudioSection.Wallpaper, StudioSection.HomeScene),
     Widgets(StudioPage.Mobile, "Widgets", StudioSection.Widgets),
 
     Styles(StudioPage.Look, "Estilos", StudioSection.Styles),

@@ -6,7 +6,7 @@ import org.nivoshell.penguinshell.core.AppMatcher
 /** A section is an existing card, never an action. Opening it cannot change a setting. */
 internal enum class StudioSection(val page: StudioPage) {
     Icons(StudioPage.Mobile), Gestures(StudioPage.Mobile), Widgets(StudioPage.Mobile),
-    Wallpaper(StudioPage.Mobile), Motion(StudioPage.Mobile),
+    Drawer(StudioPage.Mobile), Wallpaper(StudioPage.Mobile), HomeScene(StudioPage.Mobile), Motion(StudioPage.Mobile),
     Styles(StudioPage.Look), Menus(StudioPage.Look), Display(StudioPage.Look),
     Themes(StudioPage.Type), Custom(StudioPage.Type), Background(StudioPage.Type), Crt(StudioPage.Type),
     Reading(StudioPage.Type), Input(StudioPage.Type), Identity(StudioPage.Type),
@@ -45,8 +45,15 @@ internal object StudioSearch {
         StudioSection.Widgets to listOf(
             Label("Widgets", "móvil música reproductor tiempo clima reloj memoria RAM CPU temperatura batería")
         ),
+        StudioSection.Drawer to listOf(
+            Label("Cajón de aplicaciones", "móvil bolitas cuadrícula con nombres apps grupos"),
+            Label("Letras para saltar", "móvil cajón abecedario índice alfabeto")
+        ),
         StudioSection.Wallpaper to listOf(
             Label("Fondo de Móvil", "ambiente foto imagen galería wallpaper inicio táctil pantalla cajón desenfoque blur oscuridad niebla dunas órbita aurora luces dinámico animado")
+        ),
+        StudioSection.HomeScene to listOf(
+            Label("Reloj grande de fondo", "móvil inicio hora fecha"), Label("Sombra bajo los iconos", "móvil bolitas relieve")
         ),
         StudioSection.Motion to listOf(
             Label("Cómo se mueven", "móvil iconos bolitas flotar gravedad orden cuadrícula órbita movimiento física inercia inclinación rebote acelerómetro"),

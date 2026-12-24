@@ -202,4 +202,39 @@ public final class RubberFlowTest {
         for (int i = 0; i < 40; i++) sparks.advance(1 / 60f);
         assertEquals(0, sparks.count());
     }
+
+    @Test public void nothingEntersTheStripOfTheLargeClock() {
+        for (int formation : new int[]{Flow.FREE, Flow.ORDER, Flow.ORBIT}) for (int n : new int[]{4, 16, 40}) {
+            Flow flow = flow(n, .8f);
+            flow.setFormation(formation);
+            run(flow, 120);
+            flow.setCeiling(200);
+            flow.grab("app-1");
+            for (int s = 0; s < 40; s++) { flow.drag(190, 600 - 20 * s, 1 / 120f); run(flow, 1); }
+            flow.release(0, -2400, 0, 0);
+            run(flow, 900);
+            inside(flow, n);
+            for (int i = 0; i < n; i++) {
+                Flow.Item a = flow.get("app-" + i);
+                assertTrue(formation + "/" + n + ": " + a.y, a.y - a.size * .5f >= 199.9f);
+                for (int j = 0; j < i; j++) {
+                    Flow.Item b = flow.get("app-" + j);
+                    assertTrue(Math.hypot(a.x - b.x, a.y - b.y) > .8f * a.size);
+                }
+            }
+            flow.setCeiling(0);
+            run(flow, 60);
+            inside(flow, n);
+        }
+    }
+
+    @Test public void aClockNeverTakesHalfOfAShortScreen() {
+        Flow flow = flow(6, .8f);
+        flow.resize(780, 300);
+        flow.setCeiling(200);
+        flow.grab("app-0");
+        flow.drag(300, 0, 1 / 60f);
+        run(flow, 30);
+        assertTrue(flow.get("app-0").y < 100);
+    }
 }

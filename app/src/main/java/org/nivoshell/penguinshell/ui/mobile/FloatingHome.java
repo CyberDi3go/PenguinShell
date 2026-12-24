@@ -53,6 +53,7 @@ public final class FloatingHome extends View implements SensorEventListener {
     // Outside the package[/activity][@profile] namespace. A widget is a
     // physics body, never an app that can be launched, hidden or uninstalled.
     public static final String WIDGET_PREFIX = "@widget/";
+    public static final String GROUP_PREFIX = "@group/";
     private static final int NONE = -1;
     private static final float RAD_TO_DEG = 57.29578f;
     private final Listener listener;
@@ -112,11 +113,18 @@ public final class FloatingHome extends View implements SensorEventListener {
     private boolean attached, paused, running, subscribed, pendingFrame, explore;
     // Finger on the background: hold to gather the icons, let go to scatter them.
     private static final int GATHER_MS = 280;
-    private static final int GATHER_LIMIT = 120, LINK_LIMIT = 80;
+    private static final int GATHER_LIMIT = 120, LINK_LIMIT = 80, SHADOW_LIMIT = 80;
     private boolean tapWave, magnet, gathering, smooth, links, steadyPace, askedFast, squeezed;
     private int formation;
     private float softness, holdX, holdY;
     private long gatherAt;
+    private boolean shadow;
+    private int drawerInset;
+    private float ceiling;
+    private java.util.Set<String> spotlight;
+    private long spotAt;
+    private static final int SHADOW_EDGE = 96;
+    private static Bitmap shade;
     private final Sparks sparks = new Sparks();
     private final Paint thread = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint nameInk = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
@@ -207,11 +215,12 @@ public final class FloatingHome extends View implements SensorEventListener {
         else java.util.Arrays.fill(labels, null);
         flow.sync(ids);
         items.clear();
+        spotlight = null;
         if (upright.length < ids.size()) upright = new boolean[ids.size()];
         for (int i = 0; i < ids.size(); ++i) {
             String id = ids.get(i);
             items.add(flow.get(id));
-            upright[i] = id.startsWith(WIDGET_PREFIX);
+            upright[i] = id.startsWith(WIDGET_PREFIX) || id.startsWith(GROUP_PREFIX);
             // A favourite or widget added in front of the user grows into place.
             Flow.Item item = items.get(i);
             if (item.born == 0) item.born = subscribed && !switchPage && !expanded && !fresh
@@ -291,6 +300,31 @@ public final class FloatingHome extends View implements SensorEventListener {
         if (!enabled) stopGathering();
     }
 
+    /** A soft shadow under every icon, drawn from one small shared texture. */
+    public void setShadow(boolean enabled) {
+        if (shadow == enabled) return;
+        shadow = enabled;
+        invalidate();
+    }
+
+    /** Room at the right of the drawer for the letters, in dp. Home keeps the full width. */
+    public void setDrawerInset(int dps) {
+        if (drawerInset == dps) return;
+        drawerInset = dps;
+        if (getWidth() > 0 && getHeight() > 0) drawer.resize(Math.max(1, getWidth() / dp - dps), getHeight() / dp);
+        wake(320);
+        invalidate();
+    }
+
+    /** Dim every icon outside this set. Null lights them all again. */
+    public void setSpotlight(java.util.Set<String> lit) {
+        if (java.util.Objects.equals(spotlight, lit)) return;
+        spotlight = lit;
+        spotAt = SystemClock.uptimeMillis();
+        wake(260);
+        invalidate();
+    }
+
     /** Lines between nearby favourites, like the map of a small network. */
     public void setLinks(boolean enabled) {
         if (links == enabled) return;
@@ -342,6 +376,15 @@ public final class FloatingHome extends View implements SensorEventListener {
         lastFrame = 0;
         wake(320);
         if (running) invalidate();
+    }
+
+    /** Dp that the large clock takes from the top of Home. The drawer has no clock. */
+    public void setCeiling(float dps) {
+        if (Math.abs(ceiling - dps) < .5f) return;
+        ceiling = dps;
+        home.setCeiling(dps);
+        wake(320);
+        invalidate();
     }
 
     public void setMotionLight(boolean enabled) {
@@ -425,7 +468,7 @@ public final class FloatingHome extends View implements SensorEventListener {
         light.clear();
         if (width > 0 && height > 0) {
             home.resize(width / dp, height / dp);
-            drawer.resize(width / dp, height / dp);
+            drawer.resize(Math.max(1, width / dp - drawerInset), height / dp);
         }
         // Opening search may resize the canvas. Only a change of width
         // invalidates the transition origin.
@@ -637,6 +680,7 @@ public final class FloatingHome extends View implements SensorEventListener {
             ink.setAlpha(255);
         }
         if (!opening && lighting()) light.draw(canvas,now);
+        if (shadow && !opening && spotlight == null && ids.size() <= SHADOW_LIMIT) drawShadows(canvas, now);
         for (int i=0; i<ids.size(); i++) {
             if (i != pressed) drawIcon(canvas,i,now,opening);
         }
@@ -782,6 +826,35 @@ public final class FloatingHome extends View implements SensorEventListener {
         return full.endsWith(", " + id) ? full.substring(0, full.length() - id.length() - 2) : full;
     }
 
+    /** One blurred disc for the whole process, 36 KiB. */
+    private static Bitmap shade() {
+        if (shade == null) {
+            Bitmap image = Bitmap.createBitmap(SHADOW_EDGE, SHADOW_EDGE, Bitmap.Config.ARGB_8888);
+            Paint soft = new Paint(Paint.ANTI_ALIAS_FLAG);
+            float half = SHADOW_EDGE * .5f;
+            soft.setShader(new android.graphics.RadialGradient(half, half, half,
+                    new int[]{0x8c000000, 0x86000000, 0x4a000000, 0x16000000, 0}, new float[]{0, .66f, .80f, .91f, 1},
+                    android.graphics.Shader.TileMode.CLAMP));
+            new Canvas(image).drawCircle(half, half, half, soft);
+            shade = image;
+        }
+        return shade;
+    }
+
+    /** All shadows lie under all icons, so none falls on a neighbour. The held icon floats higher. */
+    private void drawShadows(Canvas canvas, long now) {
+        Bitmap soft = shade();
+        for (int i = 0; i < ids.size(); i++) {
+            Flow.Item item = items.get(i);
+            if (item == null || item.born > 1 || images.get(i) == null) continue;
+            float lift = i == pressed && dragging ? MobilePacing.ease((now - dragAt) / 125f) : 0;
+            float half = item.size * dp * (.62f + .10f * lift);
+            float cx = item.x * dp, cy = (item.y + item.size * (.075f + .10f * lift)) * dp;
+            rect.set(cx - half, cy - half, cx + half, cy + half);
+            canvas.drawBitmap(soft, null, rect, ink);
+        }
+    }
+
     private void drawIcon(Canvas canvas, int i, long now, boolean opening) {
         Flow.Item item = items.get(i);
         Bitmap bitmap = images.get(i);
@@ -797,6 +870,13 @@ public final class FloatingHome extends View implements SensorEventListener {
             x = reveal.drawX;
             y = reveal.drawY;
             size *= reveal.scale;
+        } else if (spotlight != null && flow == drawer) {
+            float t = subscribed ? MobilePacing.ease((now - spotAt) / 160f) : 1;
+            if (spotlight.contains(ids.get(i))) size *= 1 + .16f * t;
+            else {
+                faded = true;
+                ink.setAlpha(Math.round(255 * (1 - .84f * t)));
+            }
         }
         if (item.born > 1 && !opening) {
             float t = subscribed ? (now - item.born) / 380f : 1;

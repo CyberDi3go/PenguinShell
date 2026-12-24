@@ -41,6 +41,9 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextStyle
+import org.nivoshell.penguinshell.core.AppMatcher
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -52,6 +55,20 @@ internal fun quickTarget(query: String, rows: List<App>, choice: SearchChoice?):
     choice != null -> choice.resolve(query, rows)
     query.isBlank() -> null
     else -> rows.firstOrNull()
+}
+
+/** Where the typed text is in the name, ignoring accents. Null if the name matches in another way. */
+internal fun matchIn(app: App, query: String): IntRange? {
+    val text = AppMatcher.norm(query)
+    // Only a one-to-one form keeps the same positions as the label on screen.
+    if (text.isEmpty() || app.normalized.length != app.label.length) return null
+    val words = app.normalized.indexOf(" $text")
+    val at = when {
+        app.normalized.startsWith(text) -> 0
+        words >= 0 -> words + 1
+        else -> app.normalized.indexOf(text)
+    }
+    return if (at < 0) null else at until at + text.length
 }
 
 /** Local, transient search over the same visible catalog as the drawer. */
@@ -223,7 +240,11 @@ internal fun MobileQuickSearch(
                         ) else Modifier
                         QuickChoice(app, artwork(app), index.duplicate(app), accent,
                             i == cursor, app in favorites, compact, large, animated, item,
-                            { open(app) }, { open(app, true) })
+                            { open(app) }, { open(app, true) }, matchIn(app, query))
+                    }
+                    if (places.isNotEmpty() && (rows.isNotEmpty() || answers.isNotEmpty())) item(key = "places") {
+                        BasicText("Ir a", Modifier.padding(start = 14.dp, top = 9.dp, bottom = 3.dp).semantics { heading() },
+                            style = TextStyle(color = PanelQuiet, fontSize = 13.sp, fontWeight = FontWeight.Medium))
                     }
                     itemsIndexed(places, key = { _, place -> "place/" + place.id }) { _, place ->
                         PlaceRow(place, accent) { visit(place) }
@@ -278,7 +299,7 @@ private fun PlaceRow(place: SearchPlace, accent: Color, visit: () -> Unit) {
 private fun QuickChoice(
     app: App, icon: Drawable?, duplicate: Boolean, accent: Color, current: Boolean,
     favorite: Boolean, compact: Boolean, large: Boolean, animated: Boolean,
-    modifier: Modifier, launch: () -> Unit, options: () -> Unit
+    modifier: Modifier, launch: () -> Unit, options: () -> Unit, match: IntRange? = null
 ) {
     val label = remember(app) {
         app.label.filterNot { it.isISOControl() || it.category == CharCategory.FORMAT }
@@ -333,8 +354,16 @@ private fun QuickChoice(
             }
         }
         Column(Modifier.weight(1f)) {
-            BasicText(label, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                style = TextStyle(color = if (current) accent else Color(0xfff0f3f8),
+            val name = remember(label, match, accent) {
+                buildAnnotatedString {
+                    append(label)
+                    // Cleaning the label can shorten it. Then the match points nowhere.
+                    if (match != null && label == app.label) addStyle(
+                        SpanStyle(color = accent, fontWeight = FontWeight.Bold), match.first, match.last + 1)
+                }
+            }
+            BasicText(name, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = TextStyle(color = if (current) Color.White else Color(0xfff0f3f8),
                     fontWeight = FontWeight.Medium, fontSize = 16.sp))
             if (duplicate) BasicText(app.packageName, maxLines = 1, overflow = TextOverflow.StartEllipsis,
                 style = TextStyle(color = Color(0xffafbbca), fontSize = 12.sp))

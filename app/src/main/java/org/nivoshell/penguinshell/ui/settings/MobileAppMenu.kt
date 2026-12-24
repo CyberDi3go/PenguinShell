@@ -133,7 +133,10 @@ internal fun MobileAppMenu(
     onFavorite: () -> Unit,
     onHide: () -> Unit,
     onUninstall: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    shortcuts: List<Pair<String, String>> = emptyList(),
+    onShortcut: (String) -> Unit = {},
+    onGroup: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val parts = remember(app.packageName) { AppKey.parse(app.packageName) }
@@ -212,7 +215,10 @@ internal fun MobileAppMenu(
                     onUninstall()
                 }
             },
-            onClose = { close() }
+            onClose = { close() },
+            shortcuts = shortcuts,
+            onShortcut = { id -> close { onShortcut(id) } },
+            onGroup = onGroup?.let { group -> { close(group) } }
         )
     }
 }
@@ -235,7 +241,10 @@ internal fun MobileActionCard(
     onInfo: () -> Unit,
     onStore: () -> Unit,
     onUninstall: () -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    shortcuts: List<Pair<String, String>> = emptyList(),
+    onShortcut: (String) -> Unit = {},
+    onGroup: (() -> Unit)? = null
 ) {
     val quiet = Color(0xffafbccb)
     val coral = Color(0xffffaaa5)
@@ -329,8 +338,17 @@ internal fun MobileActionCard(
                 }
             }
         }
+        if (shortcuts.isNotEmpty()) Column(Modifier.fillMaxWidth().arrive(progress, .14f).padding(top = 12.dp)) {
+            BasicText("Accesos rápidos", Modifier.padding(start = 12.dp, bottom = 5.dp).semantics { heading() },
+                style = TextStyle(color = quiet, fontSize = 13.sp, fontWeight = FontWeight.Medium))
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White.copy(.05f))) {
+                for ((id, title) in shortcuts.take(MAX_MENU_SHORTCUTS))
+                    MenuAction(MenuGlyph.Bolt, title, accent, enabled) { onShortcut(id) }
+            }
+        }
         Column(Modifier.arrive(progress, .20f)) {
             Spacer(Modifier.height(9.dp))
+            if (onGroup != null) MenuAction(MenuGlyph.Group, "Poner en un grupo", accent, enabled, onGroup)
             MenuAction(MenuGlyph.Info, "Información de la app", Color(0xffa4caff), enabled, onInfo)
             if (profile == null) MenuAction(MenuGlyph.Store, "Ver en la tienda de origen",
                 Color(0xffcabafe), enabled, onStore)
@@ -355,7 +373,9 @@ private fun Modifier.arrive(progress: () -> Float, start: Float) = graphicsLayer
     alpha = t
 }
 
-private enum class MenuGlyph { Star, Pinned, Hide, Info, Store, Bin }
+internal const val MAX_MENU_SHORTCUTS = 4
+
+private enum class MenuGlyph { Star, Pinned, Hide, Info, Store, Bin, Bolt, Group }
 
 /** Touch and pointer feedback with a single focus target per action. */
 @Composable
@@ -507,6 +527,19 @@ private fun MenuSymbol(glyph: MenuGlyph, ink: Color) {
                     cubicTo(8*u, 1*u, 16*u, 1*u, 16*u, 7*u)
                     lineTo(16*u, 11*u)
                 }, ink, style = stroke)
+            }
+            MenuGlyph.Bolt -> drawPath(Path().apply {
+                moveTo(13*u, 2*u)
+                lineTo(5*u, 13*u)
+                lineTo(11*u, 13*u)
+                lineTo(10*u, 22*u)
+                lineTo(19*u, 10*u)
+                lineTo(13*u, 10*u)
+                close()
+            }, ink, style = stroke)
+            MenuGlyph.Group -> {
+                drawCircle(ink, 9.5f*u, style = stroke)
+                for (x in listOf(8.6f, 15.4f)) for (y in listOf(8.6f, 15.4f)) drawCircle(ink, 1.9f*u, Offset(x*u, y*u))
             }
             MenuGlyph.Bin -> {
                 line(4, 6, 20, 6); line(9, 3, 15, 3)
