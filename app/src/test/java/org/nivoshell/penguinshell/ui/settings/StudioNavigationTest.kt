@@ -12,10 +12,13 @@ class StudioNavigationTest {
     @Test fun fullShowsMobileFirstAndPlayOnlyShowsAvailableCategories() {
         assertEquals(
             listOf(StudioPage.Mobile, StudioPage.Apps, StudioPage.Documents, StudioPage.Type,
-                StudioPage.Look, StudioPage.Wall, StudioPage.Linux),
+                StudioPage.Look, StudioPage.Wall, StudioPage.Linux, StudioPage.Profiles),
             find("")
         )
-        assertEquals(listOf(StudioPage.Apps, StudioPage.Type, StudioPage.Look, StudioPage.Wall), find("", false))
+        assertEquals(listOf(StudioPage.Apps, StudioPage.Type, StudioPage.Look, StudioPage.Wall, StudioPage.Profiles),
+            find("", false))
+        // Every destination belongs to exactly one group on the landing page.
+        assertEquals(find("").sorted(), StudioPage.groups.flatMap { it.second }.sorted())
         assertEquals(listOf(StudioPage.Home, StudioPage.Apps), StudioPage.entries.filter { it.hasSearch })
     }
 
@@ -28,6 +31,10 @@ class StudioNavigationTest {
             "reducir fps" to StudioSection.Motion,
             "botón búsqueda" to StudioSection.Gestures,
             "deslizar arriba" to StudioSection.Gestures,
+            "doble toque" to StudioSection.Gestures,
+            "mantener pulsado" to StudioSection.Gestures,
+            "un solo color" to StudioSection.Icons,
+            "paquete de iconos" to StudioSection.Icons,
             "deslizar abajo" to StudioSection.Gestures,
             "centro de notificaciones" to StudioSection.Gestures,
             "deslizar izquierda" to StudioSection.Gestures,
@@ -58,6 +65,17 @@ class StudioNavigationTest {
             assertEquals(query, StudioPage.Mobile, result.page)
             assertEquals(query, section, result.section)
             assertTrue(query, StudioSearch.results(query, full = false, desktop = null).isEmpty())
+        }
+    }
+
+    @Test fun profilesAndTheSettingsFileAreFoundWithoutHidingTheDebianBackup() {
+        for ((query, section) in listOf(
+            "cambiar perfil" to StudioSection.Profiles, "exportar ajustes" to StudioSection.SettingsFile,
+            "importar configuracion" to StudioSection.SettingsFile, "restablecer" to StudioSection.Reset,
+            "valores de fabrica" to StudioSection.Reset
+        )) for (full in listOf(true, false)) {
+            val result = StudioSearch.results(query, full, null)
+            assertEquals(query, section, result.single().section)
         }
     }
 

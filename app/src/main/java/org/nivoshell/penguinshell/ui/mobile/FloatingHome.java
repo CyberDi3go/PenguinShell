@@ -100,7 +100,10 @@ public final class FloatingHome extends View implements SensorEventListener {
     // Tiny icons have larger tap targets. A stroke in their transparent margin
     // must still navigate, even in a very dense app drawer.
     private int nearby = NONE;
-    private boolean emptyPress, haptics = true, hasSensor, gravityEnabled;
+    private boolean emptyPress, holdBackground;
+    private long tappedAt = Long.MIN_VALUE / 2;
+    private float tappedX, tappedY;
+    private boolean haptics = true, hasSensor, gravityEnabled;
     private int released = NONE;
     private float fromScale, releaseScale = 1;
     private VelocityTracker tracker;
@@ -110,7 +113,7 @@ public final class FloatingHome extends View implements SensorEventListener {
     // Finger on the background: hold to gather the icons, let go to scatter them.
     private static final int GATHER_MS = 280;
     private static final int GATHER_LIMIT = 120;
-    private boolean fieldGestures, gathering, smooth, links, steadyPace, askedFast, squeezed;
+    private boolean tapWave, magnet, gathering, smooth, links, steadyPace, askedFast, squeezed;
     private int formation;
     private float softness, holdX, holdY;
     private long gatherAt;
@@ -278,9 +281,13 @@ public final class FloatingHome extends View implements SensorEventListener {
         wake(400);
     }
 
-    public void setFieldGestures(boolean enabled) {
-        if (fieldGestures == enabled) return;
-        fieldGestures = enabled;
+    /** A tap on the background pushes the icons around it. */
+    public void setTapWave(boolean enabled) { tapWave = enabled; }
+
+    /** Holding the background gathers the icons. Letting go scatters them. */
+    public void setMagnet(boolean enabled) {
+        if (magnet == enabled) return;
+        magnet = enabled;
         if (!enabled) stopGathering();
     }
 
@@ -1004,7 +1011,15 @@ public final class FloatingHome extends View implements SensorEventListener {
 
     private final Runnable hold = new Runnable() {
         @Override public void run() {
-            if (!running || !valid(pressed)) return;
+            if (!running) return;
+            if (emptyPress && nearby == NONE && flow == home) {
+                cancelPress();
+                if (haptics) performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                rememberOrigin();
+                listener.onBackgroundSwipe(BackgroundSwipe.HOLD);
+                return;
+            }
+            if (!valid(pressed)) return;
             int id = pressed;
             cancelPress();
             activate(id,true);
@@ -1018,6 +1033,19 @@ public final class FloatingHome extends View implements SensorEventListener {
         float r = item.size * .5f;
         return new Rect(Math.round((item.x - r) * dp), Math.round((item.y - r) * dp),
                 Math.round((item.x + r) * dp), Math.round((item.y + r) * dp));
+    }
+
+    private void rememberOrigin() {
+        swipeOriginX = Math.max(0, Math.min(1, downX / getWidth()));
+        swipeOriginY = Math.max(0, Math.min(1, downY / getHeight()));
+        drawerSwipe = true;
+    }
+
+    /** Without an action for it, a long press on the background stays silent. */
+    public void setBackgroundHold(boolean enabled) {
+        if (holdBackground == enabled) return;
+        holdBackground = enabled;
+        if (!enabled && emptyPress) removeCallbacks(hold);
     }
 
     static boolean acceptsTap(String id) {
@@ -1077,10 +1105,15 @@ public final class FloatingHome extends View implements SensorEventListener {
                     emptyPress = !explore && e.getButtonState() == 0;
                     holdX = downX;
                     holdY = downY;
-                    if (emptyPress && fieldGestures && subscribed && nearby == NONE && ids.size() <= GATHER_LIMIT)
+                    if (emptyPress && magnet && subscribed && nearby == NONE && ids.size() <= GATHER_LIMIT)
                         postDelayed(gather, GATHER_MS);
                     downAt = e.getEventTime();
                     finger = e.getPointerId(0);
+                    if (emptyPress && nearby == NONE && flow == home) {
+                        drawerSwipe = false;
+                        if (holdBackground)
+                            postDelayed(hold, Math.max(0, downAt + longPress - SystemClock.uptimeMillis()));
+                    }
                     invalidate();
                     return true;
                 }
@@ -1127,10 +1160,11 @@ public final class FloatingHome extends View implements SensorEventListener {
                         invalidate();
                         return true;
                     }
-                    boolean moved = dx*dx + dy*dy > slop*slop;
-                    if (moved) {
+                    boolean still = dx*dx + dy*dy <= slop*slop;
+                    if (!still) {
                         nearby = NONE;
                         removeCallbacks(gather);
+                        removeCallbacks(hold);
                     }
                     if (e.getActionMasked() == MotionEvent.ACTION_UP) {
                         int tap = nearby;
@@ -1138,17 +1172,27 @@ public final class FloatingHome extends View implements SensorEventListener {
                         if (tap != NONE) return activate(tap, e.getEventTime()-downAt >= longPress);
                         BackgroundSwipe action = BackgroundSwipe.resolve(
                                 dx, dy, dp, e.getEventTime() - downAt, flow == drawer);
-                        if (action == BackgroundSwipe.OPEN_DRAWER) {
-                            swipeOriginX = Math.max(0, Math.min(1, downX / getWidth()));
-                            swipeOriginY = Math.max(0, Math.min(1, downY / getHeight()));
-                            drawerSwipe = true;
+                        if (still && flow == home && e.getEventTime() - downAt < longPress) {
+                            long at = e.getEventTime();
+                            if (BackgroundSwipe.pairs(at - tappedAt, downX - tappedX, downY - tappedY, dp)) {
+                                tappedAt = Long.MIN_VALUE / 2;
+                                action = BackgroundSwipe.DOUBLE_TAP;
+                            } else {
+                                tappedAt = at;
+                                tappedX = downX;
+                                tappedY = downY;
+                            }
                         }
-                        if (action != null) listener.onBackgroundSwipe(action);
-                        else if (!moved && fieldGestures && subscribed) {
+                        // Any of these may open the drawer. Let it grow from the finger.
+                        if (action != null && flow == home) {
+                            rememberOrigin();
+                        }
+                        if (still && tapWave && subscribed) {
                             flow.wave(downX/dp, downY/dp, 230);
                             wake(850);
                             invalidate();
                         }
+                        if (action != null) listener.onBackgroundSwipe(action);
                     }
                     return true;
                 }
@@ -1362,7 +1406,7 @@ public final class FloatingHome extends View implements SensorEventListener {
             if (id == HOST_VIEW_ID) {
                 if (action == OPEN_DRAWER && flow == home) listener.onTap("drawer");
                 else if (action == OPEN_NOTIFICATIONS && flow == home)
-                    listener.onBackgroundSwipe(BackgroundSwipe.NOTIFICATIONS);
+                    listener.onTap("notifications");
                 else if (action == OPEN_SEARCH) listener.onTap("find");
                 else return FloatingHome.this.performAccessibilityAction(action, args);
                 return true;

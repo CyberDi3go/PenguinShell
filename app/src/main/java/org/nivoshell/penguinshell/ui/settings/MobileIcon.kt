@@ -42,11 +42,13 @@ internal fun rememberMobileIcons(
     active: Boolean,
     priority: List<App> = emptyList(),
     minimal: Boolean = true,
+    tint: Int? = null,
+    pack: String = "",
 ): MobileArtwork<Drawable> {
     val context = LocalContext.current.applicationContext
     val config = LocalConfiguration.current
     val dpi = config.densityDpi
-    val style = dpi to Triple(config.uiMode, config.locales, minimal)
+    val style = listOf(dpi, config.uiMode, config.locales, minimal, tint, pack)
     val lowRam = remember(context) {
         context.getSystemService(ActivityManager::class.java)?.isLowRamDevice == true
     }
@@ -63,7 +65,7 @@ internal fun rememberMobileIcons(
         val pending = plan.edges.keys.filter { cache[it] == null }
         if (pending.isEmpty()) return@LaunchedEffect
         val loader = withContext(Dispatchers.IO) {
-            IconLoader(context, dpi, minimal, pending.size > 18)
+            IconLoader(context, dpi, minimal, pending.size > 18, tint, IconPack.load(context, pack))
         }
         var position = 0
         while (position < pending.size) {
@@ -135,7 +137,9 @@ private class IconLoader(
     private val context: Context,
     private val dpi: Int,
     private val minimal: Boolean,
-    private val bulk: Boolean
+    private val bulk: Boolean,
+    private val tint: Int?,
+    private val pack: IconPack?
 ) {
     private val launcher = context.getSystemService(LauncherApps::class.java)
     private val users = context.getSystemService(UserManager::class.java)
@@ -170,7 +174,9 @@ private class IconLoader(
             } catch (_: SecurityException) {
                 null
             }
+            val themed = activity?.let { pack?.icon(it.componentName, dpi) }
             val icon = when {
+                themed != null -> themed
                 activity != null -> activity.getIcon(dpi)
                 // Never substitute a personal icon for a work app, or a
                 // package icon for a distinct launcher activity.
@@ -178,8 +184,8 @@ private class IconLoader(
                 else -> context.packageManager.getApplicationIcon(parts.pkg)
             }.mutate()
             // Apply the launcher mask before Android adds the work-profile badge.
-            val renderer = renderers.getOrPut(edge) { MobileIconRenderer(edge, minimal) }
-            val bitmap = renderer.render(icon)
+            val renderer = renderers.getOrPut(edge) { MobileIconRenderer(edge, minimal, tint) }
+            val bitmap = renderer.render(icon, contain = themed != null)
             val result = BitmapDrawable(context.resources, bitmap).apply { paint.isFilterBitmap = true }
             if (serial == null) return result
             // Some OEMs return a LayerDrawable. Flatten it once off the UI thread.
@@ -203,7 +209,9 @@ private class IconLoader(
  * The home and drawer receive finished bitmaps. Each loader reuses its mask,
  * pixel buffer and paint, with no app artwork retained outside the bounded cache.
  */
-internal class MobileIconRenderer(private val edge: Int, private val minimal: Boolean) {
+internal class MobileIconRenderer(private val edge: Int, minimal: Boolean, private val tint: Int? = null) {
+    // One color replaces the simplified style. It needs the complete artwork.
+    private val minimal = minimal && tint == null
     private val samples = IntArray(edge * edge)
     private val outside = Path().apply {
         fillType = Path.FillType.INVERSE_EVEN_ODD
@@ -212,9 +220,11 @@ internal class MobileIconRenderer(private val edge: Int, private val minimal: Bo
     private val clear = Paint(Paint.ANTI_ALIAS_FLAG).apply { blendMode = BlendMode.CLEAR }
     private val finish = IconFinish(edge)
 
-    fun render(icon: Drawable): Bitmap {
+    /** [contain] shrinks loose artwork from an icon pack until the circle no longer cuts it. */
+    fun render(icon: Drawable, contain: Boolean = false): Bitmap {
         val bitmap = Bitmap.createBitmap(edge, edge, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
+        if (tint != null && drawSymbol(icon, canvas, bitmap, tint)) return seal(canvas, bitmap, MobileGlyph.shadow(tint))
         val glyph = if (icon is AdaptiveIconDrawable) {
             try {
                 drawAdaptive(icon, canvas, bitmap)
@@ -223,16 +233,46 @@ internal class MobileIconRenderer(private val edge: Int, private val minimal: Bo
                 null
             }
         } else null
-        val color = glyph ?: drawOriginal(icon, canvas, bitmap)
+        val color = glyph ?: drawOriginal(icon, canvas, bitmap, contain)
+        if (tint != null) {
+            bitmap.getPixels(samples, 0, edge, 0, 0, edge, edge)
+            MobileGlyph.duotone(samples, edge, tint)
+            bitmap.setPixels(samples, 0, edge, 0, 0, edge, edge)
+            return seal(canvas, bitmap, MobileGlyph.shadow(tint))
+        }
+        return seal(canvas, bitmap, MobileGlyph.disc(color))
+    }
+
+    private fun seal(canvas: Canvas, bitmap: Bitmap, backing: Int): Bitmap {
         // DST_OVER only fills transparent pixels. In particular, keep the full
         // publisher background in the original style and back every legacy icon.
-        canvas.drawColor(MobileGlyph.disc(color), BlendMode.DST_OVER)
+        canvas.drawColor(backing, BlendMode.DST_OVER)
         finish.draw(canvas)
         canvas.drawPath(outside, clear)
         return bitmap
     }
 
-    private fun drawOriginal(icon: Drawable, canvas: Canvas, bitmap: Bitmap): Int {
+    /** The symbol that the app provides for Android's themed icons, when there is one. */
+    private fun drawSymbol(icon: Drawable, canvas: Canvas, bitmap: Bitmap, ink: Int): Boolean {
+        if (Build.VERSION.SDK_INT < 33 || icon !is AdaptiveIconDrawable) return false
+        val layer = icon.monochrome ?: return false
+        try {
+            val margin = (edge * .18f).roundToInt()
+            layer.setBounds(-margin, -margin, edge + margin, edge + margin)
+            layer.draw(canvas)
+            bitmap.getPixels(samples, 0, edge, 0, 0, edge, edge)
+            if (MobileGlyph.classify(samples, edge, true) == MobileGlyph.Silhouette) {
+                canvas.drawColor(ink, BlendMode.SRC_IN)
+                return true
+            }
+        } catch (_: RuntimeException) {
+            // Fall back to the regular layers below.
+        }
+        bitmap.eraseColor(Color.TRANSPARENT)
+        return false
+    }
+
+    private fun drawOriginal(icon: Drawable, canvas: Canvas, bitmap: Bitmap, contain: Boolean): Int {
         bitmap.eraseColor(Color.TRANSPARENT)
         val width = icon.intrinsicWidth.coerceAtLeast(1)
         val height = icon.intrinsicHeight.coerceAtLeast(1)
@@ -242,7 +282,10 @@ internal class MobileIconRenderer(private val edge: Int, private val minimal: Bo
         icon.setBounds(x, y, edge - x, edge - y)
         icon.draw(canvas)
         bitmap.getPixels(samples, 0, edge, 0, 0, edge, edge)
-        expandPlate(icon, canvas, bitmap)
+        if (!expandPlate(icon, canvas, bitmap) && contain) {
+            val scale = MobileGlyph.containScale(samples, edge)
+            if (scale < 1f) redraw(icon, canvas, bitmap, scale)
+        }
         return MobileGlyph.artColor(samples, edge)
     }
 
@@ -251,6 +294,11 @@ internal class MobileIconRenderer(private val edge: Int, private val minimal: Bo
     private fun expandPlate(layer: Drawable, canvas: Canvas, bitmap: Bitmap): Boolean {
         val scale = MobileGlyph.plateScale(samples, edge)
         if (scale <= 1f) return false
+        redraw(layer, canvas, bitmap, scale)
+        return true
+    }
+
+    private fun redraw(layer: Drawable, canvas: Canvas, bitmap: Bitmap, scale: Float) {
         bitmap.eraseColor(Color.TRANSPARENT)
         val checkpoint = canvas.save()
         try {
@@ -259,7 +307,6 @@ internal class MobileIconRenderer(private val edge: Int, private val minimal: Bo
         } finally {
             canvas.restoreToCount(checkpoint)
         }
-        return true
     }
 
     private fun drawAdaptive(icon: AdaptiveIconDrawable, canvas: Canvas, bitmap: Bitmap): Int? {

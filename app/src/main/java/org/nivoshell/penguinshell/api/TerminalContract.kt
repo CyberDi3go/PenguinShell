@@ -218,10 +218,21 @@ data class TerminalSettings(
     val mobileElasticity: Int = 80,
     /** Up to 120 fps during gestures and fast motion on screens that support it. */
     val mobileSmooth: Boolean = true,
-    /** Hold the background to gather the icons, tap it to push them away. */
+    /** Tap the background to push nearby icons with a wave. */
     val mobileFieldGestures: Boolean = true,
     /** Lines between nearby icons on Home. */
     val mobileLinks: Boolean = true,
+    /** Actions for gestures on the empty mobile background. See HomeAction for the tokens. */
+    val mobileSwipeUp: String = "drawer",
+    val mobileSwipeDown: String = "notifications",
+    val mobileSwipeLeft: String = "search",
+    val mobileSwipeRight: String = "search",
+    val mobileDoubleTap: String = "none",
+    val mobileHold: String = "magnet",
+    /** Draw every icon with the accent color. Takes precedence over simplified artwork. */
+    val mobileTintIcons: Boolean = false,
+    /** Package name of an installed icon pack, or empty for the original icons. */
+    val mobileIconPack: String = "",
 )
 
 /** Copia de seguridad e importación de la configuración (fichero local). LOGICA (data) lo implementa. */

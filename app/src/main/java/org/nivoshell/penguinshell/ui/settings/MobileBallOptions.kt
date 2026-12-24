@@ -59,10 +59,10 @@ internal fun MobileBallControls(vm: TerminalViewModel, s: TerminalSettings) {
         else "Los iconos se aplastan al acorralarlos contra un borde, se estiran al lanzarlos y tiemblan al chocar.") { amount ->
         vm.updateSettings { it.copy(mobileElasticity = amount) }
     }
-    Toggle("Imán y onda al tocar el fondo", s.mobileFieldGestures) { on ->
+    Toggle("Onda al tocar el fondo", s.mobileFieldGestures) { on ->
         vm.updateSettings { it.copy(mobileFieldGestures = on) }
     }
-    if (s.mobileFieldGestures) Hint("Mantén pulsado un hueco para juntar los iconos bajo el dedo y suelta para lanzarlos. Un toque corto los empuja con una onda.")
+    if (s.mobileFieldGestures) Hint("Un toque corto en un hueco empuja los iconos cercanos. El imán, al mantener pulsado, se elige en Gestos y accesos.")
     Toggle("Líneas entre iconos", s.mobileLinks) { on ->
         vm.updateSettings { it.copy(mobileLinks = on) }
     }

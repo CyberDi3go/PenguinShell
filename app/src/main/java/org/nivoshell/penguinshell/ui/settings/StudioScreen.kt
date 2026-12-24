@@ -23,6 +23,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.CornerRadius
 import org.nivoshell.penguinshell.core.AppMatcher
 import org.nivoshell.penguinshell.core.AppKey
+import org.nivoshell.penguinshell.core.HomeGesture
 import org.nivoshell.penguinshell.core.NameRules
 import org.nivoshell.penguinshell.data.ConfigSchema
 import org.nivoshell.penguinshell.data.SettingsStoreImpl
@@ -104,7 +105,7 @@ internal fun Type(text:String,size:Int=15,color:Color=snow,weight:FontWeight=Fon
 }
 
 @Composable
-private fun Glass(section: StudioSection? = null, content:@Composable ColumnScope.()->Unit) {
+internal fun Glass(section: StudioSection? = null, content:@Composable ColumnScope.()->Unit) {
     Column(Modifier.fillMaxWidth().pane().studioAnchor(section, paneShape).padding(16.dp),
         verticalArrangement=Arrangement.spacedBy(12.dp),content=content)
 }
@@ -186,7 +187,7 @@ internal fun Toggle(title:String,on:Boolean,change:(Boolean)->Unit) {
 }
 
 @Composable
-private fun Step(title:String,value:Int,unit:String,range:IntRange,step:Int=1,change:(Int)->Unit) {
+internal fun Step(title:String,value:Int,unit:String,range:IntRange,step:Int=1,change:(Int)->Unit) {
     val label="$value$unit"
     val longest=maxOf(range.first.toString().length, range.last.toString().length)+unit.length
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -263,7 +264,7 @@ private fun Themes(options:List<TerminalTheme>,current:String,select:(TerminalTh
 }
 
 @Composable
-private fun CheckMark(color: Color) {
+internal fun CheckMark(color: Color) {
     Canvas(Modifier.size(18.dp)) {
         val u=size.width/18
         drawLine(color,Offset(3*u,9*u),Offset(7*u,13*u),2.3f*u,StrokeCap.Round)
@@ -325,7 +326,7 @@ private fun Editor(studio:Studio,select:(TerminalTheme)->Unit) {
 private fun AccentPicker(studio:Studio) {
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
         Type("Color de acento",15,snow,FontWeight.Medium,Modifier.weight(1f))
-        Type(studio.accent.label,14,mint,FontWeight.SemiBold)
+        Type(studio.accentLabel,14,mint,FontWeight.SemiBold)
     }
     BoxWithConstraints(Modifier.fillMaxWidth().selectableGroup()) {
         val columns=when { maxWidth>=288.dp -> 6; maxWidth>=144.dp -> 3; else -> 2 }
@@ -333,7 +334,7 @@ private fun AccentPicker(studio:Studio) {
             StudioAccent.entries.chunked(columns).forEach { group ->
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly) {
                     group.forEach { option ->
-                        val chosen=studio.accent==option
+                        val chosen=studio.accentMode==AccentMode.Preset && studio.accent==option
                         Box(Modifier.size(48.dp).clip(CircleShape)
                             .semantics{contentDescription=option.label}
                             .studioFocus(CircleShape).hand().selectable(chosen,role=Role.RadioButton){studio.selectAccent(option)}
@@ -344,6 +345,27 @@ private fun AccentPicker(studio:Studio) {
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun AccentSources(studio: Studio) {
+    val modes = if (studio.systemAccent == null) listOf(AccentMode.Preset, AccentMode.Custom) else AccentMode.entries
+    val names = mapOf(AccentMode.Preset to "Muestras", AccentMode.System to "Sistema", AccentMode.Custom to "Propio")
+    Segments(modes.map(names::getValue), modes.indexOf(studio.accentMode).coerceAtLeast(0)) { studio.accentFrom(modes[it]) }
+    when (studio.accentMode) {
+        AccentMode.Preset -> Unit
+        AccentMode.System -> Type("Sigue los colores que Android saca de tu fondo de pantalla.", 13, mist)
+        AccentMode.Custom -> {
+            var draft by remember(studio.accentHue) { mutableStateOf<Int?>(null) }
+            val hue = draft ?: studio.accentHue
+            Spacer(Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(12.dp)
+                .background(Brush.horizontalGradient((0..6).map { AccentTone.custom((it * 60).coerceAtMost(359)) }), CircleShape))
+            CompositionLocalProvider(LocalTint provides AccentTone.custom(hue)) {
+                MobileSlider("Tono del acento", hue, "°", AccentTone.hues, draft, { draft = it }, save = studio::customAccent)
+            }
+            Type("Mueve el control para elegir el tono. El brillo se ajusta solo para que los textos se lean.", 13, mist)
         }
     }
 }
@@ -365,6 +387,7 @@ private fun BackgroundPage(studio:Studio,theme:TerminalTheme,settings:TerminalSe
     Glass(StudioSection.Menus) {
         SectionTitle(if (BuildConfig.FLAVOR == "full") "Menús y barra de Xfce" else "Menús")
         AccentPicker(studio)
+        AccentSources(studio)
         if(android.os.Build.VERSION.SDK_INT>=31) {
             Step("Desenfoque",studio.glassLevel,"",0..3,1,studio::glass)
         }
@@ -457,13 +480,18 @@ private fun Mark(section:StudioPage) {
             }
             StudioPage.Type -> { line(3,5,10,12); line(10,12,3,19); line(12,19,21,19) }
             StudioPage.Linux -> { rect(2,3,20,14); line(12,17,12,21); line(8,21,16,21) }
+            StudioPage.Profiles -> {
+                rect(2, 7, 15, 14)
+                line(7, 3, 20, 3); line(22, 5, 22, 16)
+                line(6, 14, 9, 17); line(9, 17, 13, 11)
+            }
             StudioPage.Home -> { line(15,4,7,12); line(7,12,15,20) }
         }
     }
 }
 
 @Composable
-private fun SettingField(
+internal fun SettingField(
     label: String, value: String, next: Boolean = false, invalid: Boolean = false, change: (String) -> Unit
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -655,7 +683,7 @@ private fun TerminalOptions(vm:TerminalViewModel,s:TerminalSettings,t:TerminalTh
 }
 
 @Composable
-private fun StatusBadge(text: String, active: Boolean) {
+internal fun StatusBadge(text: String, active: Boolean) {
     val ink = if (active) mint else mist
     Row(Modifier.background(ink.copy(alpha = .09f), RoundedCornerShape(12.dp))
         .padding(horizontal = 10.dp, vertical = 6.dp),
@@ -679,7 +707,7 @@ private fun ArchiveHeading(title: String, format: String) {
 }
 
 @Composable
-private fun CautionNotice(message: String) {
+internal fun CautionNotice(message: String) {
     val caution = Color(0xffffd6a1)
     Row(Modifier.fillMaxWidth().background(caution.copy(alpha = .075f), RoundedCornerShape(13.dp))
         .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -996,6 +1024,21 @@ private fun AppGroups(selected: AppGroup, change: (AppGroup) -> Unit) {
 }
 
 @Composable
+internal fun SectionGroups(categories: List<StudioSearch.Result>, summary: (StudioPage) -> String, go: (StudioSearch.Result) -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        for ((title, pages) in StudioPage.groups) {
+            val rows = pages.mapNotNull { page -> categories.find { it.page == page } }
+                .map { it.copy(detail = summary(it.page)) }
+            if (rows.isEmpty()) continue
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Type(title, 14, mist, FontWeight.SemiBold, Modifier.padding(start = 4.dp).semantics { heading() })
+                SectionLinks(rows, go)
+            }
+        }
+    }
+}
+
+@Composable
 private fun SectionLinks(categories: List<StudioSearch.Result>, go: (StudioSearch.Result) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth().pane()) {
         val scale = LocalDensity.current.fontScale
@@ -1139,6 +1182,9 @@ private fun ColumnScope.Index(
     // Keep the mobile controls visible above the startup choices when entering
     // from the wrench. Terminal and search keep their established order.
     val categoriesFirst = !sideBySide && home && q.isEmpty() && vm.mobileVisible
+    LaunchedEffect(home, studio) { if (home) studio.profiles.ensure() }
+    val themeName = studio.resolve(s.themeId).displayName
+    fun summary(target: StudioPage) = StudioSummary.of(target, s, themeName, studio.accentLabel, studio.profiles.active)
     fun open(result: StudioSearch.Result) {
         if (result.page != StudioPage.Documents) {
             go(result.page, result.section)
@@ -1185,14 +1231,14 @@ private fun ColumnScope.Index(
     }
     LazyColumn(Modifier.fillMaxWidth().weight(1f),state=index.list,
         verticalArrangement=Arrangement.spacedBy(9.dp),contentPadding=PaddingValues(bottom=20.dp)) {
-        if (categoriesFirst) item(key = "categories") { SectionLinks(categories, ::open) }
+        if (categoriesFirst) item(key = "categories") { SectionGroups(categories, ::summary, ::open) }
         if (sideBySide) item(key = "startup") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     StartupCard(vm, desktop)
                     Chip("Elegir pantalla de inicio de Android", modifier = Modifier.fillMaxWidth(), click = exit)
                 }
-                Box(Modifier.weight(1f)) { SectionLinks(categories, ::open) }
+                Box(Modifier.weight(1f)) { SectionGroups(categories, ::summary, ::open) }
             }
         }
         else if (startup) item(key = "startup") { StartupCard(vm, desktop) }
@@ -1203,7 +1249,7 @@ private fun ColumnScope.Index(
             }
         }
         if (!categoriesFirst && !sideBySide && categories.isNotEmpty()) item(key = "categories") {
-            SectionLinks(categories, ::open)
+            if (q.isEmpty()) SectionGroups(categories, ::summary, ::open) else SectionLinks(categories, ::open)
         }
         if (monitor) item(key = "performance") {
             Glass {
@@ -1422,13 +1468,14 @@ internal fun StudioScreen(vm:TerminalViewModel,settings:TerminalSettings,studio:
                         Index(vm, settings, studio, page, compact, index, wide, width, ::go, exit)
                     else Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(pageScroll),
                         verticalArrangement=Arrangement.spacedBy(14.dp)) {
-                        if(page!=StudioPage.Linux && page!=StudioPage.Mobile) Preview(theme,studio,settings,image)
+                        if(page!=StudioPage.Linux && page!=StudioPage.Mobile && page!=StudioPage.Profiles) Preview(theme,studio,settings,image)
                         when(page) {
                             StudioPage.Mobile -> MobileOptions(vm, settings, studio, theme, image)
                             StudioPage.Look -> Gallery(studio,theme) {t->vm.updateSettings{it.copy(themeId=t.id)};focus.clearFocus()}
                             StudioPage.Wall -> BackgroundPage(studio,theme,settings,vm)
                             StudioPage.Type -> TerminalOptions(vm,settings,theme)
                             StudioPage.Linux -> LinuxOptions(vm)
+                            StudioPage.Profiles -> ProfileOptions(vm, settings, studio)
                             else -> Unit
                         }
                         Spacer(Modifier.height(14.dp))
@@ -1457,15 +1504,12 @@ private fun MobileOptions(
             ConfigSchema.MOBILE_ICON_SIZES, change = ::saveSize)
         Type(if (LocalAnimationsEnabled.current) "Arrastra un icono para probar el movimiento. Si falta espacio, se ajusta el tamaño."
             else "Si falta espacio, los iconos se reducen para que quepan todos.", 13, mist)
-        Toggle("Simplificar iconos", s.mobileMinimalIcons) { on ->
-            vm.updateSettings { it.copy(mobileMinimalIcons = on) }
-        }
-        Type(if (s.mobileMinimalIcons) "Usa el símbolo sobre un círculo a juego cuando la aplicación lo permite."
-            else "Conserva el diseño original recortado en círculo.", 13, mist)
+        IconStyleOptions(s) { change -> vm.updateSettings(change) }
     }
     Glass(StudioSection.Gestures) {
         SectionTitle("Gestos y accesos")
-        Type("Desliza en un hueco del inicio. Hacia arriba abres el cajón y hacia abajo ves las notificaciones de Android. Desliza a la izquierda o a la derecha para buscar una app.", 14, mist)
+        Type("Elige qué hace cada gesto en un hueco del inicio. Toca uno para cambiarlo.", 14, mist)
+        GestureOptions(s) { change -> vm.updateSettings(change) }
         Toggle("Botón del cajón de apps", s.mobileDrawerButton) { on ->
             vm.updateSettings { it.copy(mobileDrawerButton = on) }
         }
@@ -1536,10 +1580,14 @@ private fun MobileOptions(
         s.mobileStatusBar != defaults.mobileStatusBar || s.mobileCollisionHaptics != defaults.mobileCollisionHaptics ||
         s.mobileMotionLight != defaults.mobileMotionLight || s.mobileDrawerButton != defaults.mobileDrawerButton ||
         s.mobileSearchButton != defaults.mobileSearchButton || s.mobileReduceFps != defaults.mobileReduceFps ||
-        s.withDefaultBalls() != s
+        s.withDefaultBalls() != s ||
+        s.mobileTintIcons != defaults.mobileTintIcons || s.mobileIconPack != defaults.mobileIconPack ||
+        HomeGesture.entries.any { it.read(s) != it.read(defaults) }
     Chip("Restablecer ajustes de Móvil", modifier = Modifier.fillMaxWidth(), enabled = changed) {
-        vm.updateSettings {
-            it.copy(mobileIconSize = defaults.mobileIconSize, mobileGravity = defaults.mobileGravity,
+        vm.updateSettings { current ->
+            val gestures = HomeGesture.entries.fold(current) { s, gesture -> gesture.write(s, gesture.read(defaults)) }
+            gestures.copy(mobileTintIcons = defaults.mobileTintIcons, mobileIconPack = defaults.mobileIconPack,
+                mobileIconSize = defaults.mobileIconSize, mobileGravity = defaults.mobileGravity,
                 mobileAutoRotate = defaults.mobileAutoRotate, mobilePauseOnSaver = defaults.mobilePauseOnSaver,
                 mobileMinimalIcons = defaults.mobileMinimalIcons, mobileIntensity = defaults.mobileIntensity,
                 mobileShakeSensitivity = defaults.mobileShakeSensitivity,

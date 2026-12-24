@@ -7,6 +7,8 @@ import org.nivoshell.penguinshell.api.TerminalSettings
 import org.nivoshell.penguinshell.commands.SetCommand
 import org.nivoshell.penguinshell.ui.settings.MotionStyle
 import org.nivoshell.penguinshell.ui.settings.withDefaultBalls
+import org.nivoshell.penguinshell.core.HomeAction
+import org.nivoshell.penguinshell.core.HomeGesture
 
 class MobileSettingsTest {
     private fun load(text: String, base: TerminalSettings = TerminalSettings()): TerminalSettings {
@@ -137,5 +139,46 @@ class MobileSettingsTest {
         }
         assertEquals(28, SettingsStoreImpl.sanitize(TerminalSettings(mobileIconSize = Int.MIN_VALUE)).mobileIconSize)
         assertEquals(80, SettingsStoreImpl.sanitize(TerminalSettings(mobileIconSize = Int.MAX_VALUE)).mobileIconSize)
+    }
+
+    @Test fun gesturesAcceptOnlyTheClosedListOfActions() {
+        val upgraded = load("icon-size = 60")
+        assertEquals("drawer", upgraded.mobileSwipeUp)
+        assertEquals("notifications", upgraded.mobileSwipeDown)
+        assertEquals("search", upgraded.mobileSwipeLeft)
+        assertEquals("search", upgraded.mobileSwipeRight)
+        assertEquals("none", upgraded.mobileDoubleTap)
+        assertEquals("magnet", upgraded.mobileHold)
+        assertTrue(ConfigParser.parse("swipe-up = magnet") is ConfigParser.Result.Fail)
+        for (gesture in HomeGesture.entries) for (action in gesture.actions) {
+            val next = SetCommand.change(upgraded, gesture.key, action.token) as? SetCommand.Outcome.Changed
+            val changed = next?.next ?: upgraded
+            assertEquals(action, gesture.action(changed))
+            assertEquals(changed, load(ConfigParser.render(changed)))
+        }
+        for (bad in listOf("open org.example", "rm -rf", "", "linux"))
+            assertTrue(bad, ConfigParser.parse("double-tap = $bad") is ConfigParser.Result.Fail)
+        // A value written by another version falls back to that gesture's own default.
+        val foreign = SettingsStoreImpl.sanitize(TerminalSettings(mobileSwipeUp = "launch", mobileHold = "x"))
+        assertEquals(TerminalSettings(), foreign)
+    }
+
+    @Test fun theDrawerWarningDependsOnEveryRouteToIt() {
+        val base = TerminalSettings()
+        assertTrue(HomeGesture.reachesDrawer(base))
+        val closed = base.copy(mobileSwipeUp = "terminal")
+        assertFalse(HomeGesture.reachesDrawer(closed))
+        assertTrue(HomeGesture.reachesDrawer(closed.copy(mobileDrawerButton = true)))
+        assertTrue(HomeGesture.reachesDrawer(closed.copy(mobileDoubleTap = "drawer")))
+    }
+
+    @Test fun iconPackIsAPackageNameAndNothingElse() {
+        assertEquals("", load("icon-pack = none").mobileIconPack)
+        val chosen = load("icon-pack = org.example.icons\ntint-icons = on")
+        assertEquals("org.example.icons", chosen.mobileIconPack)
+        assertTrue(chosen.mobileTintIcons)
+        assertEquals(chosen, load(ConfigParser.render(chosen)))
+        for (bad in listOf("icons", "../data", "org.example/icons", "org.example;ls", "org..icons"))
+            assertTrue(bad, ConfigParser.parse("icon-pack = $bad") is ConfigParser.Result.Fail)
     }
 }

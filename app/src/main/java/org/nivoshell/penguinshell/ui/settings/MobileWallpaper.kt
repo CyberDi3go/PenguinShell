@@ -92,7 +92,7 @@ internal fun MobileWallpaper(studio: Studio, theme: TerminalTheme, image: ImageB
             MobileScene.Orbit -> StudioAccent.Ice to 0
             MobileScene.Aurora -> StudioAccent.Lavender to 2
         }
-        val matches = studio.accent == accent && studio.glassLevel == glass
+        val matches = studio.accentMode == AccentMode.Preset && studio.accent == accent && studio.glassLevel == glass
         Type("Tema opcional para los menús · ${accent.label} · " +
             if (glass == 0) "sin desenfoque" else "desenfoque $glass de 3", 13, hint)
         Chip(if (matches) "Tema ${scene.title} activo" else "Aplicar tema ${scene.title}",

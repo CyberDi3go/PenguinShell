@@ -22,6 +22,8 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import org.nivoshell.penguinshell.core.AppMatcher
+import org.nivoshell.penguinshell.core.HomeAction
+import org.nivoshell.penguinshell.core.HomeGesture
 import org.nivoshell.penguinshell.ui.terminal.powerSaver
 import android.graphics.drawable.Drawable
 import android.os.Handler
@@ -125,7 +127,8 @@ internal fun MobileHome(
         // Refresh icons on actual package/profile changes, not on every Home press.
         val manager = context.getSystemService(LauncherApps::class.java)
         fun invalidate(changed: Collection<String>?) {
-            iconCache.invalidate(changed)
+            // Updating or removing the icon pack changes the icons of every app.
+            iconCache.invalidate(changed?.takeUnless { vm.settings.value.mobileIconPack in it })
             revision++
         }
         val listener = object : LauncherApps.Callback() {
@@ -165,7 +168,8 @@ internal fun MobileHome(
     val live = active && resumed && selected == null && !removing && !quick
     // The drawer, menu and search observe only the icons they actually display.
     val catalog = rememberMobileIcons(index, revision, iconCache, active && resumed,
-        favorites, settings.mobileMinimalIcons)
+        favorites, settings.mobileMinimalIcons,
+        tint = if (settings.mobileTintIcons) studio.accentColor.toArgb() else null, pack = settings.mobileIconPack)
     val accent = studio.accentColor
     val density = androidx.compose.ui.platform.LocalDensity.current.density
     val marks = remember(context, density, accent) { mobileMarks(context.resources, accent.toArgb()) }
@@ -201,6 +205,7 @@ internal fun MobileHome(
             "terminal", "debian", "wrench", "drawer" -> go(id)
             "back" -> drawer = false
             "find" -> if (drawer) searching = true else quick = true
+            "notifications" -> showNotifications(context)
             else -> if (id.startsWith(FloatingHome.WIDGET_PREFIX)) {
                 if (!drawer) balls.firstOrNull { it.id == id }?.onTap?.invoke()
             } else {
@@ -208,11 +213,32 @@ internal fun MobileHome(
             }
         }
     }
+    fun perform(action: HomeAction) {
+        when (action) {
+            HomeAction.Drawer -> drawer = true
+            HomeAction.Search -> quick = true
+            HomeAction.Notifications -> showNotifications(context)
+            HomeAction.Terminal -> vm.openTerminal()
+            HomeAction.Desktop -> vm.openDesktop()
+            HomeAction.Settings -> vm.screen = Screen.Settings
+            HomeAction.Monitor -> studio.showPerformanceMonitor(!studio.performanceMonitor)
+            HomeAction.Profile -> scope.launch {
+                val name = LauncherSetup(context, vm, studio).next()
+                Toast.makeText(context, if (name != null) "Perfil $name" else "Guarda un perfil en Ajustes para usar este gesto.",
+                    Toast.LENGTH_SHORT).show()
+            }
+            // The view plays the magnet by itself while the finger is down.
+            HomeAction.Magnet, HomeAction.None -> Unit
+        }
+    }
     val swipe by rememberUpdatedState<(BackgroundSwipe) -> Unit> { action ->
         if (live) when (action) {
-            BackgroundSwipe.OPEN_DRAWER -> drawer = true
-            BackgroundSwipe.NOTIFICATIONS -> showNotifications(context)
-            BackgroundSwipe.QUICK_SEARCH -> quick = true
+            BackgroundSwipe.UP -> perform(HomeGesture.Up.action(settings))
+            BackgroundSwipe.DOWN -> perform(HomeGesture.Down.action(settings))
+            BackgroundSwipe.LEFT -> perform(HomeGesture.Left.action(settings))
+            BackgroundSwipe.RIGHT -> perform(HomeGesture.Right.action(settings))
+            BackgroundSwipe.DOUBLE_TAP -> perform(HomeGesture.DoubleTap.action(settings))
+            BackgroundSwipe.HOLD -> perform(HomeGesture.Hold.action(settings))
             BackgroundSwipe.FILTER_DRAWER -> searching = true
             BackgroundSwipe.BACK -> back()
         }
@@ -308,10 +334,13 @@ internal fun MobileHome(
                         view.configure(settings.mobileIconSize, settings.mobileGravity, animate,
                             economy && settings.mobileReduceFps, accent.toArgb(), settings.mobileShakeSensitivity)
                         view.setInteraction(settings.mobileIntensity, settings.haptic)
+                        val held = HomeGesture.Hold.action(settings)
+                        view.setMagnet(held == HomeAction.Magnet)
+                        view.setBackgroundHold(held != HomeAction.None && held != HomeAction.Magnet)
                         view.setCollisionFeedback(settings.mobileCollisionHaptics)
                         view.setElasticity(settings.mobileElasticity)
                         view.setFormation(mobileFormation(settings.mobileLayout))
-                        view.setFieldGestures(settings.mobileFieldGestures)
+                        view.setTapWave(settings.mobileFieldGestures)
                         view.setLinks(settings.mobileLinks)
                         view.setSmooth(settings.mobileSmooth)
                         view.setMotionLight(settings.mobileMotionLight && !economy)

@@ -71,8 +71,28 @@ class MobileTouchReplay {
         swipe(drawer, 100, 0)
         swipe(drawer, 0, -90)
         swipe(drawer, 0, 90)
-        assertEquals(listOf(BackgroundSwipe.NOTIFICATIONS, BackgroundSwipe.QUICK_SEARCH,
-            BackgroundSwipe.QUICK_SEARCH, BackgroundSwipe.OPEN_DRAWER,
+        assertEquals(listOf(BackgroundSwipe.DOWN, BackgroundSwipe.RIGHT,
+            BackgroundSwipe.LEFT, BackgroundSwipe.UP,
             BackgroundSwipe.FILTER_DRAWER, BackgroundSwipe.BACK), actions)
+
+        actions.clear()
+        val again = page(false)
+        fun tap(at: Long, dx: Int = 0) {
+            val y = (if (again.centerY() > 320 * dp) 160 else 480) * dp
+            for ((action, dt) in listOf(MotionEvent.ACTION_DOWN to 0L, MotionEvent.ACTION_UP to 60L)) {
+                val e = MotionEvent.obtain(at, at + dt, action, (180 + dx) * dp, y, 0)
+                try { assertTrue(view.onTouchEvent(e)) } finally { e.recycle() }
+            }
+        }
+        tap(5000)
+        assertTrue(actions.isEmpty())
+        tap(5200)
+        // A third tap starts over instead of repeating the action.
+        tap(5400)
+        assertEquals(listOf(BackgroundSwipe.DOUBLE_TAP), actions)
+        tap(7000)
+        tap(7200, dx = 90)
+        tap(8000)
+        assertEquals(1, actions.size)
     }
 }
