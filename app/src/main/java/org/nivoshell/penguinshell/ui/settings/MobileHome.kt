@@ -210,19 +210,12 @@ internal fun MobileHome(
     )
     val showSearch = settings.mobileSearchButton
     val showDrawer = settings.mobileDrawerButton
-    // The floating drawer turns pages, so that every ball keeps its room.
-    val screen = LocalConfiguration.current
-    val capacity = drawerPage(screen.screenWidthDp, screen.screenHeightDp)
-    val perPage = capacity - (if (showSearch) 1 else 0) - (if (showDrawer) 1 else 0)
-    val pages = if (floating) shown.chunked(perPage) else emptyList()
-    var turned by remember(floating, query) { mutableIntStateOf(0) }
-    val page = turned.coerceIn(0, maxOf(0, pages.lastIndex))
-    val visible = remember(shown, floating, page, perPage) {
-        if (floating) shown.drop(page * perPage).take(perPage) else shown
+    val content = remember(shown, catalog, marks, index, floating, searching, showSearch, showDrawer, balls) {
+        MobileContent(shown, catalog, marks, index, floating, searching, showSearch, showDrawer, balls)
     }
-    val content = remember(visible, catalog, marks, index, floating, searching, showSearch, showDrawer, balls) {
-        MobileContent(visible, catalog, marks, index, floating, searching, showSearch, showDrawer, balls)
-    }
+    // The letter rail asks the drawer to travel to an app, with a number for each request.
+    var target by remember { mutableStateOf(0 to "") }
+    var front by remember { mutableStateOf<String?>(null) }
     fun back() {
         if (searching) searching = false else drawer = false
     }
@@ -300,9 +293,7 @@ internal fun MobileHome(
         }
     }
     val swipe by rememberUpdatedState<(BackgroundSwipe) -> Unit> { action ->
-        if (live && floating && (action == BackgroundSwipe.LEFT || action == BackgroundSwipe.RIGHT)) {
-            turned = (page + if (action == BackgroundSwipe.LEFT) 1 else -1).coerceIn(0, maxOf(0, pages.lastIndex))
-        } else if (live) when (action) {
+        if (live) when (action) {
             BackgroundSwipe.UP -> perform(HomeGesture.Up.action(settings))
             BackgroundSwipe.DOWN -> perform(HomeGesture.Down.action(settings))
             BackgroundSwipe.LEFT -> perform(HomeGesture.Left.action(settings))
@@ -337,7 +328,6 @@ internal fun MobileHome(
             settings.hideNavBar, reachesTop
         )
         val topInset = WindowInsets.displayCutout.getTop(LocalDensity.current)
-        var clockBottom by remember { mutableIntStateOf(0) }
         val applyEdge by rememberUpdatedState<(FloatingHome) -> Unit> { view ->
             // A punch hole is a local obstacle, not a strip across the phone.
             // Re-evaluate the origin after a rotation or a split-screen resize.
@@ -349,24 +339,11 @@ internal fun MobileHome(
                     topInset, IntOffset(pos[0], pos[1]), IntSize(view.width, view.height))
             }
             view.setTopEdge(reachesTop, obstacles)
-            view.setCeiling(if (clockBottom <= 0) 0f else {
-                val pos = IntArray(2)
-                view.getLocationInWindow(pos)
-                (clockBottom - pos[1]) / density + 8
-            })
         }
         val covered = selected != null || quick || listing || openGroup != null || grouping != null
         val glass = if (economy) 0 else studio.glassLevel
         Box(Modifier.fillMaxSize().frost(if (covered) glass else 0)) {
             backdrop(settings.mobileLively && live && !drawer && animate && !economy)
-            if (settings.mobileClock && !floating) BoxWithConstraints(
-                Modifier.fillMaxSize().windowInsetsPadding(safe.union(WindowInsets.statusBars))) {
-                HomeClock(live, Modifier.padding(top = maxHeight * .055f).onGloballyPositioned {
-                    clockBottom = (it.positionInWindow().y + it.size.height).roundToInt()
-                })
-            }
-            // The view keeps its icons below the clock. The drawer covers it without moving them.
-            LaunchedEffect(settings.mobileClock) { if (!settings.mobileClock) clockBottom = 0 }
             if (!floating && index.apps.isNotEmpty() && favorites.isEmpty() && balls.isEmpty()) FirstSteps(
                 if (HomeGesture.Up.action(settings) == HomeAction.Drawer) "Desliza hacia arriba para ver tus apps" else null,
                 Modifier.align(androidx.compose.ui.Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(bottom = 28.dp)
@@ -420,6 +397,7 @@ internal fun MobileHome(
                                 tap(id)
                             }
                             override fun onBackgroundSwipe(action: BackgroundSwipe) = swipe(action)
+                            override fun onDrawerAt(id: String) { front = id }
                             override fun onHold(id: String, xPx: Float, yPx: Float) = hold(id)
                         }).apply {
                             opened = this
@@ -451,9 +429,10 @@ internal fun MobileHome(
                         applyEdge(view)
                         view.setShadow(settings.mobileShadow)
                         view.setCollisionSound(settings.mobileCollisionSound)
-                        view.setDrawerCapacity(capacity)
                         view.setDrawerInset(if (settings.mobileLetterRail) RAIL_WIDTH.value.toInt() else 0)
+                        view.setDrawerQuery(query)
                         content.bind(view)
+                        view.seekDrawer(target.first, target.second)
                         view.setSpotlight(lit?.let { letters?.get(it) })
                         view.setPaused(!live)
                         view.importantForAccessibility = if (live) View.IMPORTANT_FOR_ACCESSIBILITY_YES
@@ -462,14 +441,13 @@ internal fun MobileHome(
                         if (live && !searching && !view.isInTouchMode && !view.hasFocus()) view.requestFocus()
                     }
                 )
-                    if (pages.size > 1) PageDots(pages.size, page, Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
-                        .padding(bottom = 6.dp)) { turned = it }
                     if (strip) LetterRail(letters.all, accent, animate, settings.haptic,
-                        Modifier.align(androidx.compose.ui.Alignment.CenterEnd).padding(end = 2.dp, top = 36.dp, bottom = 36.dp)) {
+                        Modifier.align(androidx.compose.ui.Alignment.CenterEnd).padding(end = 2.dp, top = 36.dp, bottom = 36.dp),
+                        current = shown.firstOrNull { it.packageName == front }?.let(AppLetters::of) ?: letters.all.first()) {
                         following = it != null
                         if (it != null) {
                             lit = it
-                            turned = shown.indexOfFirst { app -> AppLetters.of(app) == it }.coerceAtLeast(0) / perPage
+                            shown.firstOrNull { app -> AppLetters.of(app) == it }?.let { app -> target = target.first + 1 to app.packageName }
                         }
                     }
                 }

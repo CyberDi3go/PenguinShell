@@ -59,7 +59,6 @@ class StudioNavigationTest {
             "ahorro de bateria" to StudioSection.Motion,
             "cajón con nombres" to StudioSection.Drawer,
             "letras para saltar" to StudioSection.Drawer,
-            "reloj grande" to StudioSection.HomeScene,
             "sombra" to StudioSection.HomeScene
         )) {
             val result = StudioSearch.results(query, full = true, desktop = null).single()

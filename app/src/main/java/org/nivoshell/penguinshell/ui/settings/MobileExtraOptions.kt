@@ -34,7 +34,7 @@ internal fun MobileDrawerOptions(vm: TerminalViewModel, s: TerminalSettings) {
         }
     }
     Type(if (s.mobileDrawerStyle == "names") "Una cuadrícula ordenada con el nombre de cada app y tus grupos arriba."
-        else "Todas las apps flotan como en el inicio.", 13, GlassInk.soft)
+        else "Todas las apps flotan en un único espacio que se recorre con el dedo.", 13, GlassInk.soft)
     Toggle("Letras para saltar", s.mobileLetterRail, "Desliza el dedo por el borde derecho del cajón para ir a una letra.") { on ->
         vm.updateSettings { it.copy(mobileLetterRail = on) }
     }
@@ -77,6 +77,5 @@ private fun DrawerTile(title: String, names: Boolean, chosen: Boolean, letters: 
 @Composable
 internal fun MobileSceneOptions(vm: TerminalViewModel, s: TerminalSettings) {
     SectionTitle("En el inicio")
-    Toggle("Reloj grande de fondo", s.mobileClock, "Los iconos rebotan en él.") { on -> vm.updateSettings { it.copy(mobileClock = on) } }
     Toggle("Sombra bajo los iconos", s.mobileShadow) { on -> vm.updateSettings { it.copy(mobileShadow = on) } }
 }

@@ -14,7 +14,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -26,6 +25,7 @@ import org.junit.Test
 import org.nivoshell.penguinshell.core.AppMatcher.App
 import org.nivoshell.penguinshell.ui.LocalAnimationsEnabled
 import org.nivoshell.penguinshell.ui.mobile.FloatingHome
+import org.nivoshell.penguinshell.ui.mobile.Flow
 import org.nivoshell.penguinshell.ui.settings.*
 
 /** Drawer with names, letters, groups, clock and shadows. Invented apps only. */
@@ -97,28 +97,33 @@ class MobileRoundTwoSnapshots {
         MobileQuickSearch(index, apps.take(2), { icons[it.packageName] }, accent, false, {}, {}, {}, start = "re")
     }
 
-    @Test fun homeWithClockShadowAndGroups() = home(FirstTime.No)
+    @Test fun homeWithGroups() = home(FirstTime.No)
     @Test fun firstSteps() = home(FirstTime.Yes)
-    @Test fun ballDrawerWithLetter() = scene(false) {
-        Balls(AppLetters.sorted(apps).take(22).associateTo(LinkedHashMap()) { it.packageName to icons.getValue(it.packageName) }, true) { setDrawerInset(28); setSpotlight(AppLetters(apps)['C']) }
-        LetterRail(AppLetters(apps).all, accent, false, false, Modifier.align(Alignment.CenterEnd).padding(vertical = 36.dp)) {}
-    }
-
-    @Test fun ballDrawerPage() = ballPage()
-    @Test fun ballDrawerPageOnANarrowPhone() {
+    @Test fun ballDrawerWithLetter() = stream(0f) { setSpotlight(AppLetters(apps)['C']) }
+    @Test fun ballDrawer() = stream(0f)
+    @Test fun ballDrawerOnTheWay() = stream(-170f)
+    @Test fun ballDrawerOnANarrowPhone() {
         paparazzi.unsafeUpdateConfig(DeviceConfig.PIXEL_5.copy(screenWidth = 1080, screenHeight = 2316, xdpi = 450, ydpi = 450, density = Density.create(450)))
-        ballPage()
+        stream(0f)
     }
 
-    private fun ballPage() = scene(false) {
-        val screen = LocalConfiguration.current
-        val page = drawerPage(screen.screenWidthDp, screen.screenHeightDp)
-        Balls(AppLetters.sorted(apps).take(page).associateTo(LinkedHashMap()) { it.packageName to icons.getValue(it.packageName) }, true) {
-            setDrawerCapacity(page)
+    /** The drawer after two seconds of real physics, part of the way down. */
+    private fun stream(moved: Float, set: FloatingHome.() -> Unit = {}) = scene(false) {
+        Balls(AppLetters.sorted(apps).associateTo(linkedMapOf("find" to mobileMarks(paparazzi.resources, 0xff83efd3.toInt()).getValue("find"))) {
+            it.packageName to icons.getValue(it.packageName)
+        }, true) {
             setDrawerInset(28)
+            val flow = FloatingHome::class.java.getDeclaredField("drawer").apply { isAccessible = true }.get(this) as Flow
+            addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                for (i in 0 until 40) {
+                    if (moved != 0f) flow.pullStream(moved / 40, 300f, 560f, false)
+                    flow.step(1 / 60f, i / 60f, 0f, 0f, false)
+                }
+                invalidate()
+            }
+            set()
         }
-        LetterRail(AppLetters(apps).all, accent, false, false, Modifier.align(Alignment.CenterEnd).padding(vertical = 36.dp)) {}
-        PageDots(4, 0, Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp)) {}
+        LetterRail(AppLetters(apps).all, accent, false, false, Modifier.align(Alignment.CenterEnd).padding(vertical = 36.dp), current = 'A') {}
     }
 
     @Test fun sheetsAboveTheKeyboard() = scene(true) {
@@ -144,9 +149,8 @@ class MobileRoundTwoSnapshots {
         for (id in listOf("terminal", "debian", "wrench")) entries[id] = marks.getValue(id)
         if (first == FirstTime.No) for ((name, keys) in groups) entries["@group/$name"] = BitmapDrawable(paparazzi.resources,
             renderGroupBall(216, keys.map { (icons.getValue(it) as BitmapDrawable).bitmap }, accent))
-        if (first == FirstTime.No) HomeClockFace("19:42", "jue, 24 dic", Modifier.padding(top = 60.dp))
-        else FirstSteps("Desliza hacia arriba para ver tus apps", Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp))
-        Balls(entries, false) { if (first == FirstTime.No) setCeiling(225f) }
+        if (first == FirstTime.Yes) FirstSteps("Desliza hacia arriba para ver tus apps", Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp))
+        Balls(entries, false) {}
     }
 
     @Composable private fun Balls(entries: LinkedHashMap<String, Drawable>, drawer: Boolean, set: FloatingHome.() -> Unit) {
@@ -156,7 +160,6 @@ class MobileRoundTwoSnapshots {
                 override fun onHold(id: String, xPx: Float, yPx: Float) = Unit
             }).apply {
                 setCalm(true)
-                setDrawerCapacity(24)
                 configure(80, false, false, false, 0xff83efd3.toInt(), 100)
                 setApps(entries, drawer)
                 set()

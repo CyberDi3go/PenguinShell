@@ -29,12 +29,13 @@ La interfaz está en español. Las capturas de Android usan datos de prueba. La 
 | Ver todas las apps | Desliza ↑ desde un hueco | Ctrl + D |
 | Ver las notificaciones de Android | Desliza ↓ desde un hueco en Inicio | — |
 | Buscar sin abrir el cajón | Desliza ← o → desde un hueco en Inicio | Ctrl + F |
-| Filtrar dentro del cajón | Desliza ↑ otra vez | Ctrl + F |
+| Recorrer el cajón | Desliza ↑ o ↓, también sobre los iconos | Rueda, Av Pág y Re Pág |
+| Filtrar dentro del cajón | Toca la lupa o desliza ← o → desde un hueco | Ctrl + F |
 | Abrir una app | Toca su icono | Flechas o Tab e Intro |
 | Abrir opciones | Mantén hasta completar el aro | Mayús + Intro o Menú |
-| Cerrar el filtro o salir del cajón | Desliza ↓ desde un hueco del cajón o pulsa Atrás | Esc |
+| Cerrar el filtro o salir del cajón | Tira ↓ desde el principio del cajón o pulsa Atrás | Esc |
 
-Si empiezas sobre un icono o un widget, lo arrastras. Para buscar, empieza entre los iconos y lejos de los bordes laterales para evitar el gesto Atrás de Android. Si el móvil impide que Penguin Shell abra el panel de notificaciones, desliza hacia abajo desde el borde superior de la pantalla.
+Si empiezas sobre un icono o un widget, lo arrastras. En el cajón, arrástralo hacia un lado. Para buscar, empieza entre los iconos y lejos de los bordes laterales para evitar el gesto Atrás de Android. Si el móvil impide que Penguin Shell abra el panel de notificaciones, desliza hacia abajo desde el borde superior de la pantalla.
 
 Con un lector de pantalla, la acción **Abrir notificaciones de Android** también está disponible en Inicio.
 
@@ -73,7 +74,7 @@ La búsqueda rápida calcula sobre la marcha, sin conexión. Toca una respuesta 
 
 ### Prueba el giro de los iconos
 
-Activa **Ajustes → Móvil → Movimiento → Gravedad**. Abre el cajón y lanza un icono agarrándolo un poco por encima del centro. Repite desde abajo para invertir el sentido del giro. Los roces también lo hacen girar. Al frenarse conserva el ángulo final. Los widgets permanecen legibles.
+Activa **Ajustes → Móvil → Movimiento → Gravedad** y el estilo vistoso. Lanza un icono agarrándolo un poco por encima del centro. Repite desde abajo para invertir el sentido del giro. Los roces también lo hacen girar. Al frenarse conserva el ángulo final. Los widgets permanecen legibles. Con los dos activos, el cajón también se amontona en vez de recorrerse.
 
 Deja el móvil quieto, ligeramente inclinado, hasta que se asiente el montón. El cajón filtra pequeñas oscilaciones del sensor y deja de recalcular los contactos una vez en reposo. Inclina el teléfono hacia el otro lado para que vuelvan a rodar. Si quieres probar solo la inclinación, baja **Sensibilidad al agitar** a cero.
 
@@ -96,15 +97,14 @@ Android da acceso a la foto elegida. Penguin Shell guarda una copia privada opti
 - Estos son los gestos de fábrica. En **Ajustes → Móvil → Gestos** puedes dar otra acción a deslizar arriba, abajo, a la izquierda o a la derecha, tocar dos veces y mantener pulsado el fondo: cajón, búsqueda, notificaciones, terminal, escritorio Debian, ajustes, monitor de rendimiento, siguiente perfil o nada. Al mantener pulsado también puedes elegir el imán de iconos, que es la opción inicial. Desde la terminal, prueba `set swipe-right terminal` o `set double-tap profile`.
 - En Inicio, desliza **hacia la izquierda o la derecha** en un hueco entre los iconos o pulsa **Ctrl + F** para buscar sin abrir el cajón. Verás hasta cinco sugerencias locales a medida que escribes. Puedes usar iniciales, omitir tildes o equivocarte en una letra. Toca el resultado, o elígelo con las flechas y pulsa Intro. Una pulsación larga muestra sus opciones.
 - Desliza **hacia arriba** en un hueco o pulsa **Ctrl + D** para abrir el cajón. Las favoritas viajan hasta su nueva posición y el resto aparece desde donde empezaste el gesto. En **Ajustes → Móvil → Gestos** puedes activar la lupa y los nueve puntos por separado. Ambos vienen ocultos.
-- Dentro del cajón, los gestos laterales pasan de página. Desliza hacia arriba otra vez o usa **Ctrl + F** para filtrar los iconos flotantes. Desliza hacia abajo en un hueco o pulsa Atrás para cerrar el filtro. Repite el gesto para volver a las favoritas.
+- Dentro del cajón, desliza hacia arriba o hacia abajo para recorrerlo. La lupa del principio, un gesto lateral en un hueco o **Ctrl + F** filtran los iconos. Tira hacia abajo desde el principio o pulsa Atrás para cerrar el filtro. Repite el gesto para volver a las favoritas.
 - La **espiral** abre Debian con Xfce. **Terminal** vuelve al indicador de órdenes. La **llave inglesa** abre los ajustes. En el inicio pueden flotar hasta 50 favoritas junto a estos accesos. Si no caben a su tamaño, todos los iconos se reducen por igual.
 - Toca una aplicación para abrirla. **Arrastra y suelta** con impulso para lanzarla. Todos los iconos pueden chocar entre sí y rebotar en los bordes. Un segundo dedo cancela el gesto. Un lanzamiento descentrado añade giro. Los roces transfieren parte del impulso a los otros iconos.
 - En **Ajustes → Móvil → Movimiento**, arrastra un icono de la vista previa para probar la intensidad. La muestra se detiene a los cuatro segundos y no utiliza el acelerómetro. **Luz en movimiento** añade una estela de color al lanzar un icono y un destello en el punto de contacto. Viene apagada. Se activa con `set icon-light on`. El ahorro de batería prescinde de estos efectos.
 - **Mantén pulsada** una aplicación hasta completar el anillo para añadirla a favoritas, ocultarla, abrir su información o consultar la tienda de origen. Si la app es desinstalable, **Desinstalar** abre directamente la confirmación de Android. Puedes cancelar sin perder la posición en el cajón. La tienda solo se abre si Android identifica un instalador compatible del perfil personal.
 - El mismo menú enseña hasta cuatro **accesos rápidos** de la app, como «Escribir» en el correo. Android solo los entrega a la pantalla de inicio predeterminada.
 - **Grupos.** En el menú de una app, elige **Poner en un grupo** y escribe un nombre. En el inicio aparece una bolita con sus apps. Tócala para abrirlas y mantenla pulsada o pulsa **Editar** para cambiar el nombre o las apps. **Quitar del inicio** conserva el grupo en el cajón con nombres. Son los mismos grupos que usa la orden `tag` del terminal. Caben hasta 12 en el inicio.
-- **Cajón.** Las bolitas se reparten en páginas ordenadas. Desliza a los lados en un hueco para pasar de página y hacia abajo para cerrarlo. En **Ajustes → Móvil → Cajón** puedes cambiarlo por una cuadrícula con el nombre de cada app y tus grupos arriba. En los dos casos, desliza el dedo por las **letras** del borde derecho para llegar a una app. Desde el terminal, `set drawer-style names` y `set letter-rail off`.
-- **Reloj grande.** Actívalo en **Ajustes → Móvil → Fondo** o con `set home-clock on`. Los iconos quedan siempre debajo.
+- **Cajón.** Todas tus apps flotan en un único espacio, por orden alfabético. Se recorre con el dedo y sigue con inercia al soltarlo. Las bolitas se apartan a su paso, chocan entre ellas y vuelven a su sitio. Arrastra una hacia un lado para lanzarla, o mantén pulsado un hueco para atraer las que estén cerca. Desliza el dedo por las **letras** del borde derecho para llegar a una app. En **Ajustes → Móvil → Cajón** puedes cambiarlo por una cuadrícula con el nombre de cada app y tus grupos arriba. Desde el terminal, `set drawer-style names` y `set letter-rail off`.
 - **Linterna.** Elígela como acción de un gesto en **Ajustes → Móvil → Gestos** o búscala por su nombre. No necesita permisos ni abre la cámara.
 - En **Ajustes → Móvil → Iconos**, prueba el tamaño entre 28 y 80 dp (80 dp de fábrica, se conserva tu elección al actualizar). En **Movimiento** se ajusta la intensidad entre el 60 y el 140 %. Todos los iconos tienen fondo circular. En **Estilo**, **Original** conserva el dibujo de cada app, **Simple** separa el símbolo cuando es legible y elige un fondo a juego, y **Un color** dibuja los iconos con tu acento. Si tienes instalado un paquete de iconos compatible, puedes elegirlo ahí mismo. Las apps que el paquete no incluye conservan su icono. En **Aplicaciones → Ocultas** puedes volver a mostrar las aplicaciones.
 - El inicio táctil se abre en vertical. Con **Rotación automática** sigue la orientación permitida por Android. En ventanas múltiples y pantallas grandes el sistema puede decidir la orientación. Al pasar al escritorio o a la terminal se restaura la orientación anterior.

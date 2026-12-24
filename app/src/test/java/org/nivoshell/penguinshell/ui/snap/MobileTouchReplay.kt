@@ -69,12 +69,12 @@ class MobileTouchReplay {
         val drawer = page(true)
         swipe(drawer, -100, 0)
         swipe(drawer, 100, 0)
+        swipe(drawer, 0, 150)
         swipe(drawer, 0, -90)
-        swipe(drawer, 0, 90)
         assertEquals(listOf(BackgroundSwipe.DOWN, BackgroundSwipe.RIGHT,
             BackgroundSwipe.LEFT, BackgroundSwipe.UP,
-            BackgroundSwipe.LEFT, BackgroundSwipe.RIGHT,
-            BackgroundSwipe.FILTER_DRAWER, BackgroundSwipe.BACK), actions)
+            // Up only moves the drawer. A short one has nothing to move.
+            BackgroundSwipe.FILTER_DRAWER, BackgroundSwipe.FILTER_DRAWER, BackgroundSwipe.BACK), actions)
 
         actions.clear()
         val again = page(false)
@@ -95,5 +95,67 @@ class MobileTouchReplay {
         tap(7200, dx = 90)
         tap(8000)
         assertEquals(1, actions.size)
+    }
+
+    @Test fun aStrokeOnAnIconMovesTheDrawerAndASidewaysOneGrabsIt() {
+        for (physics in listOf(false, true)) {
+            val taps = mutableListOf<String>()
+            val actions = mutableListOf<BackgroundSwipe>()
+            val view = FloatingHome(paparazzi.context, object : FloatingHome.Listener {
+                override fun onTap(id: String) { taps += id }
+                override fun onHold(id: String, xPx: Float, yPx: Float) = error("Unexpected hold on $id")
+                override fun onBackgroundSwipe(action: BackgroundSwipe) { actions += action }
+            })
+            val dp = view.resources.displayMetrics.density
+            view.setCalm(true)
+            view.configure(80, false, true, false, 0xff83efd3.toInt(), 0)
+            view.layout(0, 0, (384 * dp).toInt(), (780 * dp).toInt())
+            view.setApps((0 until 90).associateTo(linkedMapOf()) { "org.example.a$it" to ColorDrawable() }, true)
+            fun set(name: String, value: Boolean) = FloatingHome::class.java.getDeclaredField(name).run { isAccessible = true; setBoolean(view, value) }
+            set("running", true)
+            set("subscribed", physics)
+            var now = 1000L
+            fun touch(action: Int, x: Float, y: Float, wait: Long = 16) {
+                now += wait
+                val e = MotionEvent.obtain(1000L, now, action, x, y, 0)
+                try { assertTrue(view.onTouchEvent(e)) } finally { e.recycle() }
+            }
+            fun swipe(from: Rect, dx: Float, dy: Float) {
+                val x = from.exactCenterX(); val y = from.exactCenterY()
+                touch(MotionEvent.ACTION_DOWN, x, y)
+                for (i in 1..10) touch(MotionEvent.ACTION_MOVE, x + dx * dp * i / 10, y + dy * dp * i / 10)
+                touch(MotionEvent.ACTION_UP, x + dx * dp, y + dy * dp)
+            }
+            fun at(i: Int) = view.iconBounds("org.example.a$i")
+
+            val start = at(40).top
+            swipe(at(20), 6f, -200f)
+            assertTrue(at(40).top < start - 140 * dp)
+            assertTrue(taps.isEmpty() && actions.isEmpty())
+            // The touch that stops a running drawer only stops it.
+            var spot = at(24)
+            touch(MotionEvent.ACTION_DOWN, spot.exactCenterX(), spot.exactCenterY())
+            touch(MotionEvent.ACTION_UP, spot.exactCenterX(), spot.exactCenterY())
+            assertTrue(taps.isEmpty())
+            spot = at(24)
+            touch(MotionEvent.ACTION_DOWN, spot.exactCenterX(), spot.exactCenterY())
+            touch(MotionEvent.ACTION_UP, spot.exactCenterX(), spot.exactCenterY())
+            assertEquals(listOf("org.example.a24"), taps)
+
+            if (physics) {
+                val below = at(60).top
+                val x = at(24).left
+                swipe(at(24), -70f, 10f)
+                assertEquals(below, at(60).top)
+                assertTrue(at(24).left < x - 40 * dp)
+            }
+            // From the middle of the list, down only moves it.
+            swipe(at(24), 0f, 100f)
+            assertTrue(actions.isEmpty())
+            view.seekDrawer(1, "org.example.a0")
+            view.setDrawerQuery("a")
+            swipe(at(8), 0f, 220f)
+            assertEquals(listOf(BackgroundSwipe.BACK), actions)
+        }
     }
 }
