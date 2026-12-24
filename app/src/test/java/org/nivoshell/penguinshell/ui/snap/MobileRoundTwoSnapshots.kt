@@ -99,7 +99,7 @@ class MobileRoundTwoSnapshots {
 
     /** The menu over the wallpaper of Android, which an app can neither read nor blur. */
     @Test fun appMenuOverTheWallpaper() = scene(true) {
-        WallpaperHaze(androidx.compose.runtime.mutableStateOf(1f), false, listOf(Color(0xffe08a5b), Color(0xff5b4a8a), Color(0xff2f6f8f)))
+        WallpaperHaze(androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(1f) }, false, listOf(Color(0xffe08a5b), Color(0xff5b4a8a), Color(0xff2f6f8f)))
         Box(Modifier.align(Alignment.Center)) {
             MobileActionCard("Correo", "org.example.demo7", null, icons.getValue("org.example.demo7"), true, accent, true, true, null,
                 { 1f }, {}, {}, {}, {}, {}, {}, listOf("a" to "Escribir", "b" to "Buscar", "c" to "Recibidos"), {}, {})
