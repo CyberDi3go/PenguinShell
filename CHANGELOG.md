@@ -38,7 +38,9 @@
 - Copiar y pegar texto entre Android y Debian. El modo automático es opcional.
 - Menú de servidores SSH y herramientas de administrador que se instalan por grupos (`xfce ssh` y `xfce administrar`).
 - Tres escritorios de trabajo, hasta 1920 × 1080 en monitores externos y sonido opcional.
-- Menú **Más** y pantalla de apertura nuevos, más sencillos y sin adornos.
+- Menú **Más**, pantalla de apertura y barra flotante nuevos, más estrechos y sin adornos.
+- El teclado de Android ya no tapa la ventana en la que escribes. Sube al abrirlo y vuelve a su sitio al cerrarlo.
+- Con **Máximo**, el escritorio puede llegar a los hercios de la pantalla. Los límites para ahorrar batería se mantienen y la app muestra lo que se alcanza de verdad.
 - Ventanas en mosaico, por mitades o por esquinas, cuatro terminales a la vez y ventanas que cambian de escritorio (`xfce mosaico` y `xfce terminales`).
 - Estilos Penguin, Oscuro y Claro para ventanas y terminal, y botones de ventana más grandes.
 - Velocidad y tamaño del puntero, sentido del desplazamiento, lupa y orientación propia del modo PC.

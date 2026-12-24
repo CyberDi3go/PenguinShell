@@ -56,6 +56,28 @@ class DesktopExtrasTest {
         }
     }
 
+    @Test fun theLastProfileFollowsTheScreenWithinReason() {
+        assertEquals(listOf(12, 30, 60, 120), (0..3).map { DesktopWire.FrameGate.framesPerSecond(it, 120) })
+        assertEquals(120, DesktopWire.FrameGate.screenRate(119.98f))
+        assertEquals(60, DesktopWire.FrameGate.screenRate(24f))
+        assertEquals(60, DesktopWire.FrameGate.screenRate(Float.NaN))
+        assertEquals(240, DesktopWire.FrameGate.screenRate(1000f))
+    }
+
+    @Test fun theMeterReportsTheBusiestRecentSecond() {
+        val meter = DesktopInput.FrameMeter()
+        val second = 1_000_000_000L
+        assertEquals(0, meter.peak(5 * second))
+        for (n in 0 until 90) meter.mark(10 * second + n * second / 90)
+        for (n in 0 until 20) meter.mark(12 * second + n * second / 20)
+        assertEquals(90, meter.peak(14 * second))
+        assertEquals(20, meter.peak(71 * second + second / 2))
+        assertEquals(0, meter.peak(80 * second))
+        // A pause between two pictures is not a slow second.
+        for (n in 0..300) meter.mark(100 * second + n * 3 * second)
+        assertEquals(1, meter.peak(1001 * second))
+    }
+
     @Test fun everyAccentIsReadableOnThePanel() {
         for (accent in listOf(0xff000000, 0xff0000ff, 0xffff0000, 0xff4466ff, 0xff8fe4d2, 0xffffffff)) {
             val ink = inkOf(Color(accent))
