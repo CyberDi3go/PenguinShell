@@ -20,13 +20,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.activity.compose.LocalActivity
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.semantics.paneTitle
@@ -49,6 +44,7 @@ import kotlinx.coroutines.flow.StateFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
@@ -202,7 +198,7 @@ internal fun MobileHome(
     var searching by remember(drawer) { mutableStateOf(false) }
     var query by remember(searching) { mutableStateOf("") }
     val shown = remember(floating, index, favorites, query) {
-        if (floating) index.matching(AppMatcher.norm(query.trim())) else favorites
+        if (floating) AppLetters.sorted(index.matching(AppMatcher.norm(query.trim()))) else favorites
     }
     // Stable identifiers keep the existing physics bodies when a reading changes.
     // The drawer gets only apps. Its separate Flow leaves Home positions intact.
@@ -214,8 +210,17 @@ internal fun MobileHome(
     )
     val showSearch = settings.mobileSearchButton
     val showDrawer = settings.mobileDrawerButton
-    val content = remember(shown, catalog, marks, index, floating, searching, showSearch, showDrawer, balls) {
-        MobileContent(shown, catalog, marks, index, floating, searching, showSearch, showDrawer, balls)
+    // The floating drawer turns pages, so that every ball keeps its room.
+    val screen = LocalConfiguration.current
+    val perPage = drawerPage(screen.screenWidthDp, screen.screenHeightDp)
+    val pages = if (floating) shown.chunked(perPage) else emptyList()
+    var turned by remember(floating, query) { mutableIntStateOf(0) }
+    val page = turned.coerceIn(0, maxOf(0, pages.lastIndex))
+    val visible = remember(shown, floating, page, perPage) {
+        if (floating) shown.drop(page * perPage).take(perPage) else shown
+    }
+    val content = remember(visible, catalog, marks, index, floating, searching, showSearch, showDrawer, balls) {
+        MobileContent(visible, catalog, marks, index, floating, searching, showSearch, showDrawer, balls)
     }
     fun back() {
         if (searching) searching = false else drawer = false
@@ -240,7 +245,7 @@ internal fun MobileHome(
     val window = LocalView.current
     fun launch(app: App, icon: Rect) {
         if (app !in index) return
-        if (!icon.isEmpty) {
+        if (settings.mobileLively && !icon.isEmpty) {
             val pos = IntArray(2)
             window.getLocationInWindow(pos)
             LaunchOrigin.set(app.packageName, window, Rect(icon).apply { offset(-pos[0], -pos[1]) })
@@ -260,6 +265,7 @@ internal fun MobileHome(
             }
         }
     }
+    val lively by rememberUpdatedState(settings.mobileLively)
     val tap by rememberUpdatedState<(String) -> Unit> { id ->
         if (live) when (id) {
             "terminal", "debian", "wrench", "drawer" -> go(id)
@@ -293,7 +299,9 @@ internal fun MobileHome(
         }
     }
     val swipe by rememberUpdatedState<(BackgroundSwipe) -> Unit> { action ->
-        if (live) when (action) {
+        if (live && floating && (action == BackgroundSwipe.LEFT || action == BackgroundSwipe.RIGHT)) {
+            turned = (page + if (action == BackgroundSwipe.LEFT) 1 else -1).coerceIn(0, maxOf(0, pages.lastIndex))
+        } else if (live) when (action) {
             BackgroundSwipe.UP -> perform(HomeGesture.Up.action(settings))
             BackgroundSwipe.DOWN -> perform(HomeGesture.Down.action(settings))
             BackgroundSwipe.LEFT -> perform(HomeGesture.Left.action(settings))
@@ -314,7 +322,8 @@ internal fun MobileHome(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    // Transparent on purpose. The wallpaper of Android may show through.
+    Box(Modifier.fillMaxSize()) {
         // The small search sheet owns its keyboard. Keep the scene behind it
         // at full size so opening and dismissing search never scrambles pins.
         // An edge swipe may briefly reveal the system overlays. A transient bar
@@ -348,10 +357,10 @@ internal fun MobileHome(
         val covered = selected != null || quick || listing || openGroup != null || grouping != null
         val glass = if (economy) 0 else studio.glassLevel
         Box(Modifier.fillMaxSize().frost(if (covered) glass else 0)) {
-            backdrop(live && !drawer && animate && !economy)
+            backdrop(settings.mobileLively && live && !drawer && animate && !economy)
             if (settings.mobileClock && !floating) BoxWithConstraints(
                 Modifier.fillMaxSize().windowInsetsPadding(safe.union(WindowInsets.statusBars))) {
-                HomeClock(accent, live, Modifier.padding(top = maxHeight * .055f).onGloballyPositioned {
+                HomeClock(live, Modifier.padding(top = maxHeight * .055f).onGloballyPositioned {
                     clockBottom = (it.positionInWindow().y + it.size.height).roundToInt()
                 })
             }
@@ -406,7 +415,7 @@ internal fun MobileHome(
                         var opened: FloatingHome? = null
                         FloatingHome(host, object : FloatingHome.Listener {
                             override fun onTap(id: String) {
-                                opened?.let { if (id !in mobileDestinations) LaunchOrigin.set(id, it, it.iconBounds(id)) }
+                                if (lively) opened?.let { if (id !in mobileDestinations) LaunchOrigin.set(id, it, it.iconBounds(id)) }
                                 tap(id)
                             }
                             override fun onBackgroundSwipe(action: BackgroundSwipe) = swipe(action)
@@ -431,6 +440,7 @@ internal fun MobileHome(
                         view.setMagnet(held == HomeAction.Magnet)
                         view.setBackgroundHold(held != HomeAction.None && held != HomeAction.Magnet)
                         view.setCollisionFeedback(settings.mobileCollisionHaptics)
+                        view.setCalm(!settings.mobileLively)
                         view.setElasticity(settings.mobileElasticity)
                         view.setFormation(mobileFormation(settings.mobileLayout))
                         view.setTapWave(settings.mobileFieldGestures)
@@ -439,6 +449,8 @@ internal fun MobileHome(
                         view.setMotionLight(settings.mobileMotionLight && !economy)
                         applyEdge(view)
                         view.setShadow(settings.mobileShadow)
+                        view.setCollisionSound(settings.mobileCollisionSound)
+                        view.setDrawerCapacity(perPage + 2)
                         view.setDrawerInset(if (settings.mobileLetterRail) RAIL_WIDTH.value.toInt() else 0)
                         content.bind(view)
                         view.setSpotlight(lit?.let { letters?.get(it) })
@@ -449,19 +461,24 @@ internal fun MobileHome(
                         if (live && !searching && !view.isInTouchMode && !view.hasFocus()) view.requestFocus()
                     }
                 )
+                    if (pages.size > 1) PageDots(pages.size, page, Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
+                        .padding(bottom = 6.dp)) { turned = it }
                     if (strip) LetterRail(letters.all, accent, animate, settings.haptic,
                         Modifier.align(androidx.compose.ui.Alignment.CenterEnd).padding(end = 2.dp, top = 36.dp, bottom = 36.dp)) {
                         following = it != null
-                        if (it != null) lit = it
+                        if (it != null) {
+                            lit = it
+                            turned = shown.indexOfFirst { app -> AppLetters.of(app) == it }.coerceAtLeast(0) / perPage
+                        }
                     }
                 }
             }
         }
-        CompositionLocalProvider(LocalFrost provides (glass > 0 && android.os.Build.VERSION.SDK_INT >= 31)) {
+        CompositionLocalProvider(LocalFrost provides (glass > 0 && !studio.androidWallpaper && android.os.Build.VERSION.SDK_INT >= 31)) {
         AnimatedVisibility(
             visible = listing,
-            enter = if (animate) fadeIn(tween(170)) + slideInVertically(spring(.9f, 420f)) { it / 7 } else EnterTransition.None,
-            exit = if (animate) fadeOut(tween(150)) + slideOutVertically(tween(190)) { it / 7 } else ExitTransition.None
+            enter = if (animate) fadeIn(tween(180)) else EnterTransition.None,
+            exit = if (animate) fadeOut(tween(140)) else ExitTransition.None
         ) {
             Box(Modifier.frost(if (selected != null || grouping != null) glass else 0)) {
                 MobileNamedDrawer(index, tags, catalog::get, accent, animate, settings.mobileLetterRail, settings.haptic,
@@ -473,8 +490,7 @@ internal fun MobileHome(
         // An app that is choosing its groups, the name of an open group, or nothing.
         val sheet: Any? = grouping ?: openGroup
         AnimatedContent(sheet, Modifier.fillMaxSize(), transitionSpec = {
-            val change = if (animate) (fadeIn(tween(150)) + scaleIn(spring(.84f, 520f), initialScale = .9f)) togetherWith
-                (fadeOut(tween(120)) + scaleOut(tween(140), targetScale = .95f))
+            val change = if (animate) fadeIn(tween(160)) togetherWith fadeOut(tween(120))
             else EnterTransition.None togetherWith ExitTransition.None
             change using null
         }, label = "Grupo") { page ->
@@ -527,12 +543,8 @@ internal fun MobileHome(
         }
         AnimatedVisibility(
             visible = quick,
-            enter = if (animate) fadeIn(tween(145)) + scaleIn(spring(.87f, 530f), initialScale = .96f) +
-                slideInVertically(spring(.88f, 510f)) { -it / 22 }
-                else EnterTransition.None,
-            exit = if (animate) fadeOut(tween(120)) + scaleOut(tween(155), targetScale = .975f) +
-                slideOutVertically(tween(155)) { -it / 32 }
-                else ExitTransition.None
+            enter = if (animate) fadeIn(tween(160)) else EnterTransition.None,
+            exit = if (animate) fadeOut(tween(120)) else ExitTransition.None
         ) {
             MobileQuickSearch(index, favorites, catalog::get, accent, animate,
                 onLaunch = { app ->

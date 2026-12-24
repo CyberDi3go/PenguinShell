@@ -98,8 +98,22 @@ class MobileRoundTwoSnapshots {
     @Test fun homeWithClockShadowAndGroups() = home(FirstTime.No)
     @Test fun firstSteps() = home(FirstTime.Yes)
     @Test fun ballDrawerWithLetter() = scene(false) {
-        Balls(LinkedHashMap(icons), true) { setDrawerInset(28); setSpotlight(AppLetters(apps)['C']) }
+        Balls(AppLetters.sorted(apps).take(22).associateTo(LinkedHashMap()) { it.packageName to icons.getValue(it.packageName) }, true) { setDrawerInset(28); setSpotlight(AppLetters(apps)['C']) }
         LetterRail(AppLetters(apps).all, accent, false, false, Modifier.align(Alignment.CenterEnd).padding(vertical = 36.dp)) {}
+    }
+
+    @Test fun sheetsAboveTheKeyboard() = scene(true) {
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (height in listOf(300, 190)) Row(Modifier.height(height.dp)) {
+                Box(Modifier.weight(1f)) {
+                    MobileGroupPicker(apps[7], (1..9).associate { "grupo$it" to listOf(apps[it].packageName) }, accent, false, {}, {}, {})
+                }
+                Box(Modifier.weight(1f)) {
+                    MobileGroupPanel("trabajo", index.favorites(groups.getValue("trabajo")), index, { icons.getValue(it.packageName) },
+                        accent, false, { _, _ -> }, {}, { _, _ -> }, {}, {}, {}, startEditing = true)
+                }
+            }
+        }
     }
 
     private enum class FirstTime { No, Yes }
@@ -111,7 +125,7 @@ class MobileRoundTwoSnapshots {
         for (id in listOf("terminal", "debian", "wrench")) entries[id] = marks.getValue(id)
         if (first == FirstTime.No) for ((name, keys) in groups) entries["@group/$name"] = BitmapDrawable(paparazzi.resources,
             renderGroupBall(216, keys.map { (icons.getValue(it) as BitmapDrawable).bitmap }, accent))
-        if (first == FirstTime.No) HomeClockFace("19:42", "jue, 24 dic", accent, Modifier.padding(top = 60.dp))
+        if (first == FirstTime.No) HomeClockFace("19:42", "jue, 24 dic", Modifier.padding(top = 60.dp))
         else FirstSteps("Desliza hacia arriba para ver tus apps", Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp))
         Balls(entries, false) { if (first == FirstTime.No) setCeiling(225f) }
     }
@@ -122,8 +136,9 @@ class MobileRoundTwoSnapshots {
                 override fun onTap(id: String) = Unit
                 override fun onHold(id: String, xPx: Float, yPx: Float) = Unit
             }).apply {
+                setCalm(true)
+                setDrawerCapacity(24)
                 configure(80, false, false, false, 0xff83efd3.toInt(), 100)
-                setShadow(true)
                 setApps(entries, drawer)
                 set()
             }
