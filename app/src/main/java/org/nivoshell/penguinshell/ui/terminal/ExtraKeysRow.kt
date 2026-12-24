@@ -5,7 +5,6 @@
  */
 package org.nivoshell.penguinshell.ui.terminal
 
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -41,7 +40,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.nivoshell.penguinshell.core.TabRules
-import org.nivoshell.penguinshell.ui.LocalAnimationsEnabled
 import org.nivoshell.penguinshell.ui.components.TermFont
 import org.nivoshell.penguinshell.ui.theme.TerminalTheme
 
@@ -97,27 +95,13 @@ fun ExtraKeysRow(theme: TerminalTheme, ctrlArmed: Boolean, onKey: (ExtraKey) -> 
 
 @Composable
 private fun TabControls(theme: TerminalTheme, tabs: TabBar) {
-    val duration = if (LocalAnimationsEnabled.current) TabRules.ANIM_MS else 0
     val label = TabRules.indicator(tabs.index, tabs.total)
     val showClose = TabRules.showClose(tabs.index, tabs.total)
-    val enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(duration)) +
-        androidx.compose.animation.expandHorizontally(androidx.compose.animation.core.tween(duration))
-    val exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(duration)) +
-        androidx.compose.animation.shrinkHorizontally(androidx.compose.animation.core.tween(duration))
     Row(Modifier.fillMaxHeight().keyDivider(theme.dim), verticalAlignment = Alignment.CenterVertically) {
-        androidx.compose.animation.AnimatedVisibility(visible = label != null, enter = enter, exit = exit) {
-            TabKey("Pestaña siguiente, ${label ?: ""}", tabs.onNext) {
-                androidx.compose.animation.AnimatedContent(
-                    targetState = label ?: "",
-                    transitionSpec = {
-                        androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(duration)) togetherWith
-                            androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(duration))
-                    },
-                    label = "tabIndicator",
-                ) { text -> KeyText(theme, text, emphasized = false, size = 11) }
-            }
+        if (label != null) {
+            TabKey("Pestaña siguiente, $label", tabs.onNext) { KeyText(theme, label, emphasized = false, size = 11) }
         }
-        androidx.compose.animation.AnimatedVisibility(visible = showClose, enter = enter, exit = exit) {
+        if (showClose) {
             TabKey(
                 if (tabs.closeArmed) "Cerrar pestaña, toca otra vez para confirmar" else "Cerrar pestaña",
                 tabs.onClose,

@@ -41,15 +41,6 @@ data class TerminalUiState(
     val exitCode: Int? = null,
  /** vibración breve en copiar/pegar/paleta (`set haptic on`). */
     val haptic: Boolean = true,
- /** contador del rebote en el tope del historial y su dirección (true = arriba). */
-    val edgeBounce: Int = 0,
-    val edgeBounceUp: Boolean = true,
- /** contador de «predicción aceptada» (fundido breve del texto). */
-    val acceptTick: Int = 0,
- /** desde qué carácter de la línea llega lo autocompletado (solo esa parte se anima). */
-    val acceptFrom: Int = 0,
- /** la salida se está desvaneciendo antes de limpiarse. */
-    val clearFading: Boolean = false,
  /** enseñar el indicador «ctrl» con el Ctrl fijo armado (`set ctrl-hint`). */
     val ctrlHint: Boolean = true,
  /** Ctrl fijo armado (pulsación larga en la línea): la siguiente letra va con Ctrl. */
@@ -79,6 +70,9 @@ data class TerminalUiState(
         org.nivoshell.penguinshell.core.LineRouter.Target.LAUNCHER,
     /** La sesión recibe las teclas directamente, sin editar una orden local. */
     val rawSession: Boolean = false,
+    /** Barra de búsqueda abierta sobre la salida, o null. */
+    val find: FindState? = null,
+    val cursorStyle: String = "block",
 )
 
 /** Todo lo que la terminal puede pedir. Cada gesto tiene aquí su acción y su orden equivalente. */
@@ -142,6 +136,9 @@ data class TerminalActions(
     val onScreenSize: (Int, Int) -> Unit = { _, _ -> },
  /** abrir el panel de estado de Linux al tocar el indicador. */
     val onOpenLinuxStatus: () -> Unit = {},
+    /** Buscar en la salida: abrir (null = cerrar) o cambiar el texto. */
+    val onFind: (String?) -> Unit = {},
+    val onFindStep: (older: Boolean) -> Unit = {},
 )
 
 /**

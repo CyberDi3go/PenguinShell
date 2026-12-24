@@ -497,6 +497,15 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
         return SshFiles.write(inst.rootfs, user, text)
     }
 
+    /** Lo que une Debian con el móvil: las órdenes de Android y las medidas de `/proc` que Android esconde. */
+    private fun phoneBinds(c: Context, inst: RootfsInstaller, desktop: Boolean = false): List<String> {
+        runCatching { AndroidBridge.watch(inst.rootfs) }
+        return runCatching { GuestProc.binds(c.noBackupFilesDir, desktop) }.getOrDefault(emptyList())
+    }
+
+    /** Las herramientas de esta versión ya están escritas en Debian (una vez por arranque de la app). */
+    private var toolsReady = false
+
     private fun startTab(index: Int, cols: Int, rows: Int, script: String? = null): ShellSession? {
         val c = app ?: return null
         val inst = installer ?: return null
@@ -505,13 +514,16 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
         val slot = index.coerceIn(1, 99)
         synchronized(tabOpenLock) {
             if (tabInfo.values.any { it.slot == slot }) return null
+            // Tras actualizar la app se puede abrir una pestaña antes que la terminal principal:
+            // sus herramientas (`red`, `tl-need`, `lsapps`…) tienen que ser ya las de esta versión.
+            if (!toolsReady) toolsReady = runCatching { Bootstrap.apply(inst.rootfs, family = inst.spec.family, host = currentHost()) }.isSuccess
             val nativeDir = File(c.applicationInfo.nativeLibraryDir)
  // proot-tmp propio por pestaña.
             val tmp = ProotCommand.tabTmpDir(c.cacheDir, slot)
             val desk = if (slot == DESKTOP) desktopDirectory(c) else null
             val spec = ProotCommand.build(nativeDir, inst.rootfs, tmp, user = user,
                 script = if (desk == null) script else "exec /bin/bash /mnt/desk/start-xfce",
-                desktopDir = desk, extraGuestEnv = listOf(
+                desktopDir = desk, procBinds = phoneBinds(c, inst, desktop = desk != null), extraGuestEnv = listOf(
                     "HISTFILE=" + LinuxUser.home(user) + "/.bash_history_tab" + slot,
  // prompt bicolor de las pestañas, con el `$` en rojo tras un fallo.
                     "PROMPT_COMMAND=" + currentTheme().let {
@@ -800,7 +812,8 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
         val nativeDir = File(c.applicationInfo.nativeLibraryDir)
         val tmp = ProotCommand.tmpDir(c.cacheDir)
         val host = currentHost()
-        val spec = ProotCommand.build(nativeDir, inst.rootfs, tmp, user = user, netOffFile = netOffFile(inst), host = host, shared = sharedDir(c))
+        val spec = ProotCommand.build(nativeDir, inst.rootfs, tmp, user = user, netOffFile = netOffFile(inst), host = host, shared = sharedDir(c),
+            procBinds = phoneBinds(c, inst))
         val log = linuxLog(inst)
  // nunca dos proot sobre el mismo rootfs (ni reparación con una sesión viva).
  // las pestañas no cuentan (el arranque convive con ellas y se salta la reparación).
@@ -993,7 +1006,8 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
             ProotCommand.build(nativeDir, inst.rootfs, tmp, script = LinuxUser.setupScript(inst.spec.family),
                 extraGuestEnv = listOf("TL_USER=$setupName"), netOffFile = netOffFile(inst), host = currentHost())
         } else {
-            ProotCommand.build(nativeDir, inst.rootfs, tmp, user = user, netOffFile = netOffFile(inst), host = currentHost(), shared = sharedDir(c))
+            ProotCommand.build(nativeDir, inst.rootfs, tmp, user = user, netOffFile = netOffFile(inst), host = currentHost(), shared = sharedDir(c),
+                procBinds = phoneBinds(c, inst))
         }
         val log = linuxLog(inst)
  // un solo proot por rootfs también en la pasada de alta.

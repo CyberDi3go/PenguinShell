@@ -32,8 +32,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.isImeVisible
-import androidx.compose.ui.graphics.graphicsLayer
-import org.nivoshell.penguinshell.core.TabRules
 import org.nivoshell.penguinshell.ui.linux.ResizeDebounce
 import org.nivoshell.penguinshell.ui.linux.VtScreen
 import org.nivoshell.penguinshell.ui.theme.TerminalTheme
@@ -199,24 +197,9 @@ fun TabScreen(
     val density = androidx.compose.ui.platform.LocalDensity.current
     val windowWidthDp = with(density) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp().value }
     val side = org.nivoshell.penguinshell.ui.terminal.TerminalLayout.sideMarginDp(windowWidthDp).dp
-    val anim = org.nivoshell.penguinshell.ui.LocalAnimationsEnabled.current
-    val enter = remember(tab) { androidx.compose.animation.core.Animatable(if (anim) 0f else 1f) }
-    LaunchedEffect(tab, anim) {
-        if (!anim) enter.snapTo(1f)
-        else if (enter.value < 1f) enter.animateTo(
-            1f, androidx.compose.animation.core.tween(
-                TabRules.ANIM_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing,
-            ),
-        )
-    }
     LaunchedEffect(tab) { rawInput.show() }
     androidx.compose.foundation.layout.Column(
-        modifier.fillMaxSize().background(theme.background).padding(horizontal = side)
-            .graphicsLayer {
-                val p = enter.value
-                alpha = 0.4f + 0.6f * p
-                translationX = (1f - p) * 12.dp.toPx()
-            },
+        modifier.fillMaxSize().background(theme.background).padding(horizontal = side),
     ) {
         TabTerminalView(
             tab = tab,

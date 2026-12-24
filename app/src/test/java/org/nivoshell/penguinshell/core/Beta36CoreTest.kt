@@ -47,9 +47,4 @@ class R36CoreTest {
         assertTrue(app.contains("isImeVisible"))
         assertTrue(src("MainActivity.kt").contains("requestApplyInsets"))
     }
-
-    @Test fun veloSeApagaSiSeDesactivanLasAnimaciones() {
-        val il = src("ui/terminal/InputLine.kt")
-        assertTrue(il.contains("if (!fxAnim) { acceptVeil.snapTo(0f); return@LaunchedEffect }"))
-    }
 }

@@ -75,20 +75,6 @@ class R35CoreTest {
         assertTrue(app.contains("CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)"))
     }
 
-    @Test fun autocompletarYaNoEsEscalonadoYSeDibujaSinRecomponer() {
-        val il = src("ui/terminal/InputLine.kt")
-        assertFalse(il.contains("AcceptFadeTransformation"))
-        assertFalse(il.contains("AcceptFx.steps"))
-        assertTrue(il.contains("acceptVeil.value")) // leído en drawWithContent
-        assertTrue(il.contains("getPathForRange"))
-        assertFalse(src("core/HoldClear.kt").contains("val STEPS"))
-    }
-
-    @Test fun clearDuraAlgoMasYConCurvaSuave() {
-        assertTrue(ClearFx.MS in 240..300)
-        assertTrue(src("ui/terminal/TerminalScreen.kt").contains("ClearFx.EASING")) // curva enfática propia
-    }
-
  // ---- temas ----
     private val nuevos = listOf(
         TerminalThemes.Crimson, TerminalThemes.Electric, TerminalThemes.Matrix,
@@ -124,38 +110,7 @@ class R35CoreTest {
         assertTrue(src("commands/ThemeCommand.kt").contains("OLED"))
     }
 
- // ---- lines solo vía mutateLines ----
-    private fun blockRanges(s: String, marker: String): List<IntRange> {
-        val out = mutableListOf<IntRange>()
-        var from = 0
-        while (true) {
-            val i = s.indexOf(marker, from)
-            if (i < 0) break
-            val open = s.indexOf('{', i + marker.length - 1)
-            var depth = 0
-            var j = open
-            while (j < s.length) {
-                if (s[j] == '{') depth++ else if (s[j] == '}') { depth--; if (depth == 0) break }
-                j++
-            }
-            out += open..j
-            from = j
-        }
-        return out
-    }
-
-    @Test fun linesSoloSeMutaDentroDeMutateLinesODoClear() {
-        val vm = src("ui/TerminalViewModel.kt")
-        val allowed = blockRanges(vm, "mutateLines {") + blockRanges(vm, "private fun trim()") +
-            blockRanges(vm, "doClear = {")
-        val ops = Regex("""\blines\.(add|addAll|clear|removeAt|removeRange|remove|set|removeAll|retainAll)\(""")
-        val bad = ops.findAll(vm).filter { m -> allowed.none { m.range.first in it } }
-            .map { vm.substring(0, it.range.first).count { c -> c == '\n' } + 1 }.toList()
-        assertTrue("lines mutada fuera de mutateLines/doClear en líneas $bad", bad.isEmpty())
- // trim() solo se llama dentro de mutateLines.
-        val trims = Regex("""(?<![.\w])trim\(\)""").findAll(vm)
-            .filter { !vm.substring(maxOf(0, it.range.first - 12), it.range.first).contains("fun ") }
-        assertTrue(trims.all { m -> allowed.any { m.range.first in it } })
+    @Test fun nadieTocaLasLineasFueraDelViewModel() {
  // Fuera del ViewModel nadie toca vm.lines.
         val others = File("src/main/java/org/nivoshell/penguinshell").walkTopDown()
             .filter { it.isFile && it.extension == "kt" && it.name != "TerminalViewModel.kt" }

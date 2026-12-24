@@ -51,6 +51,10 @@ data class CommandResult(
         EXPORT_CONFIG_FILE,
         /** Panel de administración; actionArg = «servidores», «ordenes», «red» o «ir\tnombre\tacción\torden». */
         OPEN_ADMIN,
+        /** Buscar en la salida de la terminal; actionArg = texto inicial. */
+        FIND_OUTPUT,
+        /** Copiar la salida de una orden; actionArg = «todo» o cuántas órdenes atrás. */
+        COPY_OUTPUT,
  /** `linux*`: la UI pide la sesión a AppDependencies.linuxProvider. */
         OPEN_LINUX,
     }

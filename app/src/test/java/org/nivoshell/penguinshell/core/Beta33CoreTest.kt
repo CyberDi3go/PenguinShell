@@ -28,59 +28,6 @@ class R33CoreTest {
         assertTrue(src("ui/TerminalViewModel.kt").contains("fun holdClear()"))
     }
 
-    @Test fun autocompletarAnimaSoloLoAnadido() {
-        assertEquals(2, AcceptFx.fromIndex("gi", "git "))
-        assertEquals(0, AcceptFx.fromIndex("wha", "WhatsApp")) // distinto caso: todo cambia
-        assertEquals(8, AcceptFx.fromIndex("WhatsApp", "WhatsApp"))
-        assertTrue(AcceptFx.applies(2, 4, password = false))
-        assertFalse(AcceptFx.applies(4, 4, false)) // nada añadido
-        assertFalse(AcceptFx.applies(2, 4, password = true))
-    }
-
-    @Test fun autocompletarDuraEntre150Y220msYRespetaAnimOff() {
-        assertTrue(AcceptFx.MS in 150..220)
-        assertEquals(AcceptFx.MS, AcceptFx.durationMs(true))
-        assertEquals(0, AcceptFx.durationMs(false))
-        assertTrue(AcceptFx.veilAlpha(0f) > 0.5f) // arranca casi cubierto
-        assertEquals(0f, AcceptFx.veilAlpha(1f), 0f) // termina sin velo
-    }
-
-    @Test fun clearSoloAnimaSiProcede() {
-        assertTrue(ClearFx.MS in 220..300)
-        assertTrue(ClearFx.shouldAnimate(anim = true, systemAnim = true, altScreen = false, hasLines = true))
-        assertFalse(ClearFx.shouldAnimate(false, true, false, true)) // set anim off
-        assertFalse(ClearFx.shouldAnimate(true, false, false, true)) // animaciones del sistema apagadas
-        assertFalse(ClearFx.shouldAnimate(true, true, true, true)) // alt-screen: nada
-        assertFalse(ClearFx.shouldAnimate(true, true, false, false)) // nada que limpiar
-    }
-
-    @Test fun clearSinAnimacionLimpiaAlMomento() {
-        var cleared = 0; var fading = false
-        val f = ClearFader({ cleared++ }, { fading = it })
-        assertFalse(f.request(animate = false))
-        assertEquals(1, cleared); assertFalse(fading)
-    }
-
-    @Test fun clearAnimadoSeCompletaUnaVezYUnaLineaNuevaLoAdelanta() {
-        var cleared = 0; var fading = false
-        val f = ClearFader({ cleared++ }, { fading = it })
-        assertTrue(f.request(animate = true))
-        assertTrue(fading); assertEquals(0, cleared) // aún no se ha vaciado
-        assertTrue(f.request(animate = true)) // otro clear a la vez: sigue el mismo
-        f.flush() // llega una línea nueva: no se retrasa
-        assertEquals(1, cleared); assertFalse(fading)
-        f.complete() // el temporizador llega tarde: no limpia dos veces
-        assertEquals(1, cleared)
-        assertFalse(f.pending)
-    }
-
-    @Test fun clearNoTocaLaPantallaCompletaNiLaLogicaDelGate() {
-        val vm = src("ui/TerminalViewModel.kt")
-        assertTrue(vm.contains("altScreen = vtScreen != null"))
-        assertTrue(vm.contains("flushPendingClear()"))
-        assertTrue(vm.contains("clearGate.request"))
-    }
-
     @Test fun panelesConFundidoYEscalaMinimaYSinAnimar() {
         assertTrue(PanelFx.ENTER_SCALE in 0.95f..0.99f)
         assertTrue(PanelFx.EXIT_SCALE in 0.95f..1f)

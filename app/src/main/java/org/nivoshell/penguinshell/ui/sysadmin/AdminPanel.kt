@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,7 +30,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -54,7 +54,7 @@ internal class AdminCalls(
     val copy: (String) -> Unit,
     val close: () -> Unit,
     val probe: (Server) -> NetProbe.Health = { NetProbe.health(it) },
-    val net: (List<String>) -> NetTools.Out,
+    val net: (List<String>) -> Unit,
 )
 
 private const val REFRESH_MS = 30_000L
@@ -354,24 +354,9 @@ private fun SnippetForm(ink: AdminInk, old: Snippet?, store: AdminStore, done: (
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun NetPane(ink: AdminInk, servers: List<Server>, calls: AdminCalls) {
-    val scope = rememberCoroutineScope()
-    var target by remember { mutableStateOf("") }
-    var ports by remember { mutableStateOf("") }
-    var out by remember { mutableStateOf<NetTools.Out?>(null) }
-    var busy by remember { mutableStateOf(false) }
-    var job by remember { mutableStateOf<Job?>(null) }
-    fun ask(vararg args: String) {
-        job?.cancel()
-        busy = true
-        out = null
-        val mine = scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
-            val r = runInterruptible(Dispatchers.IO) { calls.net(args.filter { it.isNotBlank() }) }
-            out = r
-            busy = false
-        }
-        job = mine
-        mine.start()
-    }
+    var target by rememberSaveable { mutableStateOf("") }
+    var ports by rememberSaveable { mutableStateOf("") }
+    fun ask(vararg args: String) = calls.net(args.filter { it.isNotBlank() })
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Field("Equipo o web", target, ink, Modifier.weight(1.9f), hint = "ejemplo.com", type = KeyboardType.Uri, last = true,
@@ -389,19 +374,15 @@ private fun NetPane(ink: AdminInk, servers: List<Server>, calls: AdminCalls) {
             Pill("Puertos", ink, enabled = ready) { ask("puertos", target.trim(), ports.replace(" ", "")) }
             Pill("Certificado", ink, enabled = ready) { ask("cert", target.trim()) }
             Pill("Web", ink, enabled = ready) { ask("web", target.trim()) }
-            Pill("Mi red", ink) { ask("ip") }
         }
-        val shown = out
-        if (busy || shown != null) Column(Modifier.fillMaxWidth().clip(AdminShape).background(ink.card).padding(14.dp)) {
-            if (shown == null) Words("Consultando…", ink.faint, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            else {
-                val plain = remember(shown) { shown.lines.joinToString("\n").replace(ANSI, "") }
-                SelectionContainer { Words(plain, if (shown.ok || shown.lines.size > 1) ink.text else ink.bad, size = 13, mono = true) }
-                Pill("Copiar", ink, Modifier.padding(top = 6.dp)) { calls.copy(plain) }
+        val mine = remember { NetProbe.localAddresses() }
+        if (mine.isNotEmpty()) Column(Modifier.fillMaxWidth().clip(AdminShape).background(ink.card).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Words("Este móvil", ink.faint, size = 13)
+            SelectionContainer {
+                Column { mine.take(6).forEach { Words("${it.address}/${it.prefix}  ${it.card}", ink.text, size = 13, mono = true) } }
             }
         }
+        Words("Cada consulta se abre en una pestaña con los programas de Debian (ping, dig, nc, openssl y curl). Si falta alguno, pregunta antes de instalarlo.", ink.faint, size = 13)
         Words("Mira solo equipos tuyos o para los que tengas permiso.", ink.faint, size = 13)
     }
 }
-
-private val ANSI = Regex("\u001b\\[[0-9;]*m")

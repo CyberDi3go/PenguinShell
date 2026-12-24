@@ -69,7 +69,7 @@ De aquí viene el «Shell» del nombre. Escribe el nombre de una app y se abre. 
 
 | Para… | Órdenes |
 | --- | --- |
-| Aplicaciones | `apps` `open` `fav` `tag` `hide` `shortcuts` |
+| Aplicaciones | `lsapps` `open` `fav` `tag` `hide` `shortcuts` |
 | El teléfono | `wifi` `bluetooth` `volume` `torch` `call` `search` |
 | Ver cómo va el sistema | `btop` `htop` `fastfetch` `battery` `df` `free` `doctor` |
 | El día a día | `notes` `todo` `timer` `calc` `cal` `qr` `clip` |
@@ -89,7 +89,7 @@ Escribe `srv` y verás qué servidores contestan. Con un toque entras por SSH, a
 
 - **`srv web resumen`** enseña su memoria, disco, servicios con fallos y actualizaciones pendientes.
 - **`ordenes`** guarda las que más repites. Se escriben en la línea para que las revises, o las mandas a un servidor.
-- **`red ejemplo.com`** comprueba de una vez el nombre, el ping, la web y el certificado. Funciona aunque Debian esté apagado.
+- **`red ejemplo.com`** comprueba de una vez el nombre, el ping, la web y el certificado. Usa los programas de Debian y enseña la orden que ejecuta.
 
 Penguin Shell no guarda contraseñas. Tu clave de SSH se queda en Debian.
 

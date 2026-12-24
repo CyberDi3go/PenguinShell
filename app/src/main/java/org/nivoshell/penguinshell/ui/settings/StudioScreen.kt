@@ -1244,8 +1244,13 @@ private fun ColumnScope.Index(
         else if (startup) item(key = "startup") { StartupCard(vm, desktop) }
         else if (desktop == DesktopShortcut.Open) item(key = "desktop") { OpenDesktop(vm, primary = true) }
         if (home && q.isEmpty() && vm.paletteLine != null) item(key = "copy") {
-            Chip("Copiar línea seleccionada", modifier = Modifier.fillMaxWidth()) {
-                vm.onPalettePick(PaletteEntry("copy", "", kind = PaletteKind.CopyLine))
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Chip("Copiar línea seleccionada", modifier = Modifier.fillMaxWidth()) {
+                    vm.onPalettePick(PaletteEntry("copy", "", kind = PaletteKind.CopyLine))
+                }
+                Chip("Copiar toda la salida de esa orden", modifier = Modifier.fillMaxWidth()) {
+                    vm.onPalettePick(PaletteEntry("copy-all", "", kind = PaletteKind.CopyLine))
+                }
             }
         }
         if (!categoriesFirst && !sideBySide && categories.isNotEmpty()) item(key = "categories") {

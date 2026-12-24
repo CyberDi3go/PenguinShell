@@ -31,6 +31,10 @@ object HistoryExpansion {
         return expandInline(line, history)
     }
 
+    /** `!!`, `!-2` y `!$`: hablan de lo último escrito, sea del launcher o de Debian. `!42` es de bash. */
+    private val RECENT = Regex("(^|[\\s|;&(])!([!$]|-\\d)")
+    fun isRecent(line: String): Boolean = RECENT.containsMatchIn(line)
+
  /** Última palabra de [cmd] (sin comillas de cierre sueltas). */
     fun lastWord(cmd: String): String =
         cmd.trimEnd().split(Regex("\\s+")).lastOrNull().orEmpty()

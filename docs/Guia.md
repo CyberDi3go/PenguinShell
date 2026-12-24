@@ -221,7 +221,16 @@ Toca la línea de comandos para colocar el cursor. En vertical, toca el lado izq
 
 Con un ratón puedes seleccionar texto en la línea sin activar el gesto táctil de borrado. **Ctrl+C** copia la selección del editor. Al pegar varias líneas en el indicador de Penguin Shell, los saltos se convierten en espacios. Revisa la orden completa antes de pulsar Intro. Un programa que controla directamente la terminal de Debian puede tratar el pegado de otra forma.
 
+## Buscar y copiar en la salida
+
+- `buscar error` abre la búsqueda sobre la salida. **Ctrl+Mayús+F** también la abre. Las flechas pasan de una coincidencia a otra y Atrás la cierra.
+- `copiar` copia todo lo que ha escrito la última orden. En **Salida**, el botón **Copiar toda la salida de esa orden** hace lo mismo con cualquier línea elegida.
+- Si estás leyendo hacia arriba, un botón indica cuántas líneas quedan por debajo. Tócalo para volver al final.
+- Al terminar una orden de más de diez segundos se indica cuánto ha tardado. `set duration off` lo quita.
+
 ## Personalizar la terminal
+
+`set cursor bar` cambia el cursor a una barra. También hay `underline` (subrayado) y `block` (bloque).
 
 En **Ajustes → Fondo** puedes cambiar el acento y graduar el desenfoque de los paneles. Elige una de las muestras, un tono propio o, desde Android 12, el color que el sistema saca de tu fondo de pantalla. El fondo inicial es liso. También puedes elegir Aurora, un patrón de luz o una foto. **Temas** cambia los colores del indicador, las órdenes y la salida.
 
@@ -243,21 +252,27 @@ En **Xfce → Más → Pantalla** elige **Ahorro** para reducir el ritmo de actu
 
 ## Manual de comandos
 
-Escribe `help` para consultar las órdenes disponibles y `man fav` para ver la sintaxis de una. Prueba `apps cam` para filtrar por nombre, `fav` para ver favoritas o `shortcuts maps` si tienes esa app instalada. `help gestos` y `help linux` abren las ayudas específicas.
+Escribe `help` para consultar las órdenes disponibles y `man fav` para ver la sintaxis de una. Prueba `lsapps cam` para filtrar por nombre, `fav` para ver favoritas o `shortcuts maps` si tienes esa app instalada. `help gestos` y `help linux` abren las ayudas específicas.
 
-El launcher comprueba primero sus órdenes, después los ejecutables de Linux y por último las aplicaciones. Usa `which nombre` si hay coincidencias. `open nombre` y `@nombre` eligen Android. `!pwd` ejecuta `pwd` en Linux. En Bash, Tab completa y dos pulsaciones muestran las opciones. Un programa interactivo recibe sus propias teclas.
+En la edición Full, la terminal es Debian: `ls`, `top`, `htop`, `date`, `fastfetch` y el resto son los programas reales. Del launcher quedan las órdenes para abrir y manejar Android, las de la tabla. Si un programa no está instalado, la terminal dice qué paquete lo trae y pregunta si quieres instalarlo. Al escribir un nombre se miran las órdenes del launcher, después los programas de Linux y por último las aplicaciones. `open nombre` y `@nombre` eligen Android. `!pwd` ejecuta `pwd` en Linux. En Bash, Tab completa y dos pulsaciones muestran las opciones. Un programa interactivo recibe sus propias teclas.
 
 | Área | Órdenes |
 |---|---|
-| Aplicaciones | `apps` `open` `fav` `tag` `hide` `unhide` `shortcuts` `uninstall` |
+| Aplicaciones | `lsapps` `open` `fav` `tag` `hide` `unhide` `shortcuts` `uninstall` |
 | Android | `wifi` `bluetooth` `nfc` `volume` `brightness` `torch` `settings` `setdefault` `home` `call` `search` `browse` `share` `notif` `screenshot` |
-| Sistema | `battery` `device` `df` `free` `uptime` `uname` `top` `htop` `btop` `fastfetch` `doctor` |
-| Herramientas | `notes` `todo` `timer` `stopwatch` `cal` `date` `calc` `clip` `qr` |
-| Texto y azar | `echo` `base64` `rev` `seq` `uuidgen` `rand` `coin` `dice` |
-| Entorno | `set` `config` `theme` `font` `username` `hostname` `whoami` `alias` `unalias` `export` `unset` `env` `history` `palette` `clear` `type` `which` `linux` `tab` |
+| Móvil | `battery` `device` `doctor` |
+| Herramientas | `notes` `todo` `timer` `stopwatch` `calc` `clip` `qr` |
+| Salida y azar | `buscar` `copiar` `rand` `coin` `dice` |
+| Entorno | `set` `config` `theme` `font` `username` `hostname` `alias` `unalias` `history` `palette` `clear` `linux` `tab` |
 | Servidores | `servidores` `ordenes` `red` |
-| Extras | `cowsay` `figlet` `fortune` `sl` `cmatrix` `pipes` `cbonsai` `tty-clock` |
+| Programas de Debian | `top` `htop` `btop` `fastfetch` `df` `free` `cal` `cmatrix` `cowsay` y cualquier otro |
 | Ayuda | `help` `man` `licenses` `crashlog` |
+
+`lsapps`, `open`, `battery`, `device`, `torch`, `volume`, `brightness`, `wifi`, `bluetooth`, `search`, `browse` y `share` también funcionan en las pestañas de Debian y en tus scripts. Por ejemplo, `sleep 5 && open mapas`.
+
+Android no deja ver los procesos de otras apps ni el uso total del procesador. `htop`, `btop` y `top` enseñan tus programas de Debian, la memoria real y el uso del procesador, medido por el tiempo que descansa cada núcleo. Si tu móvil tampoco deja leer eso, el uso cuenta solo lo que gastan Penguin Shell y Debian.
+
+La edición Play no incluye Linux y conserva las versiones propias de esas órdenes.
 
 En Debian, `sudo -i` solicita tu contraseña y abre una sesión de administración dentro de PRoot. `exit` vuelve al usuario normal. En el indicador del **launcher**, `home`, `android` y `exit` abren el selector de inicio. `set linux idle 10` fija diez minutos de reposo de la terminal de Linux. Puedes elegir de 1 a 30 en Ajustes.
 
@@ -282,7 +297,7 @@ La primera vez, Penguin Shell ofrece instalar el cliente de SSH en Debian. Dentr
 
 **Órdenes favoritas.** `ordenes` abre una lista con consultas habituales de disco, servicios, red y seguridad. Añade las tuyas. Al tocar una, se escribe en la línea para que la revises. También puedes enviarla a un servidor.
 
-**Red.** Funciona con Debian apagado.
+**Red.** `red` reúne `ping`, `dig`, `nc`, `curl` y `openssl` de Debian y enseña en gris la orden que ejecuta, para que puedas repetirla. Si falta un programa, propone instalarlo.
 
 | Orden | Resultado |
 |---|---|

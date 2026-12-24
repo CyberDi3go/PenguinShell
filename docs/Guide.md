@@ -129,19 +129,25 @@ In `settings` press Ctrl + F and search for `letra tamaño`, `zip exportar` or `
 
 ## Command directory
 
-Start with `help`, `help gestos`, `help linux` or `man fav`. Try `apps cam` to filter, `fav add Maps` to pin an installed app or `shortcuts maps` to list shortcuts. Use `which name` to check what will run. The launcher checks built-ins, then Linux executables and finally Android apps. Force Android with `open name` or `@name` and Linux with `!pwd`.
+Start with `help`, `help gestos`, `help linux` or `man fav`. Try `lsapps cam` to filter, `fav add Maps` to pin an installed app or `shortcuts maps` to list shortcuts. In the Full edition the terminal is Debian: `ls`, `top`, `htop`, `date`, `fastfetch` and the rest are the real programs. The launcher only keeps the commands in the table below. If a program is missing, the terminal names its package and offers to install it. A name is looked up in the launcher commands, then in Linux and finally among Android apps. Force Android with `open name` or `@name` and Linux with `!pwd`.
 
 | Area | Commands |
 |---|---|
-| Apps | `apps` `open` `fav` `tag` `hide` `unhide` `shortcuts` `uninstall` |
+| Apps | `lsapps` `open` `fav` `tag` `hide` `unhide` `shortcuts` `uninstall` |
 | Phone | `wifi` `bluetooth` `nfc` `volume` `brightness` `torch` `settings` `setdefault` `home` `call` `search` `browse` `share` `notif` `screenshot` |
-| System | `battery` `device` `df` `free` `uptime` `uname` `top` `htop` `btop` `fastfetch` `doctor` |
-| Productivity | `notes` `todo` `timer` `stopwatch` `cal` `date` `calc` `clip` `qr` |
-| Text | `echo` `base64` `rev` `seq` `uuidgen` `rand` `coin` `dice` |
-| Shell | `set` `config` `theme` `font` `username` `hostname` `whoami` `alias` `unalias` `export` `unset` `env` `history` `palette` `clear` `type` `which` `linux` `tab` |
+| Device | `battery` `device` `doctor` |
+| Productivity | `notes` `todo` `timer` `stopwatch` `calc` `clip` `qr` |
+| Output and chance | `buscar` `copiar` `rand` `coin` `dice` |
+| Shell | `set` `config` `theme` `font` `username` `hostname` `alias` `unalias` `history` `palette` `clear` `linux` `tab` |
 | Servers | `servidores` `ordenes` `red` |
-| Fun | `cowsay` `figlet` `fortune` `sl` `cmatrix` `pipes` `cbonsai` `tty-clock` |
+| Debian programs | `top` `htop` `btop` `fastfetch` `df` `free` `cal` `cmatrix` `cowsay` and any other |
 | Help | `help` `man` `licenses` `crashlog` |
+
+`lsapps`, `open`, `battery`, `device`, `torch`, `volume`, `brightness`, `wifi`, `bluetooth`, `search`, `browse` and `share` also work in Debian tabs and in your scripts, for example `sleep 5 && open maps`.
+
+Android hides other apps' processes and the total processor use. `htop`, `btop` and `top` show your Debian programs, real memory figures and processor use, measured by how long each core rests. If your phone hides that too, it only counts what Penguin Shell and Debian use. The Play edition has no Linux and keeps the launcher's own versions of these commands.
+
+**Search and copy.** `buscar error` or Ctrl + Shift + F searches the output. `copiar` copies everything the last command printed. When you scroll up, a button shows how many lines are below and takes you back. Commands that run for more than ten seconds show how long they took (`set duration off` hides it). `set cursor bar`, `underline` or `block` changes the cursor.
 
 **Context matters.** At the launcher, `home`, `exit` and `android` open the home chooser. In Debian, `exit` leaves the current shell. Use `sudo -i` for administrator tasks inside PRoot. This grants no Android privileges. Tab completes commands and files in Bash. Press twice to list options. `set linux idle 10` sets the Linux terminal timeout in minutes, from 1 to 30.
 
@@ -159,7 +165,7 @@ Type `srv` to open the panel (Full edition). Save a server with a name and an ad
 | `srv web ejecutar df -h` | Run one command and show its output |
 | `ordenes` | Open your favorite commands, for the phone or for a saved server |
 | `red example.com` | Check name, ping, web and certificate at once |
-| `red dns`, `red puertos`, `red cert`, `red web`, `red subred` | DNS, ports, certificates, HTTP and subnets |
+| `red dns`, `red puertos`, `red cert`, `red web`, `red subred` | DNS, ports, certificates, HTTP and subnets, using the Debian programs. The exact command is shown in grey |
 
 Saved names also work inside Debian with `ssh web`, `scp` or `git`. The app never stores passwords, and private keys stay in `~/.ssh` in Debian. Only check ports on machines you own or have permission to test. The terminal messages are in Spanish.
 

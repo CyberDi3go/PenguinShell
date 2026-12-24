@@ -26,7 +26,17 @@
 
 - Nuevo panel **Servidores** (`servidores` o `srv`). Guarda tus servidores y entra por SSH con un toque, enseña cuáles contestan y abre un resumen de cada uno, sus registros o la copia de ficheros. También instala tu clave y puede encender un equipo por red.
 - Nueva lista de **órdenes favoritas** (`ordenes`) para usar en el móvil o en un servidor guardado.
-- Nuevas herramientas de red (`red`): ping, DNS, puertos, certificados, web, subredes y encendido por red. Funcionan con Debian apagado.
+- **Linux de verdad en toda la terminal.** `ls`, `top`, `htop`, `btop`, `fastfetch`, `date`, `df` y las demás son los programas de Debian. Se retiran las versiones propias que los imitaban. Del launcher quedan las órdenes para abrir y manejar Android.
+- Si un programa no está instalado, la terminal dice qué paquete lo trae y propone instalarlo y abrirlo.
+- `htop`, `btop`, `top` y `uptime` funcionan dentro de Android. Ven tus programas de Debian y reciben la memoria y el tiempo reales. El uso del procesador es una estimación, porque Android no deja leer el total.
+- Nueva orden `lsapps` para ver las apps del móvil. `lsapps`, `open`, `battery`, `torch`, `browse` y otras también funcionan en las pestañas de Debian y en tus scripts.
+- Nuevas herramientas de red (`red`): ping, DNS, puertos, certificados, web, subredes y encendido por red. Usan los programas de Debian y enseñan la orden exacta que ejecutan.
+- `buscar` encuentra un texto en la salida (también con Ctrl+Mayús+F) y `copiar` copia todo lo que ha escrito la última orden.
+- Un botón indica cuántas líneas quedan por debajo y vuelve al final.
+- Al terminar una orden de más de diez segundos se ve cuánto ha tardado (`set duration off` lo quita).
+- Cursor de bloque, barra o subrayado (`set cursor bar`).
+- La predicción al escribir incluye los programas de Debian más usados.
+- La terminal no se mueve: sin fundidos al limpiar, al completar ni al cambiar de pestaña. El cursor parpadea sin degradado ni halo.
 - Los mensajes, la ayuda y los manuales de la terminal están en español.
 - Al arrancar Debian con órdenes en espera ya no aparece texto suelto de Bash.
 - Se elimina la orden `notify` (y su alias `remind`), que en la edición Full no podía mostrar avisos con Android 13 o posterior.
