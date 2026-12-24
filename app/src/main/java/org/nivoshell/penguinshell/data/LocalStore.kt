@@ -122,7 +122,6 @@ class LocalStore private constructor(context: Context) {
     fun importHidden(list: Collection<String>) = mutate { hidden.clear(); hidden += org.nivoshell.penguinshell.core.AppPrefs.sanitizeHidden(list) }
     fun usage(): Map<String, org.nivoshell.penguinshell.core.AppPrefs.Usage> = synchronized(lock) { usage.toMap() }
     fun recordLaunch(key: String, now: Long = System.currentTimeMillis()) = mutate { org.nivoshell.penguinshell.core.AppPrefs.record(usage, key, now) }
-    fun clearUsage() = mutate { usage.clear() }
 
     fun aliases(): Map<String, String> = synchronized(lock) { aliases.toMap() }
     fun alias(name: String): String? = synchronized(lock) { aliases[name] }
@@ -141,8 +140,7 @@ class LocalStore private constructor(context: Context) {
 
  // --- Historial persistente ---
     fun history(): List<String> = historyStore.entries()
- /** true si se guardó (las líneas con espacio inicial, vacías o con eco apagado no entran: [HistoryRules]). */
-    fun appendHistory(line: String, raw: String = line): Boolean = historyStore.append(line, raw)
+
     fun clearHistory() = historyStore.clear()
 
     private fun <T> trim(list: MutableList<T>, max: Int) {

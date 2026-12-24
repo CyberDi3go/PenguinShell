@@ -450,7 +450,7 @@ private fun InputLineBody(
  // TalkBack anuncia la predicción en gris (condición de QA).
                         val parts = listOfNotNull(
                             if (state.ctrlArmed) ctrlArmedLabel else null,
-                            if (ghost.isNotEmpty()) "prediction: " + text + ghost else null,
+                            if (ghost.isNotEmpty()) "predicción: " + text + ghost else null,
                         )
                         if (parts.isNotEmpty()) stateDescription = parts.joinToString(", ")
                     }

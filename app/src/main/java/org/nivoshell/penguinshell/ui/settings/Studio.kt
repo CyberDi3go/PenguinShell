@@ -211,9 +211,7 @@ internal class Studio(private val context: Context) {
         private set
     var mobileShade by mutableIntStateOf(MobilePhoto.shade(prefs.getInt("mobileShade", 24)))
         private set
-    fun useMobileBackground(use: Boolean) {
-        if (use || mobileBackground) mobileWallpaper(if (use) MobilePhoto.LINKED else MobilePhoto.BLACK)
-    }
+
     fun mobileWallpaper(source: Int) {
         val next = MobilePhoto.source(source, false)
         if (next == mobileSource) return

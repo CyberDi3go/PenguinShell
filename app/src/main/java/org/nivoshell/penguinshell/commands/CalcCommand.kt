@@ -54,7 +54,13 @@ class CalcCommand : Command {
             v.isNaN() -> "NaN"
             v.isInfinite() -> if (v > 0) "∞" else "-∞"
             v == Math.rint(v) && kotlin.math.abs(v) < 1e15 -> v.toLong().toString()
-            else -> "%.10g".format(java.util.Locale.ROOT, v).trimEnd('0').trimEnd('.')
+            else -> {
+                // Los ceros sobrantes son los de la mantisa: 1.000000000e+20 es 1e+20, no 1e+2.
+                val text = "%.10g".format(java.util.Locale.ROOT, v)
+                val mark = text.indexOf('e').let { if (it < 0) text.length else it }
+                val mantissa = text.substring(0, mark)
+                (if ('.' in mantissa) mantissa.trimEnd('0').trimEnd('.') else mantissa) + text.substring(mark)
+            }
         }
     }
 
@@ -185,7 +191,7 @@ class CalcCommand : Command {
                         "log" -> Math.log10(a)
                         "ln" -> Math.log(a)
                         "abs" -> Math.abs(a)
-                        "round" -> Math.round(a).toDouble()
+                        "round" -> if (Math.abs(a) < 1e15) Math.round(a).toDouble() else a
                         "floor" -> Math.floor(a)
                         "ceil" -> Math.ceil(a)
                         "cbrt" -> Math.cbrt(a)

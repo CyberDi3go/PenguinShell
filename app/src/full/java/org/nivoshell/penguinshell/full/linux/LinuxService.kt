@@ -89,10 +89,10 @@ class LinuxService : Service() {
         fun mayStop(tabs: Int): Boolean = tabs == 0
         fun shouldStopSelf(alive: Boolean): Boolean = !alive
 
- /** «n tabs» con más de un terminal (la principal cuenta si sigue en marcha); null con uno solo. */
+ /** «n pestañas» con más de un terminal (la principal cuenta si sigue en marcha); null con uno solo. */
         fun contentText(extraTabs: Int, mainRunning: Boolean): String? {
             val n = extraTabs + if (mainRunning) 1 else 0
-            return if (n > 1) "$n tabs" else null
+            return if (n > 1) "$n pestañas" else null
         }
     }
 }

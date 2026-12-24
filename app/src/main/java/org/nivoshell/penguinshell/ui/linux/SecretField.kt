@@ -217,9 +217,6 @@ object SecretFieldConfig {
     const val VISIBLE_INPUT_TYPE: Int = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD or
         InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
 
-    const val SHOW_LABEL = "show"
-    const val HIDE_LABEL = "hide"
-
     fun inputType(visible: Boolean): Int = if (visible) VISIBLE_INPUT_TYPE else INPUT_TYPE
 
  /** Aplica el estado oculto/visible sin tocar el texto ni mover el cursor. */

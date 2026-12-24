@@ -80,4 +80,24 @@ class R7EchoTest {
         raw.echo = true // sudo aún no ha apagado el eco
         assertEquals(false, c.echoEnabled())
     }
+
+    /** apt o ssh preguntan sí o no con el eco puesto: la respuesta se ve, y la contraseña que venga después no. */
+    @Test fun aYesOrNoQuestionIsAnsweredInTheOpen() {
+        for (question in listOf("¿Desea continuar? [S/n] ", "Do you want to continue? [Y/n] ",
+            "Are you sure you want to continue connecting (yes/no/[fingerprint])? ")) {
+            val c = free()
+            c.write("sudo apt install nano\n")
+            raw.echo = true
+            c.onRaw("sudo apt install nano\r\n")
+            assertEquals(false, c.echoEnabled())
+            c.onRaw(question)
+            assertEquals(question, true, c.echoEnabled())
+            raw.echo = false
+            assertEquals(false, c.echoEnabled())
+            raw.echo = true
+            c.onRaw("s\r\n")
+            assertEquals(false, c.echoEnabled())
+            raw.writes.clear()
+        }
+    }
 }

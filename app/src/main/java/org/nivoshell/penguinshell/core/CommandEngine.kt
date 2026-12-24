@@ -66,12 +66,6 @@ class CommandEngine(
         env[key] = value
     }
 
-    fun unsetEnv(key: String) {
-        env.remove(key)
-    }
-
-    fun getEnv(): Map<String, String> = env.toMap()
-
     fun execute(raw: String): CommandResult {
         return try {
             executeInner(raw)

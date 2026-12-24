@@ -8,9 +8,10 @@ package org.nivoshell.penguinshell.ui.linux
 /**
  * Rejilla VT para la pantalla completa (`ESC[?1049h`) de nano, less o htop.
  * Lógica pura (JVM), sin librerías. Entiende CUP/HVP, CUU/CUD/CUF/CUB, CHA, VPA, ED, EL, ECH,
- * ICH/DCH, IL/DL, SU/SD, DECSTBM (región de scroll), SGR básico (16 colores, 256 → los 16 primeros,
- * negrita, inverso), DECTCEM (cursor), DECCKM (flechas en modo aplicación), DECSC/DECRC, IND/RI/NEL.
- * OSC/DCS se ignoran. Guarda estado entre trozos.
+ * ICH/DCH, IL/DL, SU/SD, REP, CHT/CBT, DECSTBM (región de scroll), SGR (256 colores, el color real se
+ * acerca al más parecido; negrita, tenue, cursiva, subrayado, inverso), DECTCEM (cursor), DECCKM (flechas
+ * en modo aplicación), DECAWM (ajuste de línea), DECSC/DECRC, IND/RI/NEL y el juego de líneas del VT100.
+ * OSC/DCS y las órdenes con prefijo `<`, `=` o `>` se ignoran. Guarda estado entre trozos.
  */
 class VtScreen private constructor(cols: Int, rows: Int, source: VtScreen?) {
     constructor(cols: Int, rows: Int) : this(cols, rows, null)
@@ -26,7 +27,7 @@ class VtScreen private constructor(cols: Int, rows: Int, source: VtScreen?) {
         source?.chars?.get(y)?.copyOf() ?: CharArray(this.cols) { ' ' }
     }
 
-    /** Bits 0-4 de primer plano (0 por defecto, 1..16 para color), 5-9 de fondo, 10 negrita y 11 inverso. */
+    /** Bits 0-8 de primer plano (0 por defecto, 1..256 para color), 9-17 de fondo y después los estilos. */
     private var attrs: Array<IntArray> = Array(this.rows) { y ->
         source?.attrs?.get(y)?.copyOf() ?: IntArray(this.cols)
     }
@@ -44,6 +45,15 @@ class VtScreen private constructor(cols: Int, rows: Int, source: VtScreen?) {
     private var savedRow = 0
     private var savedCol = 0
     private var savedAttr = 0
+    private var autoWrap = true
+
+    /** Último carácter escrito, para REP. ncurses lo usa en las barras y líneas de caracteres iguales. */
+    private var lastChar = ' '
+
+    /** G0 y G1 con el juego de líneas del VT100, cuál está en uso y cuál se está eligiendo. */
+    private val drawing = BooleanArray(2)
+    private var charset = 0
+    private var choosing = -1
 
     /** Máximo de líneas anteriores en las pestañas adicionales. La principal usa cero. */
     var historyLimit = 0
@@ -156,6 +166,7 @@ class VtScreen private constructor(cols: Int, rows: Int, source: VtScreen?) {
         for (y in 0 until rows) { chars[y].fill(' '); attrs[y].fill(0) }
         cursorRow = 0; cursorCol = 0; attr = 0; top = 0; bottom = rows - 1
         wrapPending = false; cursorVisible = true; appCursorKeys = false; st = St.Normal; params.setLength(0)
+        autoWrap = true; drawing.fill(false); charset = 0; lastChar = ' '
     }
 
     /** Copia independiente de la pantalla visible. El hilo del pty puede seguir escribiendo. */
@@ -189,7 +200,7 @@ class VtScreen private constructor(cols: Int, rows: Int, source: VtScreen?) {
             }
             St.Str -> when (ch) { BEL, '\u009C' -> st = St.Normal; ESC -> st = St.StrEsc; else -> Unit }
             St.StrEsc -> st = if (ch == '\\') St.Normal else St.Str
-            St.Charset -> st = St.Normal
+            St.Charset -> { st = St.Normal; if (choosing >= 0) drawing[choosing] = ch == '0' }
         }
     }
 
@@ -201,8 +212,11 @@ class VtScreen private constructor(cols: Int, rows: Int, source: VtScreen?) {
             ch == '\n' || ch == '\u000B' || ch == '\u000C' -> lineFeed()
             ch == '\b' -> { if (cursorCol > 0) cursorCol--; wrapPending = false }
             ch == '\t' -> { cursorCol = minOf((cursorCol / 8 + 1) * 8, cols - 1); wrapPending = false }
+            ch == '\u000E' -> charset = 1
+            ch == '\u000F' -> charset = 0
             ch.code < 0x20 || ch.code == 0x7F || ch.code in 0x80..0x9F -> Unit
-            else -> put(ch)
+            ch.code >= 0x300 && zeroWidth(ch) -> combine(ch)
+            else -> put(if (drawing[charset] && ch in '`'..'~') LINES[ch - '`'] else ch)
         }
     }
 
@@ -211,7 +225,7 @@ class VtScreen private constructor(cols: Int, rows: Int, source: VtScreen?) {
         when (ch) {
             '[' -> { params.setLength(0); st = St.Csi }
             ']', 'P', 'X', '^', '_' -> st = St.Str
-            '(', ')', '*', '+' -> st = St.Charset
+            in ' '..'/' -> { choosing = "()".indexOf(ch); st = St.Charset } // ESC ( B, ESC # 8, ESC % G…
             '7' -> { savedRow = cursorRow; savedCol = cursorCol; savedAttr = attr }
             '8' -> { cursorRow = savedRow.coerceIn(0, rows - 1); cursorCol = savedCol.coerceIn(0, cols - 1); attr = savedAttr; wrapPending = false }
             'D' -> lineFeed()
@@ -222,11 +236,25 @@ class VtScreen private constructor(cols: Int, rows: Int, source: VtScreen?) {
         }
     }
 
+    private fun zeroWidth(ch: Char): Boolean = when (Character.getType(ch).toByte()) {
+        Character.NON_SPACING_MARK, Character.ENCLOSING_MARK, Character.FORMAT -> true
+        else -> false
+    }
+
+    /** Un acento suelto se une a la letra anterior si existe la letra acentuada. Nunca ocupa una celda. */
+    private fun combine(mark: Char) {
+        val col = if (wrapPending) cursorCol else cursorCol - 1
+        if (col < 0) return
+        val joined = java.text.Normalizer.normalize("${chars[cursorRow][col]}$mark", java.text.Normalizer.Form.NFC)
+        if (joined.length == 1) chars[cursorRow][col] = joined[0]
+    }
+
     private fun put(ch: Char) {
+        lastChar = ch
         if (wrapPending) { cursorCol = 0; lineFeed(); wrapPending = false }
         chars[cursorRow][cursorCol] = ch
         attrs[cursorRow][cursorCol] = attr
-        if (cursorCol == cols - 1) wrapPending = true else cursorCol++
+        if (cursorCol == cols - 1) wrapPending = autoWrap else cursorCol++
     }
 
     private fun lineFeed() {
@@ -274,22 +302,28 @@ class VtScreen private constructor(cols: Int, rows: Int, source: VtScreen?) {
             val value = arguments[i]
             return if (value == 0) def else value
         }
+        // `CSI > 1 u` or `CSI > 4 ; 2 m` configure the keyboard of other terminals. Read as `u` or `m`
+        // they moved the cursor and lost the colors.
+        if (params.first().let { it in '<'..'>' } || params.any { it in ' '..'/' }) return
         if (privateMode) {
             if (final == 'h' || final == 'l') {
                 val on = final == 'h'
                 for (i in 0 until arguments.size) when (arguments[i]) {
                     25 -> cursorVisible = on
                     1 -> appCursorKeys = on
+                    7 -> { autoWrap = on; if (!on) wrapPending = false }
                     1049, 1047, 47 -> if (historyLimit > 0) altScreen(on)
                 }
             }
             return
         }
+        if (final == 'm') return sgr()
+        if (final == 'b') return repeat(p(0).coerceAtMost(cols * rows)) { put(lastChar) }
         wrapPending = false
         when (final) {
             'A' -> cursorRow = (cursorRow - p(0)).coerceAtLeast(if (cursorRow >= top) top else 0)
-            'B' -> cursorRow = (cursorRow + p(0)).coerceAtMost(if (cursorRow <= bottom) bottom else rows - 1)
-            'C' -> cursorCol = (cursorCol + p(0)).coerceAtMost(cols - 1)
+            'B', 'e' -> cursorRow = (cursorRow + p(0)).coerceAtMost(if (cursorRow <= bottom) bottom else rows - 1)
+            'C', 'a' -> cursorCol = (cursorCol + p(0)).coerceAtMost(cols - 1)
             'D' -> cursorCol = (cursorCol - p(0)).coerceAtLeast(0)
             'E' -> { cursorRow = (cursorRow + p(0)).coerceAtMost(rows - 1); cursorCol = 0 }
             'F' -> { cursorRow = (cursorRow - p(0)).coerceAtLeast(0); cursorCol = 0 }
@@ -308,6 +342,8 @@ class VtScreen private constructor(cols: Int, rows: Int, source: VtScreen?) {
                 else -> clear(cursorRow, 0, cols)
             }
             'X' -> clear(cursorRow, cursorCol, cursorCol + p(0))
+            'I' -> cursorCol = minOf((cursorCol / 8 + p(0)) * 8, cols - 1)
+            'Z' -> cursorCol = (((cursorCol + 7) / 8 - p(0)) * 8).coerceAtLeast(0)
             '@' -> {
                 val n = p(0).coerceAtMost(cols - cursorCol)
                 val r = chars[cursorRow]; val a = attrs[cursorRow]
@@ -332,7 +368,6 @@ class VtScreen private constructor(cols: Int, rows: Int, source: VtScreen?) {
             }
             's' -> { savedRow = cursorRow; savedCol = cursorCol; savedAttr = attr }
             'u' -> { cursorRow = savedRow.coerceIn(0, rows - 1); cursorCol = savedCol.coerceIn(0, cols - 1); attr = savedAttr }
-            'm' -> sgr()
             else -> Unit
         }
     }
@@ -340,10 +375,20 @@ class VtScreen private constructor(cols: Int, rows: Int, source: VtScreen?) {
     private fun sgr() {
         var i = 0
         while (i < arguments.size) {
+            // `4:3` or `38:2::r:g:b`: what follows a colon belongs to the code before it.
+            var parts = 0
+            while (arguments.follows(i + 1 + parts)) parts++
+            var used = 0
             when (val n = arguments[i]) {
                 0 -> attr = 0
                 1 -> attr = attr or BOLD
-                22 -> attr = attr and BOLD.inv()
+                2 -> attr = attr or DIM
+                3 -> attr = attr or ITALIC
+                4 -> attr = if (parts > 0 && arguments[i + 1] == 0) attr and UNDERLINE.inv() else attr or UNDERLINE
+                21 -> attr = attr or UNDERLINE
+                22 -> attr = attr and (BOLD or DIM).inv()
+                23 -> attr = attr and ITALIC.inv()
+                24 -> attr = attr and UNDERLINE.inv()
                 7 -> attr = attr or INVERSE
                 27 -> attr = attr and INVERSE.inv()
                 in 30..37 -> attr = setFg(n - 30 + 1)
@@ -353,19 +398,19 @@ class VtScreen private constructor(cols: Int, rows: Int, source: VtScreen?) {
                 in 90..97 -> attr = setFg(n - 90 + 9)
                 in 100..107 -> attr = setBg(n - 100 + 9)
                 38, 48 -> {
-                    // 38;5;n y 48;5;n se limitan a 16 colores. Se omite la variante RGB.
-                    val mode = arguments[i + 1]
-                    if (mode == 5) {
-                        val idx = arguments[i + 2]
-                        val v = if (idx in 0..15) idx + 1 else 0
-                        attr = if (n == 38) setFg(v) else setBg(v)
-                        i += 2
-                    } else if (mode == 2) {
-                        i += 4
+                    var color = -1
+                    when (arguments[i + 1]) {
+                        5 -> { color = arguments[i + 2].takeIf { it in 0..255 } ?: -1; used = 2 }
+                        2 -> {
+                            val at = if (parts >= 5) i + 3 else i + 2
+                            color = nearest(arguments[at], arguments[at + 1], arguments[at + 2])
+                            used = 4
+                        }
                     }
+                    attr = if (n == 38) setFg(color + 1) else setBg(color + 1)
                 }
             }
-            i++
+            i += 1 + if (parts > 0) parts else used
         }
     }
 
@@ -387,8 +432,8 @@ class VtScreen private constructor(cols: Int, rows: Int, source: VtScreen?) {
         top = 0; bottom = rows - 1; wrapPending = false
     }
 
-    private fun setFg(v: Int) = (attr and FG_MASK.inv()) or (v and 0x1F)
-    private fun setBg(v: Int) = (attr and BG_MASK.inv()) or ((v and 0x1F) shl 5)
+    private fun setFg(v: Int) = (attr and FG_MASK.inv()) or (v and COLOR)
+    private fun setBg(v: Int) = (attr and BG_MASK.inv()) or ((v and COLOR) shl BG_SHIFT)
 
     companion object {
         const val ESC = '\u001B'
@@ -396,14 +441,35 @@ class VtScreen private constructor(cols: Int, rows: Int, source: VtScreen?) {
         const val MIN = 2
         const val MAX_COLS = 400
         const val MAX_ROWS = 200
-        const val FG_MASK = 0x1F
-        const val BG_MASK = 0x1F shl 5
-        const val BOLD = 1 shl 10
-        const val INVERSE = 1 shl 11
+        private const val COLOR = 0x1FF
+        private const val BG_SHIFT = 9
+        const val FG_MASK = COLOR
+        const val BG_MASK = COLOR shl BG_SHIFT
+        const val BOLD = 1 shl 18
+        const val INVERSE = 1 shl 19
+        const val DIM = 1 shl 20
+        const val UNDERLINE = 1 shl 21
+        const val ITALIC = 1 shl 22
 
-        /** Color de primer plano: 0 = por defecto, 1..16 = índice ANSI + 1. */
+        /** Juego de líneas del VT100, de «`» a «~». */
+        internal const val LINES = "◆▒␉␌␍␊°±␤␋┘┐┌└┼⎺⎻─⎼⎽├┤┴┬│≤≥π≠£·"
+
+        /** El color de la paleta de 256 más parecido (cubo de 6×6×6 o escala de grises). */
+        internal fun nearest(red: Int, green: Int, blue: Int): Int {
+            val r = red.coerceIn(0, 255); val g = green.coerceIn(0, 255); val b = blue.coerceIn(0, 255)
+            fun step(v: Int) = if (v < 48) 0 else if (v < 115) 1 else (v - 35) / 40
+            fun level(s: Int) = if (s == 0) 0 else 55 + s * 40
+            fun far(x: Int, y: Int, z: Int) = (x - r) * (x - r) + (y - g) * (y - g) + (z - b) * (z - b)
+            val cr = step(r); val cg = step(g); val cb = step(b)
+            val shade = (((r + g + b) / 3 - 3) / 10).coerceIn(0, 23)
+            val gray = 8 + shade * 10
+            return if (far(gray, gray, gray) < far(level(cr), level(cg), level(cb))) 232 + shade
+            else 16 + 36 * cr + 6 * cg + cb
+        }
+
+        /** Color de primer plano: 0 = por defecto, 1..256 = índice de la paleta + 1. */
         fun fg(a: Int) = a and FG_MASK
-        fun bg(a: Int) = (a and BG_MASK) shr 5
+        fun bg(a: Int) = (a and BG_MASK) shr BG_SHIFT
         fun bold(a: Int) = a and BOLD != 0
         fun inverse(a: Int) = a and INVERSE != 0
     }

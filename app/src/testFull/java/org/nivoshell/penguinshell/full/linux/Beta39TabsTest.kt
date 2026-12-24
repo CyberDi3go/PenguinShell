@@ -38,9 +38,9 @@ class R39TabsTest {
         assertTrue(LinuxService.shouldStopSelf(false))
         assertNull(LinuxService.contentText(0, true))
         assertNull(LinuxService.contentText(0, false))
-        assertEquals("2 tabs", LinuxService.contentText(1, true))
-        assertEquals("2 tabs", LinuxService.contentText(2, false))
-        assertEquals("4 tabs", LinuxService.contentText(3, true))
+        assertEquals("2 pestañas", LinuxService.contentText(1, true))
+        assertEquals("2 pestañas", LinuxService.contentText(2, false))
+        assertEquals("4 pestañas", LinuxService.contentText(3, true))
     }
 
     @Test fun aliveCuentaLasPestanasYElServicioLoUsa() {

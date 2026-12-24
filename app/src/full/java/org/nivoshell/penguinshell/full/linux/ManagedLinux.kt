@@ -14,8 +14,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
-import java.nio.file.Files
-import java.nio.file.LinkOption
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.ScheduledFuture
@@ -142,17 +140,6 @@ class ManagedLinux(private val linuxDir: File) {
 
  /** los tres en dpkg con `install ok installed` (sin proot, sin seguir enlaces). */
         fun extrasInstalled(rootfs: File): Boolean = DpkgStatus.allInstalled(rootfs, ShellScripts.EXTRAS)
-
- /** se deja para diagnósticos. */
-        fun extrasFilesPresent(rootfs: File): Boolean {
-            fun has(rel: String) = Files.exists(File(rootfs, rel).toPath(), LinkOption.NOFOLLOW_LINKS)
-            if (!has("usr/share/bash-completion/bash_completion") || !(has("usr/bin/ps") || has("bin/ps"))) return false
-            val lib = File(rootfs, "usr/lib")
-            val arches = lib.listFiles()?.filter { Files.isDirectory(it.toPath(), LinkOption.NOFOLLOW_LINKS) }.orEmpty()
-            return arches.any { a ->
-                File(a, "perl5").listFiles()?.any { v -> Files.exists(File(v, "Term/ReadLine/Gnu.pm").toPath(), LinkOption.NOFOLLOW_LINKS) } == true
-            }
-        }
 
         fun host(raw: String?) = HostnameRule.orDefault(raw)
     }

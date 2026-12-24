@@ -23,15 +23,15 @@ object HostnameRule {
         return org.nivoshell.penguinshell.core.HostnameRule.isValid(h) && LABEL.matches(h)
     }
 
- /** Mensaje en inglés para la UI, o null si es válido. */
+ /** Mensaje para la UI, o null si es válido. */
     fun message(raw: String): String? {
         val h = normalize(raw)
         return when {
-            h.isEmpty() -> "Hostname cannot be empty."
-            h.length > MAX -> "Hostname: 63 characters at most."
-            h.startsWith("-") || h.endsWith("-") -> "Hostname cannot start or end with a hyphen."
-            !h.all { it in 'a'..'z' || it in '0'..'9' || it == '-' } -> "Hostname: only letters, digits and hyphens."
-            !isValid(h) -> "Invalid hostname."
+            h.isEmpty() -> "Escribe un nombre de equipo."
+            h.length > MAX -> "El nombre de equipo admite hasta 63 caracteres."
+            h.startsWith("-") || h.endsWith("-") -> "El nombre de equipo no puede empezar ni acabar en guion."
+            !h.all { it in 'a'..'z' || it in '0'..'9' || it == '-' } -> "El nombre de equipo solo admite letras sin tilde, números y guiones."
+            !isValid(h) -> "Nombre de equipo no válido."
             else -> null
         }
     }
@@ -53,5 +53,5 @@ object IdleMinutesRule {
     fun next(current: Int): Int = STEPS.firstOrNull { it > current } ?: STEPS.first()
 
     fun message(raw: String): String? =
-        if (parse(raw) != null) null else "Idle minutes must be a whole number from $MIN to $MAX."
+        if (parse(raw) != null) null else "Los minutos deben ser un número entero de $MIN a $MAX."
 }

@@ -93,9 +93,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Margen lateral de la 1.1.0. */
-val SideMargin = 4.dp
-
 /** Estilo base de la terminal: una sola familia monoespaciada, interlineado ~1,4 (1.3.0: según el tamaño). */
 fun terminalTextStyle(theme: TerminalTheme, fontSizeSp: Float) = TextStyle(
     color = theme.foreground,
@@ -796,7 +793,6 @@ fun TerminalContent(
 private fun BottomGap() {
     Spacer(Modifier.height(org.nivoshell.penguinshell.core.BottomInsetPolicy.gapDp().dp))
 }
-
 
 @Composable
 private fun LineRow(line: TermLine, theme: TerminalTheme, style: TextStyle, wrap: Boolean, promptColor: String = "default",

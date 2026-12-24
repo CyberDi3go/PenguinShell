@@ -141,13 +141,6 @@ data class TerminalActions(
     val onFindStep: (older: Boolean) -> Unit = {},
 )
 
-/**
- * Reservado para `TerminalViewModel.pickSuggestion`. La fila de chips ya no se pinta;
- * las apps se abren con el comando `apps`.
- */
-@Immutable
-data class SuggestionItem(val label: String, val line: String, val isApp: Boolean)
-
 object SuggestionView {
  /**
  * Predicción tras el cursor (estilo fish/zsh): lo que falta de [prediction] si empieza

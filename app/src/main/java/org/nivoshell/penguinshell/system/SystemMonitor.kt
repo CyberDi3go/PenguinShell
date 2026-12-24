@@ -98,10 +98,7 @@ data class AppSelfMetrics(
     val activeThreads: Int,
     val nativeHeapUsedBytes: Long = 0L,
     val threads: List<AppThreadInfo> = emptyList(),
-) {
-    val heapPercent: Float
-        get() = if (heapMaxBytes > 0L) (heapUsedBytes.toFloat() / heapMaxBytes * 100f).coerceIn(0f, 100f) else 0f
-}
+)
 
 /** Instantánea completa de métricas reales del dispositivo para `btop` y `htop`. */
 data class SystemSnapshot(
@@ -482,7 +479,7 @@ object SystemMonitor {
         BatteryManager.BATTERY_PLUGGED_USB -> "USB"
         BatteryManager.BATTERY_PLUGGED_WIRELESS -> "Inalámbrica"
         8 -> "Dock" // BatteryManager.BATTERY_PLUGGED_DOCK (API 33+)
-        0 -> "Battery"
+        0 -> "Batería"
         else -> null
     }
 

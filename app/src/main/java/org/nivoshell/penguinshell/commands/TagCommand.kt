@@ -17,17 +17,17 @@ class TagCommand : Command {
     override val name = "tag"
     override val aliases = listOf("tags")
     override val summary = "Agrupa apps: tag games add steam, apps @games"
-    override val usage = "tag [group [add|rm <app> | del]]"
+    override val usage = "tag [grupo [add|rm <app> | del]]"
     override val manual = """
-        |tag — app groups
+        |tag — grupos de apps
         |
-        |  tag                     list groups
-        |  tag games               apps in the group
-        |  tag games add steam     add an app (a few letters are enough)
-        |  tag games rm steam      remove it
-        |  tag games del           delete the group
-        |  apps @games             same as 'tag games'
-        |Group names: 1-24 of a-z 0-9 _ -. Saved in backups.
+        |  tag                     lista los grupos
+        |  tag games               apps del grupo
+        |  tag games add steam     añade una app (bastan unas letras)
+        |  tag games rm steam      la quita
+        |  tag games del           borra el grupo
+        |  apps @games             igual que 'tag games'
+        |Nombres de grupo: de 1 a 24 caracteres de a-z 0-9 _ -. Van en la copia de seguridad.
     """.trimMargin()
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {

@@ -247,6 +247,22 @@ class R7QaTest {
         assertTrue(text.contains("AFTER"))
     }
 
+    /** Bash answers «There are stopped jobs.» or «too many arguments» and stays: the terminal must go on. */
+    @Test fun unExitQueBashRechazaNoDejaLaTerminalMuda() {
+        val c = controller()
+        val n = startFree(c)
+        c.submit("exit 1 2")
+        c.onRaw("exit\r\nbash: exit: too many arguments\r\n\u001b]6973;$n;p;1;${b64("/home/user")}\u0007")
+        assertEquals(LinuxPhase.FREE, c.state.phase)
+        c.submit("echo sigo")
+        assertEquals("echo sigo\n", raw.writes.last())
+        c.onRaw("\u001b]6973;$n;p;0;${b64("/home/user")}\u0007")
+        c.submit("exit")
+        c.onRaw("\u001b]6973;$n;x;0\u0007")
+        c.onExit(0)
+        assertEquals(LinuxStopReason.EXIT, events.filterIsInstance<LinuxEvent.Stopped>().single().reason)
+    }
+
  /** Caso de BUILD: `grok` (127) y luego `exit` → salida pedida, sin código. */
     @Test fun grokLuegoExitEsLinuxStoppedSinCodigo() {
         val c = controller()

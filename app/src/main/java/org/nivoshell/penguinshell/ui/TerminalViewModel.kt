@@ -101,7 +101,6 @@ sealed interface Screen {
     data class Manual(val topic: String?) : Screen
     data object Palette : Screen
     data object LinuxStatus : Screen
-    data object Distros : Screen
     data object Btop : Screen
     data object Htop : Screen
     data object Cmatrix : Screen
@@ -282,7 +281,6 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-
     private val settingsHolder = MutableStateFlow<SettingsStore>(FakeSettingsStore(null))
  /** Ajustes actuales (de memoria hasta que el store real esté listo). */
     private val _settings = MutableStateFlow(TerminalSettings())
@@ -452,19 +450,6 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
             launchDesktop(false, item.target)
         }
         return null
-    }
-
-    var requestApps by mutableStateOf(false)
-    fun openApps() {
-        launchPolicy.cancel()
-        requestApps = true
-        screen = Screen.Settings
-    }
-
-    fun openHomeFolder() {
-        if (linux != null || pendingConfirm != null || linuxSetupUser != null || running || fullBackupBusy) return
-        launchPolicy.cancel()
-        launchDesktop(false, "files")
     }
 
     fun openDesktop(stop: Boolean = false) {
@@ -1910,7 +1895,6 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
     private fun appendSystem(text: String) = appendText(text, LineKind.System)
     private fun appendError(text: String) = appendText(text, LineKind.Error)
 
-
  /** 1.2.9: líneas máximas en pantalla; sigue a `settings.scrollback`. */
     private var maxLines = MAX_LINES
 
@@ -2025,7 +2009,6 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
     var pendingDistroAction by mutableStateOf<org.nivoshell.penguinshell.ui.linux.DistroAction?>(null)
         private set
 
-
  /** estado de copias de seguridad (export/import único) y diálogos. */
     var distroMessage by mutableStateOf<String?>(null)
         private set
@@ -2054,12 +2037,6 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
         distroMessage = null
         refreshNet()
         screen = Screen.LinuxStatus
-    }
-
-    fun openDistros() {
-        distroMessage = null
-        refreshNet()
-        screen = Screen.Distros
     }
 
     fun onDistroSelected(item: org.nivoshell.penguinshell.ui.linux.DistroItem) {
@@ -2433,11 +2410,6 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
         emergencyNotice = c.emergencyBack()
         noticeJob?.cancel()
         noticeJob = viewModelScope.launch { delay(3_000); emergencyNotice = null }
-    }
-
- /** Cierra la sesión desde la UI (si la hay). */
-    fun closeLinux() {
-        linux?.finish()
     }
 
     private val outputBurstLock = Any()
@@ -2898,12 +2870,6 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
- /** Desde ajustes: escribe la orden en la línea (se aplica con Intro). */
-    fun writeFromSettings(text: String) {
-        openTerminal()
-        setInput(text)
-    }
-
  /**
  * Deslizar → o TAB: escribe la predicción que se ve en gris tras el cursor (estilo fish).
  * Si esa predicción es una app, SOLO rellena el nombre exacto (nunca `open`); la app se abre con Intro.
@@ -2977,29 +2943,10 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
         setInput("")
     }
 
- /** Tocar una sugerencia: una app se abre ya; una orden solo se escribe (Intro la ejecuta). */
-    fun pickSuggestion(item: org.nivoshell.penguinshell.ui.terminal.SuggestionItem) {
-        when (val tap = org.nivoshell.penguinshell.core.GestureMap.onSuggestionTap(item.line)) {
-            is org.nivoshell.penguinshell.core.GestureMap.Tap.Run -> submit(tap.line)
-            is org.nivoshell.penguinshell.core.GestureMap.Tap.Fill -> applySuggestion(tap.line)
-        }
-    }
-
-
-
  /** Inserta texto en la línea de órdenes (desde la paleta). */
     fun insertCommand(text: String) {
         openTerminal()
         setInput(text)
-    }
-
-    fun runFromPalette(line: String) {
-        openTerminal()
-        submit(line)
-    }
-
-    fun runFavorite(fav: String) {
-        submit("open $fav")
     }
 
  // ---------------------------------------------------------------- `config` con el selector y `screenshot`
@@ -3039,14 +2986,10 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
     fun saveCapture(bitmap: android.graphics.Bitmap?) {
         if (bitmap == null) return appendError("screenshot: no se pudo copiar la pantalla.")
         viewModelScope.launch {
-            val name = withContext(Dispatchers.IO) {
-                try {
-                    runCatching { org.nivoshell.penguinshell.data.ConfigIo.savePicture(getApplication(), bitmap) }.getOrNull()
-                } finally {
-                    bitmap.recycle()
-                }
+            val saved = withContext(Dispatchers.IO) {
+                org.nivoshell.penguinshell.ui.desktop.DesktopPicture.save(getApplication(), bitmap, "Penguin Shell").also { bitmap.recycle() }
             }
-            if (name != null) appendSystem("Imagen guardada en Imágenes/$name") else appendError("screenshot: no se pudo guardar la imagen.")
+            if (saved) appendSystem("Imagen guardada en Imágenes, carpeta Penguin Shell") else appendError("screenshot: no se pudo guardar la imagen.")
             followTick++
         }
     }
@@ -3077,7 +3020,6 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
         dismissDanger()
         dismissDistroAction()
         if (pendingBackupImportName != null) dismissBackupImport()
-        requestApps = false
         if (search != null) cancelSearch()
         closePanels()
         ctrlArmed = false

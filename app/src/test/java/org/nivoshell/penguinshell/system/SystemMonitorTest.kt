@@ -113,7 +113,7 @@ class SystemMonitorTest {
         assertEquals("AC", SystemMonitor.mapBatteryPlugged(BatteryManager.BATTERY_PLUGGED_AC))
         assertEquals("USB", SystemMonitor.mapBatteryPlugged(BatteryManager.BATTERY_PLUGGED_USB))
         assertEquals("Inalámbrica", SystemMonitor.mapBatteryPlugged(BatteryManager.BATTERY_PLUGGED_WIRELESS))
-        assertEquals("Battery", SystemMonitor.mapBatteryPlugged(0))
+        assertEquals("Batería", SystemMonitor.mapBatteryPlugged(0))
         assertNull(SystemMonitor.mapBatteryPlugged(-1))
     }
 

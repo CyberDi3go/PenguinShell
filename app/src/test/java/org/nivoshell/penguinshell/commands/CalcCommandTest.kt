@@ -33,6 +33,14 @@ class CalcCommandTest {
         assertEquals(3.0, eval("abs(-3)"), 1e-9)
     }
 
+    @Test fun losNumerosEnormesConservanSuExponente() {
+        assertEquals("1e+20", CalcCommand.format(eval("10^20")))
+        assertEquals("1.2676506e+30", CalcCommand.format(eval("2^100")))
+        assertEquals("1e+20", CalcCommand.format(eval("round(10^20)")))
+        assertEquals("1.5e-10", CalcCommand.format(eval("1,5 / 10^10")))
+        assertEquals("0.5", CalcCommand.format(eval("1/2")))
+    }
+
     @Test fun divisionPorCero() {
         assertEquals("división por cero", err("1/0"))
         assertEquals("división por cero", err("8 % 0"))

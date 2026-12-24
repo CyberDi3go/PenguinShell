@@ -44,7 +44,7 @@ class TerminalOutputTest {
             "2147483647;2147483648;00000000000000000000000000031", ";".repeat(64),
         )) {
             parser.parse(raw, if (raw.startsWith('?')) 1 else 0)
-            val expected = raw.removePrefix("?").split(';').map { (it.toIntOrNull() ?: 0).coerceIn(0, 9999) }
+            val expected = raw.removePrefix("?").split(';', ':').map { (it.toIntOrNull() ?: 0).coerceIn(0, 9999) }
             assertEquals(expected, List(parser.size) { parser[it] })
             assertEquals(0, parser[parser.size])
         }

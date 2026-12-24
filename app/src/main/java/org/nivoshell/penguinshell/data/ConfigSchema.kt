@@ -92,7 +92,7 @@ object ConfigSchema {
         Key("battery", "on|off", "batería en la barra superior", { b(it.showBattery) },
             ::onOff, { s, v -> s.copy(showBattery = v == "on") }),
  // 1.1.0: sin lector de notificaciones (Play Protect bloqueó la 1.0.0). Solo admite «off».
-        Key("notifications", "off", "no disponible en esta versión (volverá en la 2.0)", { "off" },
+        Key("notifications", "off", "el launcher no lee las notificaciones de Android", { "off" },
             { v -> onOff(v)?.takeIf { it == "off" } }, { s, _ -> s.copy(showNotifications = false) }),
         Key("wrap", "on|off", "ajusta las líneas largas (off = desplazamiento horizontal)", { b(it.wrap) },
             ::onOff, { s, v -> s.copy(wrap = v == "on") }),

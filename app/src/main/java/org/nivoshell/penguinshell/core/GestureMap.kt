@@ -88,9 +88,6 @@ object GestureMap {
         "help start: primeros pasos · help gestures: todos los gestos",
     )
 
- /** Pista tenue en la línea vacía (se apaga con `set hint off`). */
-    const val EMPTY_LINE_HINT = "" // 1.1.0: la línea vacía solo muestra prompt y cursor
-
     fun forAction(action: Action): List<Gesture> = Gesture.values().filter { it.action == action }
 
  // --- Toque en una sugerencia ---
