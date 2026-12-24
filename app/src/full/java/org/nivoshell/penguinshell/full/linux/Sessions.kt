@@ -95,6 +95,7 @@ class ProotShellSession(
     override fun write(text: String) {
         if (text.isEmpty() || !isRunning.value) return
         onInput?.invoke()
+        if ('\r' in text || '\n' in text) GuestProc.touch()
         runCatching { writer.execute { session.write(text) } }
     }
 
@@ -106,6 +107,7 @@ class ProotShellSession(
     override fun writeBytes(bytes: ByteArray) {
         if (bytes.isEmpty() || !isRunning.value) return
         onInput?.invoke()
+        if (bytes.any { it == '\r'.code.toByte() || it == '\n'.code.toByte() }) GuestProc.touch()
         val copy = bytes.copyOf()
         val ok = runCatching { writer.execute { try { session.writeBytes(copy) } finally { copy.fill(0) } } }.isSuccess
         if (!ok) copy.fill(0)

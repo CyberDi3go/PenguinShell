@@ -16,21 +16,6 @@ class R37CoreTest {
     private fun src(rel: String) = File("src/main/java/org/nivoshell/penguinshell/$rel").readText()
     private fun full(rel: String) = File("src/full/java/org/nivoshell/penguinshell/$rel")
 
-    @Test fun elPromptSubeALaVezQueSeDesvaneceElHistorial() {
- // A mitad de la animación ya ha subido la mitad del camino.
-        assertEquals(400f, ClearFx.promptShiftPx(900, 100, 0.5f), 0.01f)
- // Con la lista ya vacía (altura real = vacía) no queda desplazamiento: sin salto al vaciar.
-        assertEquals(0f, ClearFx.promptShiftPx(100, 100, 1f), 0.01f)
-        assertEquals(0f, ClearFx.promptShiftPx(0, 0, 1f), 0.01f)
-        assertEquals(0f, ClearFx.promptShiftPx(900, 100, 0f), 0.01f)
- // La parte visible acaba antes que el vaciado real: ningún fotograma con estado intermedio.
-        assertTrue(ClearFx.SLIDE_MS < ClearFx.MS)
-        val ts = src("ui/terminal/TerminalScreen.kt")
-        assertTrue(ts.contains("promptSlide"))
-        assertTrue(ts.contains(".then(promptSlide)"))
-        assertTrue(ts.contains("ClearFx.SLIDE_MS"))
-    }
-
     @Test fun visibilidadRealDelTecladoEnTodoElTerminal() {
         val ts = src("ui/terminal/TerminalScreen.kt")
         assertFalse(ts.contains("rememberUpdatedState(WindowInsets.ime.getBottom(LocalDensity.current) > 0)"))
@@ -90,34 +75,11 @@ class R37CoreTest {
     }
 
  // ---- fase 2: animaciones
-    @Test fun autocompletadoConBarridoYFundido() {
-        assertTrue(AcceptFx.MS in 180..260)
-        assertEquals(0f, AcceptFx.sweepFront(10f, 100f, 20f, 0f) - 10f, 0.001f)
-        assertTrue(AcceptFx.sweepFront(10f, 100f, 20f, 1f) - 20f >= 110f) // al final el tramo queda descubierto
-        val il = src("ui/terminal/InputLine.kt")
-        assertTrue(il.contains("Brush.horizontalGradient") && il.contains("AcceptFx.EASING"))
-    }
-
-    @Test fun cursorConFundidoYSinRecomponer() {
-        assertTrue(CursorBlink.fadeOutMs() in 150..300 && CursorBlink.fadeInMs() in 150..300)
-        assertTrue(CursorBlink.HOLD_ON_MS < CursorBlink.OFF_AT_MS && CursorBlink.OFF_AT_MS < CursorBlink.HOLD_OFF_MS && CursorBlink.HOLD_OFF_MS < CursorBlink.PERIOD_MS)
-        val il = src("ui/terminal/InputLine.kt")
-        assertTrue(il.contains("alpha = blinkState.value")) // leído en drawWithContent
-        assertFalse(il.contains("label = \"blink\",\n        ).value"))
-    }
-
     @Test fun temaConFundidoCruzadoEnFaseDeDibujo() {
         val app = src("ui/TerminalApp.kt")
         assertTrue(app.contains("drawRect(themeBg.value, alpha = v)"))
         assertTrue(app.contains("drawBehind { drawRect(color.value) }"))
         assertTrue(ThemeFx.VEIL_MS in 200..400 && ThemeFx.VEIL_START in 0.5f..1f)
-    }
-
-    @Test fun salidaNuevaConMicroFundido() {
-        assertTrue(OutputFx.MS in 120..240)
-        assertEquals(OutputFx.RISE_DP, OutputFx.riseDp(0f), 0.001f)
-        assertEquals(0f, OutputFx.riseDp(1f), 0.001f)
-        assertTrue(src("ui/terminal/TerminalScreen.kt").contains("OutputFx.riseDp(a)"))
     }
 
  // ---- fase 3: temas
@@ -133,7 +95,6 @@ class R37CoreTest {
  // Migración: renombrados a su nombre nuevo; retirados al de por defecto; ninguno se muestra.
         assertEquals("carbon", t.byId("minimal").id); assertEquals("amber-crt", t.byId("amber").id); assertEquals("green-crt", t.byId("phosphor").id)
         for (old in t.RETIRED_IDS) { assertEquals(old, t.DEFAULT_ID, t.byId(old).id); assertFalse(old, old in t.ids) }
-        assertTrue(CursorBlink.glows(0f)); assertFalse(CursorBlink.glows(0.5f))
     }
 
  // ---- fase 4: Linux como PC

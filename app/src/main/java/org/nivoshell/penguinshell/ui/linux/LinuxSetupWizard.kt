@@ -5,6 +5,8 @@
  */
 package org.nivoshell.penguinshell.ui.linux
 
+import org.nivoshell.penguinshell.ui.components.staysInView
+import org.nivoshell.penguinshell.ui.components.clearOfKeyboard
 import org.nivoshell.penguinshell.ui.LauncherBackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -84,6 +86,7 @@ fun LinuxSetupWizard(
         Modifier.fillMaxSize()
             .background(Color(0xff050b16).copy(alpha = .94f))
             .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false).consume() } }
+            .clearOfKeyboard()
             .semantics { paneTitle = "Cuenta de Debian" },
         contentAlignment = Alignment.Center,
     ) {
@@ -104,9 +107,14 @@ fun LinuxSetupWizard(
                 .padding(horizontal = 12.dp, vertical = if (compact) 4.dp else 12.dp)
                 .clip(shape).background(glass)
                 .border(1.dp, action.copy(alpha = .24f), shape)
-                .verticalScroll(rememberScrollState()).padding(inset),
+                .padding(inset),
             verticalArrangement = Arrangement.spacedBy(gap),
         ) {
+          // Solo se desplazan los campos: el aviso y los botones están siempre a la vista.
+          Column(
+            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(gap),
+          ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 BasicText(
                     "Crear cuenta de Debian",
@@ -167,6 +175,7 @@ fun LinuxSetupWizard(
                     )
                 }
             }
+          }
             val hint = if (!nameOk) {
                 "Elige un usuario válido, por ejemplo, user1."
             } else setupMessage(message)
@@ -198,7 +207,7 @@ private fun setupMessage(message: String?): String? = when (message) {
 private fun FieldBox(
     modifier: Modifier, label: String, labelStyle: TextStyle, error: Boolean = false, content: @Composable () -> Unit,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    Column(modifier.staysInView(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         BasicText(label, style = labelStyle.copy(fontWeight = FontWeight.Medium))
         val shape = RoundedCornerShape(16.dp)
         Box(

@@ -89,7 +89,11 @@ import org.nivoshell.penguinshell.commands.Base64Command
 
 /** Registra todos los comandos (fase 1 Android + fase 2 útiles y personalización). */
 object CommandsBootstrap {
-    fun buildRegistry(): CommandRegistry {
+    /** El registro de esta edición: en la completa, lo que existe en Linux lo ejecuta Debian. */
+    fun appRegistry(): CommandRegistry = buildRegistry(RealLinux.ACTIVE)
+
+    /** Con [realLinux] no queda ninguna orden que imite a un programa de Linux (ver [RealLinux]). */
+    fun buildRegistry(realLinux: Boolean = false): CommandRegistry {
         val r = CommandRegistry()
         r.register(HomeCommand())
         r.register(HelpCommand())
@@ -179,11 +183,14 @@ object CommandsBootstrap {
         r.register(org.nivoshell.penguinshell.commands.ServersCommand())
         r.register(org.nivoshell.penguinshell.commands.SnippetsCommand())
         r.register(org.nivoshell.penguinshell.commands.NetCommand())
+        r.register(org.nivoshell.penguinshell.commands.FindOutputCommand())
+        r.register(org.nivoshell.penguinshell.commands.CopyOutputCommand())
  // órdenes del flavor (full: `linux*`). Sin flavor que lo aporte, `linux` solo avisa.
         CommandExtensions.commands().forEach { r.register(it) }
         if (r.find(LinuxUnavailableCommand.NAME) == null) r.register(LinuxUnavailableCommand())
  // `fastfetch-android` (y el resto de internos solapados) apunta al comando del launcher.
-        LineRouter.LINUX_OVERLAP.forEach { name -> LineRouter.androidAlias(name)?.let { r.addAlias(it, name) } }
+        if (realLinux) RealLinux.IMITATIONS.forEach { r.remove(it) }
+        else LineRouter.LINUX_OVERLAP.forEach { name -> LineRouter.androidAlias(name)?.let { r.addAlias(it, name) } }
  // Solo debug: nunca en release (GROK).
         if (BuildConfig.DEBUG) {
             r.register(CrashTestCommand())

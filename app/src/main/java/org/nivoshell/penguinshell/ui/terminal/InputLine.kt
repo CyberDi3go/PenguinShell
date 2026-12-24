@@ -5,10 +5,6 @@
  */
 package org.nivoshell.penguinshell.ui.terminal
 
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.keyframes
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -37,7 +33,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -196,30 +191,18 @@ private fun InputLineBody(
     // Medir juntas una celda de texto y otra de cursor evita redondearlas dos veces.
     val inputRoom = remember(measurer, style) { measurer.measure("MM", style, softWrap = false).size }
     val charWidth = (inputRoom.width / 2f).coerceAtLeast(1f)
- // parpadeo con fundido suave (curva, no encendido/apagado) y leído SOLO en la fase de dibujo:
- // el estado no se lee al componer, así que el parpadeo no recompone la línea en cada fotograma.
-    val blinkState: androidx.compose.runtime.State<Float> = if (
-        blinkCursor && focused && state.input.selection.collapsed && !useEditorCursor &&
+ // parpadeo encendido/apagado, como en una terminal: dos dibujos por segundo y ninguna recomposición
+ // (el estado solo se lee al dibujar).
+    val blinkOn = remember { androidx.compose.runtime.mutableStateOf(true) }
+    val blinking = blinkCursor && focused && state.input.selection.collapsed && !useEditorCursor &&
         !state.running && state.vtScreen == null && org.nivoshell.penguinshell.ui.LocalAnimationsEnabled.current
-    ) {
-        val transition = rememberInfiniteTransition(label = "cursor")
-        transition.animateFloat(
-            initialValue = 1f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                keyframes {
-                    durationMillis = org.nivoshell.penguinshell.core.CursorBlink.PERIOD_MS
-                    1f at 0
-                    1f at org.nivoshell.penguinshell.core.CursorBlink.HOLD_ON_MS using org.nivoshell.penguinshell.core.CursorBlink.FADE
-                    0f at org.nivoshell.penguinshell.core.CursorBlink.OFF_AT_MS
-                    0f at org.nivoshell.penguinshell.core.CursorBlink.HOLD_OFF_MS using org.nivoshell.penguinshell.core.CursorBlink.FADE
-                    1f at org.nivoshell.penguinshell.core.CursorBlink.PERIOD_MS
-                },
-            ),
-            label = "blink",
-        )
-    } else {
-        remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
+    androidx.compose.runtime.LaunchedEffect(blinking, state.input) {
+        // Al escribir, el cursor se queda fijo.
+        blinkOn.value = true
+        while (blinking) {
+            kotlinx.coroutines.delay(BLINK_MS)
+            blinkOn.value = !blinkOn.value
+        }
     }
 
     val prevLabel = stringResource(R.string.history_prev)
@@ -248,24 +231,6 @@ private fun InputLineBody(
     }
  // contraseña (eco apagado en la sesión Linux): puntos y sin predicción.
     val password = state.password
- // lo autocompletado entra con un velo que se desvanece (fase de dibujo, sin recomponer). Sin animar
- // con `set anim off` o con las animaciones del sistema apagadas.
-    val fxAnim = org.nivoshell.penguinshell.ui.LocalAnimationsEnabled.current
-    val acceptVeil = remember { androidx.compose.animation.core.Animatable(0f) }
-    androidx.compose.runtime.LaunchedEffect(state.acceptTick, fxAnim) {
- // si se apagan las animaciones a mitad, el velo no se queda.
-        if (!fxAnim) { acceptVeil.snapTo(0f); return@LaunchedEffect }
-        if (state.acceptTick == 0) return@LaunchedEffect
- // acceptVeil = 1 - progreso. Barrido de izquierda a derecha + fundido, curva enfática.
-        acceptVeil.snapTo(1f)
-        acceptVeil.animateTo(
-            0f,
-            androidx.compose.animation.core.tween(
-                org.nivoshell.penguinshell.core.AcceptFx.durationMs(true),
-                easing = org.nivoshell.penguinshell.core.AcceptFx.EASING,
-            ),
-        )
-    }
     val transformation = remember(ghost, ghostColor, password) {
         if (password) PasswordVisualTransformation() else GhostTransformation(ghost, ghostColor)
     }
@@ -280,20 +245,10 @@ private fun InputLineBody(
         if (sessionMode && !hideLine) SentinelTransformation(transformation) else transformation
     }
 
- // rebote en el tope del historial (nada con `set anim off`).
-    val bounce = remember { androidx.compose.animation.core.Animatable(0f) }
-    androidx.compose.runtime.LaunchedEffect(state.edgeBounce) {
-        if (state.edgeBounce == 0 || !fxAnim) return@LaunchedEffect
-        bounce.snapTo(org.nivoshell.penguinshell.core.LineFx.bounceDp(state.edgeBounceUp, true))
-        bounce.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 900f))
-    }
     CommandRow(
         inputRoomPx = inputRoom.width,
         lineHeightPx = inputRoom.height,
         modifier = modifier
-            .graphicsLayer {
-                translationY = bounce.value * density
-            }
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .padding(top = 2.dp, bottom = 8.dp)
@@ -542,6 +497,7 @@ private fun InputLineBody(
                             e.key == Key.DirectionUp -> { if (down) a.onHistoryPrev(); true }
                             e.key == Key.DirectionDown -> { if (down) a.onHistoryNext(); true }
  // Ctrl+letra al pty en TUI (nano: ^X=0x18, ^C=0x03) antes de Cortar/Ctrl+L local.
+                            e.isCtrlPressed && e.isShiftPressed && e.key == Key.F -> { if (down) actions.onFind(""); true }
                             e.isCtrlPressed -> {
                                 val letter = ctrlLetterKey(e.key)
                                 if (letter == null) false
@@ -576,31 +532,6 @@ private fun InputLineBody(
                         drawContent()
                         val l = layout ?: return@drawWithContent
                         if (useEditorCursor) return@drawWithContent
- // velo sobre el tramo recién completado (índices del texto visible).
-                        val veil = acceptVeil.value
-                        if (veil > 0f && org.nivoshell.penguinshell.core.AcceptFx.applies(state.acceptFrom, state.input.text.length, password)) {
-                            val end = minOf(state.input.text.length, l.layoutInput.text.length)
-                            if (state.acceptFrom in 0 until end) {
-                                runCatching { l.getPathForRange(state.acceptFrom, end) }.getOrNull()?.let { path ->
- // barrido suave (frente con degradado) que descubre los caracteres
- // de izquierda a derecha mientras el velo se desvanece. Solo dibujo.
-                                    val p = 1f - veil
-                                    val b = path.getBounds()
-                                    val soft = maxOf(charWidth * 2f, b.width * org.nivoshell.penguinshell.core.AcceptFx.SOFT)
-                                    val front = org.nivoshell.penguinshell.core.AcceptFx.sweepFront(b.left, b.width, soft, p)
-                                    drawPath(
-                                        path,
-                                        androidx.compose.ui.graphics.Brush.horizontalGradient(
-                                            0f to theme.background.copy(alpha = 0f),
-                                            1f to theme.background,
-                                            startX = front - soft,
-                                            endX = front,
-                                        ),
-                                        alpha = org.nivoshell.penguinshell.core.AcceptFx.veilAlpha(p),
-                                    )
-                                }
-                            }
-                        }
                         val tf = state.input
                         if (!tf.selection.collapsed) return@drawWithContent
                         val offset = tf.selection.end.coerceIn(0, tf.text.length)
@@ -615,23 +546,20 @@ private fun InputLineBody(
                         val w = PromptEditing.cursorWidth(left, glyph?.width ?: charWidth, size.width, 2.dp.toPx())
                         val cursorX = left.coerceIn(0f, size.width - w)
                         if (focused || !blinkCursor) {
- // halo sutil del cursor en los temas de fondo negro puro (OLED), con el mismo
- // fundido del parpadeo. Un rectángulo redondeado translúcido: sin blur ni sombras.
-                            if (org.nivoshell.penguinshell.core.CursorBlink.glows(theme.background.luminance())) {
-                                val g = org.nivoshell.penguinshell.core.CursorBlink.GLOW_DP * density
-                                drawRoundRect(
+                            val thin = 2.dp.toPx()
+                            if (state.cursorStyle == "bar" || state.cursorStyle == "underline") {
+                                val bar = state.cursorStyle == "bar"
+                                drawRect(
                                     color = theme.cursor,
-                                    topLeft = Offset(cursorX - g, rect.top - g),
-                                    size = Size(w + 2 * g, h + 2 * g),
-                                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(g * 1.5f),
-                                    alpha = org.nivoshell.penguinshell.core.CursorBlink.GLOW_ALPHA * blinkState.value,
+                                    topLeft = if (bar) Offset(cursorX, rect.top) else Offset(cursorX, rect.top + h - thin),
+                                    size = if (bar) Size(thin, h) else Size(w, thin),
+                                    alpha = if (blinkOn.value) 1f else 0f,
                                 )
-                            }
-                            drawRect(
+                            } else drawRect(
                                 color = theme.cursor,
                                 topLeft = Offset(cursorX, rect.top),
                                 size = Size(w, h),
-                                alpha = blinkState.value,
+                                alpha = if (blinkOn.value) 1f else 0f,
  // Oscuro: Difference invierte la letra. Claro: Multiply deja la letra oscura.
                                 blendMode = if (theme.background.luminance() < 0.5f) {
                                     androidx.compose.ui.graphics.BlendMode.Difference
@@ -829,3 +757,6 @@ internal fun ctrlLetterKey(key: Key): Char? = when (key) {
     Key.Y -> 'y'; Key.Z -> 'z'
     else -> null
 }
+
+/** Medio ciclo del parpadeo del cursor. */
+private const val BLINK_MS = 530L

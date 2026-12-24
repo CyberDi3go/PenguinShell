@@ -53,6 +53,12 @@ object LineRouter {
         val isExactApp: (String) -> Boolean = { false },
  /** hay sesión de Linux abierta o arrancando (no hace falta despertar proot). */
         val linuxRunning: Boolean = false,
+        /** Edición completa: lo que existe en Linux lo ejecuta Debian (ver [RealLinux]). */
+        val realLinux: Boolean = false,
+        /** Texto de un alias guardado en el launcher, o null. */
+        val launcherAlias: (String) -> String? = { null },
+        /** La palabra se parece a una orden del launcher (`setings`): se sugiere sin despertar Debian. */
+        val looksLikeLauncher: (String) -> Boolean = { false },
     )
 
     const val NOT_INSTALLED = "Linux no está instalado. Escribe 'linux install debian'."
@@ -62,6 +68,9 @@ object LineRouter {
  /** Subórdenes propias de `linux`; cualquier otra palabra tras `linux` se ejecuta en Linux. */
  // `linux passwd` (recuperar la contraseña, con Linux parado); el `passwd` normal sigue en bash.
     val LINUX_SUBCOMMANDS = setOf("install", "reset", "reinstall", "remove", "log", "red", "net", "distro", "passwd", "setup", "limits", "legacy")
+
+    /** `linux red` y `linux red on|off` son el interruptor; `linux red ejemplo.com`, la orden de Debian. */
+    private val NET_SWITCH = Regex("red(\\s+(on|off|si|sí|no|estado|status))?", RegexOption.IGNORE_CASE)
 
  /** `su` en cualquiera de sus formas sin usuario (root) o `sudo -i`: se traduce a [ROOT_COMMAND]. */
     fun rootSwitch(command: String): Boolean {
@@ -83,11 +92,15 @@ object LineRouter {
     }
 
  /** Reparto [line] es lo que tecleó el usuario. */
-    fun decide(line: String, ctx: Context): Route {
+    fun decide(line: String, ctx: Context): Route = decide(line, ctx, emptySet())
+
+    private fun decide(line: String, ctx: Context, expanded: Set<String>): Route {
         val t = line.trim()
         if (t.isEmpty()) return Route(Target.LAUNCHER, t)
  // 1. Prefijos explícitos.
         if (t.startsWith("!")) {
+            // `!42`: la orden 42 de `history`, que en la edición completa es el historial de bash.
+            if (ctx.realLinux && t.length > 1 && t[1].isDigit()) return linuxRoute(t, ctx)
             val cmd = t.substring(1).trimStart()
             return if (cmd.isEmpty()) Route(Target.LAUNCHER, t) else linuxRoute(cmd, ctx)
         }
@@ -97,11 +110,27 @@ object LineRouter {
         }
         val first = t.substringBefore(' ').substringBefore('\t')
         val rest = t.substring(first.length).trimStart()
+        if (ctx.realLinux) {
+            // Un alias guardado vale igual para las dos partes: se amplía y se vuelve a decidir.
+            if (first !in expanded && expanded.size < LineParser.MAX_ALIAS_DEPTH && !ctx.isLauncherCommand(first)) {
+                ctx.launcherAlias(first)?.takeIf { it.isNotBlank() }?.let { body ->
+                    val r = decide(RealLinux.expandAlias(body, rest), ctx, expanded + first)
+                    if (r.target != Target.UNKNOWN) return if (r.target == Target.LAUNCHER) r.copy(command = t) else r
+                }
+            }
+            // `lsapps | grep maps`: una orden del launcher dentro de una línea de shell la une bash, con
+            // los programas reales a la derecha. Una cadena solo de órdenes propias no arranca Debian.
+            if (ctx.linux == Linux.INSTALLED && first in RealLinux.BRIDGED && RealLinux.shellSyntax(t) &&
+                !RealLinux.launcherOnlyChain(t, ctx.isLauncherCommand)) return linuxRoute(t, ctx)
+        }
         if (first == "open") return Route(Target.LAUNCHER, t)
         if (first.equals("linux", ignoreCase = true) && rest.isNotEmpty()) {
             val sub = rest.substringBefore(' ').lowercase()
-            return if (sub in LINUX_SUBCOMMANDS) Route(Target.LAUNCHER, t) else linuxRoute(rest, ctx)
+            val query = ctx.realLinux && sub == "red" && !NET_SWITCH.matches(rest.trim())
+            return if (sub in LINUX_SUBCOMMANDS && !query) Route(Target.LAUNCHER, t) else linuxRoute(rest, ctx)
         }
+        if (ctx.realLinux && ctx.linux != Linux.UNAVAILABLE && ctx.isLauncherCommand(first) &&
+            !RealLinux.launcherOwns(first, rest, ctx)) return linuxRoute(t, ctx)
         if ((ctx.rootShell || ctx.userShell) && (first == "exit" || first == "logout")) return Route(Target.LINUX, t)
  // con Linux parado, `clear` a secas lo limpia el launcher (mismo efecto, sin despertar
  // proot solo para borrar la pantalla). Con Linux en marcha sigue yendo a la distro.
@@ -116,7 +145,8 @@ object LineRouter {
         run {
             val plain = t.replace("\\", "").trim()
             if (plain.isNotEmpty() && plain.none { it.isWhitespace() } &&
-                plain.lowercase(java.util.Locale.ROOT) in LINUX_COMMON) return linuxRoute(t, ctx)
+                isCommonName(plain) && !(ctx.realLinux && ctx.isLauncherCommand(plain)) &&
+                (plain.lowercase(java.util.Locale.ROOT) in LINUX_COMMON || !ctx.isLauncherCommand(plain))) return linuxRoute(t, ctx)
         }
  // `fastfetch-android` (y el resto de internos) siempre van al launcher.
         androidBase(first)?.let { base ->
@@ -137,7 +167,7 @@ object LineRouter {
  // «Firefox» hacen lo mismo. Para el programa de Linux: `!firefox` o `linux firefox`.
         if (isLinuxName(first, ctx.hasGuestCommand)) {
  // solo la línea SIN argumentos (`foo bar` con `foo` en el PATH sigue siendo Linux).
-            if (t.none { it.isWhitespace() } && first !in LINUX_COMMON && first[0] != '.' && first[0] != '/' && first[0] != '~' && ctx.isExactApp(t)) {
+            if (t.none { it.isWhitespace() } && !isCommonName(first) && first[0] != '.' && first[0] != '/' && first[0] != '~' && ctx.isExactApp(t)) {
                 return Route(Target.APP, "open ${AppMatcher.quoteArg(t)}")
             }
             return linuxRoute(t, ctx)
@@ -156,6 +186,9 @@ object LineRouter {
         if (!hasArgs && !pathLike(t) && ctx.isApp(t)) return Route(Target.APP, "open ${AppMatcher.quoteArg(t)}")
  // 5. Con argumentos y sin nada que la reclame: a Linux (bash dirá «command not found» si no existe).
         if (hasArgs && !pathLike(t)) return linuxRoute(t, ctx)
+        // Una palabra suelta puede ser un alias o una función de bash, o un programa que aún no está:
+        // lo decide Debian, que ofrece instalarlo.
+        if (ctx.realLinux && ctx.linux == Linux.INSTALLED && !pathLike(t) && !ctx.looksLikeLauncher(first)) return linuxRoute(t, ctx)
         return Route(Target.UNKNOWN, t)
     }
 
@@ -186,7 +219,8 @@ object LineRouter {
  // Una sola palabra de LINUX_COMMON (`nano`, `vim`, `sudo`, `rm`, `ssh`…) va a Linux,
  // aunque exista una app con ese nombre. Varias palabras (`ps app`) o una palabra
  // compacta que no esté en la lista (`psapp`) sí abren la app. Para forzarla: `open` o `@`.
-        if (plain.none { it.isWhitespace() } && word.lowercase(java.util.Locale.ROOT) in LINUX_COMMON) return null
+        if (plain.none { it.isWhitespace() } && isCommonName(word) &&
+            word.lowercase(java.util.Locale.ROOT) !in RealLinux.ALSO_APP_NAMES) return null
         return plain.takeIf { ctx.isExactApp(it) }
     }
 
@@ -233,8 +267,14 @@ object LineRouter {
 
  /** Paso 3 sin estado: caché del PATH, [LINUX_COMMON] o ruta. */
     fun isLinuxName(first: String, hasGuestCommand: (String) -> Boolean): Boolean =
-        first in LINUX_COMMON || first.startsWith("./") || first.startsWith("/") || first.startsWith("~/") ||
+        isCommonName(first) || first.startsWith("./") || first.startsWith("/") || first.startsWith("~/") ||
             hasGuestCommand(first)
+
+    /** Nombre conocido de Linux, esté o no instalado. */
+    fun isCommonName(name: String): Boolean {
+        val n = name.lowercase(java.util.Locale.ROOT)
+        return n in LINUX_COMMON || n in RealLinux.PROGRAMS
+    }
 
  /**
  * órdenes típicas de Linux que van siempre a la distro aunque aún no esté instalada
@@ -246,7 +286,7 @@ object LineRouter {
         "ssh", "scp", "make", "gcc", "man", "grep", "cat", "chmod", "mkdir", "rm", "cp", "mv",
     )
 
-    fun route(line: String, isLauncherCommand: (String) -> Boolean, hasGuestCommand: (String) -> Boolean): Route {
+    fun route(line: String, isLauncherCommand: (String) -> Boolean, hasGuestCommand: (String) -> Boolean, realLinux: Boolean = false): Route {
         val t = line.trim()
         if (t.isEmpty()) return Route(Target.LAUNCHER, t)
         if (t.startsWith("!")) return Route(Target.LINUX, t.substring(1).trimStart())
@@ -257,8 +297,11 @@ object LineRouter {
             return if (sub in LINUX_SUBCOMMANDS) Route(Target.LAUNCHER, t) else Route(Target.LINUX, rest)
         }
  // Si hay choque de nombres, gana el launcher.
-        if (isLauncherCommand(first)) return Route(Target.LAUNCHER, t)
-        if (hasGuestCommand(first) || first in LINUX_COMMON || first.startsWith("./") || first.startsWith("/") || first.startsWith("~/")) {
+        if (isLauncherCommand(first)) {
+            val linux = realLinux && !RealLinux.launcherOwns(first, rest, Context(isLauncherCommand, hasGuestCommand))
+            return Route(if (linux) Target.LINUX else Target.LAUNCHER, t)
+        }
+        if (hasGuestCommand(first) || isCommonName(first) || first.startsWith("./") || first.startsWith("/") || first.startsWith("~/")) {
             return Route(Target.LINUX, t)
         }
         return Route(Target.UNKNOWN, t)
