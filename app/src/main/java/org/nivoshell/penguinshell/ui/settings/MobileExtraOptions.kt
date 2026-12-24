@@ -18,23 +18,21 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.nivoshell.penguinshell.api.TerminalSettings
-import org.nivoshell.penguinshell.data.ConfigSchema
 import org.nivoshell.penguinshell.ui.TerminalViewModel
 
-/** App drawer: balls or names, and the letters at its side. */
+/** App drawer: a grid with names or floating pages, and the letters at its side. */
 @Composable
 internal fun MobileDrawerOptions(vm: TerminalViewModel, s: TerminalSettings) {
     SectionTitle("Cajón de aplicaciones")
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        listOf("Bolitas", "Con nombres").forEachIndexed { i, title ->
-            val style = ConfigSchema.DRAWER_STYLES[i]
+        listOf("names" to "Ordenado", "balls" to "Flotante").forEach { (style, title) ->
             DrawerTile(title, style == "names", s.mobileDrawerStyle == style, s.mobileLetterRail, Modifier.weight(1f).fillMaxHeight()) {
                 vm.updateSettings { it.copy(mobileDrawerStyle = style) }
             }
         }
     }
-    Type(if (s.mobileDrawerStyle == "names") "Una cuadrícula ordenada con el nombre de cada app y tus grupos arriba."
-        else "Todas las apps flotan como en el inicio.", 13, GlassInk.soft)
+    Type(if (s.mobileDrawerStyle == "names") "Una cuadrícula amplia con el nombre de cada app y tus grupos arriba."
+        else "Las apps flotan repartidas en páginas. Desliza de lado para pasar de una a otra.", 13, GlassInk.soft)
     Toggle("Letras para saltar", s.mobileLetterRail, "Desliza el dedo por el borde derecho del cajón para ir a una letra.") { on ->
         vm.updateSettings { it.copy(mobileLetterRail = on) }
     }

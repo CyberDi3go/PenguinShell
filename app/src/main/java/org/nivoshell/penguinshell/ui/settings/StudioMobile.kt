@@ -49,7 +49,7 @@ internal fun MobilePage(
 @Composable
 private fun Sample(s: TerminalSettings, sizing: Int? = null) = MobilePreview(s.mobileIconSize, s.mobileGravity, sizing,
     intensity = s.mobileIntensity, pauseOnSaver = s.mobilePauseOnSaver, reduceFps = s.mobileReduceFps,
-    elasticity = s.mobileElasticity)
+    elasticity = s.mobileElasticity, lively = s.mobileLively)
 
 /** The two saved keys stay as they are, so older backups and commands keep working. */
 internal enum class SaverMotion(val title: String, val pause: Boolean, val reduce: Boolean) {
@@ -81,10 +81,17 @@ private fun MotionCards(vm: TerminalViewModel, s: TerminalSettings) {
             if (s.mobileElasticity == 0) "Rígidos." else "Cuánto se aplastan contra los bordes.") { amount ->
             vm.updateSettings { it.copy(mobileElasticity = amount) }
         }
+        Toggle("Sonido al chocar", s.mobileCollisionSound, "Un golpe suave. Suena más cuanto más fuerte chocan.") { on ->
+            vm.updateSettings { it.copy(mobileCollisionSound = on) }
+        }
         Toggle("Vibración al chocar", s.mobileCollisionHaptics) { on -> vm.updateSettings { it.copy(mobileCollisionHaptics = on) } }
     }
     Glass {
-        SectionTitle("Con ahorro de batería")
+        SectionTitle("Fluidez y batería")
+        Toggle("Máxima fluidez", s.mobileSmooth, if (s.mobileSmooth) "Hasta 120 FPS si tu pantalla lo permite." else "Hasta 60 FPS.") { on ->
+            vm.updateSettings { it.copy(mobileSmooth = on) }
+        }
+        Type("Con ahorro de batería", 14, mist)
         val mode = SaverMotion.of(s)
         Segments(SaverMotion.entries.map { it.title }, mode.ordinal) { i ->
             val next = SaverMotion.entries[i]
@@ -97,10 +104,7 @@ private fun MotionCards(vm: TerminalViewModel, s: TerminalSettings) {
         }, 13, mist)
     }
     Glass {
-        SectionTitle("Rendimiento y efectos")
-        Toggle("Máxima fluidez", s.mobileSmooth, if (s.mobileSmooth) "Hasta 120 FPS si tu pantalla lo permite." else "Hasta 60 FPS.") { on ->
-            vm.updateSettings { it.copy(mobileSmooth = on) }
-        }
+        SectionTitle("Efectos")
         MobileEffects(vm, s)
     }
 }

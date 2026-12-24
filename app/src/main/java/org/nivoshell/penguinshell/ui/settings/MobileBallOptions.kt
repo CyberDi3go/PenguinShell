@@ -52,6 +52,7 @@ internal fun MobileMotionStyle(vm: TerminalViewModel, s: TerminalSettings) {
 /** Everything decorative. It is off in a new installation, so it stays out of the way until asked for. */
 @Composable
 internal fun MobileEffects(vm: TerminalViewModel, s: TerminalSettings) {
+    Toggle("Movimiento vistoso", s.mobileLively, "Rebotes, temblor y giro.") { on -> vm.updateSettings { it.copy(mobileLively = on) } }
     Toggle("Onda al tocar el fondo", s.mobileFieldGestures, "Un toque en un hueco empuja los iconos cercanos.") { on ->
         vm.updateSettings { it.copy(mobileFieldGestures = on) }
     }

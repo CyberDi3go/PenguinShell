@@ -46,7 +46,7 @@ internal object StudioSearch {
             Label("Widgets", "móvil música reproductor tiempo clima reloj memoria RAM CPU temperatura batería")
         ),
         StudioSection.Drawer to listOf(
-            Label("Cajón de aplicaciones", "móvil bolitas cuadrícula con nombres apps grupos"),
+            Label("Cajón de aplicaciones", "móvil bolitas cuadrícula con nombres ordenado flotante páginas apps grupos"),
             Label("Letras para saltar", "móvil cajón abecedario índice alfabeto")
         ),
         StudioSection.Wallpaper to listOf(
@@ -65,6 +65,8 @@ internal object StudioSearch {
             Label("Sensibilidad al agitar", "móvil iconos acelerómetro agitación sacudida impulso golpe vibrar caminar"),
             Label("Luz en movimiento", "móvil iconos estela reflejo destello iluminación"),
             Label("Sombra bajo los iconos", "móvil bolitas relieve"),
+            Label("Sonido al chocar", "móvil iconos bolitas golpe golpearse ruido choques suenen"),
+            Label("Movimiento vistoso", "móvil iconos bolitas efectos rebotes temblor giro"),
             Label("Vibración al chocar", "móvil iconos choques colisiones bordes impactos háptica háptico vibrar"),
             Label("Con ahorro de batería", "móvil iconos modo bajo consumo energía reducir fps pausar fotogramas frecuencia fluidez")
         ),
