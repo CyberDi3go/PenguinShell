@@ -3,6 +3,7 @@ package org.nivoshell.penguinshell.ui.settings
 
 import android.graphics.drawable.Drawable
 import org.nivoshell.penguinshell.core.AppMatcher.App
+import org.nivoshell.penguinshell.core.HomeOrder
 import org.nivoshell.penguinshell.ui.mobile.FloatingHome
 
 internal val mobileDestinations = mapOf(
@@ -28,6 +29,8 @@ internal class MobileContent(
     private val showSearch: Boolean,
     private val showDrawer: Boolean,
     private val widgets: List<WidgetBall>,
+    /** Order that the user has given to Home by hand. */
+    private val order: String = "",
 ) {
     private class Binding(val page: MobileContent) {
         val pending = ArrayList<Slot>()
@@ -60,17 +63,18 @@ internal class MobileContent(
 
     private fun install(view: FloatingHome) {
         val binding = Binding(this)
-        val entries = linkedMapOf<String, Drawable>()
+        val icons = linkedMapOf<String, Drawable>()
         val labels = mutableMapOf<String, String>()
+        val waiting = HashMap<String, App>()
         fun control(id: String) {
-            entries[id] = marks.getValue(id)
+            icons[id] = marks.getValue(id)
             labels[id] = mobileDestinations.getValue(id)
         }
         for (app in apps) {
             val key = app.packageName
             val image = artwork.ready(app)
-            if (image == null) binding.pending.add(Slot(entries.size, app))
-            entries[key] = image ?: artwork[app]
+            if (image == null) waiting[key] = app
+            icons[key] = image ?: artwork[app]
             labels[key] = if (index.duplicate(app)) app.label + ", " + key else app.label
         }
         if (!drawer) {
@@ -80,9 +84,14 @@ internal class MobileContent(
             if (showSearch) control("find")
             if (showDrawer) control("drawer")
             for (ball in widgets) {
-                entries[ball.id] = ball.icon
+                icons[ball.id] = ball.icon
                 labels[ball.id] = ball.label
             }
+        }
+        val entries = LinkedHashMap<String, Drawable>(icons.size * 2)
+        for (id in if (drawer) icons.keys.toList() else HomeOrder.arrange(icons.keys.toList(), order)) {
+            waiting[id]?.let { binding.pending.add(Slot(entries.size, it)) }
+            entries[id] = icons.getValue(id)
         }
         view.setApps(entries, drawer)
         view.setLabels(labels)

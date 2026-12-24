@@ -66,7 +66,6 @@ class BackupServiceImpl(
                     .put("mobileLinks", s.mobileLinks)
                     .put("mobileLinkStyle", s.mobileLinkStyle)
                     .put("mobileCollisionHaptics", s.mobileCollisionHaptics)
-                    .put("mobileCollisionSound", s.mobileCollisionSound)
                     .put("mobileDrawerButton", s.mobileDrawerButton)
                     .put("mobileSearchButton", s.mobileSearchButton)
                     .put("mobileReduceFps", s.mobileReduceFps)
@@ -88,6 +87,8 @@ class BackupServiceImpl(
                     .put("mobileFrequent", s.mobileFrequent)
                     .put("mobileShadow", s.mobileShadow)
                     .put("mobileGroups", s.mobileGroups)
+                    .put("mobilePhysics", s.mobilePhysics)
+                    .put("mobileOrder", s.mobileOrder)
                     .put("favorites", JSONArray(s.favorites)))
                 .put("aliases", JSONObject(store.aliases() as Map<*, *>))
                 .put("notes", JSONArray(store.notes()))
@@ -162,7 +163,6 @@ class BackupServiceImpl(
                         mobileLively = js.optBoolean("mobileLively", cur.mobileLively),
                         mobileLinks = js.optBoolean("mobileLinks", cur.mobileLinks),
                         mobileLinkStyle = js.optString("mobileLinkStyle", cur.mobileLinkStyle).takeIf { it in ConfigSchema.MOBILE_LINK_STYLES } ?: cur.mobileLinkStyle,
-                        mobileCollisionSound = js.optBoolean("mobileCollisionSound", cur.mobileCollisionSound),
                         mobileCollisionHaptics = js.optBoolean("mobileCollisionHaptics", cur.mobileCollisionHaptics),
                         mobileDrawerButton = js.optBoolean("mobileDrawerButton", cur.mobileDrawerButton),
                         mobileSearchButton = js.optBoolean("mobileSearchButton", cur.mobileSearchButton),
@@ -185,6 +185,8 @@ class BackupServiceImpl(
                         mobileFrequent = js.optBoolean("mobileFrequent", cur.mobileFrequent),
                         mobileShadow = js.optBoolean("mobileShadow", cur.mobileShadow),
                         mobileGroups = js.optString("mobileGroups", cur.mobileGroups),
+                        mobilePhysics = js.optBoolean("mobilePhysics", cur.mobilePhysics),
+                        mobileOrder = js.optString("mobileOrder", cur.mobileOrder),
                         favorites = favs ?: cur.favorites,
                     )
                 }

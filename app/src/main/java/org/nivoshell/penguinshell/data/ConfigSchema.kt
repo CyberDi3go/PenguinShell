@@ -9,6 +9,7 @@ import org.nivoshell.penguinshell.api.TerminalSettings
 import org.nivoshell.penguinshell.core.AppPrefs
 import org.nivoshell.penguinshell.core.HomeGesture
 import org.nivoshell.penguinshell.core.HomeGroups
+import org.nivoshell.penguinshell.core.HomeOrder
 import org.nivoshell.penguinshell.core.IconPackKey
 import org.nivoshell.penguinshell.core.NameRules
 
@@ -156,8 +157,6 @@ object ConfigSchema {
             { s, v -> s.copy(mobileLinkStyle = v) }),
         Key("icon-haptics", "on|off", "vibración cuando los iconos chocan entre sí o con los bordes", { b(it.mobileCollisionHaptics) },
             ::onOff, { s, v -> s.copy(mobileCollisionHaptics = v == "on") }),
-        Key("collision-sound", "on|off", "sonidos suaves al tocar, coger, soltar y chocar los iconos", { b(it.mobileCollisionSound) },
-            ::onOff, { s, v -> s.copy(mobileCollisionSound = v == "on") }),
         Key("drawer-button", "on|off", "enseña un acceso al cajón de apps en el modo móvil", { b(it.mobileDrawerButton) },
             ::onOff, { s, v -> s.copy(mobileDrawerButton = v == "on") }),
         Key("search-button", "on|off", "enseña un acceso a la búsqueda en el modo móvil", { b(it.mobileSearchButton) },
@@ -191,6 +190,11 @@ object ConfigSchema {
         Key("home-groups", "none|grupo,grupo", "grupos de apps (tag) con bolita propia en el inicio",
             { it.mobileGroups.ifEmpty { "none" } }, { v -> HomeGroups.parse(v)?.ifEmpty { "none" } },
             { s, v -> s.copy(mobileGroups = HomeGroups.parse(v).orEmpty()) }),
+        Key("icon-physics", "on|off", "física de los iconos: movimiento, choques, inercia y sacudidas (off = quietos y en orden)", { b(it.mobilePhysics) },
+            ::onOff, { s, v -> s.copy(mobilePhysics = v == "on") }),
+        Key("icon-order", "none|id,id", "orden de los iconos del inicio cuando los colocas a mano",
+            { it.mobileOrder.ifEmpty { "none" } }, { v -> HomeOrder.parse(v)?.ifEmpty { "none" } },
+            { s, v -> s.copy(mobileOrder = HomeOrder.parse(v).orEmpty()) }),
     ) + HomeGesture.entries.map { gesture ->
         Key(gesture.key, gesture.actions.joinToString("|") { it.token }, gesture.summary,
             gesture.read, gesture::parse, gesture.write)

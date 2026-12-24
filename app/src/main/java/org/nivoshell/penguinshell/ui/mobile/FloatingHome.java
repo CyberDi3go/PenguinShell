@@ -52,6 +52,8 @@ public final class FloatingHome extends View implements SensorEventListener {
         default void onDrawerAt(String id) { }
         /** How far the drawer is open, from 0 to 1, while it moves. */
         default void onReveal(float open) { }
+        /** The user has placed the icons of Home by hand, in this order. */
+        default void onOrder(java.util.List<String> ids) { }
     }
 
     // Outside the package[/activity][@profile] namespace. A widget is a
@@ -82,6 +84,7 @@ public final class FloatingHome extends View implements SensorEventListener {
     private boolean collisionHaptics, motionLight = true;
     private int accent;
     private final CollisionFeedback contacts = new CollisionFeedback();
+    private final ImpactBuzz buzz;
     private final MobilePacing pacing = new MobilePacing();
     private Flow previous;
     // Virtual children already have stable indices. Do not retain a second
@@ -115,7 +118,7 @@ public final class FloatingHome extends View implements SensorEventListener {
     private float fromScale, releaseScale = 1;
     private VelocityTracker tracker;
     private boolean dragging, motionEnabled = true, saving;
-    private boolean usesSensor = true;
+    private boolean usesSensor = true, physics = true, placed;
     private boolean attached, paused, running, subscribed, pendingFrame, explore;
     // Finger on the background: hold to gather the icons, let go to scatter them.
     private static final int GATHER_MS = 280;
@@ -125,7 +128,7 @@ public final class FloatingHome extends View implements SensorEventListener {
     private int formation;
     private float softness, holdX, holdY;
     private long gatherAt;
-    private boolean shadow, calm, sound;
+    private boolean shadow, calm;
     // One finger moves the stream of the drawer.
     private boolean streaming, atTop;
     // The drawer comes and goes with the finger, and can be caught again on its way.
@@ -146,8 +149,6 @@ public final class FloatingHome extends View implements SensorEventListener {
     private String front;
     private int soughtTick;
     private String asked = "";
-    private final CollisionFeedback taps = new CollisionFeedback();
-    private final CollisionSound voice = new CollisionSound();
     private int drawerInset;
     private java.util.Set<String> spotlight;
     private long spotAt;
@@ -179,6 +180,7 @@ public final class FloatingHome extends View implements SensorEventListener {
         dp = getResources().getDisplayMetrics().density;
         light = new MotionLight(dp);
         bonds = new Links(dp);
+        buzz = new ImpactBuzz(c);
         slop = ViewConfiguration.get(c).getScaledTouchSlop();
         longPress = Math.max(490, ViewConfiguration.getLongPressTimeout());
         setFocusable(true);
@@ -272,7 +274,6 @@ public final class FloatingHome extends View implements SensorEventListener {
             if (leading) reveal.hold(0);
             else if (letGo) reveal.release(leadSpeed, forward, now);
             letGo = false;
-            cue(expanded ? CollisionSound.Cue.OPEN : CollisionSound.Cue.CLOSE, .9f);
         }
         wake(490);
         images.clear();
@@ -330,10 +331,46 @@ public final class FloatingHome extends View implements SensorEventListener {
 
     /** The drawer is one stream of live icons. Only the lively style with gravity piles them up. */
     private void orderDrawer() {
-        boolean pile = gravityEnabled && !calm;
+        boolean pile = gravityEnabled && !calm && physics;
         drawer.setGravity(pile);
         drawer.setSize(pile ? diameterDp : Math.min(diameterDp, 60));
         drawer.setRiver(!pile);
+    }
+
+    /** Off: every icon waits in its place, only the finger moves it and the phone may shake freely.
+     * On again: each one returns to where it was. */
+    public void setPhysics(boolean enabled) {
+        if (physics == enabled) return;
+        cancelGesture();
+        physics = enabled;
+        light.clear();
+        sparks.clear();
+        contacts.reset();
+        leanX = leanY = leanVx = leanVy = 0;
+        home.setPhysics(enabled);
+        drawer.setPhysics(enabled);
+        orderDrawer();
+        if (chooseSensor()) {
+            stopSensors();
+            refresh();
+        }
+        wake(700);
+        invalidate();
+    }
+
+    /** Smaller icons and closer rows in the drawer while a keyboard covers half of the screen. */
+    public void setDrawerDense(boolean dense) {
+        drawer.setDense(dense);
+        if (flow != drawer) return;
+        wake(700);
+        invalidate();
+    }
+
+    /** Only the icons that answer to the phone need the accelerometer. True if that has changed. */
+    private boolean chooseSensor() {
+        boolean before = usesSensor;
+        usesSensor = physics && (gravityEnabled || shakePercent > 0);
+        return before != usesSensor;
     }
 
     /** The results of another search start at the first row. */
@@ -350,15 +387,6 @@ public final class FloatingHome extends View implements SensorEventListener {
         drawer.seek(id, true);
         wake(300);
         invalidate();
-    }
-
-    /** Quiet sounds for touching, picking up, dropping, hitting and opening, apart from the vibration. */
-    public void setCollisionSound(boolean enabled) {
-        if (sound == enabled) return;
-        sound = enabled;
-        if (enabled && running) cue(CollisionSound.Cue.TAP, 1);
-        taps.reset();
-        if (!enabled) voice.release();
     }
 
     /** 0 keeps the icons rigid. At 100 a cornered icon loses over a third of its width. */
@@ -400,7 +428,6 @@ public final class FloatingHome extends View implements SensorEventListener {
     /** Bring every icon of Home within reach of the thumb, or let them all go again. */
     public void setReach(boolean near) {
         if (!home.setCeiling(near ? .46f : 0) || !subscribed) return;
-        cue(near ? CollisionSound.Cue.GRAB : CollisionSound.Cue.DROP, .8f);
         feel(HapticFeedbackConstants.GESTURE_START, HapticFeedbackConstants.CLOCK_TICK);
         wake(900);
         invalidate();
@@ -410,7 +437,7 @@ public final class FloatingHome extends View implements SensorEventListener {
     public void nudge(int count) {
         if (nudges == count) return;
         nudges = count;
-        if (!subscribed || !tapWave || flow != home) return;
+        if (!physics || !subscribed || !tapWave || flow != home) return;
         flow.wave(getWidth() * .5f / dp, getHeight() * .5f / dp, calm ? 130 : 200);
         wake(700);
         invalidate();
@@ -502,7 +529,7 @@ public final class FloatingHome extends View implements SensorEventListener {
     }
 
     private boolean lighting() {
-        return motionLight && subscribed && !saving && !explore && keyboard == NONE && selected == NONE;
+        return motionLight && physics && subscribed && !saving && !explore && keyboard == NONE && selected == NONE;
     }
 
     public void setCollisionFeedback(boolean enabled) {
@@ -544,9 +571,7 @@ public final class FloatingHome extends View implements SensorEventListener {
         home.setGravity(gravity);
         orderDrawer();
         // Flotation without shakes requires the frame clock but no accelerometer.
-        boolean needsSensor = gravity || shakeSensitivity > 0;
-        boolean sensorChange = usesSensor != needsSensor;
-        usesSensor = needsSensor;
+        boolean sensorChange = chooseSensor();
         tilt.setSensitivity(shakeSensitivity);
         if (sensorChange || motionEnabled != motion || saving != economy) {
             if (!motion) cancelPress();
@@ -571,16 +596,20 @@ public final class FloatingHome extends View implements SensorEventListener {
     }
 
     @Override protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
-        // The bar of the drawer takes its place below while the finger is still carrying the page.
-        if (!leading || width != oldWidth) cancelGesture();
-        light.clear();
+        // The bar and the keyboard take their place under the drawer while a finger may still be moving it.
+        boolean turned = width != oldWidth, below = !turned && (leading || flow == drawer);
+        if (!below) {
+            cancelGesture();
+            light.clear();
+        }
         if (width > 0 && height > 0) {
-            home.resize(width / dp, height / dp);
+            // Home is out of sight then. Squeezing it into what is left would scramble it.
+            if (turned || flow == home) home.resize(width / dp, height / dp);
             drawer.resize(Math.max(1, width / dp - drawerInset), height / dp);
         }
         // Opening search may resize the canvas. Only a change of width
         // invalidates the transition origin.
-        if (previous == null || width != oldWidth || oldHeight <= 0) endTransition();
+        if (previous == null || turned || oldHeight <= 0) endTransition();
         else reveal.y *= height / (float) oldHeight;
         refresh();
     }
@@ -621,7 +650,7 @@ public final class FloatingHome extends View implements SensorEventListener {
         running = (assumeShown || attached && isShown() && hasWindowFocus() && getWindowVisibility() == VISIBLE)
                 && getWidth() > 0 && getHeight() > 0 && !paused && !ids.isEmpty();
         if (!running) {
-            voice.release();
+            keepOrder.run();
             cancelGesture();
             keyboard = NONE;
             clearVirtualFocus();
@@ -691,18 +720,24 @@ public final class FloatingHome extends View implements SensorEventListener {
         int rotation = display == null ? Surface.ROTATION_0 : display.getRotation();
         tilt.sample(event.timestamp,rotation,event.values[0],event.values[1],event.values[2]);
         if (tilt.rebased) flow.rebaseTilt(tilt.tx,tilt.ty);
-        if (keyboard != NONE || pressed != NONE || selected != NONE || streaming) return;
+        if (keyboard != NONE || pressed != NONE || selected != NONE || streaming || leading) return;
+        if (tilt.pushX != 0 || tilt.pushY != 0) flow.push(tilt.pushX, tilt.pushY);
         if (tilt.kickNormal > 0) {
             flow.kickNormal(tilt.kickNormal);
-            wake(300);
+            shaken();
         } else if (tilt.kickX != 0 || tilt.kickY != 0) {
             flow.kick(tilt.kickX,tilt.kickY);
-            wake(300);
+            shaken();
         } else if (gravityEnabled && (flow.isSleeping() ? !flow.sameSlope(tilt.tx, tilt.ty) : tilt.active)) {
             // In float mode, slow turns have no physical effect. They should
             // not keep the renderer at its interaction rate either.
             wake(220);
         }
+    }
+
+    private void shaken() {
+        if (collisionHaptics && haptics) contacts.shaken(SystemClock.uptimeMillis());
+        wake(420);
     }
 
     private void wake(long duration) {
@@ -759,13 +794,12 @@ public final class FloatingHome extends View implements SensorEventListener {
             flow.step(dt,(float) seconds,hasSensor ? tilt.tx : 0f,hasSensor ? tilt.ty : (gravityEnabled ? 1f : 0f),false);
             float impact = flow.consumeImpact();
             if (collisionHaptics && haptics && !opening && (pressed == NONE || dragging)) {
-                CollisionFeedback.Pulse pulse = contacts.sample(impact, now, saving);
-                if (pulse != CollisionFeedback.Pulse.NONE) {
-                    performHapticFeedback(pulse == CollisionFeedback.Pulse.FIRM
-                            ? HapticFeedbackConstants.VIRTUAL_KEY : HapticFeedbackConstants.CLOCK_TICK);
+                float pulse = contacts.sample(impact, now, saving);
+                if (pulse > 0) {
+                    buzz.play(pulse);
+                    tilt.expectEcho(SystemClock.elapsedRealtimeNanos() + ImpactBuzz.echo(pulse) * 1_000_000L);
                 }
             }
-            if (sound && !opening && taps.sample(impact, now, saving) != CollisionFeedback.Pulse.NONE) voice.play(CollisionSound.Cue.HIT, CollisionSound.volume(impact));
             if (impact > 480 && !opening && lighting())
                 sparks.burst(flow.impactPointX(), flow.impactPointY(), impact);
             sparks.advance(dt);
@@ -865,7 +899,7 @@ public final class FloatingHome extends View implements SensorEventListener {
     /** 0 outside the drawer, 1 well inside. Icons shrink and fade at both ends instead of being cut. */
     private float nearness(Flow.Item item) {
         if (item == null || !flow.isRiver()) return 1;
-        float r = item.size * .5f, inside = Math.min(item.y, getHeight() / dp - item.y);
+        float r = item.size * .5f, inside = Math.min(item.y, flow.sight() - item.y);
         return MobilePacing.ease((inside + .35f * r) / (1.35f * r));
     }
 
@@ -1278,7 +1312,7 @@ public final class FloatingHome extends View implements SensorEventListener {
         }
         float impact = !calm && !opening && subscribed && !saving && i != pressed ? item.impactStrength() : 0;
         Squash skin = item.skin;
-        boolean rubber = softness > 0 && subscribed && !opening;
+        boolean rubber = softness > 0 && physics && subscribed && !opening;
         float squash = rubber ? skin.amount(softness) : 0;
         float shrink = rubber ? skin.shrink() : 1;
         if (squash < .006f && shrink > .994f && Math.abs(skin.leanX()) + Math.abs(skin.leanY()) < .15f) rubber = false;
@@ -1380,10 +1414,6 @@ public final class FloatingHome extends View implements SensorEventListener {
 
     private int settle() { return calm ? SETTLE_MS : 240; }
 
-    private void cue(CollisionSound.Cue cue, float strength) {
-        if (sound) voice.play(cue, strength);
-    }
-
     /** Android's own effects, so each phone uses the strength it was tuned for. */
     private void feel(int effect, int older) {
         if (haptics) performHapticFeedback(android.os.Build.VERSION.SDK_INT >= 30 ? effect : older);
@@ -1448,9 +1478,23 @@ public final class FloatingHome extends View implements SensorEventListener {
                 light.clear();
             }
             pressed = NONE;
+            placed |= home.consumeReseat();
             invalidate();
         }
+        removeCallbacks(keepOrder);
+        if (placed) postDelayed(keepOrder, 900);
     }
+
+    // Saving the order rebuilds the page. Wait until the hand has finished.
+    private final Runnable keepOrder = new Runnable() {
+        @Override public void run() {
+            removeCallbacks(this);
+            if (!placed) return;
+            placed = false;
+            java.util.List<String> order = home.seating();
+            if (order != null) listener.onOrder(order);
+        }
+    };
 
     private void cancelPress() { finishPress(0,0); }
 
@@ -1469,7 +1513,6 @@ public final class FloatingHome extends View implements SensorEventListener {
             gatherAt = SystemClock.uptimeMillis();
             flow.attract(holdX / dp, holdY / dp);
             if (haptics) performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-            cue(CollisionSound.Cue.GRAB, .8f);
             wake(400);
             invalidate();
         }
@@ -1495,10 +1538,13 @@ public final class FloatingHome extends View implements SensorEventListener {
             dragging = true;
             if (lighting()) light.start(items.get(pressed),at);
             feel(HapticFeedbackConstants.GESTURE_START, HapticFeedbackConstants.CLOCK_TICK);
-            cue(CollisionSound.Cue.GRAB, 1);
         }
         if (dragging) {
             flow.drag(startX+dx/dp,startY+dy/dp,Math.max(1,at-lastTouch) * .001f);
+            if (home.consumeReseat()) {
+                placed = true;
+                if (haptics) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            }
         }
         lastTouch = at;
     }
@@ -1554,13 +1600,11 @@ public final class FloatingHome extends View implements SensorEventListener {
         if (item == null) return false;
         if (menu) {
             if (haptics) performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-            cue(CollisionSound.Cue.OPEN, .8f);
             listener.onHold(id,item.x*dp,item.y*dp);
         } else {
             if (!acceptsTap(id)) return false;
             super.performClick();
             if (haptics) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
-            cue(CollisionSound.Cue.TAP, 1);
             if (app(index)) {
                 launched = id;
                 launchedAt = SystemClock.uptimeMillis();
@@ -1594,6 +1638,7 @@ public final class FloatingHome extends View implements SensorEventListener {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 cancelPress();
+                removeCallbacks(keepOrder);
                 keyboard = NONE;
                 if (e.getPointerCount() != 1) return false;
                 // Use the last drawn frame. Advancing to eventTime before picking can
@@ -1618,7 +1663,7 @@ public final class FloatingHome extends View implements SensorEventListener {
                     strokeAt = e.getEventTime();
                     holdX = downX;
                     holdY = downY;
-                    if (emptyPress && magnet && subscribed && nearby == NONE && (flow.isRiver() || ids.size() <= GATHER_LIMIT))
+                    if (emptyPress && magnet && physics && subscribed && nearby == NONE && (flow.isRiver() || ids.size() <= GATHER_LIMIT))
                         postDelayed(gather, GATHER_MS);
                     downAt = e.getEventTime();
                     finger = e.getPointerId(0);
@@ -1641,8 +1686,6 @@ public final class FloatingHome extends View implements SensorEventListener {
                 startX = item.x;
                 startY = item.y;
                 flow.grab(ids.get(pressed));
-                contacts.refresh();
-                taps.refresh();
                 throwVelocity.start(downAt,downX/dp,downY/dp);
                 light.clear();
                 tracker = VelocityTracker.obtain();
@@ -1668,7 +1711,6 @@ public final class FloatingHome extends View implements SensorEventListener {
                             finishPress(0,0);
                             if (charged) {
                                 flow.wave(holdX/dp, holdY/dp, calm ? 780 : 1500);
-                                cue(CollisionSound.Cue.DROP, 1);
                                 if (haptics) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
                                 wake(1000);
                             }
@@ -1696,14 +1738,16 @@ public final class FloatingHome extends View implements SensorEventListener {
                                 startLead(e, false);
                                 return true;
                             }
-                            leanX = give(dx / dp);
-                            leanY = give(dy / dp);
-                            wake(200);
-                            invalidate();
+                            if (physics) {
+                                leanX = give(dx / dp);
+                                leanY = give(dy / dp);
+                                wake(200);
+                                invalidate();
+                            }
                         }
                     }
                     if (e.getActionMasked() == MotionEvent.ACTION_UP) {
-                        if (!still && flow == home && subscribed) {
+                        if (!still && flow == home && subscribed && physics) {
                             // The icons keep part of the speed that the finger had when it left.
                             if (pause < 60) {
                                 flow.shove(.16f * strokeVx, .16f * strokeVy);
@@ -1732,7 +1776,7 @@ public final class FloatingHome extends View implements SensorEventListener {
                         if (action != null && flow == home) {
                             rememberOrigin();
                         }
-                        if (still && tapWave && subscribed) {
+                        if (still && tapWave && physics && subscribed) {
                             flow.wave(downX/dp, downY/dp, calm ? 170 : 230);
                             wake(850);
                             invalidate();
@@ -1777,7 +1821,6 @@ public final class FloatingHome extends View implements SensorEventListener {
                         throwVelocity.finish(tracker.getXVelocity(finger)/dp, tracker.getYVelocity(finger)/dp);
                         finishPress(throwVelocity.vx,throwVelocity.vy);
                         feel(HapticFeedbackConstants.GESTURE_END, HapticFeedbackConstants.CLOCK_TICK);
-                        cue(CollisionSound.Cue.DROP, .8f);
                         wake(320);
                     } else {
                         int target = pressed;

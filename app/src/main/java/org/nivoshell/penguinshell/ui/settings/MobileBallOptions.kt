@@ -72,7 +72,7 @@ internal fun TerminalSettings.withDefaultMobile(): TerminalSettings {
         mobileMinimalIcons = fresh.mobileMinimalIcons, mobileIntensity = fresh.mobileIntensity,
         mobileShakeSensitivity = fresh.mobileShakeSensitivity,
         mobileStatusBar = fresh.mobileStatusBar, mobileCollisionHaptics = fresh.mobileCollisionHaptics,
-        mobileCollisionSound = fresh.mobileCollisionSound,
+        mobilePhysics = fresh.mobilePhysics, mobileOrder = fresh.mobileOrder,
         mobileMotionLight = fresh.mobileMotionLight, mobileDrawerButton = fresh.mobileDrawerButton,
         mobileSearchButton = fresh.mobileSearchButton, mobileReduceFps = fresh.mobileReduceFps
     ).withDefaultBalls()

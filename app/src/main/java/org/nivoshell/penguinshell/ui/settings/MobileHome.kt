@@ -14,6 +14,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import kotlin.math.roundToInt
 import org.nivoshell.penguinshell.core.HomeGroups
+import org.nivoshell.penguinshell.core.HomeOrder
 import kotlinx.coroutines.delay
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalView
@@ -107,6 +108,7 @@ private fun originOf(view: View, window: View, x: Float, y: Float): TransformOri
 }
 
 /** Never turn a package, label, notification or gesture into terminal input. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MobileHome(
     vm: TerminalViewModel, studio: Studio, active: Boolean,
@@ -247,8 +249,8 @@ internal fun MobileHome(
     )
     val showSearch = settings.mobileSearchButton
     val showDrawer = settings.mobileDrawerButton
-    val content = remember(shown, catalog, marks, index, floating, showSearch, showDrawer, balls) {
-        MobileContent(shown, catalog, marks, index, floating, showSearch, showDrawer, balls)
+    val content = remember(shown, catalog, marks, index, floating, showSearch, showDrawer, balls, settings.mobileOrder) {
+        MobileContent(shown, catalog, marks, index, floating, showSearch, showDrawer, balls, settings.mobileOrder)
     }
     // The letter rail asks the drawer to travel to an app, with a number for each request.
     var target by remember { mutableStateOf(0 to "") }
@@ -366,11 +368,28 @@ internal fun MobileHome(
         // must not resize the physics world or give the resting pile an impulse.
         val reachesTop = MobileViewport.reachesTop(settings.mobileStatusBar, false)
         val safe = WindowInsets.displayCutout.union(WindowInsets.waterfall)
-        val mobileInsets = MobileViewport.layout(
-            if (floating) safe.union(WindowInsets.ime) else safe, WindowInsets.captionBar,
-            WindowInsets.statusBars, WindowInsets.navigationBars, settings.mobileStatusBar,
-            settings.hideNavBar, reachesTop
-        )
+        val caption = WindowInsets.captionBar
+        val status = WindowInsets.statusBars
+        val navigation = WindowInsets.navigationBars
+        fun insets(ime: WindowInsets) = MobileViewport.layout(if (floating) safe.union(ime) else safe,
+            caption, status, navigation, settings.mobileStatusBar, settings.hideNavBar, reachesTop)
+        // The balls make room as soon as the keyboard sets off, in one go, and it never covers any.
+        // Only the bar rides on its edge.
+        val imeTarget = WindowInsets.imeAnimationTarget
+        val mobileInsets = insets(imeTarget)
+        val riding = insets(WindowInsets.ime)
+        val metrics = LocalDensity.current
+        val keyboardOpen by remember(imeTarget, metrics) { derivedStateOf { imeTarget.getBottom(metrics) > 0 } }
+        // Back and the arrow of the keyboard put it away without telling the field. Then one more
+        // Back, or a pull on the drawer, has to close the drawer and not an invisible search.
+        var keyboardSeen by remember(drawer) { mutableStateOf(false) }
+        LaunchedEffect(keyboardOpen, drawer) {
+            if (keyboardOpen) keyboardSeen = drawer
+            else if (keyboardSeen) {
+                keyboardSeen = false
+                editor.clearFocus()
+            }
+        }
         val topInset = WindowInsets.displayCutout.getTop(LocalDensity.current)
         val applyEdge by rememberUpdatedState<(FloatingHome) -> Unit> { view ->
             // A punch hole is a local obstacle, not a strip across the phone.
@@ -459,6 +478,9 @@ internal fun MobileHome(
                             }
                             override fun onBackgroundSwipe(action: BackgroundSwipe) = swipe(action)
                             override fun onDrawerAt(id: String) { front = id }
+                            override fun onOrder(ids: List<String>) {
+                                vm.updateSettings { it.copy(mobileOrder = HomeOrder.merge(it.mobileOrder, ids)) }
+                            }
                             override fun onReveal(value: Float) { open.floatValue = value }
                             override fun onHold(id: String, xPx: Float, yPx: Float) {
                                 opened?.let { heldAt = originOf(it, window, xPx, yPx) }
@@ -477,6 +499,7 @@ internal fun MobileHome(
                         }
                     },
                     update = { view ->
+                        view.setPhysics(settings.mobilePhysics)
                         view.configure(settings.mobileIconSize, settings.mobileGravity, animate,
                             economy && settings.mobileReduceFps, accent.toArgb(), settings.mobileShakeSensitivity)
                         view.setInteraction(settings.mobileIntensity, settings.haptic)
@@ -493,8 +516,8 @@ internal fun MobileHome(
                         view.setMotionLight(settings.mobileMotionLight && !economy)
                         applyEdge(view)
                         view.setShadow(settings.mobileShadow)
-                        view.setCollisionSound(settings.mobileCollisionSound)
                         view.setDrawerInset(if (settings.mobileLetterRail) RAIL_WIDTH.value.toInt() else 0)
+                        view.setDrawerDense(floating && keyboardOpen)
                         view.setDrawerQuery(query)
                         content.bind(view)
                         view.setPageDrag(HomeGesture.Up.action(settings) == HomeAction.Drawer && settings.mobileDrawerStyle != "names",
@@ -522,6 +545,7 @@ internal fun MobileHome(
                 }
                 if (floating) MobileDrawerBar(query, shown.size, accent, ask, onFocus = { typing = it }, onQuery = { query = it },
                     onSubmit = { if (query.isNotBlank()) shown.firstOrNull()?.let { tap(it.packageName) } },
+                    modifier = Modifier.offset { IntOffset(0, mobileInsets.getBottom(this) - riding.getBottom(this)) },
                     onClose = { query = "" }, animated = animate, handy = if (handy.size < 3) null else ({
                         HandyApps(handy, catalog::get, onLaunch = { app, icon -> if (live) launch(app, icon) },
                             onOptions = { app -> if (live) { heldAt = TransformOrigin(.5f, .9f); selection = app } })

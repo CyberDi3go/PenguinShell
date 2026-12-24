@@ -243,6 +243,7 @@ class SettingsStoreImpl(context: Context) : SettingsStore {
             mobileIconPack = org.nivoshell.penguinshell.core.IconPackKey.parse(s.mobileIconPack).orEmpty(),
             mobileDrawerStyle = s.mobileDrawerStyle.takeIf { it in ConfigSchema.DRAWER_STYLES } ?: "balls",
             mobileGroups = org.nivoshell.penguinshell.core.HomeGroups.parse(s.mobileGroups).orEmpty(),
+            mobileOrder = org.nivoshell.penguinshell.core.HomeOrder.parse(s.mobileOrder).orEmpty(),
         ).let(org.nivoshell.penguinshell.core.HomeGesture::sanitize)
     }
 }

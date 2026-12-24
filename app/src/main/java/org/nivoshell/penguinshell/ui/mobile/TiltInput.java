@@ -13,6 +13,7 @@ final class TiltInput {
 
     float tx, ty;                    // Gravity projected onto the display, in g.
     float kickX, kickY, kickNormal;   // One-shot planar or radial velocity change in dp/s.
+    float pushX, pushY;              // What the icons leave behind while the phone moves, in dp/s for this sample.
     boolean active;                  // Wake a sleeping scene or temporarily raise its frame rate.
     boolean rebased;                 // Adopt this orientation without transferring momentum.
 
@@ -28,6 +29,11 @@ final class TiltInput {
     private long knockAt = -1;
     private float knockX, knockY, knockZ;
     private boolean flat, hit, coherent;
+    // The motor of the phone also reaches the accelerometer.
+    private long echoUntil = Long.MIN_VALUE;
+    private static final float ECHO_STROKE2 = 9 * 9;
+    // Below half a m/s² there is only noise and a steady hand.
+    private static final float STILL = .5f, INERTIA = 62;
 
     // The top setting retains the previous response. At the default, walking
     // and picking up the phone should not trigger the shake or knock paths.
@@ -55,13 +61,17 @@ final class TiltInput {
         orientation = -1;
         lastHit = -REFRACTORY_NS;
         turn = -TURN_NS;
-        tx = ty = kickX = kickY = kickNormal = 0;
+        tx = ty = kickX = kickY = kickNormal = pushX = pushY = 0;
         active = rebased = false;
+        echoUntil = Long.MIN_VALUE;
     }
+
+    /** Our own vibration must not count as a knock until this time, or each pulse would cause the next one. */
+    void expectEcho(long untilNs) { echoUntil = Math.max(echoUntil, untilNs); }
 
     /** Android TYPE_ACCELEROMETER in m/s², including gravity. Rotation is Surface.ROTATION_*. */
     void sample(long timestampNs, int rotation, float x, float y, float z) {
-        kickX = kickY = kickNormal = 0;
+        kickX = kickY = kickNormal = pushX = pushY = 0;
         active = rebased = false;
         if (timestampNs <= previous || !(Math.abs(x) <= 256 && Math.abs(y) <= 256 && Math.abs(z) <= 256)) return;
 
@@ -91,6 +101,7 @@ final class TiltInput {
         float dx = x - priorX, dy = y - priorY, dz = z - priorZ;
         float change2 = sq(dx) + sq(dy) + sq(dz);
         priorX = x; priorY = y; priorZ = z;
+        if (!fresh && timestampNs >= echoUntil) carry(dt, x - gx * G, y - gy * G);
         if (fresh) {
             orientation = rotation;
             lastHit = -REFRACTORY_NS;
@@ -123,6 +134,15 @@ final class TiltInput {
         project(timestampNs);
     }
 
+    /** Everything that is not gravity moves the phone under the icons. No threshold to reach, just more or less. */
+    private void carry(float dt, float ax, float ay) {
+        float a = (float) Math.sqrt(ax*ax + ay*ay);
+        if (a <= STILL || gain == 0) return;
+        float share = gain * INERTIA * dt * Math.min(a - STILL, 11) / a;
+        pushX = ax * share;
+        pushY = ay * share;
+    }
+
     private void anchor(long now, float x, float y, float z) {
         baseX = x; baseY = y; baseZ = z;
         anchorTime = now;
@@ -142,6 +162,8 @@ final class TiltInput {
             anchor(now, x, y, z);
             return false;
         }
+        boolean echo = now < echoUntil;
+        if (echo) knockAt = -1;
         // An isolated knock may be briefer and weaker than a full shake.
         // Confirm it with a return to the same pose on the next sample.
         // Walking, slowly tilting and holding a new angle do not qualify.
@@ -161,7 +183,7 @@ final class TiltInput {
                 return true;
             }
         }
-        if (!hit && now - lastHit >= REFRACTORY_NS && priorDistance2 < sq(.45f)
+        if (!echo && !hit && now - lastHit >= REFRACTORY_NS && priorDistance2 < sq(.45f)
                 && error > .25f && distance2 >= sq(2.9f) && change2 >= sq(78f * dt)
                 && weighted2(ax, ay, az) < strokeFloor2) {
             // The first sample of a real stroke can also look like a tap.
@@ -201,7 +223,7 @@ final class TiltInput {
         // At long intervals a wrist turn can complete a substantial arc in
         // just one sample. Confirm a moderate first excursion on the next.
         boolean confirmed = series || priorDistance2 > 0 || change2 > sq(106f * dt);
-        if (impulse && confirmed && now - lastHit >= REFRACTORY_NS &&
+        if (impulse && confirmed && (!echo || distance2 > ECHO_STROKE2) && now - lastHit >= REFRACTORY_NS &&
                 (hit ? direction < 0 : distance2 > priorDistance2)) {
             impact(now, ax, ay, az, dt, change2, series);
         }
