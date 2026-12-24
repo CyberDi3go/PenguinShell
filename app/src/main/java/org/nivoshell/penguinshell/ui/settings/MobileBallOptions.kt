@@ -52,11 +52,12 @@ internal fun MobileMotionStyle(vm: TerminalViewModel, s: TerminalSettings) {
 /** The rest of the decoration. The connections have a card of their own. */
 @Composable
 internal fun MobileEffects(vm: TerminalViewModel, s: TerminalSettings) {
-    Toggle("Movimiento vistoso", s.mobileLively, "Rebotes más largos, giro y aperturas con más recorrido.") { on -> vm.updateSettings { it.copy(mobileLively = on) } }
-    Toggle("Onda al tocar el fondo", s.mobileFieldGestures, "Un toque en un hueco empuja los iconos cercanos.") { on ->
+    Toggle("Movimiento vistoso", s.mobileLively, if (s.mobilePhysics) "Rebotes más largos, giro y aperturas con más recorrido."
+        else "El cajón se abre con más recorrido.") { on -> vm.updateSettings { it.copy(mobileLively = on) } }
+    if (s.mobilePhysics) Toggle("Onda al tocar el fondo", s.mobileFieldGestures, "Un toque en un hueco empuja los iconos cercanos.") { on ->
         vm.updateSettings { it.copy(mobileFieldGestures = on) }
     }
-    Toggle("Luz en movimiento", s.mobileMotionLight, "Una estela al lanzar y un destello al chocar.") { on ->
+    if (s.mobilePhysics) Toggle("Luz en movimiento", s.mobileMotionLight, "Una estela al lanzar y un destello al chocar.") { on ->
         vm.updateSettings { it.copy(mobileMotionLight = on) }
     }
     Toggle("Sombra bajo los iconos", s.mobileShadow) { on -> vm.updateSettings { it.copy(mobileShadow = on) } }
@@ -72,7 +73,7 @@ internal fun TerminalSettings.withDefaultMobile(): TerminalSettings {
         mobileMinimalIcons = fresh.mobileMinimalIcons, mobileIntensity = fresh.mobileIntensity,
         mobileShakeSensitivity = fresh.mobileShakeSensitivity,
         mobileStatusBar = fresh.mobileStatusBar, mobileCollisionHaptics = fresh.mobileCollisionHaptics,
-        mobileCollisionSound = fresh.mobileCollisionSound,
+        mobilePhysics = fresh.mobilePhysics, mobileOrder = fresh.mobileOrder,
         mobileMotionLight = fresh.mobileMotionLight, mobileDrawerButton = fresh.mobileDrawerButton,
         mobileSearchButton = fresh.mobileSearchButton, mobileReduceFps = fresh.mobileReduceFps
     ).withDefaultBalls()

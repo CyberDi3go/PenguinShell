@@ -222,8 +222,6 @@ data class TerminalSettings(
     val mobileStatusBar: Boolean = true,
     /** Vibration for icon impacts. Needs `haptic`, like every other vibration. */
     val mobileCollisionHaptics: Boolean = true,
-    /** Opt-in sounds for touching, picking up, dropping, hitting and opening. */
-    val mobileCollisionSound: Boolean = false,
     /** Local motion cues, suspended automatically during power saving. */
     val mobileMotionLight: Boolean = false,
     val mobileDrawerButton: Boolean = false,
@@ -266,6 +264,10 @@ data class TerminalSettings(
     val mobileShadow: Boolean = true,
     /** App groups (see AppTags) with their own ball on Home, separated by commas. */
     val mobileGroups: String = "",
+    /** Icons that drift, bounce and follow the phone. Off keeps them still, in order and easy to place. */
+    val mobilePhysics: Boolean = true,
+    /** Order of the balls of Home after placing them by hand. See HomeOrder. */
+    val mobileOrder: String = "",
 )
 
 /**

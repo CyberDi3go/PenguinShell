@@ -272,4 +272,65 @@ class MobileTouchReplay {
             assertEquals(listOf(BackgroundSwipe.BACK), actions)
         }
     }
+
+    /** The bar and the keyboard of the drawer once squeezed Home behind it, which came back in another order. */
+    @Test fun nothingThatHappensInTheDrawerMovesHome() {
+        val view = FloatingHome(paparazzi.context, object : FloatingHome.Listener {
+            override fun onTap(id: String) = Unit
+            override fun onHold(id: String, xPx: Float, yPx: Float) = Unit
+        })
+        val dp = view.resources.displayMetrics.density
+        FloatingHome::class.java.getDeclaredField("assumeShown").apply { isAccessible = true }.setBoolean(view, true)
+        view.setCalm(true)
+        view.configure(72, false, true, false, 0xff83efd3.toInt(), 0)
+        fun size(height: Int) = view.layout(0, 0, (384 * dp).toInt(), (height * dp).toInt())
+        fun show(drawer: Boolean) = view.setApps((0 until if (drawer) 80 else 14).associateTo(linkedMapOf()) { "org.example.a$it" to ColorDrawable() }, drawer)
+        size(800)
+        show(false)
+        fun home() = (0 until 14).map { view.iconBounds("org.example.a$it") }
+        val before = home()
+        show(true)
+        size(660)
+        view.setDrawerDense(true)
+        for (height in listOf(600, 480, 360, 300)) size(height)
+        view.setDrawerDense(false)
+        size(660)
+        show(false)
+        size(800)
+        assertEquals(before, home())
+    }
+
+    @Test fun withoutPhysicsAnIconIsPlacedByHandAndItsOrderIsKept() {
+        for (animated in listOf(true, false)) {
+            var order: List<String>? = null
+            val view = FloatingHome(paparazzi.context, object : FloatingHome.Listener {
+                override fun onTap(id: String) = error("Unexpected tap on $id")
+                override fun onHold(id: String, xPx: Float, yPx: Float) = error("Unexpected hold on $id")
+                override fun onOrder(ids: List<String>) { order = ids }
+            })
+            val dp = view.resources.displayMetrics.density
+            FloatingHome::class.java.getDeclaredField("assumeShown").apply { isAccessible = true }.setBoolean(view, true)
+            view.setPhysics(false)
+            view.configure(72, false, animated, false, 0xff83efd3.toInt(), 100)
+            view.layout(0, 0, (384 * dp).toInt(), (800 * dp).toInt())
+            view.setApps((0 until 12).associateTo(linkedMapOf()) { "org.example.a$it" to ColorDrawable() }, false)
+            fun at(i: Int) = view.iconBounds("org.example.a$i")
+            val from = at(2)
+            val to = at(9)
+            var now = 1000L
+            fun touch(action: Int, t: Float) {
+                now += 16
+                val e = MotionEvent.obtain(1000L, now, action, from.exactCenterX() + (to.exactCenterX() - from.exactCenterX()) * t,
+                    from.exactCenterY() + (to.exactCenterY() - from.exactCenterY()) * t, 0)
+                try { assertTrue(view.onTouchEvent(e)) } finally { e.recycle() }
+            }
+            touch(MotionEvent.ACTION_DOWN, 0f)
+            for (i in 1..12) touch(MotionEvent.ACTION_MOVE, i / 12f)
+            touch(MotionEvent.ACTION_UP, 1f)
+            assertEquals("It waits for the hand to finish", null, order)
+            view.setPaused(true)
+            assertEquals("org.example.a2", order!![9])
+            assertEquals(12, order!!.distinct().size)
+        }
+    }
 }

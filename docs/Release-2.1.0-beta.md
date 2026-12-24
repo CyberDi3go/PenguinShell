@@ -10,7 +10,7 @@ Esta versión renueva Penguin Shell de arriba abajo: iconos con físicas elásti
 
 ### Cambios
 
-- Iconos con relieve y su color original que rebotan, chocan y se aplastan contra los bordes. Vibran al tocarlos y tienen sonidos opcionales.
+- Iconos con relieve y su color original que rebotan, chocan y se aplastan contra los bordes. Vibran al tocarlos, al chocar y al agitar el móvil. Las físicas se pueden apagar en Ajustes.
 - Cuatro formas de moverse: Flotar, Gravedad, Orden y Órbita, con un imán al mantener pulsado el fondo y cinco tipos de conexión entre iconos.
 - Cajón continuo de bolitas con físicas e inercia, barra de búsqueda siempre a mano, letras para saltar y las apps que más usas. Hay una cuadrícula con nombres opcional, grupos de apps en una bolita, accesos rápidos y linterna sin permisos.
 - Menús, paneles y ventanas que siguen el dedo, con desenfoque e inercia. Tocar dos veces el fondo acerca los iconos al pulgar, y puedes deshacer si quitas algo sin querer.
@@ -40,7 +40,7 @@ This release overhauls Penguin Shell: elastic icon physics, server administratio
 
 ### Changes
 
-- Icons with depth and their original colors that bounce, collide and squash against the edges. They vibrate when touched and have optional sounds.
+- Icons with depth and their original colors that bounce, collide and squash against the edges. They vibrate when touched, when they collide and when you shake the phone. Physics can be turned off in the settings.
 - Four ways to move: Float, Gravity, Grid and Orbit, with a magnet when you hold the background and five kinds of links between icons.
 - Continuous app drawer with live physics and inertia, a search bar always at hand, a letter rail and your most used apps. There is an optional grid with names, app groups in a single ball, app shortcuts and a flashlight that needs no permission.
 - Menus, panels and windows that follow your finger, with blur and inertia. Double-tap the background to bring icons within thumb reach, and undo if you remove something by mistake.

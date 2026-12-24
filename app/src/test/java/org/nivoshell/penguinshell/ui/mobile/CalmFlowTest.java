@@ -63,17 +63,4 @@ public final class CalmFlowTest {
         }
         assertTrue("calm " + widest[0] + ", lively " + widest[1], widest[0] > .01f && widest[0] < widest[1]);
     }
-
-    @Test public void everySoundIsShortAndQuiet() {
-        for (CollisionSound.Cue cue : CollisionSound.Cue.values()) {
-            short[] tone = CollisionSound.tone(cue);
-            assertTrue(cue.name(), tone.length < CollisionSound.RATE / 4);
-            assertEquals(cue.name(), 0, tone[0]);
-            assertEquals(cue.name(), 0, tone[tone.length - 1], 4);
-            int peak = 0;
-            for (short s : tone) peak = Math.max(peak, Math.abs(s));
-            assertTrue(cue + " " + peak, peak > 8000 && peak < 28000);
-        }
-        assertTrue(CollisionSound.volume(0) > 0 && CollisionSound.volume(9000) <= .33f);
-    }
 }

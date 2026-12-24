@@ -1,5 +1,25 @@
 # Cambios
 
+## Sin publicar · Después de la compilación 53
+
+**Móvil**
+
+- La vibración se nota mientras agitas el móvil. Antes se callaba tras seis golpes seguidos y dependía de la respuesta táctil de Android. Ahora acompaña cada choque, con más fuerza cuanto más fuerte es, y usa el permiso normal de vibración.
+- Botón **Físicas** en **Móvil → Movimiento** (`set icon-physics off`). Sin físicas, el inicio y el cajón quedan quietos y en orden, y cada icono se coloca a mano. El orden se conserva.
+- Al buscar en el cajón, los iconos se recolocan por encima del teclado y vuelven a su sitio al cerrarlo. Ninguno queda debajo.
+- Los iconos notan la inercia de forma continua al mover el móvil. En el cajón, al agitar chocan entre sí en lugar de moverse todos a la vez.
+- En el estilo Orden, dejar un icono sobre otro cambia el orden.
+- La cuadrícula con nombres también enseña las apps que más abres, y la tecla de buscar abre el primer resultado.
+- Se quitan los sonidos de los iconos. Quien los tuviera activados conserva el resto de sus ajustes.
+
+**Corregido**
+
+- Abrir el cajón o su teclado descolocaba los iconos del inicio.
+- Tras esconder el teclado con Atrás, el cajón necesitaba otro Atrás y no se cerraba tirando hacia abajo.
+- El movimiento bajaba a 30 imágenes por segundo antes de que los iconos se frenasen.
+- Un grupo con otro nombre conserva su sitio en el inicio.
+- Algunos textos de Ajustes llevaban a una página que ya no existe.
+
 ## Penguin Shell 2.1.0 Beta · Compilación 53
 
 [Notas de la versión](docs/Release-2.1.0-beta.md) · [Verificación](RELEASE.md) · [Compilación](BUILD.md)

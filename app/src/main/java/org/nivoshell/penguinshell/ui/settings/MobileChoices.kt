@@ -80,7 +80,7 @@ internal fun IconStyleOptions(s: TerminalSettings, update: Change) {
         update { if (next == 2) it.copy(mobileTintIcons = true) else it.copy(mobileTintIcons = false, mobileMinimalIcons = next == 1) }
     }
     Type(when (style) {
-        2 -> "Todos usan tonos de tu acento. Cámbialo en Aspecto."
+        2 -> "Todos usan tonos de tu acento. Cámbialo en Apariencia."
         1 -> "El símbolo sobre un círculo a juego, si la app lo permite."
         else -> "El diseño de cada app, recortado en círculo."
     }, 13, hint)
