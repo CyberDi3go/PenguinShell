@@ -42,7 +42,7 @@ These are the default gestures. Holding an empty spot gathers the icons. In **M�
 
 Starting on an icon or widget drags it. To search, start between icons and away from the screen edges to avoid triggering Android’s Back gesture. If your device blocks Penguin Shell from opening the notification shade, swipe down from the top edge of the screen.
 
-Inside the drawer, horizontal swipes have no effect. Swiping down closes the filter first. Swipe down again to return to favorites.
+Inside the drawer, horizontal swipes turn the page. Swiping down closes the filter first. Swipe down again to return to favorites.
 
 <p align="center">
   <a href="guide/search.png"><img src="guide/search.png" width="29%" alt="Quick search"></a>
@@ -58,7 +58,7 @@ Search suggests up to five local matches. Try initials, omit accents or use the 
 
 **Groups.** Choose **Poner en un grupo** in the menu of an app and type a name. Home gets one ball with its apps inside. Tap it to open them. Hold it or press **Editar** to change the name or the apps. These are the same groups as the `tag` command, with room for 12 on Home.
 
-**Drawer.** It is a roomy grid with app names and your groups on top. Pull it down to close it. In **Ajustes → Móvil → Cajón** you can switch to loose balls, spread over pages that turn with a sideways swipe. In both, slide along the **letters** at the right edge to reach an app. From the terminal, use `set drawer-style balls` and `set letter-rail off`.
+**Drawer.** The balls sit in tidy pages. Swipe sideways on an empty spot to turn the page and down to close it. In **Ajustes → Móvil → Cajón** you can switch to a grid with app names and your groups on top. In both, slide along the **letters** at the right edge to reach an app. From the terminal, use `set drawer-style names` and `set letter-rail off`.
 
 **Large clock and flashlight.** `set home-clock on` puts a large clock on Home and the icons stay below it. Pick **Linterna** as a gesture or search for it. It needs no permission and never opens the camera.
 
