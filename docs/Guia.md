@@ -439,7 +439,7 @@ Para un documento de LibreOffice puedes usar `ps-open --basic "Informe.odt"` tra
   <a href="guide/xfce.png"><img src="guide/xfce.png" width="92%" alt="Menú con la espiral de Debian en la esquina superior izquierda de Xfce"></a>
 </p>
 
-Desliza dos dedos juntos para desplazarte en vertical u horizontal. Si has ampliado la imagen, desplazas el encuadre. Para recuperar la vista completa pulsa **Más → Pantalla → Ajustar a la pantalla**.
+Desliza dos dedos juntos para desplazarte en vertical u horizontal. Si has ampliado la imagen, desplazas el encuadre. Para recuperar la vista completa pulsa **Más → Pantalla → Ver todo**.
 
 Xfce ocupa la pantalla hasta los cuatro bordes. Para ver las barras de Android, desliza el dedo desde un borde. La preferencia de navegación de la terminal se restablece al salir del escritorio. Con la barra flotante o plegada, solo el teclado acoplado necesita espacio propio. La barra fija reserva el espacio que ocupa.
 

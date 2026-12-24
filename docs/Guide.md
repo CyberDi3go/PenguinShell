@@ -236,7 +236,7 @@ The viewer stops requesting frames in the background. Linux programs can continu
 
 **Games and controllers.** Connect a controller to Android by Bluetooth or cable. DualSense, DualShock 4, Xbox 360 (cable), Xbox One, Xbox Series and almost any other that Android recognizes work, up to four at once. Games see an Xbox 360 controller, so they show its buttons. Outside a game the left stick moves the pointer, the right one scrolls, A clicks, B right-clicks, X opens the keyboard and Y the Xfce menu. Change this in **Más → Control → Mando**. **Más → Sesión → Juegos y mando**, or `xfce juegos`, installs groups of games from the official Debian repositories after you confirm: RetroArch, ares and PCSX-R, ScummVM and DOSBox, Freedoom, platformers, strategy and SuperTuxKart. From a terminal, start games with `juego program`. Debian draws with the processor, so classic consoles, 2D, adventures and strategy fit best and simple 3D is slow. Steam, Windows games and modern 3D are not viable: stream those from a PC with Steam Link or Moonlight for Android. Steam Controllers work over a cable or their USB receiver after Android asks for permission. That part is experimental and has not been tested with a real one. Over Bluetooth they act as a mouse and keyboard.
 
-**Sound.** It is optional. **Más → Sesión → Sonido** installs PulseAudio in Debian. There is no microphone access.
+**Sound.** It is optional. **Más → Control → Volumen y sonido** installs PulseAudio in Debian. There is no microphone access.
 
 ### Install Debian applications
 

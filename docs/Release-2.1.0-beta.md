@@ -21,6 +21,8 @@ Esta versión renueva Penguin Shell de arriba abajo: iconos con físicas elásti
 - Búsqueda en la salida, copia de la salida entera, tiempo de las órdenes largas y tres formas de cursor.
 - Herramientas de red (ping, DNS, puertos, certificados y encendido por red) y lista de órdenes favoritas.
 - Modo PC con copiar y pegar entre Android y Debian, gestos de tres dedos, S Pen, menú de servidores SSH, tres escritorios y sonido opcional.
+- Modo PC más sencillo: ventanas en mosaico, estilos para Xfce, textos rápidos, capturas y hasta los hercios de tu pantalla. El teclado ya no tapa lo que escribes.
+- Ajustes rediseñados, con todo el aspecto en un solo sitio, y el fondo de pantalla de Android detrás de los iconos.
 - Gestos configurables, estilos y paquetes de iconos, más colores y hasta ocho perfiles con copia de los ajustes.
 - Mensajes, ayuda y manuales de la terminal en español.
 - Corrección del texto suelto que podía aparecer al arrancar Debian.
@@ -47,6 +49,8 @@ This release overhauls Penguin Shell: elastic icon physics, server administratio
 - Search in the output, copy the whole output of a command, timing for long commands and three cursor shapes.
 - Network tools (ping, DNS, ports, certificates and Wake-on-LAN) and a list of favorite commands.
 - PC mode with copy and paste between Android and Debian, three-finger gestures, S Pen support, an SSH server menu, three workspaces and optional sound.
+- Simpler PC mode: tiled windows, Xfce styles, saved texts, screenshots and up to your screen's refresh rate. The keyboard no longer covers what you type.
+- Redesigned settings, with every appearance option in one place, and your Android wallpaper behind the icons.
 - Configurable gestures, icon styles and icon packs, more colors and up to eight profiles with settings backup.
 - Terminal messages, help and manuals are now in Spanish.
 - Fixed stray text that could appear while Debian was starting.
