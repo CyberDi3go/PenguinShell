@@ -1081,6 +1081,22 @@ printf '%s\n' '[Desktop Entry]' Type=Application 'Name=Penguin Administración' 
     "Exec=/bin/bash $DESK/actions-xfce admin" Icon=network-server Terminal=false StartupNotify=false \
     'Categories=System;' 'Keywords=Penguin;Shell;SSH;Servidor;Redes;Sonido;Sistemas;' \
     >"$r/share/applications/org.penguinshell.Administracion.desktop" || :
+# Links from programs in Debian. A browser installed there comes first.
+rm -f -- "$DESK/links"
+if mkfifo "$DESK/links" 2>/dev/null; then
+    install -m 700 "$DESK/browse-xfce" "$r/bin/ps-browse"
+    export BROWSER="$r/bin/ps-browse"
+    if [[ ! -x /usr/bin/sensible-browser ]]; then ln -s ps-browse "$r/bin/sensible-browser"; fi
+    printf '%s\n' '[Desktop Entry]' Type=Application 'Name=Navegador' 'Comment=Abre una dirección web' \
+        "Exec=$r/bin/ps-browse %u" Icon=web-browser Terminal=false StartupNotify=false NoDisplay=true \
+        'Categories=Network;' 'MimeType=x-scheme-handler/http;x-scheme-handler/https;' \
+        >"$r/share/applications/org.penguinshell.Navegador.desktop" || :
+    printf '%s\n' '[Default Applications]' 'x-scheme-handler/http=org.penguinshell.Navegador.desktop' \
+        'x-scheme-handler/https=org.penguinshell.Navegador.desktop' >"$r/share/applications/mimeapps.list" || :
+fi
+# The look is part of the session. GTK falls back to its own theme without it.
+mkdir -m 700 -p "$r/share/themes/Penguin/gtk-3.0"
+ln -s "$DESK/penguin.css" "$r/share/themes/Penguin/gtk-3.0/gtk.css" || :
 export XAUTHORITY="$r/Xauthority"
 # Wait on a pipe nobody writes to. Under PRoot every sleep is a new process,
 # which made short polls slower than the services they were waiting for.
@@ -1137,11 +1153,12 @@ pids+=($!)
 printf 'add %s . %s\n' "$DISPLAY" "$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')" | xauth -q
 key=$(head -c 6 /dev/urandom | base64)
 printf '%s\n' "$key" | tigervncpasswd -f >"$r/pass"
-# Upper bound only. DesktopWire paces incremental requests at the selected
+# Upper bound only, raised by "rate" when the user asks for the pace of a faster
+# screen. No other server setting can change from inside. DesktopWire paces incremental requests at the selected
 # rate so the viewer can switch profiles without restarting the X session.
 env "${accept_env[@]}" Xtigervnc "$DISPLAY" -desktop PenguinShell -rendernode "" -auth "$XAUTHORITY" \
     -nolisten tcp -nolisten local -localhost yes -rfbport -1 -rfbunixpath "$DESK/display.sock" -rfbunixmode 0600 \
-    -SecurityTypes VncAuth -PasswordFile "$r/pass" -geometry 768x1152 -depth 24 -FrameRate 60 \
+    -SecurityTypes VncAuth -PasswordFile "$r/pass" -geometry 768x1152 -depth 24 -FrameRate 60 -AllowOverride FrameRate \
     -AcceptCutText=1 -SendCutText=1 -SendPrimary=0 -SetPrimary=1 \
     -AcceptSetDesktopSize=1 -extension MIT-SHM 8>&- 9>&- &
 pids+=($!)
@@ -1209,7 +1226,14 @@ unset screen same known
           env "${dbus_env[@]}" timeout 3 /bin/bash "$DESK/panel-xfce" "$line" </dev/null || :
           if [[ $line == panel-inset-0-0 ]]; then inset=; else inset=1; fi
         fi ;;
-      apps|windows|search|files|document|downloads|desktopfolder|console|editor|settings|writer|calc|impress|draw|writer-safe|calc-safe|impress-safe|draw-safe|pdf|images|calculator|tasks|health|wall-wallpaper|wall-tide|wall-dusk|wall-aurora|wall-eclipse|single|double|admin|ssh|kits|sound)
+      rate-*)
+        if [[ $line =~ ^rate-([6-9][0-9]|1[0-9][0-9]|2[0-3][0-9]|240)$ ]]; then
+          timeout 3 tigervncconfig -display "$DISPLAY" -set "FrameRate=${BASH_REMATCH[1]}" </dev/null >/dev/null || :
+        fi ;;
+      keys-on|keys-off)
+        # One at a time, so that a quick close never runs before the opening.
+        env "${dbus_env[@]}" timeout 4 /usr/bin/python3 -I "$DESK/arrange.py" "$line" </dev/null || : ;;
+      apps|windows|search|files|document|downloads|desktopfolder|console|editor|settings|writer|calc|impress|draw|writer-safe|calc-safe|impress-safe|draw-safe|pdf|images|calculator|tasks|health|wall-wallpaper|wall-tide|wall-dusk|wall-aurora|wall-eclipse|single|double|admin|ssh|kits|sound|grid|quad|style-penguin|style-dark|style-light|buttons-normal|buttons-large)
         env "${dbus_env[@]}" /bin/bash "$DESK/actions-xfce" "$line" </dev/null &
         ;;
     esac

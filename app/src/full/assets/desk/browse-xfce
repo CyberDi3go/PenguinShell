@@ -1,0 +1,22 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Web links. Use a browser installed in Debian, or offer the link to Android.
+# The app only takes web addresses and always asks before opening one.
+set -eu
+target=
+[[ ${1-} != --android ]] || { target=android; shift; }
+url=${1-}
+if [[ $target != android ]]; then
+    for browser in firefox-esr firefox chromium falkon epiphany-browser midori; do
+        if [[ -x /usr/bin/$browser ]]; then exec "/usr/bin/$browser" ${url:+"$url"}; fi
+    done
+fi
+[[ -n $url ]] || url=https://www.debian.org/
+if [[ ! $url =~ ^https?:// || $url == *[^[:graph:]]* || $url == *[^[:ascii:]]* || ${#url} -gt 2000 ]]; then
+    echo 'Solo se pueden abrir direcciones web.' >&2
+    exit 1
+fi
+[[ -p $DESK/links && ! -L $DESK/links ]] || exit 1
+# Read and write, so that a closed viewer never blocks the program.
+exec 5<>"$DESK/links"
+printf '%s\n' "$url" >&5

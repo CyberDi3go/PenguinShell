@@ -83,8 +83,18 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
     }
     private int frameWidth, frameHeight;
 
-    public void preferences(boolean relative, int mode, int speed) {
-        frames.setSpeed(speed);
+    private final DesktopInput.FrameMeter meter=new DesktopInput.FrameMeter();
+    /** Pictures per second reached lately, or 0 if nothing moved. */
+    public int recentRate() { return meter.peak(System.nanoTime()); }
+    private boolean askedFast;
+    public void preferences(boolean relative, int mode, int speed, int screen) {
+        frames.setSpeed(speed,screen);
+        // Only counts while this view draws, so a still desktop lets the screen rest.
+        boolean fast=speed==DesktopWire.FrameGate.SCREEN;
+        if(fast!=askedFast && android.os.Build.VERSION.SDK_INT>=35) {
+            askedFast=fast;
+            setRequestedFrameRate(fast ? screen : View.REQUESTED_FRAME_RATE_CATEGORY_DEFAULT);
+        }
         if (trackpad!=relative) {
             cancelGesture();
             trackpad=relative;
@@ -95,6 +105,21 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
         if (mode!=scaleMode) {
             scaleMode=mode;
             fit();
+        }
+    }
+
+    private float pointerSpeed=1f,pointerSize=1f;
+    private boolean invertScroll,clickFeedback,animations;
+    /** Touch preferences. They never reach the guest, so every change is immediate. */
+    public void touch(float speed,float size,boolean invert,boolean feedback,boolean animate) {
+        pointerSpeed=speed;
+        invertScroll=invert;
+        clickFeedback=feedback && animate;
+        animations=animate;
+        if(pointerSize!=size) {
+            pointerSize=size;
+            if(physicalMouse) refreshMouseIcon();
+            invalidate();
         }
     }
 
@@ -327,7 +352,9 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
         removeCallbacks(copyExpired);
         setClipboardSharing(false);
         stopFling();
+        stopGlide();
         panelControl=null;
+        resized=null;
         clearLens();
         input.shutdownNow();
         disconnect();
@@ -424,20 +451,53 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
     }
     private void drawPointer(Canvas canvas) {
         Pointer p=pointer;
-        if(p==null || physicalMouse || frameWidth==0) return;
-        float scale=target.width()/frameWidth;
+        if(physicalMouse || frameWidth==0) return;
+        drawPulse(canvas);
+        if(p==null) return;
+        float scale=target.width()/frameWidth, drawn=scale*pointerSize;
         // Between two guest pixels the trackpad already knows the exact place.
         boolean exact=trackpad && touching && Math.abs(padX-x)<=1 && Math.abs(padY-y)<=1;
-        float px=target.left+((exact ? padX : x)-p.hotX)*scale;
-        float py=target.top+((exact ? padY : y)-p.hotY)*scale;
-        pointerArea.set(px,py,px+p.image.getWidth()*scale,py+p.image.getHeight()*scale);
+        float px=target.left+(exact ? padX : x)*scale-p.hotX*drawn;
+        float py=target.top+(exact ? padY : y)*scale-p.hotY*drawn;
+        pointerArea.set(px,py,px+p.image.getWidth()*drawn,py+p.image.getHeight()*drawn);
         canvas.drawBitmap(p.image,null,pointerArea,pointerPaint);
+    }
+    /** A short ring where a finger clicked. It asks for frames only while it is visible. */
+    private static final int PULSE_MS=240;
+    private long pulseStart;
+    private int pulseX,pulseY;
+    private Paint pulsePaint;
+    private void pulse() {
+        if(!clickFeedback) return;
+        pulseX=x; pulseY=y;
+        pulseStart=SystemClock.uptimeMillis();
+        postInvalidateOnAnimation();
+    }
+    private void drawPulse(Canvas canvas) {
+        if(pulseStart==0) return;
+        float t=(SystemClock.uptimeMillis()-pulseStart)/(float)PULSE_MS;
+        if(t>=1f) { pulseStart=0; return; }
+        if(pulsePaint==null) {
+            pulsePaint=new Paint(Paint.ANTI_ALIAS_FLAG);
+            pulsePaint.setStyle(Paint.Style.STROKE);
+        }
+        float eased=1-(1-t)*(1-t), scale=target.width()/frameWidth;
+        float cx=target.left+(pulseX+.5f)*scale, cy=target.top+(pulseY+.5f)*scale;
+        int alpha=Math.round(200*(1-t));
+        // Dark under light, so that it shows on any window.
+        pulsePaint.setStrokeWidth(density*4);
+        pulsePaint.setColor(alpha/3<<24);
+        canvas.drawCircle(cx,cy,density*(5+17*eased),pulsePaint);
+        pulsePaint.setStrokeWidth(density*2);
+        pulsePaint.setColor(alpha<<24 | 0x8fe4d2);
+        canvas.drawCircle(cx,cy,density*(5+17*eased),pulsePaint);
+        postInvalidateOnAnimation();
     }
     /** Android composes the icon of a real mouse in hardware, with no added delay. */
     private PointerIcon mouseIcon() {
         Pointer p=pointer;
         if(p==null || frameWidth==0) return PointerIcon.getSystemIcon(getContext(),PointerIcon.TYPE_NULL);
-        float scale=target.width()/frameWidth;
+        float scale=target.width()/frameWidth*pointerSize;
         if(mouseIcon!=null && mouseIconSource==p && mouseIconScale==scale) return mouseIcon;
         int w=Math.max(1,Math.min(256,Math.round(p.image.getWidth()*scale)));
         int h=Math.max(1,Math.min(256,Math.round(p.image.getHeight()*scale)));
@@ -455,6 +515,7 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
 
     @Override public void present() {
         boolean firstFrame;
+        meter.mark(System.nanoTime());
         synchronized(lock) {
             firstFrame=pending!=null;
             if(firstFrame) { image=pending; pending=null; monochromeReady=false; }
@@ -510,7 +571,6 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
     private android.graphics.RenderNode lens;
     private final int[] windowOrigin=new int[2];
     private int lensLevel;
-    private boolean lensOnLeft;
     public void clearLens() {
         if(lens!=null) {
             lens.discardDisplayList();
@@ -518,7 +578,7 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
             invalidate();
         }
     }
-    public void setLens(int x,int y,int w,int h,int level,boolean onLeft) {
+    public void setLens(int x,int y,int w,int h,int level) {
         if(closed || level<1 || android.os.Build.VERSION.SDK_INT<31 || w<=0 || h<=0) {
             clearLens();
             return;
@@ -526,16 +586,12 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
         getLocationInWindow(windowOrigin);
         x-=windowOrigin[0]; y-=windowOrigin[1];
         if(lens!=null && lens.getLeft()==x && lens.getTop()==y &&
-           lens.getWidth()==w && lens.getHeight()==h && lensLevel==level && lensOnLeft==onLeft) return;
-        lensOnLeft=onLeft;
+           lens.getWidth()==w && lens.getHeight()==h && lensLevel==level) return;
         lensLevel=level;
         if(lens==null) lens=new android.graphics.RenderNode("Pocket");
         lens.setPosition(x,y,x+w,y+h);
         android.graphics.Outline shape=new android.graphics.Outline();
-        // The toolbar has one straight side touching the screen. Move the
-        // corresponding round cap outside the clipped RenderNode, matching
-        // the Compose shape without allocating a larger blur surface.
-        shape.setRoundRect(onLeft ? -h : 0,0,onLeft ? w : w+h,h,h*.5f);
+        shape.setRoundRect(0,0,w,h,h*.5f);
         lens.setClipToBounds(true);
         lens.setOutline(shape);
         lens.setClipToOutline(true);
@@ -551,6 +607,7 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
             y=frameHeight==0 ? h/2 : Math.max(0, Math.min(h-1, y*h/frameHeight));
             frameWidth=w; frameHeight=h;
             clearPreview();
+            if(resized!=null) post(resized);
             // Check the 48-pixel panel against the camera at the new
             // resolution and run outside the bitmap lock.
             if(panelControl!=null) {
@@ -592,6 +649,9 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
         layoutDesktop();
         if(target.left!=oldX || target.top!=oldY) postInvalidateOnAnimation();
     }
+    private Runnable resized;
+    /** Xfce already has its new size, e.g. after the keyboard opened. */
+    public void setResized(Runnable callback) { resized=callback; }
     public interface PanelControl { void set(int left,int right); }
     private PanelControl panelControl;
     private int panelLeft=-1,panelRight=-1;
@@ -700,7 +760,72 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
         // several while returning from another window, even at the same size.
         resizeSoon();
     }
+    /** The whole desktop again, from wherever the magnifier was. */
+    public void restoreView() {
+        if(zoom==1f || !animations || image==null) fit(); else glide(1f);
+    }
+    /** Magnify around the pointer, or go back to the whole desktop. */
+    public void magnify() {
+        if(image==null || closed) return;
+        if(zoom>1f) { restoreView(); return; }
+        if(animations) glide(MAGNIFIED);
+        else {
+            scaleAround(MAGNIFIED,pointerViewX(),pointerViewY());
+            invalidate();
+        }
+    }
+    private static final float MAGNIFIED=2f;
+    private float pointerViewX() { return target.left+(x+.5f)*target.width()/frameWidth; }
+    private float pointerViewY() { return target.top+(y+.5f)*target.height()/frameHeight; }
+    private void scaleAround(float next,float px,float py) {
+        float factor=next/zoom;
+        projection.move((px-target.centerX())*(1-factor),(py-target.centerY())*(1-factor),factor);
+        zoom=next;
+        layoutDesktop();
+    }
+    private float glideFrom,glideTo,glideX,glideY;
+    private long glideStart;
+    private boolean gliding;
+    private final Runnable glideFrame=new Runnable() {
+        @Override public void run() {
+            if(!gliding || closed || image==null || !frames.active()) { stopGlide(); return; }
+            float t=Math.min(1f,(SystemClock.uptimeMillis()-glideStart)/210f);
+            float next=DesktopInput.glide(glideFrom,glideTo,t);
+            scaleAround(next,glideX,glideY);
+            postInvalidateOnAnimation();
+            if(t<1f) postOnAnimation(this);
+            else { gliding=false; if(glideTo==1f) fit(); }
+        }
+    };
+    private void glide(float to) {
+        stopGlide();
+        gliding=true;
+        glideFrom=zoom; glideTo=to;
+        // Out of the magnifier, any fixed point ends in the same place.
+        glideX=to>1f ? pointerViewX() : getWidth()/2f;
+        glideY=to>1f ? pointerViewY() : getHeight()/2f;
+        glideStart=SystemClock.uptimeMillis();
+        postOnAnimation(glideFrame);
+    }
+    private void stopGlide() {
+        gliding=false;
+        removeCallbacks(glideFrame);
+    }
+    /** What Xfce shows now, for a picture the user asked for. Null before the first frame. */
+    public Bitmap snapshot() {
+        synchronized(lock) {
+            return image==null || closed ? null : image.copy(Bitmap.Config.RGB_565,false);
+        }
+    }
+    /** Write a saved text as if it was typed. It never adds Enter. */
+    public void write(String text) {
+        if(wire==null || text.length()>4096) return;
+        requestFocus();
+        flushComposing();
+        type(text);
+    }
     public void fit() {
+        stopGlide();
         zoom=1f;
         projection.reset();
         resizeSoon();
@@ -710,6 +835,7 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
         float midX=(e.getX(0)+e.getX(1))/2,midY=(e.getY(0)+e.getY(1))/2;
         float distance=(float)Math.hypot(e.getX(0)-e.getX(1),e.getY(0)-e.getY(1));
         if (begin) {
+            stopGlide();
             scroll.begin(midX,midY,trackpad && !pad.moving() && !secondary && e.getPointerCount()==2);
             pinch.begin(distance);
             focusX=midX;
@@ -734,7 +860,7 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
             postInvalidateOnAnimation();
         } else {
             int ticks=scroll.steps(midX,midY,SCROLL_STEP_DP*density,slop);
-            if(ticks!=0) wheel(0,scroll.horizontal() ? -ticks : 0,scroll.horizontal() ? 0 : ticks);
+            if(ticks!=0) scrollBy(ticks,scroll.horizontal());
         }
     }
     // View and InputConnection callbacks are serialized by the main looper. Arming
@@ -815,7 +941,12 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
         int px=x, py=y;
         send(c->c.wheel(mask,px,py,dx,dy));
     }
+    private void scrollBy(int ticks,boolean horizontal) {
+        if(invertScroll) ticks=-ticks;
+        wheel(0,horizontal ? -ticks : 0,horizontal ? 0 : ticks);
+    }
     private void click(int button) {
+        pulse();
         int px=x, py=y;
         send(c->c.click(button,px,py));
     }
@@ -830,7 +961,7 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
             long now=SystemClock.uptimeMillis();
             int ticks=fling.advance(now-flingTime);
             flingTime=now;
-            if(ticks!=0) wheel(0,flingHorizontal ? -ticks : 0,flingHorizontal ? 0 : ticks);
+            if(ticks!=0) scrollBy(ticks,flingHorizontal);
             if(fling.active()) postOnAnimation(this);
         }
     };
@@ -927,8 +1058,8 @@ public final class DesktopSurface extends View implements DesktopWire.Screen {
         if(!pad.move(e.getX(),e.getY(),e.getEventTime(),density,zoom,slop)) return;
         removeCallbacks(longTap);
         beginPadDrag();
-        padX=Math.max(0,Math.min(frameWidth-1,padX+pad.deltaX));
-        padY=Math.max(0,Math.min(frameHeight-1,padY+pad.deltaY));
+        padX=Math.max(0,Math.min(frameWidth-1,padX+pad.deltaX*pointerSpeed));
+        padY=Math.max(0,Math.min(frameHeight-1,padY+pad.deltaY*pointerSpeed));
         x=Math.round(padX); y=Math.round(padY);
         followCursor();
         move(dragging?1:0);

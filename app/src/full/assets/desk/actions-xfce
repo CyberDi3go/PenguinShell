@@ -88,6 +88,14 @@ sudo apt install libreoffice-$part"
     fi
     if [[ $1 == *-safe ]]; then export PS_OFFICE_RECOVERY=1; fi
     exec "$XDG_RUNTIME_DIR/bin/libreoffice" "--$part" ;;
+  grid) exec /usr/bin/python3 -I "$DESK/arrange.py" ;;
+  quad)
+    # Count the windows before opening more. One process serves all four.
+    exec 4< <(exec /usr/bin/python3 -I "$DESK/arrange.py" 4)
+    read -rt 5 -u 4 _ || :
+    exec xfce4-terminal --disable-server --window --window --window ;;
+  style-penguin|style-dark|style-light|buttons-normal|buttons-large)
+    exec /bin/bash "$DESK/style-xfce" "$1" ;;
   wall-wallpaper|wall-tide|wall-dusk|wall-aurora|wall-eclipse)
     exec /bin/bash "$DESK/backdrop-xfce" "$1" ;;
   single|double)

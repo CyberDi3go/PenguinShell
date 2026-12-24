@@ -1,0 +1,72 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Penguin look for GTK 3 programs, over the dark Adwaita that GTK includes.
+ * Colours and shapes only, no images or animations: Xfce is drawn by the CPU. */
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css");
+
+@define-color theme_bg_color #131f2d;
+@define-color theme_fg_color #e6f0f8;
+@define-color theme_unfocused_bg_color #131f2d;
+@define-color theme_unfocused_fg_color #93a7b8;
+@define-color insensitive_bg_color #131f2d;
+@define-color insensitive_fg_color #93a7b8;
+@define-color theme_selected_bg_color #1f6f68;
+@define-color theme_selected_fg_color #f2fffb;
+@define-color penguin_base #0b1420;
+@define-color penguin_panel #131f2d;
+@define-color penguin_raised #1c2c3d;
+@define-color penguin_line #2b3e52;
+@define-color penguin_mint #8fe4d2;
+
+.background, window, dialog, statusbar, frame, stack, viewport { background-color: @penguin_panel; }
+.background:backdrop { background-color: @penguin_panel; }
+window.csd.popup, tooltip, tooltip.background { border-radius: 10px; }
+headerbar, .titlebar, toolbar, .toolbar, menubar, .primary-toolbar,
+headerbar:backdrop, .titlebar:backdrop, toolbar:backdrop, menubar:backdrop, statusbar:backdrop {
+  background-image: none; background-color: @penguin_panel; border-color: @penguin_line; box-shadow: none;
+}
+.view, iconview, treeview.view, textview text, .sidebar, placessidebar,
+.view:backdrop, iconview:backdrop, treeview.view:backdrop, textview text:backdrop, .sidebar:backdrop {
+  background-color: @penguin_base;
+}
+treeview.view header button { background-image: none; background-color: @penguin_panel; border-color: @penguin_line; }
+
+*:selected, .view:selected, iconview:selected, treeview.view:selected, textview text selection, entry selection,
+row:selected, .sidebar row:selected {
+  background-image: none; background-color: @theme_selected_bg_color; color: @theme_selected_fg_color;
+}
+
+button { background-image: none; background-color: @penguin_raised; border-color: @penguin_line;
+  border-radius: 8px; box-shadow: none; text-shadow: none; }
+button:hover { background-color: #26394d; }
+button:active, button:checked { background-color: @theme_selected_bg_color; color: @theme_selected_fg_color; }
+button.flat, headerbar button.titlebutton, toolbar button { background-color: transparent; border-color: transparent; }
+toolbar button:hover, button.flat:hover { background-color: @penguin_raised; }
+button.suggested-action { background-color: #2b8f84; color: white; }
+button.destructive-action { background-color: #8b2f3b; color: white; }
+
+entry, spinbutton { background-image: none; background-color: @penguin_base; border-color: @penguin_line;
+  border-radius: 8px; box-shadow: none; }
+entry:focus, spinbutton:focus { border-color: @penguin_mint; }
+check:checked, radio:checked, switch:checked, scale highlight, progressbar progress {
+  background-image: none; background-color: #2b8f84; border-color: #2b8f84;
+}
+notebook > header { background-color: @penguin_panel; border-color: @penguin_line; }
+notebook > header tab:checked { box-shadow: inset 0 -3px @penguin_mint; }
+
+/* Wide enough for a finger, without the hover animation that repaints it. */
+scrollbar, scrollbar:backdrop { background-color: transparent; border: none; }
+scrollbar slider, scrollbar slider:backdrop { min-width: 9px; min-height: 9px; border-radius: 9px; background-color: #49617a; }
+scrollbar slider:hover, scrollbar slider:active { background-color: @penguin_mint; }
+
+menu, .menu, .context-menu { background-color: @penguin_panel; border: 1px solid @penguin_line; padding: 5px; }
+menuitem { min-height: 24px; padding: 5px 9px; border-radius: 7px; }
+menuitem:hover, menubar > menuitem:hover {
+  background-image: none; background-color: @theme_selected_bg_color; color: @theme_selected_fg_color; box-shadow: none;
+}
+
+.xfce4-panel.background { background-color: @penguin_base; color: #e6f0f8; }
+.xfce4-panel button { background-color: transparent; border-color: transparent; border-radius: 10px; }
+.xfce4-panel button:hover { background-color: @penguin_raised; }
+.xfce4-panel button:checked, .xfce4-panel button:active {
+  background-color: #17323a; color: @penguin_mint; box-shadow: inset 0 -3px @penguin_mint;
+}

@@ -68,23 +68,28 @@ final class DesktopWire {
         int revision() { return layoutRevision; }
         synchronized void invalidateLayout() { layoutRevision++; }
 
-        static int framesPerSecond(int speed) {
-            return speed==0 ? 12 : speed==2 ? 60 : 30;
+        /** The last profile follows the screen of the phone. */
+        static final int SCREEN=3;
+        static int framesPerSecond(int speed,int screen) {
+            return speed==0 ? 12 : speed==1 ? 30 : speed==2 ? 60 : screenRate(screen);
         }
+        /** Hertz of a real screen. An odd report from a driver never goes far. */
+        static int screenRate(float hertz) { return Math.max(60,Math.min(240,Math.round(hertz))); }
         /** Rate while the user is touching, typing or scrolling. */
-        static int activeFramesPerSecond(int speed) {
-            return speed==0 ? 24 : 60;
+        static int activeFramesPerSecond(int speed,int screen) {
+            return speed==0 ? 24 : speed==SCREEN ? screenRate(screen) : 60;
         }
         // Long enough to cover a page flip or the end of a scroll, short
         // enough for a video or a progress bar to fall back to the base rate.
         static final long BOOST_NS=1_200_000_000L;
         private long activePeriodNs, boostUntilNs;
         private boolean boosted;
-        synchronized void setSpeed(int speed) {
-            long period=1_000_000_000L/framesPerSecond(speed);
+        void setSpeed(int speed) { setSpeed(speed,60); }
+        synchronized void setSpeed(int speed,int screen) {
+            long period=1_000_000_000L/framesPerSecond(speed,screen);
             if(periodNs==period) return;
             periodNs=period;
-            activePeriodNs=1_000_000_000L/activeFramesPerSecond(speed);
+            activePeriodNs=1_000_000_000L/activeFramesPerSecond(speed,screen);
             notifyAll(); // A faster profile can shorten an outstanding wait.
         }
         /** Input makes the next frames matter. Never creates a request by itself. */

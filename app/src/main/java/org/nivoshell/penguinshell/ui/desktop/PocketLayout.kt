@@ -3,7 +3,6 @@ package org.nivoshell.penguinshell.ui.desktop
 
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.union
 import androidx.compose.ui.AbsoluteAlignment
@@ -16,11 +15,13 @@ internal object PocketLayout {
     const val DEFAULT_TRACKPAD = true
     const val HANDLE_DP = 48
     const val HANDLE_BOTTOM_DP = 17
-    // Only the glass shrinks. Each control still has a separate 48 dp hit target.
-    const val BAR_HEIGHT_DP = 36
+    // The pill hugs its three buttons. The space above and below still answers to touch.
+    const val KEY_WIDTH_DP = 40
+    const val BAR_HEIGHT_DP = 32
+    const val BAR_MARGIN_DP = 10
     const val BAR_INSET_DP = (HANDLE_DP - BAR_HEIGHT_DP) / 2
-    const val TAB_WIDTH_DP = 20
-    const val TAB_HEIGHT_DP = 34
+    const val TAB_WIDTH_DP = 16
+    const val TAB_HEIGHT_DP = 32
 
     fun sideWidthDp(keyboard: Boolean) = if (keyboard) 2 * HANDLE_DP else HANDLE_DP
 
@@ -33,18 +34,17 @@ internal object PocketLayout {
 
     data class Bounds(val frame: WindowInsets, val touch: WindowInsets)
 
-    /** Both backgrounds sit at the physical edge. A swipe reservation has visible,
-     * tappable pixels. Move just the button centres past that reservation and keep
-     * the entire targets out of mandatory gestures. Compose consumes the physical
-     * insets first, so a side navigation bar never gets counted twice. */
+    /** The folded tab sits at the physical edge and the open bar floats next to it.
+     * Android's back gesture only takes swipes, so the bar needs no empty strip for
+     * it, just a small margin. The buttons stay out of mandatory gestures. Compose
+     * consumes the physical insets first, so nothing gets counted twice. */
     fun bounds(navigation: WindowInsets, cutout: WindowInsets,
-               mandatory: WindowInsets, gestures: WindowInsets, cameraAbove: Boolean = false): Bounds {
+               mandatory: WindowInsets, cameraAbove: Boolean = false): Bounds {
         val safe = navigation.union(mandatory.only(WindowInsetsSides.Vertical))
         val vertical = cutout.only(WindowInsetsSides.Vertical)
         val frame = safe.union(if (cameraAbove) vertical else cutout)
-        val centre = (HANDLE_DP / 2).dp
-        val gesturePadding = gestures.exclude(WindowInsets(left = centre, right = centre))
-        return Bounds(frame, mandatory.union(gesturePadding).only(WindowInsetsSides.Horizontal))
+        val margin = WindowInsets(left = BAR_MARGIN_DP.dp, right = BAR_MARGIN_DP.dp)
+        return Bounds(frame, mandatory.union(margin).only(WindowInsetsSides.Horizontal))
     }
 
     /** A landscape camera halfway down the edge does not cover the bottom corner.
