@@ -35,6 +35,7 @@ import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -58,11 +59,15 @@ internal fun quickTarget(query: String, rows: List<App>, choice: SearchChoice?):
 internal fun MobileQuickSearch(
     index: VisibleAppIndex, favorites: List<App>, artwork: (App) -> Drawable?,
     accent: Color, animated: Boolean, onLaunch: (App) -> Unit, onOptions: (App) -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit, onPlace: (SearchPlace) -> Unit = {}, start: String = ""
 ) {
-    var query by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf(start) }
     val model = index.suggestions
     val rows = remember(model, favorites, query) { model.ranked(favorites, query, 5) }
+    val answers = remember(query) { MobileQuickAnswers.of(query) }
+    val places = remember(query) { SearchPlaces.matching(query) }
+    val context = LocalContext.current
+    var copied by remember(query) { mutableStateOf<String?>(null) }
     val list = rememberLazyListState()
     val browsing = query.isBlank()
     var choice by remember(query) { mutableStateOf<SearchChoice?>(null) }
@@ -83,13 +88,27 @@ internal fun MobileQuickSearch(
         keyboard?.hide()
         if (options) currentOptions(app) else currentLaunch(app)
     }
+    fun copy(answer: WorkToolsValue) {
+        if (copyOutput(context, answer.text)) copied = answer.label
+    }
+    fun visit(place: SearchPlace) {
+        keyboard?.hide()
+        onPlace(place)
+    }
     fun submit(options: Boolean = false) {
-        selected?.let { open(it, options) }
+        // An app comes first. Without one, Enter follows the only thing on screen.
+        when {
+            selected != null -> open(selected, options)
+            options -> Unit
+            answers.isNotEmpty() -> copy(answers.first())
+            else -> places.firstOrNull()?.let(::visit)
+        }
     }
     LauncherBackHandler { close() }
     LaunchedEffect(rows, query, cursor) {
         if (rows.isEmpty()) return@LaunchedEffect
-        val target = cursor ?: 0
+        // Answers stand above the apps.
+        val target = cursor?.takeIf { it > 0 }?.plus(answers.size) ?: 0
         if (target == 0) {
             // A stable row key may move down when a better prediction appears.
             // Follow the new first result even if the old first key still exists.
@@ -189,7 +208,10 @@ internal fun MobileQuickSearch(
                         },
                     state = list
                 ) {
-                    if (rows.isEmpty()) item {
+                    itemsIndexed(answers, key = { _, answer -> "answer/" + answer.label }) { _, answer ->
+                        AnswerRow(answer, accent, copied == answer.label) { copy(answer) }
+                    }
+                    if (rows.isEmpty() && answers.isEmpty() && places.isEmpty()) item {
                         BasicText(if (browsing) "Sin aplicaciones visibles" else "No hay coincidencias",
                             Modifier.padding(horizontal = 14.dp, vertical = 13.dp)
                                 .semantics { liveRegion = LiveRegionMode.Polite },
@@ -203,8 +225,51 @@ internal fun MobileQuickSearch(
                             i == cursor, app in favorites, compact, large, animated, item,
                             { open(app) }, { open(app, true) })
                     }
+                    itemsIndexed(places, key = { _, place -> "place/" + place.id }) { _, place ->
+                        PlaceRow(place, accent) { visit(place) }
+                    }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun AnswerRow(answer: WorkToolsValue, accent: Color, copied: Boolean, copy: () -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(shape).background(accent.copy(.09f))
+        .studioFocus(shape, accent).pointerHoverIcon(PointerIcon.Hand)
+        .clickable(onClickLabel = "Copiar", role = Role.Button, onClick = copy)
+        .heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.Center) {
+        BasicText(if (copied) answer.label + " · copiado" else answer.label,
+            Modifier.semantics { if (copied) liveRegion = LiveRegionMode.Polite }, maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = TextStyle(color = if (copied) accent else Color(0xffafbbca), fontSize = 12.sp))
+        BasicText(answer.text, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            style = TextStyle(color = Color(0xfff0f3f8), fontWeight = FontWeight.Medium, fontSize = 16.sp))
+    }
+}
+
+@Composable
+private fun PlaceRow(place: SearchPlace, accent: Color, visit: () -> Unit) {
+    val shape = RoundedCornerShape(20.dp)
+    Row(Modifier.fillMaxWidth().clip(shape).studioFocus(shape, accent).pointerHoverIcon(PointerIcon.Hand)
+        .clickable(onClickLabel = "Abrir", role = Role.Button, onClick = visit)
+        .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(36.dp).background(accent.copy(.13f), CircleShape), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.size(12.dp)) {
+                val w = 1.8f.dp.toPx()
+                drawLine(accent, Offset(size.width*.3f, 0f), Offset(size.width*.8f, size.height*.5f), w, StrokeCap.Round)
+                drawLine(accent, Offset(size.width*.8f, size.height*.5f), Offset(size.width*.3f, size.height), w, StrokeCap.Round)
+            }
+        }
+        Column(Modifier.weight(1f)) {
+            BasicText(place.label, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = TextStyle(color = Color(0xfff0f3f8), fontWeight = FontWeight.Medium, fontSize = 16.sp))
+            BasicText(place.detail, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = TextStyle(color = Color(0xffafbbca), fontSize = 12.sp))
         }
     }
 }

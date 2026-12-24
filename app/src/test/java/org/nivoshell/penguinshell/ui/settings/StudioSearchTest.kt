@@ -61,6 +61,16 @@ class StudioSearchTest {
         assertEquals(StudioAccent.entries.size, StudioAccent.entries.distinctBy { it.color }.size)
     }
 
+    @Test fun everyAccentKeepsDarkTextReadable() {
+        val ink = androidx.compose.ui.graphics.Color(0xff080e19)
+        fun contrast(c: androidx.compose.ui.graphics.Color) =
+            org.nivoshell.penguinshell.ui.theme.ThemeContrast.ratio(ink, c)
+        for (accent in StudioAccent.entries) assertTrue(accent.name, contrast(accent.color) >= 7.0)
+        for (hue in AccentTone.hues) assertTrue(hue.toString(), contrast(AccentTone.custom(hue)) >= 6.5)
+        for (dark in listOf(0xff000000, 0xff00114a, 0xff602030, 0xff888888))
+            assertTrue(contrast(AccentTone.legible(androidx.compose.ui.graphics.Color(dark))) >= 7.0)
+    }
+
     @Test fun findsTheDesktopByNameOrCommand() {
         for (q in listOf("xf", " XFCE ", "debian-ui", "debian xfce", "debian-xfce",
             "debian-ui start", "abrir escritorio", "volver a Xfce", "iniciar Linux",

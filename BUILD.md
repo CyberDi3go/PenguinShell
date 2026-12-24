@@ -249,7 +249,7 @@ Si el equipo se suspende y pierde el intervalo de una medida, el ensayo avisa e 
 ```bash
 D=$(mktemp -d)
 P=app/src/main/java/org/nivoshell/penguinshell/ui/mobile
-javac -d "$D" "$P"/{Flow,TiltInput,CollisionFeedback}.java packaging/MobileEndurance.java
+javac -d "$D" "$P"/{Flow,Squash,TiltInput,CollisionFeedback}.java packaging/MobileEndurance.java
 java -Xmx96m -cp "$D" org.nivoshell.penguinshell.ui.mobile.MobileEndurance --resume
 java -Xmx96m -cp "$D" org.nivoshell.penguinshell.ui.mobile.MobileEndurance 600 --realtime
 ```
@@ -261,7 +261,7 @@ Compara la posición del icono alcanzado a los 200 ms en 2.800 pruebas a 15, 30,
 ```bash
 D=$(mktemp -d)
 P=app/src/main/java/org/nivoshell/penguinshell/ui/mobile
-javac -d "$D" "$P/Flow.java" packaging/MobileContacts.java
+javac -d "$D" "$P/Flow.java" "$P/Squash.java" packaging/MobileContacts.java
 java -Xmx96m -cp "$D" org.nivoshell.penguinshell.ui.mobile.MobileContacts
 ```
 

@@ -34,8 +34,11 @@ else
     echo "Working tree"
 fi
 mkdir "$temp/classes"
+# Revisions before the rubber icons have no Squash.java.
+mobile=("$src/ui/mobile/Flow.java")
+if [[ -f "$src/ui/mobile/Squash.java" ]]; then mobile+=("$src/ui/mobile/Squash.java"); fi
 javac --release 17 -d "$temp/classes" \
-    "$src/ui/mobile/Flow.java" packaging/FlowBenchmark.java \
+    "${mobile[@]}" packaging/FlowBenchmark.java \
     "$src/ui/desktop/"{DesktopWire,DesktopInput}.java packaging/DesktopWireBenchmark.java
 
 # Some components lived in VtScreen.kt before the split.

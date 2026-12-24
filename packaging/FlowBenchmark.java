@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Standalone JVM timing probe. Compile this file together with Flow.java and
+ * Standalone JVM timing probe. Compile this file together with Flow.java, Squash.java and
  * run its main method against each revision on the same host and JDK.
  * The simulation advances at 60 Hz. Thread CPU times exclude setup and the
  * final state check. They do not measure screen refresh, GPU or battery use.

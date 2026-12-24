@@ -38,6 +38,8 @@ Type `movil` or choose **Ajustes → Inicio predeterminado → Abrir Móvil ahor
 
 With a screen reader, the **Abrir notificaciones de Android** action on the home screen also opens the notification panel.
 
+These are the default gestures. Holding an empty spot gathers the icons. In **Móvil → Gestos y accesos** you can give each swipe, a double tap and the long press another action: drawer, search, notifications, terminal, Debian desktop, settings, performance monitor, next profile or nothing. The long press also offers the icon magnet. From the terminal, try `set swipe-right terminal` or `set double-tap profile`.
+
 Starting on an icon or widget drags it. To search, start between icons and away from the screen edges to avoid triggering Android’s Back gesture. If your device blocks Penguin Shell from opening the notification shade, swipe down from the top edge of the screen.
 
 Inside the drawer, horizontal swipes have no effect. Swiping down closes the filter first. Swipe down again to return to favorites.
@@ -52,6 +54,16 @@ Search suggests up to five local matches. Try initials, omit accents or use the 
 
 **Pin, hide or remove.** Hold an app to add it to the twelve favorites, hide it, inspect its details or visit a supported store. **Desinstalar** opens Android's confirmation for removable apps. Cancel to keep the app. In **Ajustes → Aplicaciones**, sort by name, recency or frequency, use **Ordenar favoritas** to reorder pins and **Ocultas** to restore hidden apps.
 
+### Rubber icons
+
+Corner an icon against an edge and it flattens under your finger. A whole row shares the squeeze until one icon slips out. Icons also stretch when thrown and wobble when they collide. Tap an empty spot to push nearby icons with a wave. Hold it to gather them under your finger, then let go to scatter them.
+
+In **Ajustes → Móvil → Movimiento**, choose **Flotar** (float), **Gravedad** (gravity), **Orden** (a grid) or **Órbita** (slowly turning rings). The same screen has the elasticity slider, switches for the tap wave and the lines between icons, and **Máxima fluidez** for up to 120 FPS.
+
+### Answers in quick search
+
+Quick search works things out offline as you type. Tap an answer to copy it. Try `192.168.10.77/26`, `12 GiB / 100 Mbps`, `15% of 350`, `port 443`, `http 502`, `exit 137`, `chmod 750`, `0xFF` or `unix 1700000000`. Words such as `wifi`, `vpn` or `adb` also offer that Android settings screen.
+
 ### Try the new spin
 
 Enable **Ajustes → Móvil → Movimiento → Gravedad**. Grab just above the center of an icon and flick it sideways. Repeat from below the center to reverse the spin. A glancing impact can spin other icons. As motion slows each icon keeps its last angle. Widgets stay upright. A second finger cancels the gesture.
@@ -61,7 +73,8 @@ Hold the phone still at an angle and let the pile settle. Small sensor fluctuati
 | Setting in Móvil | What to try |
 |---|---|
 | Tamaño · Intensidad | Choose 28–80 dp and 60–140%. Drag the preview to test for four seconds without sensor input. |
-| Simplificar iconos · Luz en movimiento | Try simplified artwork, trails and impact flashes. `set icon-light off` disables lighting. |
+| Estilo de los iconos | **Original** keeps each app's artwork, **Simple** isolates the symbol and **Un color** draws icons in your accent. Compatible icon packs that you have installed appear here too. Apps missing from a pack keep their own icon. |
+| Luz en movimiento | Trails and impact flashes. `set icon-light off` disables lighting. |
 | Sensibilidad al agitar | Start at 100%. Try `set shake-sensitivity 70` when walking. Zero disables shakes while keeping throws and gravity. The maximum is 150%. Use `set shake-sensitivity default` to reset. |
 | Vibración al chocar | Optional haptics for distinct impacts, subject to Android settings. |
 | Pantalla | Toggle status and navigation bars independently. Edge gestures can reveal them temporarily. The navigation setting is shared with Terminal. |
@@ -109,7 +122,10 @@ In `settings` press Ctrl + F and search for `letra tamaño`, `zip exportar` or `
 
 - **Opciones de terminal** controls identity, prompt color, gestures, keyboard and history. **Prompt corto** leaves room for text. Turning off **Sugerencias al escribir** leaves Tab available.
 - **Temas** has 38 presets and three personal slots. Pin a theme or use **Mis temas → Personalizar colores**, name the slot and tap **Guardar y aplicar**. The editor displays your actual colors. The `theme` command previews the stock samples for `studio-1` through `studio-3`.
-- **Fondo** controls accent, menu blur, darkness, photos and movement after a command. Try `theme amber-crt` and **Fondo → Monitor CRT → Líneas CRT**. Set intensity and speed independently. The scan pauses in battery saver and in the background. Visual settings and photos are separate from terminal configuration backups.
+- **Fondo** controls accent (a swatch, your own hue or the Android 12+ system color), menu blur, darkness, photos and movement after a command. Try `theme amber-crt` and **Fondo → Monitor CRT → Líneas CRT**. Set intensity and speed independently. The scan pauses in battery saver and in the background. Visual settings and photos are separate from `config export`.
+- **Perfiles y copia** saves up to eight named profiles with favorites, theme, icons, gestures and other options. **Usar** switches, **Deshacer** goes back, and the **Siguiente perfil** gesture cycles through them. The wallpaper photo and widgets are shared by all profiles.
+- **Exportar** writes settings, look, aliases, hidden apps and profiles to one text file. **Importar** lists what will change, aliases included, before you tap **Aplicar**. A damaged file is rejected as a whole, and importing never reveals an app you had hidden. The file is unencrypted and includes your terminal user name. Photos, widgets, history and Debian documents are left out.
+- **Restablecer ajustes** returns to a new installation's options. Favorites, personal themes, profiles, aliases and hidden apps stay.
 
 ## Command directory
 

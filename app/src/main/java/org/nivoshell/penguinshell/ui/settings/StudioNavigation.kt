@@ -27,7 +27,8 @@ internal enum class StudioPage(val title: String, val detail: String, keywords: 
     Look("Temas", "Colores y diseños propios", "paleta editor personalizar"),
     Wall("Fondo", "Acento, desenfoque y CRT",
         "color de acento cristal blur oscuridad animaciones monitor CRT líneas CRT barrido intensidad velocidad efectos aurora foto fotos"),
-    Linux("Linux", "Debian, Xfce y copias de seguridad", "sesión red reposo importar exportar documentos zip escritorio backup");
+    Linux("Linux", "Debian, Xfce y copias de seguridad", "sesión red reposo importar exportar documentos zip escritorio backup"),
+    Profiles("Perfiles y copia", "Cambiar de perfil, guardar y restablecer", "trabajo ajustes en un archivo configuración fábrica deshacer");
 
     private val index = AppMatcher.norm("$title $detail $keywords")
     val hasSearch get() = this == Home || this == Apps
@@ -38,6 +39,14 @@ internal enum class StudioPage(val title: String, val detail: String, keywords: 
     }
 
     companion object {
+        /** The landing page groups its rows. Search results keep the order of the entries. */
+        val groups = listOf(
+            "Pantalla de inicio" to listOf(Mobile, Apps),
+            "Aspecto" to listOf(Look, Wall),
+            "Terminal y Debian" to listOf(Type, Linux, Documents),
+            "Tu configuración" to listOf(Profiles)
+        )
+
         fun destinations(query: String, full: Boolean, desktop: DesktopShortcut?): List<StudioPage> {
             val q = AppMatcher.norm(query)
             return entries.filter { page ->

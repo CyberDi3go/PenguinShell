@@ -82,11 +82,12 @@ class AndroidController(private val context: Context) {
 
     fun openAppByPackage(pkg: String): Result {
         if (pkg.isBlank()) return Result.Err("App not found: $pkg")
+        val origin = LaunchOrigin.take(pkg)
         val parts = AppKey.parse(pkg) ?: return Result.Err("App not found: $pkg")
  // 1.2.13: perfil de trabajo; también un icono concreto de un paquete con varios.
-        if (parts.serial != null || parts.activity != null) return openInProfile(parts.pkg, parts.serial, parts.activity)
+        if (parts.serial != null || parts.activity != null) return openInProfile(parts.pkg, parts.serial, parts.activity, origin)
  // como un launcher: la actividad LAUNCHER real por LauncherApps; si falla, el intent del paquete.
-        if (openInProfile(parts.pkg, null, null) is Result.Ok) return Result.Ok("")
+        if (openInProfile(parts.pkg, null, null, origin) is Result.Ok) return Result.Ok("")
         val launch = try {
             context.packageManager.getLaunchIntentForPackage(parts.pkg)
         } catch (_: Exception) {
@@ -421,7 +422,7 @@ class AndroidController(private val context: Context) {
         null
     }
 
-    private fun openInProfile(pkg: String, serial: Long?, activity: String?): Result {
+    private fun openInProfile(pkg: String, serial: Long?, activity: String?, origin: LaunchOrigin?): Result {
         val la = launcherApps ?: return Result.Err("App not found: $pkg")
         val user = userFor(serial) ?: return Result.Err("Work profile not available.")
         return try {
@@ -429,7 +430,7 @@ class AndroidController(private val context: Context) {
             val list = la.getActivityList(pkg, user)
             val act = (if (activity != null) list.firstOrNull { it.componentName.className == activity } else null)
                 ?: list.firstOrNull() ?: return Result.Err("App not found: $pkg")
-            la.startMainActivity(act.componentName, user, null, null)
+            la.startMainActivity(act.componentName, user, origin?.bounds, origin?.options)
             Result.Ok("")
         } catch (_: Exception) {
             Result.Err("Could not open $pkg")
