@@ -2,7 +2,7 @@
 
 [Inicio](README.md) · [Verificación de la APK](RELEASE.md) · [Cambios](CHANGELOG.md) · [Seguridad](SECURITY.md)
 
-La beta usa la variante **Full** para ARM64. Android muestra la versión `2.1.0-beta` y el número de compilación `52`. Para compilarla en local, prepara la imagen de Debian con una de las dos opciones siguientes y continúa con [Android](#android). Ejecuta los comandos de Bash desde la raíz de una copia limpia del proyecto.
+La beta usa la variante **Full** para ARM64. Android muestra la versión `2.1.0-beta` y el número de compilación `53`. Para compilarla en local, prepara la imagen de Debian con una de las dos opciones siguientes y continúa con [Android](#android). Ejecuta los comandos de Bash desde la raíz de una copia limpia del proyecto.
 
 El proyecto fija R8 9.1.57 desde Google Maven en `settings.gradle.kts` para procesar los metadatos de Kotlin 2.4. Consulta la [tabla de compatibilidad de Android](https://developer.android.com/build/kotlin-support) y las [instrucciones de R8](https://r8.googlesource.com/r8/+/refs/heads/main/README.md). La dependencia se usa durante la compilación.
 
