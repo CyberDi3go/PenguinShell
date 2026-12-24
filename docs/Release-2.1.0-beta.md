@@ -24,6 +24,7 @@ Esta versión renueva Penguin Shell de arriba abajo: iconos con físicas elásti
 - Modo PC con copiar y pegar entre Android y Debian, gestos de tres dedos, S Pen, menú de servidores SSH, tres escritorios y sonido opcional.
 - Modo PC más sencillo: ventanas en mosaico, estilos para Xfce, textos rápidos, capturas y hasta los hercios de tu pantalla. El teclado ya no tapa lo que escribes.
 - Mandos en el modo PC: DualSense, DualShock, Xbox y otros, junto con teclado, ratón y pantalla táctil. Los Steam Controller por USB son experimentales.
+- Los programas 3D de Debian pueden dibujar con el chip gráfico del móvil. Es experimental y se puede apagar.
 - Ajustes rediseñados, con todo el aspecto en un solo sitio, y el fondo de pantalla de Android detrás de los iconos.
 - Gestos configurables, estilos y paquetes de iconos, más colores y hasta ocho perfiles con copia de los ajustes.
 - Mensajes, ayuda y manuales de la terminal en español.
@@ -54,6 +55,7 @@ This release overhauls Penguin Shell: elastic icon physics, server administratio
 - PC mode with copy and paste between Android and Debian, three-finger gestures, S Pen support, an SSH server menu, three workspaces and optional sound.
 - Simpler PC mode: tiled windows, Xfce styles, saved texts, screenshots and up to your screen's refresh rate. The keyboard no longer covers what you type.
 - Controllers in PC mode: DualSense, DualShock, Xbox and others, alongside keyboard, mouse and touch. Steam Controllers over USB are experimental.
+- 3D programs in Debian can draw with the graphics chip of your phone. This is experimental and can be turned off.
 - Redesigned settings, with every appearance option in one place, and your Android wallpaper behind the icons.
 - Configurable gestures, icon styles and icon packs, more colors and up to eight profiles with settings backup.
 - Terminal messages, help and manuals are now in Spanish.
