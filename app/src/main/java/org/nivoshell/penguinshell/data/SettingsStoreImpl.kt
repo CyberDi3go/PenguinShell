@@ -207,6 +207,8 @@ class SettingsStoreImpl(context: Context) : SettingsStore {
             gestureLongPress = s.gestureLongPress.let { if (it == "palette") "copy" else it }.takeIf { it in ConfigSchema.GESTURE_ACTIONS } ?: "copy",
             appSort = s.appSort.takeIf { it in org.nivoshell.penguinshell.core.AppPrefs.SORT_MODES } ?: "name",
             mobileIconPack = org.nivoshell.penguinshell.core.IconPackKey.parse(s.mobileIconPack).orEmpty(),
+            mobileDrawerStyle = s.mobileDrawerStyle.takeIf { it in ConfigSchema.DRAWER_STYLES } ?: "balls",
+            mobileGroups = org.nivoshell.penguinshell.core.HomeGroups.parse(s.mobileGroups).orEmpty(),
         ).let(org.nivoshell.penguinshell.core.HomeGesture::sanitize)
     }
 }

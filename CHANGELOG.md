@@ -13,6 +13,11 @@
 - Los iconos son elásticos. Se aplastan contra los bordes y entre ellos, se estiran al lanzarlos y tiemblan al chocar.
 - Cuatro formas de moverse: Flotar, Gravedad, Orden y Órbita. Un toque en el fondo lanza una onda y mantenerlo pulsado junta los iconos.
 - Hasta 50 favoritas en el inicio, en vez de 12. Si no caben a su tamaño, los iconos se reducen por igual.
+- El cajón también puede ser una cuadrícula con el nombre de cada app. Con las letras del borde se salta a cualquiera, y en el cajón de bolitas se iluminan las que coinciden.
+- Grupos: una bolita con varias apps dentro. Se crean desde el menú de una app y son los mismos que los de la orden `tag`.
+- El menú de cada app enseña sus accesos rápidos si Penguin Shell es la pantalla de inicio.
+- Reloj grande opcional en el que rebotan los iconos, sombra suave y linterna como gesto o desde el buscador, sin pedir permisos.
+- Los menús y la búsqueda son de cristal, y la búsqueda marca las letras que coinciden.
 - Hasta 120 FPS si la pantalla lo permite. Baja a 60 cuando el móvil no llega.
 - La búsqueda rápida responde sin conexión a cálculos, subredes, puertos, códigos y permisos. También abre pantallas de Ajustes de Android.
 

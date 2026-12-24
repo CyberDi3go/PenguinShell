@@ -8,6 +8,7 @@ package org.nivoshell.penguinshell.data
 import org.nivoshell.penguinshell.api.TerminalSettings
 import org.nivoshell.penguinshell.core.AppPrefs
 import org.nivoshell.penguinshell.core.HomeGesture
+import org.nivoshell.penguinshell.core.HomeGroups
 import org.nivoshell.penguinshell.core.IconPackKey
 import org.nivoshell.penguinshell.core.NameRules
 
@@ -51,6 +52,7 @@ object ConfigSchema {
     val SHAKE_SENSITIVITY = 0..150
     val MOBILE_ELASTICITY = 0..100
     val MOBILE_LAYOUTS = listOf("free", "order", "orbit")
+    val DRAWER_STYLES = listOf("balls", "names")
 
     private fun scrollback(v: String): String? =
         v.trim().toIntOrNull()?.takeIf { it in MIN_SCROLLBACK..MAX_SCROLLBACK }?.toString()
@@ -169,6 +171,18 @@ object ConfigSchema {
         Key("icon-pack", "none|paquete", "paquete de iconos instalado para el modo móvil",
             { it.mobileIconPack.ifEmpty { "none" } }, { v -> IconPackKey.parse(v)?.ifEmpty { "none" } },
             { s, v -> s.copy(mobileIconPack = IconPackKey.parse(v).orEmpty()) }),
+        Key("drawer-style", DRAWER_STYLES.joinToString("|"), "cajón de apps con bolitas o con nombres",
+            { it.mobileDrawerStyle }, { v -> v.trim().lowercase().takeIf { it in DRAWER_STYLES } },
+            { s, v -> s.copy(mobileDrawerStyle = v) }),
+        Key("letter-rail", "on|off", "letras al borde del cajón para saltar a una app", { b(it.mobileLetterRail) },
+            ::onOff, { s, v -> s.copy(mobileLetterRail = v == "on") }),
+        Key("icon-shadow", "on|off", "sombra suave bajo los iconos", { b(it.mobileShadow) },
+            ::onOff, { s, v -> s.copy(mobileShadow = v == "on") }),
+        Key("home-clock", "on|off", "reloj grande detrás de los iconos del inicio", { b(it.mobileClock) },
+            ::onOff, { s, v -> s.copy(mobileClock = v == "on") }),
+        Key("home-groups", "none|grupo,grupo", "grupos de apps (tag) con bolita propia en el inicio",
+            { it.mobileGroups.ifEmpty { "none" } }, { v -> HomeGroups.parse(v)?.ifEmpty { "none" } },
+            { s, v -> s.copy(mobileGroups = HomeGroups.parse(v).orEmpty()) }),
     ) + HomeGesture.entries.map { gesture ->
         Key(gesture.key, gesture.actions.joinToString("|") { it.token }, gesture.summary,
             gesture.read, gesture::parse, gesture.write)

@@ -151,6 +151,12 @@ interface TerminalEngine {
 
  /** abre la app con esa clave; null si se abrió, o el mensaje de error. */
     fun launchApp(key: String): String? = "Las aplicaciones no están disponibles."
+
+    /** Shortcuts published by an app (id to label). Empty unless this is the default launcher. */
+    fun appShortcuts(key: String): List<Pair<String, String>> = emptyList()
+
+    /** Opens one of them. Returns null, or a message for the user. */
+    fun launchShortcut(key: String, id: String): String? = "Los accesos rápidos no están disponibles."
 }
 
 /** Ajustes persistentes. LOGICA (módulo data) lo implementa. */
@@ -244,6 +250,16 @@ data class TerminalSettings(
     val mobileTintIcons: Boolean = false,
     /** Package name of an installed icon pack, or empty for the original icons. */
     val mobileIconPack: String = "",
+    /** App drawer as floating balls or as a grid with names: balls|names (`set drawer-style`). */
+    val mobileDrawerStyle: String = "balls",
+    /** Letters along the side of the drawer to jump to an app. */
+    val mobileLetterRail: Boolean = true,
+    /** Soft shadow under every icon. */
+    val mobileShadow: Boolean = true,
+    /** Large clock and date behind the icons of Home. */
+    val mobileClock: Boolean = false,
+    /** App groups (see AppTags) with their own ball on Home, separated by commas. */
+    val mobileGroups: String = "",
 )
 
 /** Copia de seguridad e importación de la configuración (fichero local). LOGICA (data) lo implementa. */

@@ -38,7 +38,7 @@ Type `movil` or choose **Ajustes → Inicio predeterminado → Abrir Móvil ahor
 
 With a screen reader, the **Abrir notificaciones de Android** action on the home screen also opens the notification panel.
 
-These are the default gestures. Holding an empty spot gathers the icons. In **Móvil → Gestos y accesos** you can give each swipe, a double tap and the long press another action: drawer, search, notifications, terminal, Debian desktop, settings, performance monitor, next profile or nothing. The long press also offers the icon magnet. From the terminal, try `set swipe-right terminal` or `set double-tap profile`.
+These are the default gestures. Holding an empty spot gathers the icons. In **Móvil → Gestos y accesos** you can give each swipe, a double tap and the long press another action: drawer, search, notifications, terminal, Debian desktop, settings, performance monitor, next profile, flashlight or nothing. The long press also offers the icon magnet. From the terminal, try `set swipe-right terminal` or `set double-tap profile`.
 
 Starting on an icon or widget drags it. To search, start between icons and away from the screen edges to avoid triggering Android’s Back gesture. If your device blocks Penguin Shell from opening the notification shade, swipe down from the top edge of the screen.
 
@@ -53,6 +53,14 @@ Inside the drawer, horizontal swipes have no effect. Swiping down closes the fil
 Search suggests up to five local matches. Try initials, omit accents or use the arrow keys to select a result. In **Móvil → Gestos y accesos**, turn on the magnifier and nine-dot drawer buttons separately. The first launch loads favorites first. Temporary initials become icons as Android supplies artwork.
 
 **Pin, hide or remove.** Hold an app to add it to up to 50 favorites, hide it, inspect its details or visit a supported store. **Desinstalar** opens Android's confirmation for removable apps. Cancel to keep the app. In **Ajustes → Aplicaciones**, sort by name, recency or frequency, use **Ordenar favoritas** to reorder pins and **Ocultas** to restore hidden apps.
+
+**App shortcuts.** The same menu lists up to four shortcuts of the app, such as "Compose" for mail. Android only gives them to the default home app.
+
+**Groups.** Choose **Poner en un grupo** in the menu of an app and type a name. Home gets one ball with its apps inside. Tap it to open them. Hold it or press **Editar** to change the name or the apps. These are the same groups as the `tag` command, with room for 12 on Home.
+
+**Drawer with names.** In **Ajustes → Móvil**, swap the floating drawer for a sorted grid with app names and your groups on top. Pull it down to close it. In both drawers, slide along the **letters** at the right edge to reach an app. From the terminal, use `set drawer-style names` and `set letter-rail off`.
+
+**Large clock and flashlight.** `set home-clock on` puts a large clock on Home and the icons bounce off it. Pick **Linterna** as a gesture or search for it. It needs no permission and never opens the camera. `set icon-shadow off` removes the shadow under the icons.
 
 ### Rubber icons
 

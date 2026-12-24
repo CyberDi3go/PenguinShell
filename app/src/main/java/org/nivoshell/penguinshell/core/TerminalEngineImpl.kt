@@ -213,4 +213,6 @@ class TerminalEngineImpl(
         engine.predictApp(text, isCommand, isGuestOnly)
 
     override fun launchApp(key: String): String? = engine.launchApp(key)
+    override fun appShortcuts(key: String) = engine.appShortcuts(key)
+    override fun launchShortcut(key: String, id: String): String? = engine.launchShortcut(key, id)
 }

@@ -345,6 +345,17 @@ class CommandEngine(
         "No se pudo abrir la app."
     }
 
+    fun appShortcuts(key: String): List<Pair<String, String>> =
+        android.shortcuts(key).first.orEmpty().map { it.id to it.label }
+
+    fun launchShortcut(key: String, id: String): String? = when (val r = android.startShortcut(key, id)) {
+        is AndroidController.Result.Ok -> {
+            try { store.recordLaunch(key) } catch (_: Exception) {}
+            null
+        }
+        is AndroidController.Result.Err -> r.message
+    }
+
  /** etiquetas de las apps (TAB sin Linux). */
     fun visibleApps(): List<AppMatcher.App> = apps()
 
