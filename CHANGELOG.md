@@ -1,6 +1,6 @@
 # Cambios
 
-## Penguin Shell 2.1.0 Beta · Compilación 51
+## Penguin Shell 2.1.0 Beta · Compilación 52
 
 [Notas de la versión](docs/Release-2.1.0-beta.md) · [Verificación](RELEASE.md) · [Compilación](BUILD.md)
 

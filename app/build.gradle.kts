@@ -23,7 +23,7 @@ android {
         applicationId = "org.nivoshell.penguinshell.xfce"
         minSdk = 29
         targetSdk = 36
-        versionCode = 51
+        versionCode = 52
         versionName = "2.1.0-beta"
     }
 
@@ -35,7 +35,7 @@ android {
             applicationIdSuffix = if (isolatedPreview) ".beta" else ".lab"
             manifestPlaceholders["mobileLabel"] = "@string/app_name"
             dimension = "distribucion"
-            versionCode = 51
+            versionCode = 52
             versionName = "2.1.0-beta"
  // proot, talloc y tlpty solo se compilan para arm64-v8a.
             ndk {
