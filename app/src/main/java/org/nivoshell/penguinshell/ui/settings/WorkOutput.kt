@@ -52,7 +52,7 @@ private val hintStyle = TextStyle(color = Color(0xffbbc7dc), fontSize = 14.sp, l
 @Composable
 internal fun WorkOutput(vm: TerminalViewModel, accent: Color, modifier: Modifier = Modifier) {
     if (vm.tabs.index != 0 || vm.vtScreen != null || vm.linuxPassword || vm.linuxSetupUser != null ||
-        vm.pendingConfirm != null || vm.clearFading) {
+        vm.pendingConfirm != null) {
         BasicText("Vuelve a la terminal principal cuando esté libre para consultar la salida.",
             modifier.verticalScroll(rememberScrollState()).padding(12.dp), style = hintStyle)
         return

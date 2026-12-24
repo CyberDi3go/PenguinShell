@@ -8,9 +8,11 @@ package org.nivoshell.penguinshell.ui.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.TextFieldValue
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
@@ -92,6 +94,27 @@ class DesignSnapshots {
 
     @Test fun t07_ajustes() = shot {
         SettingsScreen(DARK, SETTINGS_UI, onWrite = {}, onEmergencyExit = {}, onBack = {})
+    }
+
+    private fun log(): List<TermLine> = listOf(cmd("journalctl -n 60")) + (1..60).map {
+        out(if (it % 7 == 0) "12:%02d nginx[812]: Error al leer /srv/web/$it: permiso denegado".format(it) else "12:%02d sshd[640]: conexión aceptada desde 10.0.0.$it".format(it))
+    }
+
+    @Test fun t09_buscar_en_la_salida() = shot {
+        val lines = log()
+        val hits = lines.filter { "Error" in it.text }.map { it.id }
+        // La vista previa no abre el teclado: aquí no hay hilo de entrada de Android.
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalInspectionMode provides true) {
+            Term(lines, find = org.nivoshell.penguinshell.ui.terminal.FindState("error", hits, 1),
+                listState = androidx.compose.foundation.lazy.rememberLazyListState(8))
+        }
+    }
+
+    @Test fun t09_volver_al_final() = shot {
+        Term(log(), input = "df")
+        Box(Modifier.fillMaxSize().padding(bottom = 60.dp), contentAlignment = androidx.compose.ui.Alignment.BottomCenter) {
+            org.nivoshell.penguinshell.ui.terminal.BelowPill(128, DARK) {}
+        }
     }
 
     @Test fun t08_tema_claro() = shot(LIGHT) {
@@ -190,8 +213,11 @@ internal fun Term(
     fontSp: Float = 15f,
     prompt: String = DesignSnapshots.PROMPT,
     linux: Boolean = false,
+    find: org.nivoshell.penguinshell.ui.terminal.FindState? = null,
+    listState: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
 ) {
     TerminalContent(
+        listState = listState,
         state = TerminalUiState(
             lines = lines,
             prompt = prompt,
@@ -200,6 +226,7 @@ internal fun Term(
             prediction = prediction,
             confirm = confirm,
             linux = linux,
+            find = find,
         ),
         theme = theme,
         fontSizeSp = fontSp,

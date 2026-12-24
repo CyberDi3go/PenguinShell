@@ -92,8 +92,6 @@ data class TermLine(
     val prefix: String = "",
  /** Interlineado más prieto (arte ASCII de fastfetch). */
     val tight: Boolean = false,
- /** Bloque de salida para el fundido (0 = ya visible, sin animar). */
-    val blockId: Long = 0L,
 )
 
 @Immutable
@@ -319,35 +317,12 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
         extraBufferCapacity = 8, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST,
     )
     private val edgeGate = org.nivoshell.penguinshell.core.HapticPolicy.EdgeGate()
- /** sube en cada tope del historial (una vez por tope): la línea hace un pequeño rebote. */
-    var edgeBounce by mutableIntStateOf(0)
-        private set
- /** dirección del último rebote (true = arriba). */
-    var edgeBounceUp by mutableStateOf(true)
-        private set
- /** sube al aceptar una predicción con Tab/deslizar: el texto entra con un fundido breve. */
-    var acceptTick by mutableIntStateOf(0)
-        private set
- /** primer carácter autocompletado (solo ese tramo se anima). */
-    var acceptFrom by mutableIntStateOf(0)
-        private set
- /** la salida se desvanece antes de limpiarse. */
-    var clearFading by mutableStateOf(false)
-        private set
-    private fun noteCompletion(before: String, after: String) {
-        acceptFrom = org.nivoshell.penguinshell.core.AcceptFx.fromIndex(before, after)
-        acceptTick++
-    }
     private fun buzz(kind: org.nivoshell.penguinshell.core.HapticPolicy.Kind) {
         if (_settings.value.haptic) hapticEvents.tryEmit(kind)
     }
- /** Historial: el tope se avisa una sola vez hasta que el cursor se mueva (vibración y rebote). */
-    private fun historyFeedback(kind: org.nivoshell.penguinshell.core.HapticPolicy.Kind, up: Boolean) {
+ /** Historial: el tope se avisa una sola vez hasta que el cursor se mueva (vibración). */
+    private fun historyFeedback(kind: org.nivoshell.penguinshell.core.HapticPolicy.Kind) {
         if (!edgeGate.pass(kind)) return
-        if (kind == org.nivoshell.penguinshell.core.HapticPolicy.Kind.HistoryEdge) {
-            edgeBounceUp = up
-            edgeBounce++
-        }
         buzz(kind)
     }
  /** mantener pulsado ~2,8 s limpia la pantalla (nunca en pantalla completa). */
@@ -748,7 +723,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
     private val historyCursor = org.nivoshell.penguinshell.ui.terminal.HistoryCursor()
  /** un solo historial compartido entre el launcher y la sesión Linux (sin contraseñas). */
     private val sharedHistory = org.nivoshell.penguinshell.ui.linux.DefaultSessionPredictor()
-    private val launcherRegistry by lazy { org.nivoshell.penguinshell.core.CommandsBootstrap.buildRegistry() }
+    private val launcherRegistry by lazy { org.nivoshell.penguinshell.core.CommandsBootstrap.appRegistry() }
     private var lastLinuxCwd: String? = null
 
  // ---- sesión guardada (scrollback acotado + cwd) por si Android mata la app.
@@ -812,7 +787,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
 
  /** la palabra solo es orden por estar en el PATH de la distro (no del launcher ni típica de Linux). */
     private fun isGuestOnlyCommand(word: String): Boolean =
-        !isLauncherCommand(word) && word !in LineRouter.LINUX_COMMON &&
+        !isLauncherCommand(word) && !LineRouter.isCommonName(word) &&
             word !in AppGhost.BASH_BUILTINS &&
             (hasGuestCommand(word) || hasGuestCommand(word.lowercase()))
 
@@ -844,7 +819,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         if (text.isBlank()) return LineRouter.Target.LAUNCHER
-        return org.nivoshell.penguinshell.ui.terminal.InputRoute.route(text, ::isLauncherCommand, ::hasGuestCommand).target
+        return org.nivoshell.penguinshell.ui.terminal.InputRoute.route(text, ::isLauncherCommand, ::hasGuestCommand, org.nivoshell.penguinshell.core.RealLinux.ACTIVE).target
     }
     private var consecutiveFailures = 0
     private val execMutex = Mutex()
@@ -874,6 +849,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.Default) {
             org.nivoshell.penguinshell.core.CommandExtensions.attach(getApplication())
             if (tabsEnabled()) launch { runCatching { keepSshConfig() } }
+            if (org.nivoshell.penguinshell.core.RealLinux.ACTIVE) launch(Dispatchers.Main) { runCatching { watchLongCommands() } }
  // avisos de arranque y parada de Linux bajo demanda.
             val events = runCatching { AppDependencies.linuxProvider.events }.getOrNull() ?: return@launch
             withContext(Dispatchers.Main) {
@@ -986,7 +962,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
                     _settings.value = it
                     if (wrapLines != it.wrap) setWrap(it.wrap)
  // 1.2.9: límite de scrollback configurable (`set scrollback N`).
-                    if (maxLines != it.scrollback) { maxLines = it.scrollback; mutateLines { trim() } }
+                    if (maxLines != it.scrollback) { maxLines = it.scrollback; trim() }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -1182,6 +1158,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
  * Con Ctrl fijo armado, una letra pasa a su carácter de control (^X = 0x18, ^O = 0x0F, ^C = 0x03).
  */
     fun onRawInput(s: String) {
+        lastSessionInput = android.os.SystemClock.elapsedRealtime()
         val session = linux ?: return
         if (s.isEmpty()) return
         val out = org.nivoshell.penguinshell.ui.linux.RawKeys.resolve(s, ctrlArmed)
@@ -1327,14 +1304,14 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
     fun historyPrev() {
         if (linux != null && !localLine()) { sendToSession(SessionKeys.UP); return }
         val h = safeHistory()
-        historyFeedback(org.nivoshell.penguinshell.core.HapticPolicy.historyKind(true, historyCursor.index, h.size), up = true)
+        historyFeedback(org.nivoshell.penguinshell.core.HapticPolicy.historyKind(true, historyCursor.index, h.size))
         historyCursor.prev(h, input.text)?.let { setInput(it) }
     }
 
     fun historyNext() {
         if (linux != null && !localLine()) { sendToSession(SessionKeys.DOWN); return }
-        if (historyCursor.index == -1) { historyFeedback(org.nivoshell.penguinshell.core.HapticPolicy.Kind.HistoryEdge, up = false); return }
-        historyFeedback(org.nivoshell.penguinshell.core.HapticPolicy.Kind.HistoryStep, up = false)
+        if (historyCursor.index == -1) { historyFeedback(org.nivoshell.penguinshell.core.HapticPolicy.Kind.HistoryEdge); return }
+        historyFeedback(org.nivoshell.penguinshell.core.HapticPolicy.Kind.HistoryStep)
         historyCursor.next(safeHistory())?.let { setInput(it) }
     }
 
@@ -1380,7 +1357,6 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
         }
         val completed = if (addSpace && !base.endsWith(' ')) "$base " else base
         setInput(completed)
-        noteCompletion(text, completed)
     }
 
     private fun currentToken(text: String): String {
@@ -1395,44 +1371,8 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
  /** punto único del clear (Mutex + 300 ms). Nunca manda nada a bash. */
     private val clearGate = org.nivoshell.penguinshell.core.ClearGate()
 
-    private val clearFader = org.nivoshell.penguinshell.core.ClearFader(
-        doClear = { lines.clear(); maxLineChars = 0 },
-        onFading = { clearFading = it },
-    )
-    private var clearJob: kotlinx.coroutines.Job? = null
-
     fun clearScreen() {
-        clearGate.request {
-            val animate = org.nivoshell.penguinshell.core.ClearFx.shouldAnimate(
-                anim = _settings.value.anim,
-                systemAnim = runCatching { Motion.systemAnimationsEnabled(getApplication()) }.getOrDefault(false),
-                altScreen = vtScreen != null,
-                hasLines = lines.isNotEmpty(),
-            )
-            if (clearFader.request(animate)) {
-                clearJob?.cancel()
-                clearJob = viewModelScope.launch {
-                    kotlinx.coroutines.delay(org.nivoshell.penguinshell.core.ClearFx.MS.toLong())
-                    clearFader.complete()
-                }
-            }
-        }
-    }
-
- /** una línea o salida nueva completa al instante un clear en curso (nada se retrasa ni se pierde). */
-    private fun flushPendingClear() {
-        if (!clearFader.pending) return
-        clearJob?.cancel()
-        clearFader.flush()
-    }
-
- /**
- * toda mutación de [lines] que no sea el propio clear ([clearFader]) adelanta el fade
- * primero, para que un aviso, la salida de Linux o un `clear` de bash no se pierdan al terminar la animación.
- */
-    private inline fun mutateLines(block: () -> Unit) {
-        flushPendingClear()
-        block()
+        clearGate.request { lines.clear(); maxLineChars = 0 }
     }
 
  /** lista del doble TAB en el scrollback (texto ya saneado por la UI). */
@@ -1488,6 +1428,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
  // pantalla completa: Intro crudo (CR), sin historial ni predicción.
             val pending = input.text
             if (pending.isNotEmpty()) setInput("")
+            lastSessionInput = android.os.SystemClock.elapsedRealtime()
             session.send(pending + "\r")
             return
         }
@@ -1521,6 +1462,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
         val session = linux ?: return
         if (pending.isNotEmpty()) setInput("")
         prediction = null
+        lastSessionInput = android.os.SystemClock.elapsedRealtime()
         session.enter(pending)
         refreshLinuxPassword()
         followTick++
@@ -1607,6 +1549,15 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
                 return
             }
         }
+        if (pendingConfirm == null && (linux == null || localLine()) && org.nivoshell.penguinshell.core.HistoryExpansion.isRecent(line)) {
+            when (val e = org.nivoshell.penguinshell.core.HistoryExpansion.expand(line.trim(), sharedHistory.entries.ifEmpty { safeHistoryFromEngine() })) {
+                is org.nivoshell.penguinshell.core.HistoryExpansion.Result.Expanded ->
+                    // Se vuelve a pasar por todas las comprobaciones con la orden ya escrita entera.
+                    if (!org.nivoshell.penguinshell.core.HistoryExpansion.isRecent(e.line)) { submit(e.line, skipDanger, skipGhost); return }
+                is org.nivoshell.penguinshell.core.HistoryExpansion.Result.Fail -> { setInput(""); appendError(e.message); followTick++; return }
+                else -> Unit
+            }
+        }
         if (!skipDanger && pendingConfirm == null && line.isNotBlank()) {
             val reason = org.nivoshell.penguinshell.ui.linux.CommandGuard.reason(line, hiddenOrRaw = false, history = safeHistory())
             if (reason != null) {
@@ -1660,6 +1611,9 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
                 rootShell = st.root && st.phase == org.nivoshell.penguinshell.api.LinuxPhase.FREE,
                 userShell = !st.root && st.phase == org.nivoshell.penguinshell.api.LinuxPhase.FREE && linux != null,
                 isExactApp = ::isExactApp,
+                realLinux = org.nivoshell.penguinshell.core.RealLinux.ACTIVE,
+                launcherAlias = { name -> runCatching { engine?.alias(name) }.getOrNull() },
+                looksLikeLauncher = { word -> org.nivoshell.penguinshell.core.RealLinux.looksLike(word, launcherRegistry.names()) },
                 linuxRunning = linux != null || st.phase == org.nivoshell.penguinshell.api.LinuxPhase.STARTING ||
                     st.phase == org.nivoshell.penguinshell.api.LinuxPhase.FREE || st.phase == org.nivoshell.penguinshell.api.LinuxPhase.BUSY,
             ))
@@ -1670,7 +1624,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
  // Encolada (Linux arrancando): su línea la pinta LinuxEvent.QueuedRun al salir hacia bash.
                     val now = linuxShellState()
                     if (now.phase == org.nivoshell.penguinshell.api.LinuxPhase.STARTING && now.queued > 0)
-                        mutateLines { if (lines.getOrNull(echoAt)?.id == echoId) lines.removeAt(echoAt) }
+                        if (lines.getOrNull(echoAt)?.id == echoId) lines.removeAt(echoAt)
                     return
                 }
                 LineRouter.Target.NO_LINUX -> {
@@ -1771,6 +1725,8 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
             is EngineEvent.OpenPipes -> screen = Screen.Pipes(ev.pipes, ev.style)
             is EngineEvent.OpenBonsai -> screen = Screen.Bonsai(ev.live, ev.infinite, ev.blossom)
             is EngineEvent.OpenTtyClock -> screen = Screen.TtyClock(ev.color)
+            is EngineEvent.FindOutput -> findInOutput(ev.query)
+            is EngineEvent.CopyOutput -> copyOutput(ev.which)
             is EngineEvent.OpenAdmin -> onAdmin(ev.target)
             EngineEvent.OpenLinux -> openLinuxFromProvider()
         }
@@ -1818,6 +1774,15 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
                 followTick++
             }
         }
+    }
+
+    /** Abre una pestaña de Debian con `red` y [args]. */
+    internal fun runNetTool(args: List<String>) {
+        openTerminal()
+        val reason = tabs.newTab(org.nivoshell.penguinshell.sysadmin.ServerScripts.net(args), ("red " + args.joinToString(" ")).take(40)) ?: return
+        if (tabs.index != 0) tabs.select(0)
+        appendError(reason)
+        followTick++
     }
 
  /** Copia privada: Android no enseña el contenido en la vista previa del portapapeles. */
@@ -1908,7 +1873,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
     private fun safePredict(text: String): String? {
         if (text.isBlank()) return null
         val route = org.nivoshell.penguinshell.ui.terminal.InputRoute.route(
-            text, ::isLauncherCommand, ::hasGuestCommand,
+            text, ::isLauncherCommand, ::hasGuestCommand, org.nivoshell.penguinshell.core.RealLinux.ACTIVE,
         )
         if (route.target == LineRouter.Target.LINUX && route.command.isNotBlank()) {
             val linuxSuffix = runCatching {
@@ -1950,7 +1915,6 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
     private fun appendSystem(text: String) = appendText(text, LineKind.System)
     private fun appendError(text: String) = appendText(text, LineKind.Error)
 
-    private var outputBlockId = 0L
 
  /** 1.2.9: líneas máximas en pantalla; sigue a `settings.scrollback`. */
     private var maxLines = MAX_LINES
@@ -1966,17 +1930,14 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
         val start = if (parts.size > maxLines) parts.size - maxLines else 0
         val newLines = ArrayList<TermLine>(parts.size - start)
         var widest = maxLineChars
-        val block = ++outputBlockId
         val tight = kind == LineKind.Output && lastCommandIsFetch()
         for (i in start until parts.size) {
-            newLines += TermLine(nextId++, parts[i], kind, tight = tight, blockId = block)
+            newLines += TermLine(nextId++, parts[i], kind, tight = tight)
             if (!wrapLines) widest = maxOf(widest, visibleWidth(parts[i]))
         }
         if (widest != maxLineChars) maxLineChars = widest.coerceAtMost(MAX_LINE_CHARS)
-        mutateLines {
-            lines.addAll(newLines)
-            trim()
-        }
+        lines.addAll(newLines)
+        trim()
     }
 
     private fun append(line: TermLine) {
@@ -1984,10 +1945,8 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
             val w = line.prefix.length + visibleWidth(line.text)
             if (w > maxLineChars) maxLineChars = w.coerceAtMost(MAX_LINE_CHARS)
         }
-        mutateLines {
-            lines.add(line)
-            trim()
-        }
+        lines.add(line)
+        trim()
     }
 
     private fun trim() {
@@ -2605,25 +2564,22 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
  // adelantar el fade antes de vaciar por el clear de bash y de añadir las líneas nuevas (un `clear` de bash o un
  // `ping`/`tail` en marcha no pueden perderse cuando termine la animación).
         if (chunk.cleared || chunk.completed.isNotEmpty()) {
-            mutateLines {
-                if (chunk.cleared) {
-                    lines.clear()
-                    maxLineChars = 0
+            if (chunk.cleared) {
+                lines.clear()
+                maxLineChars = 0
+            }
+            if (chunk.completed.isNotEmpty()) {
+                val start = (chunk.completed.size - maxLines).coerceAtLeast(0)
+                val add = ArrayList<TermLine>(chunk.completed.size - start)
+                var widest = maxLineChars
+                for (i in start until chunk.completed.size) {
+                    val t = chunk.completed[i]
+                    add += TermLine(nextId++, t, LineKind.Output)
+                    if (!wrapLines) widest = maxOf(widest, t.length)
                 }
-                if (chunk.completed.isNotEmpty()) {
-                    val start = (chunk.completed.size - maxLines).coerceAtLeast(0)
-                    val add = ArrayList<TermLine>(chunk.completed.size - start)
-                    var widest = maxLineChars
-                    for (i in start until chunk.completed.size) {
-                        val t = chunk.completed[i]
- // blockId 0: sin fundido (la salida del shell puede ser muy rápida).
-                        add += TermLine(nextId++, t, LineKind.Output)
-                        if (!wrapLines) widest = maxOf(widest, t.length)
-                    }
-                    if (widest != maxLineChars) maxLineChars = widest.coerceAtMost(MAX_LINE_CHARS)
-                    lines.addAll(add)
-                    trim()
-                }
+                if (widest != maxLineChars) maxLineChars = widest.coerceAtMost(MAX_LINE_CHARS)
+                lines.addAll(add)
+                trim()
             }
         }
         linuxPrompt = chunk.current
@@ -2679,6 +2635,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
 
  /** Lo escrito en la línea local va delante de la tecla (como si se hubiera tecleado en el pty). */
     private fun sendToSession(seq: String) {
+        lastSessionInput = android.os.SystemClock.elapsedRealtime()
         val c = linux ?: return
         val pending = input.text
         if (pending.isNotEmpty()) setInput("")
@@ -2823,7 +2780,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
         paletteLine = null
         screen = Screen.Terminal
         when (e.kind) {
-            org.nivoshell.penguinshell.ui.palette.PaletteKind.CopyLine -> line?.let { copyLine(it) }
+            org.nivoshell.penguinshell.ui.palette.PaletteKind.CopyLine -> line?.let { if (e.command == "copy-all") copyBlock(it) else copyLine(it) }
             org.nivoshell.penguinshell.ui.palette.PaletteKind.Favorite -> submit(e.command)
             org.nivoshell.penguinshell.ui.palette.PaletteKind.UiAction ->
                 if (e.command == "settings") screen = Screen.Settings else { openTerminal(); startSearch() }
@@ -2836,6 +2793,85 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
     fun jumpToEnd() {
         if (vtScreen != null) return
         followTick++
+    }
+
+    // ---------------------------------------------------------------- buscar y copiar la salida
+
+    var find by mutableStateOf<org.nivoshell.penguinshell.ui.terminal.FindState?>(null)
+        private set
+    private var findJob: Job? = null
+
+    /** Abre la barra o cambia el texto; null la cierra. Se busca fuera del hilo principal. */
+    fun findInOutput(query: String?) {
+        findJob?.cancel()
+        if (query == null || vtScreen != null) { find = null; return }
+        val old = find
+        find = (old ?: org.nivoshell.penguinshell.ui.terminal.FindState()).copy(query = query)
+        val snapshot = lines.toList()
+        findJob = viewModelScope.launch {
+            // Con miles de líneas no se busca en cada letra.
+            if (old != null && snapshot.size > 2_000) kotlinx.coroutines.delay(80)
+            val hits = withContext(Dispatchers.Default) {
+                if (query.isEmpty()) emptyList() else snapshot.filter { it.kind != LineKind.Command && AnsiParser.strip(it.text).contains(query, ignoreCase = true) }.map { it.id }
+            }
+            // La más reciente primero: es lo que se acaba de ver pasar.
+            find = find?.takeIf { it.query == query }?.copy(hits = hits, current = hits.lastIndex)
+        }
+    }
+
+    fun findStep(older: Boolean) {
+        val f = find ?: return
+        if (f.hits.isEmpty()) return
+        val next = f.current + if (older) -1 else 1
+        if (next !in f.hits.indices) buzz(org.nivoshell.penguinshell.core.HapticPolicy.Kind.HistoryEdge)
+        find = f.copy(current = Math.floorMod(next, f.hits.size))
+    }
+
+    fun copyOutput(which: String) {
+        val all = lines.toList()
+        val command = { i: Int -> all[i].kind == LineKind.Command }
+        copyRange(all, if (which == "todo") all.indices else
+            org.nivoshell.penguinshell.core.OutputBlocks.last(all.size, which.toIntOrNull() ?: 1, command) { all[it].text })
+    }
+
+    /** Toda la salida de la orden a la que pertenece [line]. */
+    private fun copyBlock(line: TermLine) {
+        val all = lines.toList()
+        copyRange(all, org.nivoshell.penguinshell.core.OutputBlocks.around(all.size, all.indexOfFirst { it.id == line.id }) { all[it].kind == LineKind.Command })
+    }
+
+    private fun copyRange(all: List<TermLine>, range: IntRange) {
+        val text = range.joinToString("\n") { AnsiParser.strip(all[it].prefix + all[it].text).trimEnd() }.trim('\n')
+        if (text.isEmpty()) { showToast("No hay salida que copiar"); return }
+        val done = runCatching {
+            val cm = getApplication<Application>().getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            // Un texto enorme no cabe en el portapapeles de Android: se queda el final, que es lo último que pasó.
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("terminal", text.takeLast(MAX_CLIP)))
+        }.isSuccess
+        val n = text.count { it == '\n' } + 1
+        showToast(if (!done) "No se pudo copiar" else if (text.length > MAX_CLIP) "Copiado el final (era muy largo)" else if (n == 1) "Copiada 1 línea" else "Copiadas $n líneas")
+    }
+
+    /** Última tecla mandada a un programa en marcha: salir de nano o de una sesión SSH no es «tardar». */
+    @Volatile private var lastSessionInput = 0L
+
+    /** Cuánto ha tardado una orden larga de Debian: en gris al terminar, con una vibración breve. */
+    private suspend fun watchLongCommands() {
+        var since = 0L
+        AppDependencies.linuxProvider.shellState.collect { s ->
+            when (s.phase) {
+                org.nivoshell.penguinshell.api.LinuxPhase.BUSY -> if (since == 0L) since = android.os.SystemClock.elapsedRealtime()
+                org.nivoshell.penguinshell.api.LinuxPhase.FREE -> {
+                    val took = if (since == 0L) null else org.nivoshell.penguinshell.core.OutputBlocks.duration(android.os.SystemClock.elapsedRealtime() - maxOf(since, lastSessionInput))
+                    since = 0L
+                    if (took != null && settings.value.showDuration && linux != null) {
+                        appendSystem("Ha tardado $took")
+                        buzz(org.nivoshell.penguinshell.core.HapticPolicy.Kind.Execute)
+                    }
+                }
+                else -> since = 0L
+            }
+        }
     }
 
  /** pegar el portapapeles en la línea de órdenes (inserta; nunca ejecuta). */
@@ -2901,14 +2937,12 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
             predictedGhostFor = mark.line
             val before = input.text
             setInput(mark.line) // tira cualquier marca previa; la nueva se fija después, contra input.text
-            noteCompletion(before, mark.line)
             acceptedApp = AcceptSuggestion.retain(mark, input.text, fromAcceptFill = true)
             return
         }
         if (p != null && predictionFor == input.text && p.length > input.text.length && p.startsWith(input.text)) {
             val before = input.text
             setInput(p)
-            noteCompletion(before, p)
         } else if (linux != null && localLine() && tabHook != null && AppDependencies.completionSource != null) {
  // con bash libre, el gesto sin predicción completa como el TAB (compgen oculto, nada a readline).
             tabHook?.invoke()
@@ -3110,6 +3144,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
         @SuppressLint("InlinedApi") // Constante de texto; en Android < 13 no se pide (ver onPermissionRequested).
         val ALLOWED_PERMISSIONS: Set<String> = setOf(android.Manifest.permission.POST_NOTIFICATIONS)
         const val MAX_SUGGESTIONS = 30
+        const val MAX_CLIP = 200_000
         const val MAX_CONSECUTIVE_FAILURES = 3
         const val LINUX_UNAVAILABLE = "Linux no está disponible en esta versión."
         const val LINUX_ENDED = "[Sesión de Linux terminada]"

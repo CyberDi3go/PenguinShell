@@ -92,6 +92,12 @@ object ServerScripts {
     /** `~/` lo tiene que ampliar la shell: queda fuera de las comillas. */
     private fun path(p: String) = if (p.startsWith("~/")) "~/" + quote(p.drop(2)) else quote(p)
 
+    /** Pestaña con `red …`: la consulta la hacen los programas de Debian y se puede repetir a mano. */
+    fun net(args: List<String>): String {
+        val line = (listOf("red") + args).joinToString(" ") { if (Regex("[A-Za-z0-9._:/,@%-]+").matches(it)) it else quote(it) }
+        return "$line\nprintf '\\n\\033[2mPara repetir: %s   Para cerrar la pestaña: exit\\033[0m\\n' ${quote(line)}\nexec /bin/bash -l"
+    }
+
     fun title(server: Server, action: ServerAction): String =
         if (action == ServerAction.CONNECT) server.name else "${server.name} · ${action.label.lowercase()}"
 

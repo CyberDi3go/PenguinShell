@@ -58,6 +58,8 @@ class CommandEngine(
 
     fun prompt(): String = "$promptUser@$promptHost:~$ "
 
+    fun alias(name: String): String? = try { store.alias(name) } catch (_: Exception) { null }
+
     fun historySnapshot(): List<String> = history.entries()
 
     fun setEnv(key: String, value: String) {
@@ -190,6 +192,36 @@ class CommandEngine(
         return runParsed(line, line)
     }
 
+    private fun context(columns: Int) = CommandContext(
+        android = android,
+        registry = registry,
+        env = env,
+        history = historySnapshot(),
+        appContext = appContext,
+        emergencyExit = emergencyExit,
+        store = store,
+        settings = settingsStore,
+        config = config,
+        columns = columns,
+        apps = { apps() },
+        allApps = ::allApps,
+        launch = ::launchAndRecord,
+    )
+
+    /** Una orden pedida desde un programa de Debian: sin alias, historial, variables ni confirmaciones. */
+    fun runBridged(args: List<String>): CommandResult {
+        val name = args[0]
+        // Texto sin partir en columnas: lo normal es que acabe en una tubería.
+        val ctx = context(0)
+        if (name == "app") {
+            val line = args.drop(1).joinToString(" ")
+            val label = exactApp(line)?.takeIf { AppMatcher.isExactLabel(line, it) } ?: return CommandResult(exitCode = 127)
+            return registry.find("open")!!.execute(listOf(label), ctx)
+        }
+        val command = registry.find(name) ?: return CommandResult.error("$name: orden no encontrada", 127)
+        return ErrorStyle.normalize(name, command.execute(args.drop(1), ctx))
+    }
+
     private fun runParsed(fullLine: String, line: String): CommandResult {
         val parsed = LineParser.parse(
             line,
@@ -213,21 +245,7 @@ class CommandEngine(
         val command = registry.find(name)
             ?: return openAppOrFail(line, name)
 
-        val ctx = CommandContext(
-            android = android,
-            registry = registry,
-            env = env,
-            history = historySnapshot(),
-            appContext = appContext,
-            emergencyExit = emergencyExit,
-            store = store,
-            settings = settingsStore,
-            config = config,
-            columns = columns,
-            apps = { apps() },
-            allApps = ::allApps,
-            launch = ::launchAndRecord,
-        )
+        val ctx = context(columns)
         return try {
             if (command.name == "history" && args.size == 1 && (args[0] == "-c" || args[0] == "clear")) {
                 return clearAllHistory()
@@ -372,10 +390,13 @@ class CommandEngine(
         return r
     }
 
+    /** Programas de Debian que se pueden proponer al escribir; vacío en la edición sin Linux. */
+    private val linuxNames: Collection<String> get() = if (RealLinux.ACTIVE) RealLinux.PROGRAMS else emptyList()
+
  /** Sugerencias en vivo: emergencia > comandos y alias. sin nombres de apps (para eso, `apps`). */
     fun suggest(partialLine: String, limit: Int = 8): List<String> = try {
         val aliasKeys = try { store.aliases().keys } catch (_: Exception) { emptySet() }
-        Suggester.suggest(partialLine.take(LineParser.MAX_LINE), registry.names(), aliasKeys, apps(), limit, appSort() != "name")
+        Suggester.suggest(partialLine.take(LineParser.MAX_LINE), registry.names(), aliasKeys, apps(), limit, appSort() != "name", linuxNames)
     } catch (_: Throwable) {
         emptyList()
     }
@@ -388,7 +409,7 @@ class CommandEngine(
         if (partialLine.length > LineParser.MAX_LINE) null else {
             val aliasKeys = try { store.aliases().keys } catch (_: Exception) { emptySet() }
             // La predicción de comandos ignora las apps. No consultar Android, uso ni ocultas aquí.
-            Suggester.predict(partialLine, registry.names(), aliasKeys, emptyList())
+            Suggester.predict(partialLine, registry.names(), aliasKeys, emptyList(), programs = linuxNames)
         }
     } catch (_: Throwable) {
         null

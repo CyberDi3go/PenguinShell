@@ -7,7 +7,6 @@ package org.nivoshell.penguinshell.data
 
 import org.nivoshell.penguinshell.api.TerminalSettings
 import org.nivoshell.penguinshell.core.AppPrefs
-import org.nivoshell.penguinshell.core.HomeAction
 import org.nivoshell.penguinshell.core.HomeGesture
 import org.nivoshell.penguinshell.core.HomeGroups
 import org.nivoshell.penguinshell.core.IconPackKey
@@ -118,6 +117,11 @@ object ConfigSchema {
  // `set keyboard auto on|off` (SetCommand lo traduce a esta clave).
         Key("keyboard-auto", "on|off", "abre el teclado al entrar en la app o volver a ella", { b(it.keyboardAuto) },
             ::onOff, { s, v -> s.copy(keyboardAuto = v == "on") }),
+        Key("cursor", "block|bar|underline", "forma del cursor (bloque, barra o subrayado)", { it.cursorStyle },
+            { v -> when (v.trim().lowercase()) { "block", "bloque" -> "block"; "bar", "barra" -> "bar"; "underline", "subrayado" -> "underline"; else -> null } },
+            { s, v -> s.copy(cursorStyle = v) }),
+        Key("duration", "on|off", "dice cuánto ha tardado una orden larga y vibra al terminar", { b(it.showDuration) },
+            ::onOff, { s, v -> s.copy(showDuration = v == "on") }),
         Key("icon-size", "${MOBILE_ICON_SIZES.first}-${MOBILE_ICON_SIZES.last}", "tamaño preferido de los iconos del modo móvil (dp)",
             { it.mobileIconSize.toString() },
             { v -> v.trim().toIntOrNull()?.takeIf { it in MOBILE_ICON_SIZES }?.toString() },
@@ -178,8 +182,6 @@ object ConfigSchema {
             ::onOff, { s, v -> s.copy(mobileLetterRail = v == "on") }),
         Key("icon-shadow", "on|off", "sombra suave bajo los iconos", { b(it.mobileShadow) },
             ::onOff, { s, v -> s.copy(mobileShadow = v == "on") }),
-        Key("home-clock", "on|off", "reloj grande detrás de los iconos del inicio", { b(it.mobileClock) },
-            ::onOff, { s, v -> s.copy(mobileClock = v == "on") }),
         Key("home-groups", "none|grupo,grupo", "grupos de apps (tag) con bolita propia en el inicio",
             { it.mobileGroups.ifEmpty { "none" } }, { v -> HomeGroups.parse(v)?.ifEmpty { "none" } },
             { s, v -> s.copy(mobileGroups = HomeGroups.parse(v).orEmpty()) }),

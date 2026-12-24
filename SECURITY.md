@@ -28,9 +28,17 @@ Estas funciones solo están en la edición completa. La lista de servidores (nom
 
 - SSH funciona dentro de Debian, con su propio cliente. La clave se crea con `ssh-keygen` en `~/.ssh` y se protege con la contraseña que elijas. OpenSSH comprueba la identidad de cada servidor y pide confirmación la primera vez.
 - Los servidores guardados se escriben en un fichero propio de `~/.ssh`, para que funcionen también `ssh`, `scp` y `git`. Las claves y ese fichero forman parte de las copias completas de Debian. Guárdalas en un lugar de confianza.
-- El launcher solo se conecta cuando ejecutas una orden o mientras el panel de servidores está abierto, para comprobar cuáles contestan. Cada consulta va directa al equipo indicado, y las de DNS al servidor que use Android.
+- El launcher solo se conecta cuando ejecutas una orden o mientras el panel de servidores está abierto, para comprobar cuáles contestan. Cada consulta va directa al equipo indicado, y las de `red` salen de los programas de Debian (`ping`, `dig`, `nc`, `curl`, `openssl`), que usan el DNS configurado allí.
 - Las consultas de `red web` y `red cert` no envían datos tuyos ni guardan nada. `red cert` también enseña certificados que no son válidos, para poder revisarlos.
 - Mira puertos solo en equipos tuyos o para los que tengas permiso.
+
+## Órdenes de Android dentro de Debian
+
+`open`, `lsapps`, `battery`, `torch` y otras órdenes del móvil también funcionan en las pestañas de Debian. El programa deja su petición en una carpeta privada del propio Debian y la app contesta ahí. No abre puertos ni conexiones que otra app pueda usar.
+
+- La lista de órdenes admitidas es cerrada: `open`, `lsapps`, `browse`, `search`, `share`, `battery`, `device`, `torch`, `volume`, `brightness`, `wifi` y `bluetooth`. El portapapeles, las notas, las notificaciones, las llamadas y los ajustes de Penguin Shell quedan fuera.
+- Un programa de Debian puede abrir una app o una página web con estas órdenes, y ver la lista de apps instaladas. Ejecuta solo guiones en los que confíes.
+- Cuando falta un programa, la terminal pregunta antes de instalarlo. Se descarga con `apt`, que comprueba la firma de Debian.
 
 ## Penguin Archivos
 

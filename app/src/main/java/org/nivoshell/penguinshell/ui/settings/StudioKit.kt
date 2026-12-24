@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -23,6 +25,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -38,6 +41,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import org.nivoshell.penguinshell.ui.LocalAnimationsEnabled
 import org.nivoshell.penguinshell.ui.terminal.PrivateIme
 
@@ -234,9 +239,22 @@ internal fun SettingField(
 ) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(16.dp)
+    val area = remember { BringIntoViewRequester() }
+    var width by remember { mutableIntStateOf(0) }
+    val ime = WindowInsets.ime
+    val density = LocalDensity.current
+    // Keep the note and the button under the field above the keyboard, not only the field.
+    LaunchedEffect(focused, density) {
+        if (focused) snapshotFlow { ime.getBottom(density) }.collectLatest {
+            // The keyboard sends its height on every frame. Move once, when it stops.
+            delay(80)
+            area.bringIntoView(with(density) { Rect(0f, 0f, width.toFloat(), 140.dp.toPx()) })
+        }
+    }
     PrivateIme {
         BasicTextField(value, change,
-            Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }
+            Modifier.fillMaxWidth().bringIntoViewRequester(area).onSizeChanged { width = it.width }
+                .onFocusChanged { focused = it.isFocused }
                 .background(GlassInk.well, shape)
                 .border(1.dp, if (invalid) GlassInk.alert else if (focused) mint else stroke, shape)
                 .heightIn(min = 48.dp).padding(15.dp).semantics {

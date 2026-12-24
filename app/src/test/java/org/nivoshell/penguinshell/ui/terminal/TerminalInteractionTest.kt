@@ -9,8 +9,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.nivoshell.penguinshell.ui.LineKind
-import org.nivoshell.penguinshell.ui.TermLine
 
 class TerminalInteractionTest {
     @Test fun onlyACleanReleaseOfTheSamePointerCanCountAsATap() {
@@ -106,36 +104,5 @@ class TerminalInteractionTest {
         assertEquals(10f, OutputMotion.pageStep(10, 20, up = false), 0f)
         assertEquals(-20f, OutputMotion.pageStep(20, 20, up = true), 0f)
         assertEquals(0f, OutputMotion.pageStep(0, 20, up = true), 0f)
-    }
-
-    @Test fun fadePolicyTracksInPlaceAppendsAndIgnoresPtyOutput() {
-        val lines = mutableListOf<TermLine>()
-        fun add(block: Long) {
-            lines += TermLine(lines.size.toLong(), "", LineKind.Output, blockId = block)
-        }
-        assertEquals(0L, OutputMotion.latestFadeBlock(lines, -1))
-        add(1)
-        assertEquals(0L, OutputMotion.latestFadeBlock(lines, 0))
-        repeat(200) { add(2) }
-        assertEquals(2L, OutputMotion.latestFadeBlock(lines, 0))
-        add(2)
-        assertEquals(0L, OutputMotion.latestFadeBlock(lines, 0))
-        add(3)
-        assertEquals(3L, OutputMotion.latestFadeBlock(lines, 0))
-        add(0)
-        assertEquals(0L, OutputMotion.latestFadeBlock(lines, 0))
-    }
-
-    @Test fun animationsNeverScanTheScrollback() {
-        var reads = 0
-        val lines = object : AbstractList<TermLine>() {
-            override val size = 100_000
-            override fun get(index: Int): TermLine {
-                reads++
-                return TermLine(index.toLong(), "", LineKind.Output, blockId = 4L)
-            }
-        }
-        assertEquals(0L, OutputMotion.latestFadeBlock(lines, -1))
-        assertTrue(reads <= 2)
     }
 }

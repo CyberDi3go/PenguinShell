@@ -46,7 +46,10 @@ object GestureHelp {
         "  mantén una línea de la salida: copiarla · mantén el prompt: pegar · dos dedos: paleta",
         "  un dedo quieto unos 3 s: limpia la pantalla (como clear)",
         "  doble toque en la salida: ir al final · pellizco: tamaño de letra",
-        "  linux: instala un Debian dentro de la app (nano, vim, git, python3, apt…)",
+        "  lsapps: las apps del móvil · escribe el nombre de una para abrirla",
+        if (RealLinux.ACTIVE) "  todo lo demás es Debian de verdad: ls, htop, git, ssh, apt…; si falta un programa, te propone instalarlo"
+        else "  linux: instala un Debian dentro de la app (nano, vim, git, python3, apt…)",
+        "  buscar <texto>: busca en la salida · copiar: copia la salida de la última orden",
         "  nano/vim: Atrás manda Ctrl+C; dos veces en 2 s para el programa; tres veces lo mata",
         "  vibración: un toque breve en el historial y al ejecutar (set haptic off la quita)",
         "  salir: escribe exit, mantén tres dedos o mantén la esquina superior derecha",

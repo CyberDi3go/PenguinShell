@@ -59,11 +59,12 @@ internal val RAIL_WIDTH = 28.dp
 
 /**
  * A strip of letters for one thumb. The chosen letter shows next to it. [onPick] gets the letter while the finger moves and null at the end.
+ * Without a finger, [current] is the letter in sight.
  */
 @Composable
 internal fun LetterRail(
     letters: List<Char>, accent: Color, animated: Boolean, haptic: Boolean,
-    modifier: Modifier = Modifier, onPick: (Char?) -> Unit
+    modifier: Modifier = Modifier, current: Char? = null, onPick: (Char?) -> Unit
 ) {
     if (letters.size < 4) return
     val view = LocalView.current
@@ -71,6 +72,10 @@ internal fun LetterRail(
     val buzz by rememberUpdatedState(haptic)
     var held by remember(letters) { mutableIntStateOf(-1) }
     var last by remember(letters) { mutableIntStateOf(0) }
+    LaunchedEffect(current, letters) {
+        if (held < 0) letters.indexOf(current).takeIf { it >= 0 }?.let { last = it }
+    }
+    val here = current != null
     val out = animateFloatAsState(if (held >= 0) 1f else 0f, label = "Letra",
         animationSpec = if (animated) tween(if (held >= 0) 110 else 190) else snap())
     val ink = remember {
@@ -131,7 +136,7 @@ internal fun LetterRail(
                     val near = shown * (1 - gap / 4f).coerceAtLeast(0f)
                     ink.textSize = text
                     ink.color = (if (gap == 0 && shown > .3f) accent else Color(0xffe3ebf8))
-                        .copy(alpha = lerp(.62f, 1f, near)).toArgb()
+                        .copy(alpha = lerp(if (!here) .62f else if (gap == 0) 1f else .5f, 1f, near)).toArgb()
                     val y = cell * (i + .5f)
                     native.drawText(letters[i].toString(), size.width * .5f,
                         y - (ink.ascent() + ink.descent()) * .5f, ink)
@@ -148,22 +153,4 @@ internal fun LetterRail(
                 }
             }
         })
-}
-
-/** Balls on one page of the floating drawer: four by five on a phone, more on a tablet. */
-internal fun drawerPage(widthDp: Int, heightDp: Int): Int =
-    ((widthDp - 28).coerceAtLeast(200) / 88 * ((heightDp - 90).coerceAtLeast(150) / 132)).coerceIn(6, 60)
-
-/** Where the user is among the pages. A screen reader can turn them from here. */
-@Composable
-internal fun PageDots(count: Int, page: Int, modifier: Modifier, go: (Int) -> Unit) {
-    Canvas(modifier.size((count * 14).dp, 18.dp).semantics {
-        contentDescription = "Página"
-        stateDescription = "${page + 1} de $count"
-        progressBarRangeInfo = ProgressBarRangeInfo(page.toFloat(), 0f..(count - 1).toFloat(), (count - 2).coerceAtLeast(0))
-        setProgress { value -> go(value.roundToInt().coerceIn(0, count - 1)); true }
-    }) {
-        for (i in 0 until count) drawCircle(Color.White.copy(if (i == page) .9f else .32f), (if (i == page) 3f else 2.4f) * density,
-            Offset((i + .5f) * 14 * density, size.height / 2))
-    }
 }

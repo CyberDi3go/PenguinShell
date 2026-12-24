@@ -7,8 +7,6 @@ package org.nivoshell.penguinshell.ui.terminal
 
 import org.nivoshell.penguinshell.ui.linux.VtScreenView
 import org.nivoshell.penguinshell.ui.components.BackgroundGestures
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -47,7 +45,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import org.nivoshell.penguinshell.ui.LauncherBackHandler
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.ui.focus.FocusRequester
@@ -79,7 +76,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.nivoshell.penguinshell.api.TerminalSettings
 import org.nivoshell.penguinshell.ui.LineKind
-import org.nivoshell.penguinshell.ui.LocalAnimationsEnabled
 import org.nivoshell.penguinshell.ui.TermLine
 import org.nivoshell.penguinshell.ui.TerminalViewModel
 import org.nivoshell.penguinshell.ui.ansi.AnsiParser
@@ -322,6 +318,23 @@ fun TerminalScreen(
         }
     }
 
+    LauncherBackHandler(enabled = vm.find != null && terminalOnTop && vm.tabs.index == 0) { vm.findInOutput(null) }
+    // La coincidencia elegida, a la vista y con algo de contexto encima.
+    LaunchedEffect(listState) {
+        snapshotFlow { vm.find?.line }.collect { id ->
+            if (id == null) return@collect
+            val at = vm.lines.indexOfLast { it.id == id }
+            if (at < 0) return@collect
+            follow.following = false
+            val seen = listState.layoutInfo.visibleItemsInfo.any { it.index == at && it.offset >= 0 && it.offset + it.size <= listState.layoutInfo.viewportEndOffset }
+            if (!seen) listState.scrollToItem(at, -listState.layoutInfo.viewportSize.height / 3)
+        }
+    }
+    // Al cerrar la búsqueda el teclado vuelve a la línea de órdenes.
+    val finding = vm.find != null
+    var wasFinding by remember { mutableStateOf(false) }
+    LaunchedEffect(finding) { if (wasFinding && !finding) openKeyboard(); wasFinding = finding }
+
  // el prompt sale de UN solo sitio (PromptSource) y nunca va al scrollback.
     val resolvedPrompt = org.nivoshell.penguinshell.ui.currentPromptOf(vm, compact = settings.promptStyle == "corto")
  // pestañas («+», «n/N», «×» en la fila de teclas extra; solo con Linux).
@@ -351,11 +364,6 @@ fun TerminalScreen(
         showHint = settings.showHint,
         prediction = vm.prediction.takeIf { vm.predictionFor == vm.input.text },
         haptic = settings.haptic,
-        edgeBounce = vm.edgeBounce,
-        edgeBounceUp = vm.edgeBounceUp,
-        acceptTick = vm.acceptTick,
-        acceptFrom = vm.acceptFrom,
-        clearFading = vm.clearFading,
         exitCode = if (vm.linuxActive) org.nivoshell.penguinshell.ui.AppDependencies.linuxPromptState?.lastExit else vm.promptExit,
         promptColor = settings.promptColor,
         ctrlHint = settings.extraKeys,
@@ -369,6 +377,8 @@ fun TerminalScreen(
         routeTarget = vm.routeTarget,
         rawSession = vm.linuxActive && vm.pendingConfirm == null && vm.search == null && !vm.awaitingCommandPrompt(),
         tabBar = tabBar,
+        find = vm.find,
+        cursorStyle = settings.cursorStyle,
     )
     val tab = vm.tabs.current
     if (tab != null) {
@@ -408,7 +418,7 @@ fun TerminalScreen(
                 SoftKeyboardPolicy.TapAction.HideKeyboard -> hideKeyboard()
                 SoftKeyboardPolicy.TapAction.Nothing -> Unit
             }
-            if (!full && !vm.running && !vm.clearFading && vm.input.selection.collapsed &&
+            if (!full && !vm.running && vm.input.selection.collapsed &&
                 RightTapEnter.shouldExecute(split, x, width, vm.input.text.isBlank(), vm.awaitingCommandPrompt())
             ) {
                 vm.onEnter()
@@ -549,32 +559,6 @@ fun TerminalContent(
         val hapticFb = androidx.compose.ui.platform.LocalHapticFeedback.current
         var outputHeightPx by remember { mutableIntStateOf(0) }
         var viewportWidthPx by remember { mutableIntStateOf(0) }
- // al limpiar, la salida se desvanece y sube un poco y, A LA VEZ, el prompt se desliza hacia
- // arriba hasta donde quedará tras vaciar (transición única, sin quedarse abajo). Todo en capa (draw
- // phase): el desplazamiento del prompt se calcula con la altura REAL de la salida, así que al vaciarse
- // de verdad vale 0 en el mismo fotograma, sin salto. Sin animar con `set anim off`.
-        val clearAnim = LocalAnimationsEnabled.current
-        val clearAlpha = remember { androidx.compose.animation.core.Animatable(1f) }
-        val clearShift = remember { androidx.compose.animation.core.Animatable(0f) }
-        val clearSlide = remember { androidx.compose.animation.core.Animatable(0f) }
-        LaunchedEffect(state.clearFading, clearAnim) {
-            if (state.clearFading && clearAnim) {
-                val spec = androidx.compose.animation.core.tween<Float>(
-                    org.nivoshell.penguinshell.core.ClearFx.SLIDE_MS, easing = org.nivoshell.penguinshell.core.ClearFx.EASING,
-                )
-                launch { clearAlpha.animateTo(org.nivoshell.penguinshell.core.ClearFx.END_ALPHA, spec) }
-                launch { clearSlide.animateTo(1f, spec) }
-                clearShift.animateTo(-org.nivoshell.penguinshell.core.ClearFx.SHIFT_DP, spec)
-            } else {
-                clearAlpha.snapTo(1f)
-                clearShift.snapTo(0f)
-                clearSlide.snapTo(0f)
-            }
-        }
-        val promptSlide = Modifier.graphicsLayer {
-            val p = clearSlide.value
-            if (p > 0f) translationY = -org.nivoshell.penguinshell.core.ClearFx.promptShiftPx(outputHeightPx, 0, p)
-        }
  // Estilo Termux: la salida baja desde arriba y la línea de órdenes va justo detrás de la
  // última línea (con la pantalla llena, queda abajo, encima del teclado).
  // la zona de gestos es ESTA columna (weight + fillMaxSize), que llena el viewport
@@ -663,6 +647,9 @@ fun TerminalContent(
                 },
         ) {
             val vt = state.vtScreen
+            state.find?.takeIf { vt == null }?.let { f ->
+                FindBar(f, theme, onQuery = { a.onFind(it) }, onStep = { a.onFindStep(it) }, onClose = { a.onFind(null) })
+            }
  // pantalla completa (nano, less, htop): rejilla VT en lugar de la salida.
             if (vt != null) VtScreenView(
                 screen = vt,
@@ -710,17 +697,9 @@ fun TerminalContent(
                     val contentPx = maxOf(viewportPx, state.maxLineChars * charWidthPx + charWidthPx)
                     Modifier.width(with(density) { contentPx.toDp() })
                 }
-                val initialLastId = remember { state.lines.lastOrNull()?.id ?: -1L }
-                val fadeBlock = if (LocalAnimationsEnabled.current) {
-                    OutputMotion.latestFadeBlock(state.lines, initialLastId)
-                } else 0L
                 Box(
                     (if (state.wrap) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()))
-                        .then(Modifier.nestedScroll(flingBlocker))
-                        .graphicsLayer {
-                            alpha = clearAlpha.value
-                            translationY = clearShift.value * density.density
-                        },
+                        .then(Modifier.nestedScroll(flingBlocker)),
                 ) {
                     LazyColumn(
                         state = listState,
@@ -728,11 +707,20 @@ fun TerminalContent(
                         userScrollEnabled = org.nivoshell.penguinshell.ui.components.HistorySwipeZone.listScrollEnabled(historyFingerDown),
                     ) {
                         items(state.lines, key = { it.id }, contentType = { it.kind }) { line ->
-                            val fadeIn = fadeBlock != 0L && line.blockId == fadeBlock
-                            LineRow(line, theme, style, state.wrap, promptColor = state.promptColor, fadeIn = fadeIn)
+                            LineRow(line, theme, style, state.wrap, promptColor = state.promptColor,
+                                find = state.find?.query.orEmpty(), found = state.find?.line == line.id)
                         }
                     }
                 }
+                // Cuántas líneas quedan por debajo. Solo se recalcula al cambiar la última visible.
+                val below by remember(listState) {
+                    derivedStateOf {
+                        val info = listState.layoutInfo
+                        val last = info.visibleItemsInfo.lastOrNull()?.index ?: return@derivedStateOf 0
+                        (info.totalItemsCount - 1 - last).takeIf { listState.canScrollForward && it >= MIN_BELOW } ?: 0
+                    }
+                }
+                if (below > 0) BelowPill(below, theme, Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp)) { a.onJumpEnd() }
                 if (state.toast != null) {
                     BasicText(
                         text = state.toast,
@@ -749,7 +737,7 @@ fun TerminalContent(
                 BasicText(
                     text = state.confirm,
                     style = style.copy(color = theme.prompt),
-                    modifier = Modifier.then(promptSlide).fillMaxWidth().padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
  // «starting…», órdenes encoladas o instalación de paquetes, en una línea atenuada.
@@ -758,7 +746,7 @@ fun TerminalContent(
                     text = linuxStatus,
                     style = style.copy(color = theme.dim),
                     maxLines = 1,
-                    modifier = Modifier.then(promptSlide).fillMaxWidth().padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
             if (vt != null && rawInput != null) {
@@ -784,7 +772,6 @@ fun TerminalContent(
  // en pantalla completa la línea sigue (foco y teclado) pero no se ve.
                 modifier = Modifier
                     .onGloballyPositioned { editorBounds.value = it.boundsInParent() }
-                    .then(promptSlide)
                     .alpha(if (state.running || vt != null) 0f else 1f)
                     .then(if (state.running || vt != null) Modifier.clearAndSetSemantics { } else Modifier),
             )
@@ -812,7 +799,8 @@ private fun BottomGap() {
 
 
 @Composable
-private fun LineRow(line: TermLine, theme: TerminalTheme, style: TextStyle, wrap: Boolean, promptColor: String = "default", fadeIn: Boolean = false) {
+private fun LineRow(line: TermLine, theme: TerminalTheme, style: TextStyle, wrap: Boolean, promptColor: String = "default",
+                    find: String = "", found: Boolean = false) {
     val color = when (line.kind) {
         LineKind.Error -> theme.error
         LineKind.System -> theme.dim
@@ -847,26 +835,24 @@ private fun LineRow(line: TermLine, theme: TerminalTheme, style: TextStyle, wrap
             for (u in urls) addLink(androidx.compose.ui.text.LinkAnnotation.Url(u.url, linkStyle, open), u.start, u.end)
         }
     }
-    // La salida del PTY y las líneas antiguas no necesitan una corutina de
-    // animación ni una capa de dibujo por fila.
-    val appearance = if (fadeIn) {
-        val alpha = remember(line.id) { Animatable(0f) }
-        LaunchedEffect(line.id) {
-            alpha.animateTo(1f, tween(org.nivoshell.penguinshell.core.OutputFx.MS, easing = org.nivoshell.penguinshell.core.OutputFx.EASING))
+    val marked = remember(text, find, found, theme) {
+        val spots = if (find.isEmpty() || line.kind == LineKind.Command) emptyList() else org.nivoshell.penguinshell.core.OutputBlocks.find(text.text, find)
+        if (spots.isEmpty()) text else buildAnnotatedString {
+            append(text)
+            val ink = if (found) SpanStyle(background = theme.prompt, color = theme.background) else SpanStyle(background = theme.prompt.copy(alpha = .28f))
+            for (r in spots) addStyle(ink, r.first, r.last + 1)
         }
-        Modifier.graphicsLayer {
-            val a = alpha.value
-            this.alpha = a
-            if (a < 1f) translationY = org.nivoshell.penguinshell.core.OutputFx.riseDp(a) * density
-        }
-    } else Modifier
+    }
     BasicText(
-        text = text,
+        text = marked,
         style = rowStyle,
         softWrap = wrap,
-        modifier = Modifier.fillMaxWidth().then(appearance),
+        modifier = Modifier.fillMaxWidth(),
     )
 }
+
+/** Con menos líneas por debajo el botón estorba más de lo que ayuda. */
+private const val MIN_BELOW = 4
 
 /** ¿la terminal sigue el final? Sin estado de Compose: no provoca recomposiciones. */
 internal class FollowBottom {

@@ -67,6 +67,8 @@ sealed interface EngineEvent {
  /** `tty-clock` / `clock`: reloj digital gigante de bloques Unicode (`-C color`). */
     data class OpenTtyClock(val color: String = "green") : EngineEvent
     /** `servidores`, `ordenes`: panel de administración o una acción sobre un servidor (ver CommandResult). */
+    data class FindOutput(val query: String) : EngineEvent
+    data class CopyOutput(val which: String) : EngineEvent
     data class OpenAdmin(val target: String) : EngineEvent
  /**
  * 2.0.0-alpha1: `linux`: la UI pide la sesión a `AppDependencies.linuxProvider.open()` (fuera del
@@ -130,6 +132,9 @@ interface TerminalEngine {
 
  /** etiqueta de la app con ese nombre exacto, o null. Sin parecidos. */
     fun appFor(name: String): String? = null
+
+    /** Texto del alias [name] guardado en el launcher, o null. */
+    fun alias(name: String): String? = null
 
  /** etiquetas de las apps para TAB sin Linux encendido. */
     fun appLabels(): List<String> = emptyList()
@@ -202,6 +207,10 @@ data class TerminalSettings(
  * Por defecto on. No se abre con un diálogo, una superposición o una contraseña pendiente (lo decide UI).
  */
     val keyboardAuto: Boolean = true,
+    /** Forma del cursor de la terminal: block, bar o underline. */
+    val cursorStyle: String = "block",
+    /** Dice cuánto ha tardado una orden larga y avisa con una vibración breve. */
+    val showDuration: Boolean = true,
     /** Diámetro preferido en dp. La superficie puede reducirlo para que quepan todas las apps. */
     val mobileIconSize: Int = 80,
     val mobileIntensity: Int = 100,
@@ -251,8 +260,6 @@ data class TerminalSettings(
     val mobileLetterRail: Boolean = true,
     /** Soft shadow under every icon. */
     val mobileShadow: Boolean = false,
-    /** Large clock and date behind the icons of Home. */
-    val mobileClock: Boolean = false,
     /** App groups (see AppTags) with their own ball on Home, separated by commas. */
     val mobileGroups: String = "",
 )

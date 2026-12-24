@@ -31,18 +31,19 @@ Type `movil` or choose **Ajustes → Inicio predeterminado → Abrir Móvil**. C
 | See all apps | Swipe up from empty space | Ctrl + D |
 | Open Android notifications | Swipe down from empty space on Home | — |
 | Quick app search | Swipe left or right from empty space on Home | Ctrl + F |
-| Filter inside the drawer | Swipe up again | Ctrl + F |
+| Move through the drawer | Swipe up or down, also on the icons | Wheel, Page Up and Page Down |
+| Filter inside the drawer | Tap the magnifier or swipe sideways from a gap | Ctrl + F |
 | Open an app | Tap its icon | Arrows or Tab, then Enter |
 | Manage an app | Hold until the ring closes | Shift + Enter, Menu or secondary click |
-| Close the filter or the drawer | Swipe down from a gap in the drawer or use Back | Esc |
+| Close the filter or the drawer | Pull down from the start of the drawer or use Back | Esc |
 
 With a screen reader, the **Abrir notificaciones de Android** action on the home screen also opens the notification panel.
 
 These are the default gestures. Holding an empty spot gathers the icons. In **Móvil → Gestos** you can give each swipe, a double tap and the long press another action: drawer, search, notifications, terminal, Debian desktop, settings, performance monitor, next profile, flashlight or nothing. The long press also offers the icon magnet. From the terminal, try `set swipe-right terminal` or `set double-tap profile`.
 
-Starting on an icon or widget drags it. To search, start between icons and away from the screen edges to avoid triggering Android’s Back gesture. If your device blocks Penguin Shell from opening the notification shade, swipe down from the top edge of the screen.
+Starting on an icon or widget drags it. In the drawer, drag it sideways. To search, start between icons and away from the screen edges to avoid triggering Android’s Back gesture. If your device blocks Penguin Shell from opening the notification shade, swipe down from the top edge of the screen.
 
-Inside the drawer, horizontal swipes turn the page. Swiping down closes the filter first. Swipe down again to return to favorites.
+Inside the drawer, swipe up or down to move through it. Pulling down from its start closes the filter first. Pull down again to return to favorites.
 
 <p align="center">
   <a href="guide/search.png"><img src="guide/search.png" width="29%" alt="Quick search"></a>
@@ -58,9 +59,9 @@ Search suggests up to five local matches. Try initials, omit accents or use the 
 
 **Groups.** Choose **Poner en un grupo** in the menu of an app and type a name. Home gets one ball with its apps inside. Tap it to open them. Hold it or press **Editar** to change the name or the apps. These are the same groups as the `tag` command, with room for 12 on Home.
 
-**Drawer.** The balls sit in tidy pages. Swipe sideways on an empty spot to turn the page and down to close it. In **Ajustes → Móvil → Cajón** you can switch to a grid with app names and your groups on top. In both, slide along the **letters** at the right edge to reach an app. From the terminal, use `set drawer-style names` and `set letter-rail off`.
+**Drawer.** All your apps float in one continuous space, in alphabetical order. Move it with a finger and it glides when you let go. The balls make way, bump into each other and return to their place. Drag one sideways to throw it, or hold an empty spot to gather the ones nearby. Slide along the **letters** at the right edge to reach an app. In **Ajustes → Móvil → Cajón** you can switch to a grid with app names and your groups on top. From the terminal, use `set drawer-style names` and `set letter-rail off`.
 
-**Large clock and flashlight.** `set home-clock on` puts a large clock on Home and the icons stay below it. Pick **Linterna** as a gesture or search for it. It needs no permission and never opens the camera.
+**Flashlight.** Pick **Linterna** as a gesture or search for it. It needs no permission and never opens the camera.
 
 ### Rubber icons
 
@@ -78,16 +79,16 @@ Enable **Ajustes → Móvil → Movimiento → Gravedad**. Grab just above the c
 
 Hold the phone still at an angle and let the pile settle. Small sensor fluctuations are filtered. Tilt the other way to start it moving again. Gravity follows the physical slope even with screen rotation locked. On a flat phone the sideways pull disappears. In **Flotar**, icons drift gently and a shake sends them flying. You can still throw icons without a sensor.
 
-| Setting in Móvil | What to try |
+| Setting | What to try |
 |---|---|
 | Tamaño · Intensidad | Choose 28–80 dp and 60–140%. Drag the preview to test for four seconds without sensor input. |
 | Estilo de los iconos | **Original** keeps each app's artwork, **Simple** isolates the symbol and **Un color** draws icons in your accent. Compatible icon packs that you have installed appear here too. Apps missing from a pack keep their own icon. |
 | Luz en movimiento | Trails and impact flashes, off by default. `set icon-light on` enables them. |
 | Sensibilidad al agitar | Start at 100%. Try `set shake-sensitivity 70` when walking. Zero disables shakes while keeping throws and gravity. The maximum is 150%. Use `set shake-sensitivity default` to reset. |
 | Vibración al chocar | Optional haptics for distinct impacts, subject to Android settings. |
-| **Aspecto → Pantalla** | Toggle status and navigation bars independently. Edge gestures can reveal them temporarily. The navigation setting covers Terminal too. |
-| **Aspecto → Pantalla → Rotación automática** | Follow Android orientation where allowed. This setting controls the screen itself. |
-| Fondo | **Android** is the default and shows the wallpaper of your phone. Change it from the gallery and it changes here too. The launcher never reads that image and needs no permission. You can also choose Foto, Terminal, Negro, Niebla, Dunas, Órbita or Aurora. To change background, accent, glass and terminal theme together, use **Aspecto → Estilos**. Aurora pauses in the drawer, when unfocused and in battery saver. |
+| **General** | Toggle status and navigation bars independently. Edge gestures can reveal them temporarily. The navigation setting covers Terminal too. |
+| **General → Rotación automática** | Follow Android orientation where allowed. This setting controls the screen itself. |
+| **Apariencia → Fondos** | **Android** is the default and shows the wallpaper of your phone. Change it from the gallery and it changes here too. The launcher never reads that image and needs no permission. You can also choose Foto, Terminal, Negro, Niebla, Dunas, Órbita or Aurora. To change background, accent, glass and terminal theme together, use **Apariencia → Estilos**. Aurora pauses in the drawer, when unfocused and in battery saver. |
 
 **Foto** accepts a selected image up to 16 MiB. Adjust blur from 0 to 32 and darkness from 0 to 90%. The launcher keeps an optimized private copy without original metadata. **Eliminar copia** removes that copy. The gallery original stays in place.
 
@@ -128,29 +129,36 @@ Select text with a mouse and press Ctrl + C to copy. Pasting several lines at th
 
 In `settings` press Ctrl + F and search for `letra tamaño`, `zip exportar` or `color prompt`. Order and accents are optional. Press Enter for a unique result or choose one. Tab moves focus. Back or Esc clears a query first. **Listo** closes settings.
 
-- **Aspecto** holds what affects the whole launcher. **Estilos** has eight ready looks that apply with one tap and can be undone. **Color y cristal** sets the accent (a swatch, your own hue or the Android 12+ system color), blur and panel transparency. **Pantalla** has animations, vibration, the Android bars, rotation and the performance monitor.
-- **Terminal** has one tab each for themes, background, text, typing and prompt. In **Prompt**, **Prompt corto** leaves room for text. Under **Escritura**, turning off **Sugerencias al escribir** leaves Tab available.
-- **Terminal → Temas** has 38 presets and three personal slots. Pin a theme or use **Mis temas → Personalizar colores**, name the slot and tap **Guardar y aplicar**. The editor displays your actual colors. The `theme` command previews the stock samples for `studio-1` through `studio-3`.
-- **Terminal → Fondo** controls darkness, photos and movement after a command. Try `theme amber-crt` and **Monitor CRT → Líneas CRT**. Set intensity and speed independently. The scan pauses in battery saver and in the background. Visual settings and photos are separate from `config export`.
+- **Apariencia** holds the looks of every mode. **Estilos** has eight ready looks that apply with one tap and can be undone. **Fondos** has the backgrounds of the touch home and the terminal. **Colores** sets the accent (a swatch, your own hue or the Android 12+ system color), blur and panel transparency. **Iconos** sets size, style and icon pack. **Terminal** has the themes, prompt color and CRT monitor.
+- **General** has animations, vibration, the Android bars, rotation and the performance monitor.
+- **Terminal** has one tab each for text, typing and prompt. In **Prompt**, **Prompt corto** leaves room for text. Under **Escritura**, turning off **Sugerencias al escribir** leaves Tab available.
+- **Apariencia → Terminal** has 38 presets and three personal slots. Pin a theme or use **Mis temas → Personalizar colores**, name the slot and tap **Guardar y aplicar**. The editor displays your actual colors. The `theme` command previews the stock samples for `studio-1` through `studio-3`.
+- **Apariencia → Fondos** controls the terminal's darkness, photos and movement after a command. Try `theme amber-crt` and **Apariencia → Terminal → Monitor CRT → Líneas CRT**. Set intensity and speed independently. The scan pauses in battery saver and in the background. Visual settings and photos are separate from `config export`.
 - **Perfiles y copia** saves up to eight named profiles with favorites, theme, icons, gestures and other options. **Usar** switches, **Deshacer** goes back, and the **Siguiente perfil** gesture cycles through them. The wallpaper photo and widgets are shared by all profiles. **Horario** assigns profiles to days and hours. The change happens on the hour or when you return to the launcher, never while the profile in use has unsaved changes.
 - **Exportar** writes settings, look, aliases, hidden apps and profiles to one text file. **Importar** lists what will change, aliases included, before you tap **Aplicar**. A damaged file is rejected as a whole, and importing never reveals an app you had hidden. The file is unencrypted and includes your terminal user name. Photos, widgets, history and Debian documents are left out.
 - **Restablecer** resets only the touch home or the whole launcher. Favorites, personal themes, profiles, aliases and hidden apps stay.
 
 ## Command directory
 
-Start with `help`, `help gestos`, `help linux` or `man fav`. Try `apps cam` to filter, `fav add Maps` to pin an installed app or `shortcuts maps` to list shortcuts. Use `which name` to check what will run. The launcher checks built-ins, then Linux executables and finally Android apps. Force Android with `open name` or `@name` and Linux with `!pwd`.
+Start with `help`, `help gestos`, `help linux` or `man fav`. Try `lsapps cam` to filter, `fav add Maps` to pin an installed app or `shortcuts maps` to list shortcuts. In the Full edition the terminal is Debian: `ls`, `top`, `htop`, `date`, `fastfetch` and the rest are the real programs. The launcher only keeps the commands in the table below. If a program is missing, the terminal names its package and offers to install it. A name is looked up in the launcher commands, then in Linux and finally among Android apps. Force Android with `open name` or `@name` and Linux with `!pwd`.
 
 | Area | Commands |
 |---|---|
-| Apps | `apps` `open` `fav` `tag` `hide` `unhide` `shortcuts` `uninstall` |
+| Apps | `lsapps` `open` `fav` `tag` `hide` `unhide` `shortcuts` `uninstall` |
 | Phone | `wifi` `bluetooth` `nfc` `volume` `brightness` `torch` `settings` `setdefault` `home` `call` `search` `browse` `share` `notif` `screenshot` |
-| System | `battery` `device` `df` `free` `uptime` `uname` `top` `htop` `btop` `fastfetch` `doctor` |
-| Productivity | `notes` `todo` `timer` `stopwatch` `cal` `date` `calc` `clip` `qr` |
-| Text | `echo` `base64` `rev` `seq` `uuidgen` `rand` `coin` `dice` |
-| Shell | `set` `config` `theme` `font` `username` `hostname` `whoami` `alias` `unalias` `export` `unset` `env` `history` `palette` `clear` `type` `which` `linux` `tab` |
+| Device | `battery` `device` `doctor` |
+| Productivity | `notes` `todo` `timer` `stopwatch` `calc` `clip` `qr` |
+| Output and chance | `buscar` `copiar` `rand` `coin` `dice` |
+| Shell | `set` `config` `theme` `font` `username` `hostname` `alias` `unalias` `history` `palette` `clear` `linux` `tab` |
 | Servers | `servidores` `ordenes` `red` |
-| Fun | `cowsay` `figlet` `fortune` `sl` `cmatrix` `pipes` `cbonsai` `tty-clock` |
+| Debian programs | `top` `htop` `btop` `fastfetch` `df` `free` `cal` `cmatrix` `cowsay` and any other |
 | Help | `help` `man` `licenses` `crashlog` |
+
+`lsapps`, `open`, `battery`, `device`, `torch`, `volume`, `brightness`, `wifi`, `bluetooth`, `search`, `browse` and `share` also work in Debian tabs and in your scripts, for example `sleep 5 && open maps`.
+
+Android hides other apps' processes and the total processor use. `htop`, `btop` and `top` show your Debian programs, real memory figures and processor use, measured by how long each core rests. If your phone hides that too, it only counts what Penguin Shell and Debian use. The Play edition has no Linux and keeps the launcher's own versions of these commands.
+
+**Search and copy.** `buscar error` or Ctrl + Shift + F searches the output. `copiar` copies everything the last command printed. When you scroll up, a button shows how many lines are below and takes you back. Commands that run for more than ten seconds show how long they took (`set duration off` hides it). `set cursor bar`, `underline` or `block` changes the cursor.
 
 **Context matters.** At the launcher, `home`, `exit` and `android` open the home chooser. In Debian, `exit` leaves the current shell. Use `sudo -i` for administrator tasks inside PRoot. This grants no Android privileges. Tab completes commands and files in Bash. Press twice to list options. `set linux idle 10` sets the Linux terminal timeout in minutes, from 1 to 30.
 
@@ -168,7 +176,7 @@ Type `srv` to open the panel (Full edition). Save a server with a name and an ad
 | `srv web ejecutar df -h` | Run one command and show its output |
 | `ordenes` | Open your favorite commands, for the phone or for a saved server |
 | `red example.com` | Check name, ping, web and certificate at once |
-| `red dns`, `red puertos`, `red cert`, `red web`, `red subred` | DNS, ports, certificates, HTTP and subnets |
+| `red dns`, `red puertos`, `red cert`, `red web`, `red subred` | DNS, ports, certificates, HTTP and subnets, using the Debian programs. The exact command is shown in grey |
 
 Saved names also work inside Debian with `ssh web`, `scp` or `git`. The app never stores passwords, and private keys stay in `~/.ssh` in Debian. Only check ports on machines you own or have permission to test. The terminal messages are in Spanish.
 
@@ -247,7 +255,7 @@ Try `xfce writer` at the launcher or `lowriter`, `localc`, `loimpress` and `lodr
 
 ## Move a file between Android and Debian
 
-1. Open **Ajustes → Archivos** or `panel archivos`. In **Intercambio**, `~/` is your Debian home. Complete `linux` setup first if needed.
+1. Open **Ajustes → Linux → Archivos** or `panel archivos`. In **Intercambio**, `~/` is your Debian home. Complete `linux` setup first if needed.
 2. Enter **Documentos**, tap **Importar desde Android** and select a file. Duplicate names receive a number. F5 or **Actualizar** picks up external edits. **Copiar ruta** prepares a quoted Bash argument.
 3. Save your changes. Select **Guardar en Android**, pick the Debian file and choose an Android destination. Wait for **Copia guardada en Android**. The original remains.
 4. Choose **SHA-256 → Comparar con Android o una huella** to compare against a file, pasted digest or single-checksum file up to 4 KiB. `panel verificar` can compare two Android files without Debian.
@@ -262,7 +270,7 @@ Choose **Editar** to confirm a verified local copy before editing the original i
 
 ## Backups and updates
 
-**Save work and close Linux sessions first.** Under **Ajustes → Linux**, use **Carpeta personal → Exportar carpeta ZIP** for visible personal documents or **Copia completa → Exportar** for the full Debian TAR.GZ. Keep archives and manual versions private. They are unencrypted. Save launcher notes and tasks separately. Check the export before removing any installation.
+**Save work and close Linux sessions first.** Under **Ajustes → Linux**, use **Archivos → Exportar carpeta ZIP** for visible personal documents or **Copia completa → Exportar** for the full Debian TAR.GZ. Keep archives and manual versions private. They are unencrypted. Save launcher notes and tasks separately. Check the export before removing any installation.
 
 **Coming from 1.x or 2.0.x?** Version 2.1.0 installs as a separate app with a new signing key. It starts with its own settings and its own Debian. Keep your previous installation and export your documents first. Android keeps both apps' data separate. Start `linux` in the beta, set up Debian, then use `panel archivos` and **Importar desde Android** to bring your files across. Check the copies before removing anything.
 

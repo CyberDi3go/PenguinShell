@@ -15,7 +15,8 @@ object InputRoute {
         line: String,
         isLauncherCommand: (String) -> Boolean,
         hasGuestCommand: (String) -> Boolean,
-    ): LineRouter.Route = LineRouter.route(line, isLauncherCommand, hasGuestCommand)
+        realLinux: Boolean = false,
+    ): LineRouter.Route = LineRouter.route(line, isLauncherCommand, hasGuestCommand, realLinux)
 
  /**
  * En una sesión Linux abierta, las subórdenes propias de `linux` (`red`, `install`, `log`…)

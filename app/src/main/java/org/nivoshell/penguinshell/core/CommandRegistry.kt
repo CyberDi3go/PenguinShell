@@ -27,6 +27,20 @@ class CommandRegistry {
         if (key.isNotBlank() && key !in byName) byName[key] = cmd
     }
 
+    /**
+     * Quita un nombre. Si es el principal de una orden, desaparece la orden entera; si es un alias,
+     * solo ese alias.
+     */
+    fun remove(name: String) {
+        val key = name.lowercase()
+        val cmd = primary.remove(key)
+        if (cmd != null) byName.values.removeAll { it === cmd } else byName.remove(key)
+    }
+
+    /** Otros nombres con los que se puede llamar a [cmd] en este registro. */
+    fun aliasesOf(cmd: Command): List<String> =
+        byName.entries.filter { it.value === cmd && it.key != cmd.name.lowercase() }.map { it.key }
+
  /** Comandos únicos, sin repetir por alias, ordenados por nombre. */
     fun all(): List<Command> = primary.values.sortedBy { it.name }
 

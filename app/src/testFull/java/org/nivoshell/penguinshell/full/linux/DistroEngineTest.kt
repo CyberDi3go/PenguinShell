@@ -190,9 +190,10 @@ class DistroEngineTest {
         assertTrue(s.contains("apt-get install -y --no-install-recommends"))
         assertTrue(s.contains("openssh-client") && s.contains("rsync") && s.contains("tmux") && s.contains("jq"))
         assertTrue(limits.readText().contains("Sin systemd"))
-        val nf = File(root, "etc/profile.d/tl-notfound.sh").readText()
-        assertTrue(nf.contains("systemctl|service|journalctl"))
-        assertTrue(nf.contains("dig|nslookup|host) p=dnsutils"))
+        assertTrue(File(root, "etc/profile.d/tl-notfound.sh").readText().contains("tl-need"))
+        assertTrue(File(root, "usr/local/bin/tl-need").readText().contains("systemctl|service|journalctl"))
+        for (n in listOf("tl-need", "red", "tl-android")) assertTrue(n, File(root, "usr/local/bin/$n").canExecute())
+        assertEquals("tl-android", java.nio.file.Files.readSymbolicLink(File(root, "usr/local/bin/lsapps").toPath()).toString())
     }
 
     private fun org.nivoshell.penguinshell.core.CommandResult.text() = lines.joinToString("\n") { it.text }

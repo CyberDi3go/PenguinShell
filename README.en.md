@@ -68,7 +68,7 @@ This is where the “Shell” in the name comes from. Type an app's name and it 
 
 | For… | Commands |
 | --- | --- |
-| Apps | `apps` `open` `fav` `tag` `hide` `shortcuts` |
+| Apps | `lsapps` `open` `fav` `tag` `hide` `shortcuts` |
 | The phone | `wifi` `bluetooth` `volume` `torch` `call` `search` |
 | Checking the system | `btop` `htop` `fastfetch` `battery` `df` `free` `doctor` |
 | Everyday tasks | `notes` `todo` `timer` `calc` `cal` `qr` `clip` |
@@ -88,7 +88,7 @@ Type `srv` to see which servers answer. One tap connects over SSH, opens their l
 
 - **`srv web resumen`** shows its memory, disk, failed services and pending updates.
 - **`ordenes`** keeps the commands you repeat most. They are typed on the line for you to check, or sent to a server.
-- **`red example.com`** checks the name, ping, website and certificate in one go. It works even when Debian is off.
+- **`red example.com`** checks the name, ping, website and certificate in one go. It uses the Debian programs and shows the command it runs.
 
 Penguin Shell does not store passwords. Your SSH key stays in Debian.
 
@@ -103,7 +103,7 @@ A desktop with windows, a file manager, an editor and a terminal. Connect a keyb
 - **Manage servers.** `xfce administrar` opens a menu to connect over SSH and install tools in groups: networking, remote desktop, Ansible and more.
 - **Turn on sound** if you need it, with `xfce sonido`.
 - **Install programs** with `apt` from the Debian repositories.
-- **Move files** between Android and Debian in **Ajustes → Archivos** (Settings → Files). SHA-256 lets you check that the copy is identical.
+- **Move files** between Android and Debian in **Ajustes → Linux → Archivos** (Settings → Linux → Files). SHA-256 lets you check that the copy is identical.
 - **Organize your work** with Penguin Proyectos and Penguin Archivos. They save versions, compare text and find duplicates.
 - **Come back any time.** The desktop stays open while you use the phone.
 
