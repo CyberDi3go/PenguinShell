@@ -19,6 +19,20 @@
 - El movimiento bajaba a 30 imágenes por segundo antes de que los iconos se frenasen.
 - Un grupo con otro nombre conserva su sitio en el inicio.
 - Algunos textos de Ajustes llevaban a una página que ya no existe.
+- Un ajuste retirado o ilegible ya no hace perder los demás al actualizar. Se conserva el resto y queda una copia del archivo anterior.
+- La terminal se quedaba muda cuando Debian rechazaba un `exit` porque había tareas paradas.
+- btop, vim, neovim y otros programas a pantalla completa se ven con todos sus colores y sus líneas. Un fallo al dibujar una pestaña ya no cierra la app.
+- `config export file`, `config import` y `screenshot` ya funcionan. Antes decían que sí y no hacían nada.
+- Si Android cierra la app mientras se borra Debian, los restos ya no se toman por un Debian instalado.
+- Las preguntas de `sudo apt` y `ssh`, como «¿Desea continuar? [S/n]», se contestan a la vista. Las contraseñas siguen ocultas.
+- `calc` perdía ceros en los números enormes: `calc 10^20` mostraba 1e+2.
+- El tamaño de Debian salía como 0 B mientras se medía.
+- Dividir la pantalla o plegar el móvil ya no reinicia la app.
+- Quedaban textos en inglés en `tag`, `type`, Ajustes y la batería.
+
+**Por dentro**
+
+- Se quita código que nadie usaba: pantallas, copias de seguridad antiguas y funciones repetidas.
 
 ## Penguin Shell 2.1.0 Beta · Compilación 53
 
