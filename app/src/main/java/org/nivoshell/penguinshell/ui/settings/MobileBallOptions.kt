@@ -37,7 +37,7 @@ internal fun TerminalSettings.withDefaultBalls(): TerminalSettings {
     val fresh = TerminalSettings()
     return copy(mobileLayout = fresh.mobileLayout, mobileElasticity = fresh.mobileElasticity,
         mobileSmooth = fresh.mobileSmooth, mobileFieldGestures = fresh.mobileFieldGestures,
-        mobileLinks = fresh.mobileLinks, mobileLively = fresh.mobileLively, mobileShadow = fresh.mobileShadow,
+        mobileLinks = fresh.mobileLinks, mobileLinkStyle = fresh.mobileLinkStyle, mobileLively = fresh.mobileLively, mobileShadow = fresh.mobileShadow,
         mobileDrawerStyle = fresh.mobileDrawerStyle, mobileLetterRail = fresh.mobileLetterRail)
 }
 
@@ -49,15 +49,12 @@ internal fun MobileMotionStyle(vm: TerminalViewModel, s: TerminalSettings) {
     }
 }
 
-/** Everything decorative. It is off in a new installation, so it stays out of the way until asked for. */
+/** The rest of the decoration. The connections have a card of their own. */
 @Composable
 internal fun MobileEffects(vm: TerminalViewModel, s: TerminalSettings) {
-    Toggle("Movimiento vistoso", s.mobileLively, "Rebotes, temblor y giro.") { on -> vm.updateSettings { it.copy(mobileLively = on) } }
+    Toggle("Movimiento vistoso", s.mobileLively, "Rebotes más largos, giro y aperturas con más recorrido.") { on -> vm.updateSettings { it.copy(mobileLively = on) } }
     Toggle("Onda al tocar el fondo", s.mobileFieldGestures, "Un toque en un hueco empuja los iconos cercanos.") { on ->
         vm.updateSettings { it.copy(mobileFieldGestures = on) }
-    }
-    Toggle("Líneas entre iconos", s.mobileLinks, "Une los cercanos como los equipos de una red.") { on ->
-        vm.updateSettings { it.copy(mobileLinks = on) }
     }
     Toggle("Luz en movimiento", s.mobileMotionLight, "Una estela al lanzar y un destello al chocar.") { on ->
         vm.updateSettings { it.copy(mobileMotionLight = on) }

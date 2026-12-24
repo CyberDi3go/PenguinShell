@@ -29,7 +29,7 @@ import org.nivoshell.penguinshell.ui.TerminalViewModel
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-private val hint = Color(0xffbbc7dc)
+private val hint = GlassInk.soft
 
 /** Runs one change at a time and offers the way back. Shared by ready looks, profiles and the settings file. */
 @Composable

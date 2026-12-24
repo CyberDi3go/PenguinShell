@@ -98,8 +98,10 @@ class MobileActionSnapshots {
 
     @Test fun directionalLightAndSingleRimAtEveryCatalogSize() {
         for (size in listOf(48, 96, 140, 216)) {
-            assertEquals("The original style adds nothing", -1,
-                MobileIconRenderer(size, false).render(ColorDrawable(-1)).getPixel(size / 2, size - 3))
+            // The original style has the same light, and its color stays as published in the middle.
+            val white = MobileIconRenderer(size, false).render(ColorDrawable(-1))
+            assertEquals(-1, white.getPixel(size / 2, size / 2))
+            assertTrue(white.getPixel(size / 2, size - 3) ushr 8 and 255 < 240)
             val renderer = MobileIconRenderer(size, true)
             val neutral = 0xff808080.toInt()
             for (base in listOf(0xff000000.toInt(), neutral, -1)) {

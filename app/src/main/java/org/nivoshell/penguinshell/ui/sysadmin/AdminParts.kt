@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package org.nivoshell.penguinshell.ui.sysadmin
 
+import org.nivoshell.penguinshell.ui.settings.pressBounce
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -54,8 +55,8 @@ internal class AdminInk(theme: TerminalTheme, accent: Color) {
     val text = theme.foreground
     val faint = theme.dim
     private val dark = ThemeContrast.luminance(theme.background) < .4
-    val card = theme.foreground.copy(alpha = if (dark) .07f else .06f)
-    val line = theme.foreground.copy(alpha = .22f)
+    val card = theme.foreground.copy(alpha = if (dark) .10f else .06f)
+    val chosen = theme.foreground.copy(alpha = .16f)
     /** El acento se elige aparte del tema: si no se lee sobre este fondo, se usa el del prompt. */
     val accent = if (ThemeContrast.ratio(accent, theme.background) >= 3) accent else theme.prompt
     val onAccent = if (ThemeContrast.luminance(this.accent) > .35) Color.Black else Color.White
@@ -64,7 +65,7 @@ internal class AdminInk(theme: TerminalTheme, accent: Color) {
     val bad = if (dark) Color(0xffff7b72) else Color(0xffb3261e)
 }
 
-internal val AdminShape = RoundedCornerShape(16.dp)
+internal val AdminShape = RoundedCornerShape(20.dp)
 private val pill = RoundedCornerShape(24.dp)
 
 @Composable
@@ -88,16 +89,20 @@ internal fun Pill(
     val solid = filled || chosen == true
     Box(
         modifier
-            .sizeIn(minWidth = 48.dp, minHeight = 48.dp).padding(vertical = 4.dp)
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp).padding(vertical = 4.dp).pressBounce(enabled)
             .clip(pill)
-            .background(if (solid) ink.accent.copy(alpha = if (enabled) 1f else .4f) else ink.card)
-            .studioFocus(pill, if (solid) ink.onAccent else ink.accent)
+            .background(when {
+                filled -> ink.accent.copy(alpha = if (enabled) 1f else .4f)
+                solid -> ink.chosen
+                else -> ink.card
+            })
+            .studioFocus(pill, if (filled) ink.onAccent else ink.accent)
             .then(if (chosen != null) Modifier.semantics { selected = chosen } else Modifier)
             .clickable(enabled = enabled, role = if (chosen != null) Role.Tab else Role.Button, onClick = onClick)
             .heightIn(min = 40.dp).padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Words(text, if (solid) ink.onAccent else color.copy(alpha = if (enabled) 1f else .45f), bold = solid, lines = 1)
+        Words(text, if (filled) ink.onAccent else color.copy(alpha = if (enabled) 1f else .45f), bold = solid, lines = 1)
     }
 }
 
@@ -125,7 +130,7 @@ internal fun Field(
                 decorationBox = { input ->
                     Box(
                         Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(AdminShape).background(ink.card)
-                            .border(1.dp, if (focused) ink.accent else ink.line, AdminShape)
+                            .then(if (focused) Modifier.border(1.5.dp, ink.accent.copy(alpha = .8f), AdminShape) else Modifier)
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                         contentAlignment = Alignment.CenterStart,
                     ) {

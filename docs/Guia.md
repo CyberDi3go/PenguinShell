@@ -30,7 +30,7 @@ La interfaz está en español. Las capturas de Android usan datos de prueba. La 
 | Ver las notificaciones de Android | Desliza ↓ desde un hueco en Inicio | — |
 | Buscar sin abrir el cajón | Desliza ← o → desde un hueco en Inicio | Ctrl + F |
 | Recorrer el cajón | Desliza ↑ o ↓, también sobre los iconos | Rueda, Av Pág y Re Pág |
-| Filtrar dentro del cajón | Toca la lupa o desliza ← o → desde un hueco | Ctrl + F |
+| Filtrar dentro del cajón | Toca la barra de abajo o desliza ← o → desde un hueco | Ctrl + F |
 | Abrir una app | Toca su icono | Flechas o Tab e Intro |
 | Abrir opciones | Mantén hasta completar el aro | Mayús + Intro o Menú |
 | Cerrar el filtro o salir del cajón | Tira ↓ desde el principio del cajón o pulsa Atrás | Esc |
@@ -47,16 +47,20 @@ Con un lector de pantalla, la acción **Abrir notificaciones de Android** tambi�
 
 ### Iconos de goma
 
-Acorrala un icono contra un borde y se aplastará bajo el dedo. Si hay varios en fila, se reparten el espacio hasta que uno se escapa. El movimiento es corto y suave.
+Acorrala un icono contra un borde y se aplastará bajo el dedo. Si hay varios en fila, se reparten el espacio hasta que uno se escapa. Al soltarlo recupera su forma con un rebote suave. Los toques y los golpes se notan en el dedo si tienes activada la vibración breve en **General**.
 
 | En un hueco del inicio | Qué ocurre |
 |---|---|
 | Mantener pulsado | Un imán los junta bajo el dedo |
 | Soltar | Se separan con suavidad |
 
-En **Ajustes → Móvil → Movimiento**, elige cómo se mueven: **Flotar**, **Gravedad**, **Orden** (cuadrícula fija) u **Órbita** (anillos que giran despacio). En Orden y Órbita puedes lanzar un icono y volverá a su sitio. Desde ahí también se ajusta la **Elasticidad**, se activa el sonido al chocar (`set collision-sound on`) y la **Máxima fluidez** de hasta 120 FPS.
+En **Ajustes → Móvil → Movimiento**, elige cómo se mueven: **Flotar**, **Gravedad**, **Orden** (cuadrícula fija) u **Órbita** (anillos que giran despacio). En Orden y Órbita puedes lanzar un icono y volverá a su sitio. Desde ahí también se ajustan la **Elasticidad** y la **Máxima fluidez** de hasta 120 FPS.
 
-Si prefieres más espectáculo, **Efectos** reúne el movimiento vistoso, con rebotes, temblor y giro, la onda al tocar el fondo, las líneas entre iconos, la luz y la sombra. Todo viene apagado. Desde el terminal, `set icon-lively on`.
+**Sonidos de las bolitas** añade un sonido breve al tocar, coger, soltar y chocar, y al abrir y cerrar el cajón. Viene apagado. Al activarlo oirás una muestra. Desde el terminal, `set collision-sound on`.
+
+**Conexiones** une los iconos cercanos, y también los une con tu dedo cuando usas el imán. Elige entre **Línea**, **Goma**, **Energía**, **Puntos**, **Constelación** o **Ninguna**. Cada opción se ve en movimiento. Desde el terminal, `set link-style line|elastic|energy|dots|stars` y `set icon-links off`.
+
+Si prefieres más espectáculo, **Efectos** reúne el movimiento vistoso, con rebotes más largos y giro, la onda al tocar el fondo, la luz y la sombra. De serie están activas la onda y la sombra. Desde el terminal, `set icon-lively on`.
 
 ### Respuestas en la búsqueda
 
@@ -86,7 +90,7 @@ La hora, la batería y las notificaciones de Android se ven por defecto. Para oc
 
 En la misma pantalla, **Barra de navegación de Android** controla la barra inferior. Vale para el inicio táctil y para la terminal. Las cuatro combinaciones de visibilidad son independientes. Al volver con Atrás, cerrar el teclado o regresar de un menú, el launcher recupera el estado elegido. Un [gesto del sistema desde el borde](https://developer.android.com/develop/ui/views/layout/immersive) puede mostrar brevemente las barras encima de la pantalla.
 
-En **Original**, el dibujo de cada app queda tal como lo publica. **Simple** y **Un color** añaden un reflejo, sombra interior y borde fino. El efecto se calcula al preparar la imagen y se conserva en memoria. Los iconos adaptativos usan un único recorte circular en los dos estilos. Si una aplicación ya incluye un fondo cuadrado redondeado con margen transparente, el launcher ajusta ese fondo al disco cuando detecta una zona central rellena. Protege las siluetas, las letras y las insignias del perfil de trabajo. El aro al arrastrar y el progreso de pulsación larga recorren el borde del propio icono.
+En **Original**, cada app conserva su dibujo y sus colores. Los tres estilos añaden un reflejo, sombra interior y borde fino. El efecto se calcula al preparar la imagen y se conserva en memoria. Los iconos adaptativos usan un único recorte circular en todos los estilos. Si una aplicación ya incluye un fondo cuadrado redondeado con margen transparente, el launcher ajusta ese fondo al disco cuando detecta una zona central rellena. Protege las siluetas, las letras y las insignias del perfil de trabajo. El aro al arrastrar y el progreso de pulsación larga recorren el borde del propio icono.
 
 Al entrar en Móvil se preparan primero las favoritas y después el resto del catálogo, por lotes en segundo plano. El inicio, el cajón y la búsqueda reutilizan las mismas imágenes. Si abres el cajón inmediatamente después de arrancar, las apps pendientes se distinguen por su inicial y un color. Cada imagen ocupa su lugar cuando Android la entrega. La carga se suspende al dejar Móvil y se conservan las imágenes válidas mientras vive esa pantalla. El presupuesto de píxeles de las apps es de 12 MiB, o 5 MiB en equipos de poca memoria. Las iniciales temporales usan hasta 512 KiB.
 
@@ -97,7 +101,7 @@ Android da acceso a la foto elegida. Penguin Shell guarda una copia privada opti
 - Estos son los gestos de fábrica. En **Ajustes → Móvil → Gestos** puedes dar otra acción a deslizar arriba, abajo, a la izquierda o a la derecha, tocar dos veces y mantener pulsado el fondo: cajón, búsqueda, notificaciones, terminal, escritorio Debian, ajustes, monitor de rendimiento, siguiente perfil o nada. Al mantener pulsado también puedes elegir el imán de iconos, que es la opción inicial. Desde la terminal, prueba `set swipe-right terminal` o `set double-tap profile`.
 - En Inicio, desliza **hacia la izquierda o la derecha** en un hueco entre los iconos o pulsa **Ctrl + F** para buscar sin abrir el cajón. Verás hasta cinco sugerencias locales a medida que escribes. Puedes usar iniciales, omitir tildes o equivocarte en una letra. Toca el resultado, o elígelo con las flechas y pulsa Intro. Una pulsación larga muestra sus opciones.
 - Desliza **hacia arriba** en un hueco o pulsa **Ctrl + D** para abrir el cajón. Las favoritas viajan hasta su nueva posición y el resto aparece desde donde empezaste el gesto. En **Ajustes → Móvil → Gestos** puedes activar la lupa y los nueve puntos por separado. Ambos vienen ocultos.
-- Dentro del cajón, desliza hacia arriba o hacia abajo para recorrerlo. La lupa del principio, un gesto lateral en un hueco o **Ctrl + F** filtran los iconos. Tira hacia abajo desde el principio o pulsa Atrás para cerrar el filtro. Repite el gesto para volver a las favoritas.
+- Dentro del cajón, desliza hacia arriba o hacia abajo para recorrerlo. La barra de búsqueda está siempre a la vista en la parte de abajo y sube con el teclado. También se abre con un gesto lateral en un hueco o con **Ctrl + F**. Al escribir aparecen antes las apps cuyo nombre empieza por ese texto. Tira hacia abajo desde el principio o pulsa Atrás para cerrar el filtro. Repite el gesto para volver a las favoritas.
 - La **espiral** abre Debian con Xfce. **Terminal** vuelve al indicador de órdenes. La **llave inglesa** abre los ajustes. En el inicio pueden flotar hasta 50 favoritas junto a estos accesos. Si no caben a su tamaño, todos los iconos se reducen por igual.
 - Toca una aplicación para abrirla. **Arrastra y suelta** con impulso para lanzarla. Todos los iconos pueden chocar entre sí y rebotar en los bordes. Un segundo dedo cancela el gesto. Un lanzamiento descentrado añade giro. Los roces transfieren parte del impulso a los otros iconos.
 - En **Ajustes → Móvil → Movimiento**, arrastra un icono de la vista previa para probar la intensidad. La muestra se detiene a los cuatro segundos y no utiliza el acelerómetro. **Luz en movimiento** añade una estela de color al lanzar un icono y un destello en el punto de contacto. Viene apagada. Se activa con `set icon-light on`. El ahorro de batería prescinde de estos efectos.
@@ -110,7 +114,7 @@ Android da acceso a la foto elegida. Penguin Shell guarda una copia privada opti
 - El inicio táctil se abre en vertical. Con **Rotación automática** sigue la orientación permitida por Android. En ventanas múltiples y pantallas grandes el sistema puede decidir la orientación. Al pasar al escritorio o a la terminal se restaura la orientación anterior.
 - En reposo los iconos flotan despacio. Girar lentamente el teléfono deja que sigan a su ritmo. Una sacudida o un toque seco en la carcasa les da impulso y después vuelven a flotar despacio. Activa **Gravedad** para que se acumulen y rueden al inclinar el teléfono. Al girar el móvil, la gravedad sigue la inclinación física incluso con la rotación de pantalla bloqueada. En plano se detiene el empuje. Una sacudida les da impulso. Sin acelerómetro se conservan el movimiento y los lanzamientos con el dedo.
 - En **Ajustes → Móvil → Movimiento → Sensibilidad al agitar**, el valor inicial es el 100 %. Si saltan al caminar, prueba el 70 %. Al 0 % se desactivan los impulsos de sacudidas y golpes. La gravedad por inclinación y los lanzamientos con el dedo se conservan. En Flotar al 0 % se desconecta el acelerómetro. El máximo es el 150 %. También puedes usar `set shake-sensitivity 70` o restablecerla con `set shake-sensitivity default`.
-- **Ajustes → Móvil → Movimiento → Vibración al chocar** añade un toque al rebotar contra un borde u otro icono. Viene desactivada. Los roces suaves y los golpes seguidos se filtran. La respuesta depende de la vibración táctil de Android y del dispositivo.
+- **Ajustes → Móvil → Movimiento → Vibración al chocar** añade un toque al rebotar contra un borde u otro icono. Viene activada y necesita la vibración breve de **General**. Los roces suaves y los golpes seguidos se filtran. La respuesta depende de la vibración táctil de Android y del dispositivo.
 - Los iconos apuntan a 60 FPS al moverse y 30 al flotar, según la pantalla. En **Ajustes → Móvil → Movimiento → Con ahorro de batería**, elige **Igual**, **Más lento** (30 y 15 FPS respectivamente) o **Quietos**. La exploración táctil de accesibilidad y la desactivación de animaciones mantienen los iconos quietos.
 - Con teclado, mueve la selección con las flechas o Tab y pulsa Intro para abrir. Usa Mayús + Intro, la tecla Menú o clic secundario para ver las opciones. Esc cierra la búsqueda o el cajón.
 

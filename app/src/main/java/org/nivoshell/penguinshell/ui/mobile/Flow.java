@@ -61,7 +61,7 @@ public final class Flow {
             pulse = strength;
             pulseX = nx;
             pulseY = ny;
-            if (!still) skin.hit(strength, nx, ny);
+            skin.hit(still ? .62f * strength : strength, nx, ny);
         }
 
         private boolean still;
@@ -247,12 +247,12 @@ public final class Flow {
     }
 
     private void setBounce() {
-        float soft = calm ? .5f : 1;
+        float soft = calm ? .8f : 1;
         bounce = (.86f + (intensity - 1) * .17f) * soft;
         contactBounce = (.88f + (intensity - 1) * .15f) * soft;
     }
 
-    /** Soft impacts, no wobble or stretching, and a slower drift. */
+    /** Elastic but short: a softer rebound, a wobble that dies after two swings and a slower drift. */
     public void setCalm(boolean enabled) {
         if (calm == enabled) return;
         calm = enabled;
@@ -343,7 +343,7 @@ public final class Flow {
                 p.vx += push * dx / d;
                 p.vy += push * dy / d;
                 limitSpeed(p, maxSpeed);
-                if (!calm) p.skin.hit(Math.min(1, push / 700), dx / d, dy / d);
+                p.skin.hit((calm ? .62f : 1) * Math.min(1, push / 700), dx / d, dy / d);
             }
             if (after >= WAVE_REACH) continue;
             waveX[keep] = waveX[i];
@@ -357,8 +357,8 @@ public final class Flow {
     /** A cosmetic wobble, for example on the icon the user has just come back to. */
     void wobble(String id, float strength) {
         Item p = byId.get(id);
-        if (p == null || frozen || calm) return;
-        p.skin.hit(clamp(strength, 0, 1), 0, 1);
+        if (p == null || frozen) return;
+        p.skin.hit(clamp(calm ? .8f * strength : strength, 0, 1), 0, 1);
         wake();
     }
 
@@ -1068,7 +1068,7 @@ public final class Flow {
         for (Item p : items) {
             p.homeY += d;
             if (p == held) continue;
-            float late = rigid ? 0 : (calm ? .24f : .36f)
+            float late = rigid ? 0 : (calm ? .32f : .36f)
                     * Math.min(1, Math.abs(p.y - touchY) / 420) * (1 + .22f * p.dx);
             float y = p.y + d * (1 - late);
             // The delay never builds up into a jumble, and a thrown disc keeps its flight.
@@ -1200,8 +1200,8 @@ public final class Flow {
                 (int) Math.ceil(dt * Math.sqrt(peak2) / (.4f * spacing)));
         slices = Math.min(16, Math.max(1, slices));
         float h = dt / slices;
-        float sway = (calm ? 5.5f : 9) * intensity;
-        float lean = 8 * tx, damping = calm ? 9.4f : 6.2f;
+        float sway = (calm ? 7f : 9) * intensity;
+        float lean = 8 * tx, damping = calm ? 7.2f : 6.2f;
         float still = (float) Math.exp(-3.8f * h);
         sweptPass = false;
         for (int s = 0; s < slices; s++) {
@@ -1257,7 +1257,8 @@ public final class Flow {
             if (held != null) squeeze();
             for (int i = 0; i < near; i++) {
                 Item p = stream[i];
-                if (!calm && p != held && !p.contact) p.skin.fly(p.vx, p.vy, softness);
+                // A quick flick stretches the discs a little, like drops in a stream.
+                if (p != held && !p.contact) p.skin.fly(p.vx, p.vy + (calm ? .4f * run : 0), softness);
                 p.skin.advance(dt, calm);
             }
         }
@@ -1304,9 +1305,9 @@ public final class Flow {
         float dx = magnetX - p.x, dy = magnetY - p.y;
         float d = (float) Math.sqrt(dx*dx + dy*dy);
         if (d < 1) return;
-        float force = (calm ? 1300f : 2300f) * intensity * Math.min(1, d / 90) / d;
-        float keep = (float) Math.exp((calm ? -4.2f : -2.6f) * h);
-        float swirl = calm ? .06f : .34f;
+        float force = (calm ? 1700f : 2300f) * intensity * Math.min(1, d / 90) / d;
+        float keep = (float) Math.exp((calm ? -3.3f : -2.6f) * h);
+        float swirl = calm ? .16f : .34f;
         p.vx = p.vx * keep + (dx - swirl * dy) * force * h;
         p.vy = p.vy * keep + (dy + swirl * dx) * force * h;
     }
@@ -1315,7 +1316,7 @@ public final class Flow {
     private void deform(float dt) {
         if (held != null) squeeze();
         for (Item p : items) {
-            if (!calm && p != held && !p.contact) p.skin.fly(p.vx, p.vy, softness);
+            if (p != held && !p.contact) p.skin.fly(p.vx, p.vy, calm ? .7f * softness : softness);
             p.skin.advance(dt, calm);
         }
     }
@@ -1465,7 +1466,7 @@ public final class Flow {
             speed = 1;
         }
         float pace = intensity * p.pace * (1 + .11f * tide) * Math.min(1, .50f + p.size / 80);
-        if (calm) pace *= .55f;
+        if (calm) pace *= .8f;
         float speedRatio = pace / speed;
         float drag = retain + (1 - retain) * speedRatio;
         float turn = h * .31f * wave * Math.min(1, 2 * speedRatio);

@@ -159,7 +159,7 @@ private fun LookTile(look: ReadyLook, chosen: Boolean, enabled: Boolean, modifie
     val accent = look.accent.color
     val theme = remember(look) { TerminalThemes.byId(look.theme) }
     val shape = RoundedCornerShape(20.dp)
-    Column(modifier.clip(shape).background(GlassInk.well)
+    Column(modifier.pressBounce(enabled, .035f).clip(shape).background(GlassInk.well)
         .border(1.5.dp, if (chosen) GlassInk.text else Color.Transparent, shape)
         .studioFocus(shape).hand(enabled).selectable(chosen, enabled = enabled, role = Role.RadioButton, onClick = pick)) {
         Box(Modifier.fillMaxWidth().height(84.dp).clearAndSetSemantics { }) {
@@ -211,7 +211,7 @@ private fun AccentSwatches(studio: Studio) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     group.forEach { option ->
                         val chosen = studio.accent == option
-                        Box(Modifier.size(48.dp).clip(CircleShape)
+                        Box(Modifier.size(48.dp).pressBounce(depth = .12f).clip(CircleShape)
                             .semantics { contentDescription = option.label }
                             .studioFocus(CircleShape).hand().selectable(chosen, role = Role.RadioButton) { studio.selectAccent(option) }
                             .padding(3.dp).border(1.5.dp, if (chosen) option.color else Color.Transparent, CircleShape)

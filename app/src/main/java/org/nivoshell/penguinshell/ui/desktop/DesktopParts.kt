@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package org.nivoshell.penguinshell.ui.desktop
 
+import androidx.compose.animation.core.spring
+import org.nivoshell.penguinshell.ui.settings.GlassInk
+import org.nivoshell.penguinshell.ui.settings.chipShape
+import org.nivoshell.penguinshell.ui.settings.pressBounce
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
@@ -31,14 +34,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import org.nivoshell.penguinshell.ui.LocalAnimationsEnabled
 
-internal val base = Color(0xff090f19)
-internal val panel = Color(0xff172332)
+internal val base = GlassInk.night
+internal val panel = Color(0xff272c37)
 internal val mint = Color(0xff8fe4d2)
-internal val white = Color(0xffedf5fc)
-internal val muted = Color(0xffadbed1)
-internal val danger = Color(0xffffb6ac)
-/** One flat colour for every panel. No gradients, rims or glow. */
-internal val surface = Color(0xff101924)
+internal val white = GlassInk.text
+internal val muted = GlassInk.soft
+internal val danger = GlassInk.alert
+/** The card of the settings, for the bar and every panel of the desktop. */
+internal val surface = Color(0xff181c24)
 
 /** The user's accent, light enough to read on the dark glass of these panels. */
 internal val LocalInk = staticCompositionLocalOf { mint }
@@ -60,7 +63,7 @@ internal fun Label(text: String, size: Int = 15, color: Color = white, strong: B
 @Composable
 internal fun Action(text: String, alert: Boolean = false, modifier: Modifier = Modifier, solid: Boolean = false, onClick: () -> Unit) {
     val ink=if (alert) danger else white
-    Box(modifier.clip(RoundedCornerShape(14.dp)).background(if (solid) LocalInk.current else white.copy(alpha=.06f))
+    Box(modifier.pressBounce().clip(chipShape).background(if (solid) LocalInk.current else white.copy(alpha=.06f))
         .clickable(role=Role.Button,onClick=onClick).heightIn(min=48.dp)
         .padding(horizontal=16.dp,vertical=10.dp), contentAlignment=Alignment.Center) {
         Label(text,15,if (solid) base else ink)
@@ -110,7 +113,7 @@ internal class TileSpec(val glyph: Glyph, val label: String, val run: () -> Unit
 
 @Composable
 internal fun Tile(spec: TileSpec, modifier: Modifier = Modifier) {
-    Column(modifier.clip(RoundedCornerShape(14.dp)).clickable(role=Role.Button,onClick=spec.run)
+    Column(modifier.pressBounce(depth=.07f).clip(chipShape).clickable(role=Role.Button,onClick=spec.run)
         .heightIn(min=72.dp).padding(horizontal=5.dp,vertical=9.dp),
         horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(7.dp)) {
         GlyphIcon(spec.glyph,white,23.dp)
@@ -149,15 +152,15 @@ internal fun Section(title: String, detail: String? = null, content: @Composable
 internal fun Choices(labels: List<String>, selected: Int, tabs: Boolean = false, onPick: (Int) -> Unit) {
     val view=LocalView.current
     val position=animateFloatAsState(selected.toFloat(),
-        if (LocalAnimationsEnabled.current) tween(110) else snap(),label="Selección")
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(white.copy(alpha=.045f)).padding(3.dp)
+        if (LocalAnimationsEnabled.current) spring(.72f,520f) else snap(),label="Selección")
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(GlassInk.well).padding(3.dp)
         .drawBehind {
             val cell=size.width/labels.size
-            drawRoundRect(white.copy(alpha=.11f),Offset(cell*position.value,0f),Size(cell,size.height),CornerRadius(12.dp.toPx()))
+            drawRoundRect(GlassInk.chosen,Offset(cell*position.value,0f),Size(cell,size.height),CornerRadius(12.dp.toPx()))
         }) {
         labels.forEachIndexed { index, text ->
             val current=index==selected
-            Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).semantics { this.selected=current }
+            Box(Modifier.weight(1f).pressBounce(tick=false).clip(RoundedCornerShape(12.dp)).semantics { this.selected=current }
                 .clickable(role=if (tabs) Role.Tab else Role.RadioButton) {
                     if (!current) { view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); onPick(index) }
                 }.heightIn(min=48.dp).padding(horizontal=3.dp,vertical=4.dp),contentAlignment=Alignment.Center) {
@@ -172,8 +175,8 @@ internal fun Toggle(title: String, detail: String, on: Boolean, set: (Boolean) -
     val ink=LocalInk.current
     val view=LocalView.current
     val position=animateFloatAsState(if (on) 1f else 0f,
-        if (LocalAnimationsEnabled.current) tween(110) else snap(),label=title)
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+        if (LocalAnimationsEnabled.current) spring(.72f,520f) else snap(),label=title)
+    Row(Modifier.fillMaxWidth().pressBounce(depth=.02f,tick=false).clip(chipShape)
         .toggleable(on,role=Role.Switch) { view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); set(it) }
         .heightIn(min=52.dp).padding(horizontal=3.dp,vertical=5.dp),verticalAlignment=Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end=12.dp),verticalArrangement=Arrangement.spacedBy(1.dp)) {
@@ -183,7 +186,7 @@ internal fun Toggle(title: String, detail: String, on: Boolean, set: (Boolean) -
         Canvas(Modifier.size(46.dp,27.dp)) {
             val at=position.value
             val radius=size.height/2
-            drawRoundRect(lerp(Color(0xff2a3a4c),ink,at),cornerRadius=CornerRadius(radius))
+            drawRoundRect(lerp(Color(0xff39404d),ink,at),cornerRadius=CornerRadius(radius))
             drawCircle(lerp(muted,base,at),radius-4.dp.toPx(),Offset(radius+(size.width-2*radius)*at,radius))
         }
     }

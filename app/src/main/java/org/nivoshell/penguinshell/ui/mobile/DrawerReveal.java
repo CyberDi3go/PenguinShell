@@ -8,7 +8,7 @@ package org.nivoshell.penguinshell.ui.mobile;
 final class DrawerReveal {
     float x, y, progress, drawX, drawY, scale, opacity;
     boolean expanding;
-    /** Fade between the two pages without any travel. */
+    /** Short travel with one soft rebound, instead of the long arcs of the showy style. */
     boolean calm;
     private long started;
     private int duration;
@@ -23,7 +23,7 @@ final class DrawerReveal {
         this.x = x;
         this.y = y;
         this.expanding = expanding;
-        duration = calm ? expanding ? 200 : 170 : expanding ? 420 : 330;
+        duration = calm ? expanding ? 400 : 260 : expanding ? 420 : 330;
         started = now;
         progress = 0;
     }
@@ -50,10 +50,17 @@ final class DrawerReveal {
 
     void place(float targetX, float targetY, int index) {
         if (calm) {
-            drawX = targetX;
-            drawY = targetY;
-            opacity = fade(progress);
-            scale = .97f + .03f * opacity;
+            // The page opens around the finger. Far icons follow a few frames later.
+            float dx = x - targetX, dy = y - targetY;
+            float distance = (float) Math.sqrt(dx*dx + dy*dy);
+            float late = expanding ? Math.min(.26f, distance * .00036f) : 0;
+            float t = Math.max(0, Math.min(1, (progress - late) / (1 - late)));
+            float left = MobilePacing.rebound(t);
+            float reach = Math.min(.16f, 54 / Math.max(distance, 1)) * left;
+            drawX = targetX + dx * reach;
+            drawY = targetY + dy * reach;
+            scale = 1 - (expanding ? .42f : .16f) * left;
+            opacity = fade(t * 3.4f);
             return;
         }
         float dx = targetX - x, dy = targetY - y;
@@ -83,10 +90,14 @@ final class DrawerReveal {
     /** Outgoing apps return to the drawer control. Old controls gently recede. */
     void outgoing(Flow.Item from) {
         if (calm) {
-            drawX = from.x;
-            drawY = from.y;
-            scale = 1;
-            opacity = 1 - fade(progress * 1.7f);
+            // Going in, the old page recedes. Coming back, it falls towards the finger.
+            float t = fade(progress * (expanding ? 2.2f : 1.7f));
+            float dx = x - from.x, dy = y - from.y;
+            float near = Math.min(.14f, 48 / Math.max((float) Math.sqrt(dx*dx + dy*dy), 1));
+            drawX = from.x + dx * near * (expanding ? -.4f * t : t);
+            drawY = from.y + dy * near * (expanding ? -.4f * t : t);
+            scale = 1 - (expanding ? .14f : .34f) * t;
+            opacity = 1 - t;
             return;
         }
         float t = expanding ? fade(progress * 2.4f) : fade(progress * 1.45f);

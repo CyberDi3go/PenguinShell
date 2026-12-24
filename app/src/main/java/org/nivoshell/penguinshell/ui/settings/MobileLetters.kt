@@ -49,6 +49,15 @@ internal class AppLetters(apps: List<App>) {
         fun sorted(apps: List<App>): List<App> =
             apps.sortedWith(compareBy<App> { of(it) == OTHER }.thenBy { it.normalized }.thenBy { it.packageName })
 
+        /** Results of a search. Names that start with the text come first, then those with a word that does. */
+        fun found(apps: List<App>, text: String): List<App> = if (text.isEmpty()) sorted(apps) else sorted(apps).sortedBy {
+            when {
+                it.normalized.startsWith(text) -> 0
+                it.normalized.contains(" $text") -> 1
+                else -> 2
+            }
+        }
+
         /** Letter under the finger. Outside the strip the nearest end answers. */
         fun at(y: Float, height: Float, count: Int): Int =
             if (count <= 0 || height <= 0) -1 else (y / height * count).toInt().coerceIn(0, count - 1)

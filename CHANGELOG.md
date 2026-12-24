@@ -1,5 +1,23 @@
 # Cambios
 
+## Sin publicar · Después de la compilación 52
+
+**Móvil**
+
+- Vuelven el relieve, el brillo y la sombra de los iconos. Las apps conservan de serie su color original. Los estilos Simple y Un color siguen en Ajustes.
+- Los iconos rebotan al tocarlos, al soltarlos y al chocar, y se aplastan más contra los bordes. Los botones y las listas también ceden al pulsarlos.
+- La vibración acompaña a los toques y a los golpes si está activada la vibración breve de **General**.
+- Sonidos opcionales al tocar, coger, soltar y chocar, y al abrir y cerrar el cajón. Vienen apagados, en **Móvil → Movimiento → Sonido y vibración**.
+- Cinco tipos de conexión entre iconos: Línea, Goma, Energía, Puntos y Constelación. Cada uno se ve en movimiento en Ajustes y también une los iconos con el dedo al usar el imán.
+- El cajón tiene una barra de búsqueda siempre visible en la parte de abajo. Filtra mientras escribes, sube con el teclado y enseña antes las apps que empiezan por lo que has escrito.
+- Los menús, los grupos y la búsqueda nacen del punto que tocas, y lo que queda detrás retrocede y se desenfoca.
+
+**Aspecto**
+
+- El estilo de los Ajustes se extiende a los menús, los grupos, la búsqueda, las ventanas y los paneles de la terminal, y la barra y los menús del Modo PC.
+- Con el fondo de Android, los menús se apoyan en un velo hecho con los colores principales del fondo. Funciona sin permisos y también donde el sistema no deja desenfocar lo que hay detrás de una app.
+- Al actualizar desde la compilación 52 se activan una sola vez la sombra, las conexiones, la vibración al chocar y la onda al tocar el fondo. La elasticidad solo cambia si tenía el valor de fábrica.
+
 ## Penguin Shell 2.1.0 Beta · Compilación 52
 
 [Notas de la versión](docs/Release-2.1.0-beta.md) · [Verificación](RELEASE.md) · [Compilación](BUILD.md)

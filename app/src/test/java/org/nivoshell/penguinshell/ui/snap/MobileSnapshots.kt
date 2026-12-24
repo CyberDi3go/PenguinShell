@@ -28,7 +28,7 @@ import org.nivoshell.penguinshell.ui.mobile.FloatingHome
 import org.nivoshell.penguinshell.ui.settings.LocalTint
 import org.nivoshell.penguinshell.ui.settings.MobileScene
 import org.nivoshell.penguinshell.ui.settings.MobileScenery
-import org.nivoshell.penguinshell.ui.settings.MobileDrawerSearch
+import org.nivoshell.penguinshell.ui.settings.MobileDrawerBar
 import org.nivoshell.penguinshell.ui.settings.MobilePreview
 import org.nivoshell.penguinshell.ui.settings.mobileMarks
 
@@ -59,7 +59,7 @@ class MobileSnapshots {
                     Spacer(Modifier.height(20.dp))
                     MobilePreview(44, false, null)
                 }
-                MobileDrawerSearch("Correo", 0, LocalTint.current, {}, {}, {}, animated = false)
+                MobileDrawerBar("Correo", 0, LocalTint.current, 0, {}, {}, {}, {}, animated = false)
             }
         }
     }
@@ -155,7 +155,7 @@ class MobileSnapshots {
             Box(if (widgets) field else field.padding(top = 28.dp, bottom = 22.dp)) {
                 if (widgets) MobileScenery(MobileScene.Mist)
                 if (drawer) CompositionLocalProvider(LocalInspectionMode provides true) {
-                    MobileDrawerSearch("", 98, LocalTint.current, {}, {}, {}, animated = false)
+                    MobileDrawerBar("", 98, LocalTint.current, 0, {}, {}, {}, {}, animated = false)
                 }
                 AndroidView(
                     modifier = Modifier.fillMaxSize().padding(top = if (drawer) 78.dp else 0.dp),

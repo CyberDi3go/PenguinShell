@@ -30,4 +30,12 @@ class AppLettersTest {
         assertEquals(-1, AppLetters.at(5f, 0f, 4))
         assertEquals(-1, AppLetters.at(5f, 100f, 0))
     }
+
+    @Test fun aSearchPutsTheNamesThatStartWithItFirst() {
+        val apps = listOf("Alarma", "Mapas", "Mi música", "Música", "Zoo").map { App(it, "org.example." + it.length) }
+        fun names(text: String) = AppLetters.found(apps.filter { text in it.normalized }, text).map { it.label }
+        assertEquals(listOf("Mapas", "Alarma"), names("ma"))
+        assertEquals(listOf("Música", "Mi música"), names("musica"))
+        assertEquals(apps.map { it.label }, AppLetters.found(apps, "").map { it.label })
+    }
 }

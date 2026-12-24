@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package org.nivoshell.penguinshell.ui.desktop
 
+import org.nivoshell.penguinshell.ui.settings.pressBounce
 import android.os.FileObserver
 import androidx.compose.animation.*
 import androidx.compose.animation.core.MutableTransitionState
@@ -21,7 +22,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
-import org.nivoshell.penguinshell.ui.settings.frost
+import org.nivoshell.penguinshell.ui.settings.GlassMotion
+import org.nivoshell.penguinshell.ui.settings.GlassScrim
+import org.nivoshell.penguinshell.ui.settings.LocalFrost
+import org.nivoshell.penguinshell.ui.settings.depth
 import org.nivoshell.penguinshell.ui.settings.DesktopAppSearch
 import kotlin.math.roundToInt
 import androidx.compose.ui.geometry.*
@@ -78,7 +82,7 @@ private enum class Symbol { Keyboard, Search, More, Fit, Collapse, CollapseLeft 
 @Composable
 private fun Tool(icon: Symbol, label: String, compact: Boolean, active: Boolean=false, click: () -> Unit) {
     val ink=if(active) LocalInk.current else white
-    Row(Modifier.clip(RoundedCornerShape(16.dp)).background(if(active) white.copy(alpha=.10f) else Color.Transparent)
+    Row(Modifier.pressBounce(depth=.08f).clip(RoundedCornerShape(16.dp)).background(if(active) white.copy(alpha=.10f) else Color.Transparent)
         .semantics(mergeDescendants=true) {
             contentDescription=when {
                 icon==Symbol.Search -> SEARCH_LABEL
@@ -168,7 +172,7 @@ internal fun KeyButton(key:Key, side:Boolean=false, click:()->Unit) {
             while (true) { latest(); delay(55) }
         }
     }
-    Box(Modifier.clip(RoundedCornerShape(10.dp)).background(panel)
+    Box(Modifier.pressBounce(depth=.07f).clip(RoundedCornerShape(12.dp)).background(panel)
         .clickable(touch,LocalIndication.current,role=Role.Button) { if(repeated) repeated=false else latest() }
         .widthIn(min=48.dp).heightIn(min=48.dp)
         .padding(horizontal=if(side) 2.dp else 9.dp), contentAlignment=Alignment.Center) {
@@ -189,7 +193,7 @@ private fun EditingKeys(view: DesktopSurface?, side: Boolean, clip: Clip) {
     }
     for ((label,bit) in listOf("Ctrl" to DesktopInput.CTRL,"Alt" to DesktopInput.ALT,"Shift" to DesktopInput.SHIFT)) {
         val active=(mask and bit) != 0
-        Box(Modifier.clip(RoundedCornerShape(12.dp)).background(if(active) LocalInk.current else panel)
+        Box(Modifier.pressBounce(depth=.07f).clip(RoundedCornerShape(12.dp)).background(if(active) LocalInk.current else panel)
             .semantics { selected=active; stateDescription=if(active) "Activa para la próxima tecla" else "Desactivada" }
             .clickable(role=Role.Button) { arm(mask xor bit) }
             .widthIn(min=48.dp).heightIn(min=48.dp).padding(horizontal=if(side) 2.dp else 8.dp),
@@ -197,7 +201,7 @@ private fun EditingKeys(view: DesktopSurface?, side: Boolean, clip: Clip) {
             Label(label,13,if(active) base else white,true)
         }
     }
-    Box(Modifier.clip(RoundedCornerShape(12.dp)).background(if(fn) LocalInk.current else panel)
+    Box(Modifier.pressBounce(depth=.07f).clip(RoundedCornerShape(12.dp)).background(if(fn) LocalInk.current else panel)
         .semantics { selected=fn; contentDescription="Teclas de función" }
         .clickable(role=Role.Button) { fn=!fn }
         .widthIn(min=48.dp).heightIn(min=48.dp).padding(horizontal=if(side) 2.dp else 8.dp),
@@ -338,7 +342,7 @@ private fun PocketKey(icon: Symbol, label: String, enabled: Boolean,
         hovered || focused -> .10f
         else -> 0f
     }
-    Box(Modifier.size(PocketLayout.KEY_WIDTH_DP.dp,PocketLayout.HANDLE_DP.dp).semantics { contentDescription = label }
+    Box(Modifier.size(PocketLayout.KEY_WIDTH_DP.dp,PocketLayout.HANDLE_DP.dp).pressBounce(enabled,.10f).semantics { contentDescription = label }
         .combinedClickable(interactionSource = interaction, indication = null, enabled = enabled,
             role = Role.Button, onClick = click,
             onLongClickLabel = if (search == null) null else SEARCH_LABEL, onLongClick = search),
@@ -392,7 +396,8 @@ private fun PocketBar(view:DesktopSurface?, touch:WindowInsets, level:Int, settl
 
 @Composable
 internal fun DesktopHost(vm: TerminalViewModel, ime:Boolean, level:Int, accent:Color) {
-    CompositionLocalProvider(LocalInk provides remember(accent) { inkOf(accent) }) { Desktop(vm,ime,level,accent) }
+    CompositionLocalProvider(LocalInk provides remember(accent) { inkOf(accent) },
+        LocalFrost provides (level>0 && android.os.Build.VERSION.SDK_INT>=31)) { Desktop(vm,ime,level,accent) }
 }
 
 @Composable
@@ -570,7 +575,8 @@ private fun Desktop(vm: TerminalViewModel, ime:Boolean, level:Int, accent:Color)
                 if(lost && failures<2) { delay(650L*(failures+1)); failures++; attempt++ }
                 else if(connected && failures>0) { delay(15000); failures=0 }
             }
-            BoxWithConstraints(Modifier.fillMaxSize().frost(if(controlsOpen && !searching && !reduceEffects) level else 0)) {
+            val glass=if(reduceEffects) 0 else level
+            BoxWithConstraints(Modifier.fillMaxSize().depth(glass,GlassMotion.focus(controlsOpen),zoom=.02f)) {
                 // Keep the AndroidView at the same composition slot when the keyboard
                 // slides in. Only its constraints change, never its connection.
                 val side=maxHeight<300.dp && maxWidth>maxHeight && maxWidth>=300.dp
@@ -679,17 +685,19 @@ private fun Desktop(vm: TerminalViewModel, ime:Boolean, level:Int, accent:Color)
         }
         if (session != null) androidx.compose.animation.AnimatedVisibility(
             visibleState = sheet,
-            enter = if (animate) fadeIn(tween(110)) else EnterTransition.None,
-            exit = if (animate) fadeOut(tween(90)) else ExitTransition.None
+            enter = if (animate) fadeIn(GlassMotion.fade(true)) else EnterTransition.None,
+            exit = if (animate) fadeOut(GlassMotion.leave()) else ExitTransition.None
         ) {
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha=.5f))
+            Box(Modifier.fillMaxSize().background(GlassScrim)
                 .clickable(indication=null,interactionSource=remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { back() },
                 contentAlignment=Alignment.BottomCenter) {
                 // Keep showing the same link while the panel slides away.
                 val shown=remember { mutableStateOf<String?>(null) }
                 SideEffect { if(link!=null) shown.value=link }
                 val url=link ?: shown.value.takeIf { !sheet.targetState }
-                ControlSheet(when {
+                val rise=if (animate) Modifier.animateEnterExit(slideInVertically(GlassMotion.arrive()) { it/5 }+
+                    scaleIn(GlassMotion.arrive(),initialScale=.95f), slideOutVertically(GlassMotion.leave()) { it/7 }) else Modifier
+                Box(rise) { ControlSheet(when {
                     vm.confirmStop -> "Cerrar Xfce"
                     url!=null -> "Enlace de Debian"
                     else -> "Controles de Xfce"
@@ -717,7 +725,7 @@ private fun Desktop(vm: TerminalViewModel, ime:Boolean, level:Int, accent:Color)
                             stop={ vm.confirmStop=true }, dismiss=::done,
                             hertz=hertz, reached={ view?.recentRate() ?: 0 }))
                     }
-                }
+                } }
             }
         }
     }

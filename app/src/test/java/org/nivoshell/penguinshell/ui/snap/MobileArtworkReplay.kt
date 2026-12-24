@@ -44,7 +44,7 @@ class MobileArtworkReplay {
         val catalog = MobileCatalog<Drawable>().apply { prepare(sizes.keys, 1, sizes) }
         val art = MobileArtwork(catalog, 1, sizes) { icon(Color.GRAY) }
         fun page(shown: List<App>) = MobileContent(shown, art, mapOf("find" to icon(Color.WHITE)),
-            index, drawer = true, searching = false, showSearch = false, showDrawer = false, widgets = emptyList())
+            index, drawer = true, showSearch = false, showDrawer = false, widgets = emptyList())
         fun center(slot: Int): Rect {
             FloatingHome::class.java.getDeclaredField("running").apply {
                 isAccessible = true
@@ -62,21 +62,21 @@ class MobileArtworkReplay {
         }
         val all = page(index.apps)
         all.bind(view)
-        val original = center(2)
-        assertEquals(Color.GRAY, pixel(2))
+        val original = center(1)
+        assertEquals(Color.GRAY, pixel(1))
         art.publish(catalog.revision, mapOf(second.packageName to icon(Color.BLUE)))
         all.bind(view)
-        assertEquals(original, center(2))
-        assertEquals(Color.GRAY, pixel(1))
-        assertEquals(Color.BLUE, pixel(2))
+        assertEquals(original, center(1))
+        assertEquals(Color.GRAY, pixel(0))
+        assertEquals(Color.BLUE, pixel(1))
         val filtered = page(listOf(second))
         filtered.bind(view)
         art.publish(catalog.revision, mapOf(first.packageName to icon(Color.RED)))
         filtered.bind(view)
-        view.updateImage(1, first.packageName, icon(Color.RED))
-        assertEquals(Color.BLUE, pixel(1))
+        view.updateImage(0, first.packageName, icon(Color.RED))
+        assertEquals(Color.BLUE, pixel(0))
         all.bind(view)
-        assertEquals(Color.RED, pixel(1))
-        assertEquals(Color.BLUE, pixel(2))
+        assertEquals(Color.RED, pixel(0))
+        assertEquals(Color.BLUE, pixel(1))
     }
 }

@@ -15,6 +15,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.nivoshell.penguinshell.ui.mobile.Flow
 import org.nivoshell.penguinshell.ui.mobile.FloatingHome
+import org.nivoshell.penguinshell.ui.mobile.Links
 import org.nivoshell.penguinshell.ui.settings.mobileMarks
 import java.io.File
 
@@ -46,7 +47,7 @@ class MobileBallReplay {
             view.setElasticity(80)
             view.setTapWave(true)
             view.setMagnet(true)
-            view.setLinks(links)
+            view.setLinks(links, 0)
             view.layout(0, 0, bitmap.width, bitmap.height)
             val icons = linkedMapOf<String, Drawable>()
             repeat(count) { icons["demo.app$it"] = marks[it % marks.size] }
@@ -158,6 +159,20 @@ class MobileBallReplay {
         scene.step(14)
         scene.draw("onda")
         assertEquals(emptyList<String>(), taps)
+    }
+
+    @Test fun everyConnectionStyleDrawsDifferently() {
+        val scene = Scene(9, links = true)
+        scene.step(200)
+        val pictures = (Links.LINE..Links.STARS).map { style ->
+            scene.view.setLinks(true, style)
+            scene.draw("conexion-$style")
+            IntArray(scene.bitmap.width * scene.bitmap.height).also {
+                scene.bitmap.getPixels(it, 0, scene.bitmap.width, 0, 0, scene.bitmap.width, scene.bitmap.height)
+            }.contentHashCode()
+        }
+        assertEquals(5, pictures.distinct().size)
+        assertEquals(Links.LINE, Links.of("unknown"))
     }
 
     @Test fun aShortTapOnTheBackgroundPushesNeighboursAndOpensNothing() {

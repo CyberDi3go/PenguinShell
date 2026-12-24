@@ -465,8 +465,7 @@ internal fun StudioScreen(vm: TerminalViewModel, settings: TerminalSettings, stu
     val tab = tabs[page] ?: options.firstOrNull()
     val scroll = tab?.let { scrolls.getOrPut(it) { ScrollState(0) } }
     val tone = if (opaque) GlassTone.Dense else studio.glassTone
-    // Android's wallpaper stays sharp behind the window, so it needs a thicker veil to be as quiet.
-    val veil = if (opaque) 1f else if (vm.mobileVisible && studio.androidWallpaper) maxOf(tone.veil, .9f) else tone.veil
+    val veil = if (opaque) 1f else tone.veil
     CompositionLocalProvider(LocalTint provides tint, LocalGlassTone provides tone) {
         Box(Modifier.fillMaxSize().background(night.copy(alpha = veil))) {
             BoxWithConstraints(Modifier.fillMaxSize().padding(start = insets.calculateStartPadding(direction),

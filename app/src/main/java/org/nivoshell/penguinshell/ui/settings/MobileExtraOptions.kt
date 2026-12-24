@@ -41,7 +41,7 @@ internal fun MobileDrawerOptions(vm: TerminalViewModel, s: TerminalSettings) {
 @Composable
 private fun DrawerTile(title: String, names: Boolean, chosen: Boolean, letters: Boolean, modifier: Modifier, pick: () -> Unit) {
     val shape = RoundedCornerShape(20.dp)
-    Column(modifier.clip(shape).background(GlassInk.well)
+    Column(modifier.pressBounce(depth = .035f).clip(shape).background(GlassInk.well)
         .border(1.5.dp, if (chosen) GlassInk.text else Color.Transparent, shape)
         .studioFocus(shape).hand().selectable(chosen, role = Role.RadioButton, onClick = pick)) {
         Canvas(Modifier.fillMaxWidth().height(104.dp)) {

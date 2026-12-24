@@ -64,6 +64,7 @@ class BackupServiceImpl(
                     .put("mobileFieldGestures", s.mobileFieldGestures)
                     .put("mobileLively", s.mobileLively)
                     .put("mobileLinks", s.mobileLinks)
+                    .put("mobileLinkStyle", s.mobileLinkStyle)
                     .put("mobileCollisionHaptics", s.mobileCollisionHaptics)
                     .put("mobileCollisionSound", s.mobileCollisionSound)
                     .put("mobileDrawerButton", s.mobileDrawerButton)
@@ -159,6 +160,7 @@ class BackupServiceImpl(
                         mobileFieldGestures = js.optBoolean("mobileFieldGestures", cur.mobileFieldGestures),
                         mobileLively = js.optBoolean("mobileLively", cur.mobileLively),
                         mobileLinks = js.optBoolean("mobileLinks", cur.mobileLinks),
+                        mobileLinkStyle = js.optString("mobileLinkStyle", cur.mobileLinkStyle).takeIf { it in ConfigSchema.MOBILE_LINK_STYLES } ?: cur.mobileLinkStyle,
                         mobileCollisionSound = js.optBoolean("mobileCollisionSound", cur.mobileCollisionSound),
                         mobileCollisionHaptics = js.optBoolean("mobileCollisionHaptics", cur.mobileCollisionHaptics),
                         mobileDrawerButton = js.optBoolean("mobileDrawerButton", cur.mobileDrawerButton),

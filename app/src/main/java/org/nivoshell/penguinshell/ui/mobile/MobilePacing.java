@@ -50,4 +50,11 @@ final class MobilePacing {
         t = Math.max(0f, Math.min(1f, t));
         return t*t*(3 - 2*t);
     }
+
+    /** From 1 to 0 like a soft spring. It passes the end by a seventh, once, and rests at t = 1. */
+    static float rebound(float t) {
+        if (t <= 0) return 1;
+        if (t >= 1) return 0;
+        return (float) (Math.exp(-5.2 * t) * Math.cos(7.4 * t)) * (1 - t * t * t);
+    }
 }

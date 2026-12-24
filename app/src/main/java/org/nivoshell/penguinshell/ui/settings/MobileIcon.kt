@@ -247,8 +247,8 @@ internal class MobileIconRenderer(private val edge: Int, minimal: Boolean, priva
         // DST_OVER only fills transparent pixels. In particular, keep the full
         // publisher background in the original style and back every legacy icon.
         canvas.drawColor(backing, BlendMode.DST_OVER)
-        // The original style stays exactly as the app published it.
-        if (minimal || tint != null) finish.draw(canvas)
+        // Every style gets the same light. The colors stay as the app published them.
+        finish.draw(canvas)
         canvas.drawPath(outside, clear)
         return bitmap
     }

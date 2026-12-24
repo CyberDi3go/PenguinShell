@@ -25,7 +25,6 @@ internal class MobileContent(
     private val marks: Map<String, Drawable>,
     private val index: VisibleAppIndex,
     private val drawer: Boolean,
-    private val searching: Boolean,
     private val showSearch: Boolean,
     private val showDrawer: Boolean,
     private val widgets: List<WidgetBall>,
@@ -66,9 +65,6 @@ internal class MobileContent(
         fun control(id: String) {
             entries[id] = marks.getValue(id)
             labels[id] = mobileDestinations.getValue(id)
-        }
-        if (drawer) {
-            if (!searching) control("find")
         }
         for (app in apps) {
             val key = app.packageName

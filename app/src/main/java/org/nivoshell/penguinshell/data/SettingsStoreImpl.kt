@@ -82,7 +82,7 @@ class SettingsStoreImpl(context: Context) : SettingsStore {
         val base = file.baseFile
         if (!base.exists()) {
             val migrated = loadLegacyPrefs()
-            prefs.edit { putBoolean(KEY_HAPTIC_V30, true); putBoolean(KEY_QUIET, true) } // instalación nueva: ya nace así
+            prefs.edit { putBoolean(KEY_HAPTIC_V30, true); putBoolean(KEY_QUIET, true); putBoolean(KEY_RELIEF, true) } // instalación nueva: ya nace así
             save(migrated)
             return migrated
         }
@@ -97,7 +97,7 @@ class SettingsStoreImpl(context: Context) : SettingsStore {
         }
         return when (result) {
  // El archivo guardado no trae alias (viven en LocalStore); si los trajera, se ignoran aquí.
-            is ConfigParser.Result.Ok -> migrateQuiet(migrateHaptic(sanitize(result.parsed.applyTo(TerminalSettings()))))
+            is ConfigParser.Result.Ok -> migrateRelief(migrateQuiet(migrateHaptic(sanitize(result.parsed.applyTo(TerminalSettings())))))
             is ConfigParser.Result.Fail -> {
                 val kept = try {
                     base.copyTo(File(app.filesDir, BROKEN_FILE), overwrite = true); true
@@ -124,6 +124,13 @@ class SettingsStoreImpl(context: Context) : SettingsStore {
         if (prefs.getBoolean(KEY_QUIET, false)) return s
         prefs.edit { putBoolean(KEY_QUIET, true) }
         return quiet(s).also { if (it != s) save(it) }
+    }
+
+    /** Build 52 was too plain. Bring the relief, the rebound and the connections back once. */
+    private fun migrateRelief(s: TerminalSettings): TerminalSettings {
+        if (prefs.getBoolean(KEY_RELIEF, false)) return s
+        prefs.edit { putBoolean(KEY_RELIEF, true) }
+        return relief(s).also { if (it != s) save(it) }
     }
 
     private fun loadLegacyPrefs(): TerminalSettings = try {
@@ -158,6 +165,14 @@ class SettingsStoreImpl(context: Context) : SettingsStore {
             mobileElasticity = if (s.mobileElasticity == 80) 35 else s.mobileElasticity,
             mobileMinimalIcons = false,
             mobileFieldGestures = false, mobileLinks = false, mobileMotionLight = false, mobileShadow = false
+        )
+
+        private const val KEY_RELIEF = "mobile_relief_v210"
+
+        /** Everything that build 52 turned off by itself. What it never touched keeps the user's choice. */
+        internal fun relief(s: TerminalSettings) = s.copy(
+            mobileElasticity = if (s.mobileElasticity == 35) 50 else s.mobileElasticity,
+            mobileShadow = true, mobileLinks = true, mobileFieldGestures = true, mobileCollisionHaptics = true
         )
 
         private const val KEY_USER = "user"
@@ -218,6 +233,7 @@ class SettingsStoreImpl(context: Context) : SettingsStore {
             mobileShakeSensitivity = s.mobileShakeSensitivity.coerceIn(ConfigSchema.SHAKE_SENSITIVITY),
             mobileElasticity = s.mobileElasticity.coerceIn(ConfigSchema.MOBILE_ELASTICITY),
             mobileLayout = s.mobileLayout.takeIf { it in ConfigSchema.MOBILE_LAYOUTS } ?: "free",
+            mobileLinkStyle = s.mobileLinkStyle.takeIf { it in ConfigSchema.MOBILE_LINK_STYLES } ?: "line",
             mobileIconSize = s.mobileIconSize.coerceIn(ConfigSchema.MOBILE_ICON_SIZES),
             gestureDoubleTap = "none",
             gestureLongPress = s.gestureLongPress.let { if (it == "palette") "copy" else it }.takeIf { it in ConfigSchema.GESTURE_ACTIONS } ?: "copy",

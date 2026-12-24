@@ -8,28 +8,55 @@ import android.os.Handler;
 import android.os.HandlerThread;
 
 /**
- * An optional soft tap when icons meet. The sound is computed once, so there is
- * no audio file. It follows the system volume, stays silent in silent mode and
- * never interrupts music.
+ * Optional short sounds for the icons. Each one is computed the first time it plays, so
+ * there are no audio files. They follow the system volume, stay silent in silent mode and
+ * never interrupt music.
  */
-final class CollisionSound {
+public final class CollisionSound {
+    /** Two notes in Hz with their decay, the length in ms and how far the pitch slides in that time. */
+    public enum Cue {
+        /** A drop of water. */
+        TAP(430, 1290, 46, 90, 95, 1.55f),
+        GRAB(520, 1040, 40, 70, 90, 1.22f),
+        DROP(350, 700, 34, 80, 130, .74f),
+        /** Wood on wood. */
+        HIT(523, 1318, 48, 95, 110, 1),
+        OPEN(392, 784, 20, 30, 220, 1.5f),
+        CLOSE(587, 880, 24, 38, 190, .667f);
+
+        final float low, high, fall, highFall, slide;
+        final int length;
+
+        Cue(float low, float high, float fall, float highFall, int length, float slide) {
+            this.low = low;
+            this.high = high;
+            this.fall = fall;
+            this.highFall = highFall;
+            this.length = length;
+            this.slide = slide;
+        }
+    }
+
     static final int RATE = 22050;
     private static final int VOICES = 3;
     private HandlerThread thread;
     private Handler handler;
     // Only touched on the sound thread.
-    private AudioTrack[] voices;
+    private final AudioTrack[] voices = new AudioTrack[Cue.values().length + VOICES - 1];
     private int next;
 
-    /** A short wooden note that dies away in about a tenth of a second. */
-    static short[] tone() {
-        short[] wave = new short[RATE * 110 / 1000];
+    static short[] tone(Cue cue) {
+        short[] wave = new short[RATE * cue.length / 1000];
+        double low = 0, high = 0;
         for (int i = 0; i < wave.length; i++) {
-            double t = i / (double) RATE;
+            double t = i / (double) RATE, way = Math.min(1, t / (.55 * cue.length / 1000));
+            // The slide is quick at first, like a bubble, and then holds the last note.
+            double pitch = 1 + (cue.slide - 1) * way * (2 - way);
             double attack = Math.min(1, t / .002), tail = Math.min(1, (wave.length - 1 - i) / (.012 * RATE));
-            double note = Math.sin(2 * Math.PI * 523 * t) * Math.exp(-t * 48)
-                    + .28 * Math.sin(2 * Math.PI * 1318 * t) * Math.exp(-t * 95);
+            double note = Math.sin(low) * Math.exp(-t * cue.fall) + .28 * Math.sin(high) * Math.exp(-t * cue.highFall);
             wave[i] = (short) Math.round(note * attack * tail * .62 * Short.MAX_VALUE);
+            low += 2 * Math.PI * cue.low * pitch / RATE;
+            high += 2 * Math.PI * cue.high * pitch / RATE;
         }
         return wave;
     }
@@ -39,40 +66,42 @@ final class CollisionSound {
         return .05f + .27f * Math.max(0, Math.min(1, (speed - 105) / 900));
     }
 
-    void play(float speed) {
+    /** Strength goes from 0 to 1, except for a hit, which takes the result of volume(). */
+    public void play(Cue cue, float strength) {
         if (thread == null) {
             thread = new HandlerThread("icon-sound", android.os.Process.THREAD_PRIORITY_AUDIO);
             thread.start();
             handler = new Handler(thread.getLooper());
         }
-        handler.post(() -> strike(speed));
+        float volume = cue == Cue.HIT ? strength : .22f * strength;
+        handler.post(() -> strike(cue, volume));
     }
 
-    private void strike(float speed) {
+    private void strike(Cue cue, float volume) {
         try {
-            if (voices == null) {
-                short[] tone = tone();
-                voices = new AudioTrack[VOICES];
-                for (int i = 0; i < VOICES; i++) {
-                    voices[i] = new AudioTrack.Builder()
-                            .setAudioAttributes(new AudioAttributes.Builder()
-                                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
-                            .setAudioFormat(new AudioFormat.Builder().setSampleRate(RATE)
-                                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
-                            .setTransferMode(AudioTrack.MODE_STATIC)
-                            .setBufferSizeInBytes(tone.length * 2).build();
-                    voices[i].write(tone, 0, tone.length);
-                }
+            // Three close notes for the hits. The same one every time would sound like a machine.
+            int turn = cue == Cue.HIT ? next : 0;
+            if (cue == Cue.HIT) next = (next + 1) % VOICES;
+            int slot = turn == 0 ? cue.ordinal() : Cue.values().length + turn - 1;
+            AudioTrack voice = voices[slot];
+            if (voice == null) {
+                short[] tone = tone(cue);
+                voice = voices[slot] = new AudioTrack.Builder()
+                        .setAudioAttributes(new AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                        .setAudioFormat(new AudioFormat.Builder().setSampleRate(RATE)
+                                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                                .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                        .setTransferMode(AudioTrack.MODE_STATIC)
+                        .setBufferSizeInBytes(tone.length * 2).build();
+                voice.write(tone, 0, tone.length);
+                voice.setPlaybackRate(RATE * (turn == 0 ? 100 : turn == 1 ? 112 : 89) / 100);
+            } else {
+                voice.stop();
+                voice.reloadStaticData();
             }
-            AudioTrack voice = voices[next];
-            // Three close notes. The same one every time would sound like a machine.
-            voice.setPlaybackRate(RATE * (next == 0 ? 100 : next == 1 ? 112 : 89) / 100);
-            next = (next + 1) % VOICES;
-            voice.stop();
-            voice.reloadStaticData();
-            voice.setVolume(volume(speed));
+            voice.setVolume(volume);
             voice.play();
         } catch (RuntimeException unavailable) {
             // No audio output, or none left. The icons keep moving in silence.
@@ -81,11 +110,13 @@ final class CollisionSound {
     }
 
     private void free() {
-        if (voices != null) for (AudioTrack voice : voices) if (voice != null) voice.release();
-        voices = null;
+        for (int i = 0; i < voices.length; i++) {
+            if (voices[i] != null) voices[i].release();
+            voices[i] = null;
+        }
     }
 
-    void release() {
+    public void release() {
         if (thread == null) return;
         handler.removeCallbacksAndMessages(null);
         handler.post(this::free);

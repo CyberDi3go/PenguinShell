@@ -220,9 +220,9 @@ data class TerminalSettings(
     val mobileMinimalIcons: Boolean = false,
     /** Android system status bar on the mobile home and app drawer only. */
     val mobileStatusBar: Boolean = true,
-    /** Opt-in feedback for icon impacts, independent of the terminal's haptic setting. */
-    val mobileCollisionHaptics: Boolean = false,
-    /** Opt-in soft tap when icons meet. */
+    /** Vibration for icon impacts. Needs `haptic`, like every other vibration. */
+    val mobileCollisionHaptics: Boolean = true,
+    /** Opt-in sounds for touching, picking up, dropping, hitting and opening. */
     val mobileCollisionSound: Boolean = false,
     /** Local motion cues, suspended automatically during power saving. */
     val mobileMotionLight: Boolean = false,
@@ -234,15 +234,17 @@ data class TerminalSettings(
     /** Icon arrangement while gravity is off: free|order|orbit (`set icon-layout`). */
     val mobileLayout: String = "free",
     /** How much an icon flattens and wobbles. 0 keeps every icon rigid. */
-    val mobileElasticity: Int = 35,
+    val mobileElasticity: Int = 50,
     /** Up to 120 fps during gestures and fast motion on screens that support it. */
     val mobileSmooth: Boolean = true,
     /** Tap the background to push nearby icons with a wave. */
-    val mobileFieldGestures: Boolean = false,
-    /** Bouncy impacts, wobble, spin and showy openings. Off keeps the motion short and quiet. */
+    val mobileFieldGestures: Boolean = true,
+    /** Long rebounds, spin and showy openings. Off keeps one soft rebound for everything. */
     val mobileLively: Boolean = false,
-    /** Lines between nearby icons on Home. */
-    val mobileLinks: Boolean = false,
+    /** Connections between nearby icons on Home, and with the finger while it pulls. */
+    val mobileLinks: Boolean = true,
+    /** Look of the connections: line|elastic|energy|dots|stars (`set link-style`). */
+    val mobileLinkStyle: String = "line",
     /** Actions for gestures on the empty mobile background. See HomeAction for the tokens. */
     val mobileSwipeUp: String = "drawer",
     val mobileSwipeDown: String = "notifications",
@@ -259,7 +261,7 @@ data class TerminalSettings(
     /** Letters along the side of the drawer to jump to an app. */
     val mobileLetterRail: Boolean = true,
     /** Soft shadow under every icon. */
-    val mobileShadow: Boolean = false,
+    val mobileShadow: Boolean = true,
     /** App groups (see AppTags) with their own ball on Home, separated by commas. */
     val mobileGroups: String = "",
 )

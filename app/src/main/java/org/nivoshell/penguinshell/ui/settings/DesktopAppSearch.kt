@@ -51,10 +51,9 @@ import androidx.compose.ui.window.SecureFlagPolicy
 import androidx.compose.ui.text.style.TextOverflow
 import org.nivoshell.penguinshell.BuildConfig
 
-private val card = RoundedCornerShape(26.dp)
 private val tile = RoundedCornerShape(16.dp)
-private val white = Color(0xfff3f6fe)
-private val quiet = Color(0xffbac9dd)
+private val white = GlassInk.text
+private val quiet = Color(0xffbdc5d2)
 
 /** Only the active editor can have an IME connection. Keep drafts off saved-state bundles. */
 @Composable
@@ -105,7 +104,7 @@ internal fun DesktopAppSearch(
                 keyboard?.hide()
                 page = next
             }
-            val fill = Color(0xff12151b).copy(alpha = if (level > 0 && android.os.Build.VERSION.SDK_INT >= 31) .97f else 1f)
+            val frosted = level > 0 && android.os.Build.VERSION.SDK_INT >= 31
             BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding(),
                 contentAlignment = Alignment.Center) {
                 val scale = LocalDensity.current.fontScale
@@ -117,7 +116,7 @@ internal fun DesktopAppSearch(
                     .clickable(remember { MutableInteractionSource() }, indication = null) { close() })
                 Column(
                     Modifier.padding(space).widthIn(max = 660.dp).heightIn(max = 700.dp)
-                        .fillMaxSize().clip(card).background(fill)
+                        .fillMaxSize().sheet(frosted = frosted)
                         .semantics { paneTitle = if (filesOnly) "Archivos" else page.label }
                         .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false) } }
                         .onPreviewKeyEvent { event ->
@@ -154,7 +153,7 @@ internal fun DesktopAppSearch(
                             horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                             WorkPage.shortcuts.forEach { tab ->
                                 val active = tab == page
-                                Box(Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clip(tile)
+                                Box(Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).pressBounce(!copying).clip(tile)
                                     .background(if (active) GlassInk.chosen else Color.Transparent)
                                     .studioFocus(tile).pointerHoverIcon(PointerIcon.Hand)
                                     .selectable(active, enabled = !copying, role = Role.Tab) { select(tab) }
@@ -305,7 +304,7 @@ private fun ProgramTile(item: WorkLinux, accent: Color, short: Boolean, open: ()
         else -> accent
     }
     val width = if (short) Modifier.widthIn(min = 104.dp, max = 208.dp) else Modifier.fillMaxWidth()
-    Column(width.clip(tile).background(tint.copy(.10f)).border(1.dp, tint.copy(.18f), tile)
+    Column(width.pressBounce(depth = .03f).clip(tile).background(tint.copy(.12f))
         .studioFocus(tile).pointerHoverIcon(PointerIcon.Hand)
         .clickable(role = Role.Button, onClick = open).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -318,7 +317,7 @@ private fun ProgramTile(item: WorkLinux, accent: Color, short: Boolean, open: ()
 
 @Composable
 private fun CloseSearch(accent: Color, dismiss: () -> Unit) {
-    Canvas(Modifier.size(48.dp).clip(CircleShape).studioFocus(CircleShape).pointerHoverIcon(PointerIcon.Hand)
+    Canvas(Modifier.size(48.dp).pressBounce(depth = .10f).clip(CircleShape).studioFocus(CircleShape).pointerHoverIcon(PointerIcon.Hand)
         .semantics { contentDescription = "Cerrar panel" }
         .clickable(role = Role.Button, onClick = dismiss).padding(13.dp)) {
         val u = size.width / 24f

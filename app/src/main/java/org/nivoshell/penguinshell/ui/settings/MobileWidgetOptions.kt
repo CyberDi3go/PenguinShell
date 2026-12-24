@@ -9,11 +9,8 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.background
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -22,7 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.nivoshell.penguinshell.BuildConfig
 
-private val hint = Color(0xffbbc7dc)
+private val hint = GlassInk.soft
 
 @Composable
 internal fun MobileWidgetOptions() {
@@ -100,8 +97,7 @@ private fun WidgetChooser(pick: (ComponentName?) -> Unit) {
     }
     Dialog(onDismissRequest = { pick(null) }) {
         org.nivoshell.penguinshell.LauncherDialogBars()
-        Column(Modifier.fillMaxWidth().heightIn(max = 540.dp)
-            .background(Color(0xff101928), RoundedCornerShape(24.dp)).padding(16.dp),
+        Column(Modifier.fillMaxWidth().heightIn(max = 540.dp).sheet().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionTitle("Widgets de Android")
             Type("Los formatos cuadrados y compactos se leen mejor en las esferas. Android puede pedirte autorización.", 13, hint)

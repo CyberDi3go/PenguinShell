@@ -51,7 +51,7 @@ internal fun AppRow(
     }
     Row(Modifier.fillMaxWidth().pane(RoundedCornerShape(20.dp)).padding(horizontal = 5.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.weight(1f).studioFocus().hand().clickable(role = Role.Button) { launch(app) }
+        Row(Modifier.weight(1f).pressBounce(depth = .025f).studioFocus().hand().clickable(role = Role.Button) { launch(app) }
             .heightIn(min = if (compact) 48.dp else 58.dp).padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (showInitial) Box(
@@ -129,7 +129,7 @@ internal fun AppGroups(selected: AppGroup, change: (AppGroup) -> Unit) {
 @Composable
 private fun FavoriteControl(description: String, delta: Int, enabled: Boolean, click: () -> Unit) {
     val ink = if (!enabled) mist.copy(alpha = .35f) else if (delta == 0) mist else mint
-    Canvas(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = .065f))
+    Canvas(Modifier.size(48.dp).pressBounce(enabled, .10f).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = .065f))
         .studioFocus().hand(enabled).semantics { contentDescription = description }
         .clickable(enabled = enabled, role = Role.Button, onClick = click)) {
         val pen = 2.dp.toPx()

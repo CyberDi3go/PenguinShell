@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package org.nivoshell.penguinshell.ui.desktop
 
+import org.nivoshell.penguinshell.ui.settings.sheet
+import org.nivoshell.penguinshell.ui.settings.GlassMotion
+import org.nivoshell.penguinshell.ui.settings.GlassInk
+import org.nivoshell.penguinshell.ui.settings.chipShape
+import org.nivoshell.penguinshell.ui.settings.pressBounce
 import androidx.compose.animation.*
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -66,7 +71,7 @@ private const val SUPER = 0xffeb
 
 @Composable
 private fun Round(glyph: Glyph, label: String, click: () -> Unit) {
-    Box(Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = click)
+    Box(Modifier.size(48.dp).pressBounce(depth = .10f).clip(CircleShape).clickable(role = Role.Button, onClick = click)
         .semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
         GlyphIcon(glyph, muted, 20.dp)
     }
@@ -86,7 +91,7 @@ internal fun ControlSheet(title: String,
         Column(Modifier.graphicsLayer { translationY = drag.value }
             .widthIn(max = if (low) 720.dp else 480.dp).fillMaxWidth()
             .heightIn(max = maxHeight * if (low) 1f else .86f)
-            .clip(RoundedCornerShape(24.dp)).background(surface)
+            .sheet()
             // The empty parts of the panel must not close it.
             .clickable(remember { MutableInteractionSource() }, null) {}
             .semantics { paneTitle = title }) {
@@ -96,7 +101,7 @@ internal fun ControlSheet(title: String,
                 }, Orientation.Vertical, onDragStopped = { velocity ->
                     val far = with(density) { drag.value > 96.dp.toPx() || velocity > 700.dp.toPx() }
                     if (far) dismiss()
-                    else if (animate) drag.animateTo(0f, tween(120))
+                    else if (animate) drag.animateTo(0f, GlassMotion.arrive())
                     else drag.snapTo(0f)
                 }).semantics { contentDescription = "Cerrar panel"; onClick { dismiss(); true } },
                 contentAlignment = Alignment.Center) {
@@ -362,7 +367,7 @@ internal fun QuickTextsDialog(options: DesktopOptions, accent: Color, write: (St
             BoxWithConstraints(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null, onClick = dismiss)
                 .safeDrawingPadding().padding(8.dp), contentAlignment = Alignment.BottomCenter) {
                 val low = maxHeight < 300.dp
-                Column(Modifier.widthIn(max = if (low) 720.dp else 480.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(surface)
+                Column(Modifier.widthIn(max = if (low) 720.dp else 480.dp).fillMaxWidth().sheet()
                     .clickable(remember { MutableInteractionSource() }, null) {}.padding(if (low) 8.dp else 16.dp)
                     .semantics { paneTitle = "Mis textos" }, verticalArrangement = Arrangement.spacedBy(if (low) 6.dp else 11.dp)) {
                     // With a keyboard in landscape there is room for the field and the list alone.
@@ -376,7 +381,7 @@ internal fun QuickTextsDialog(options: DesktopOptions, accent: Color, write: (St
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         BasicTextField(draft, { draft = it.replace('\n', ' ').take(QuickTexts.LONGEST) }, Modifier.weight(1f)
-                            .clip(RoundedCornerShape(14.dp)).background(base).padding(horizontal = 14.dp, vertical = 14.dp)
+                            .clip(chipShape).background(GlassInk.well).padding(horizontal = 14.dp, vertical = 14.dp)
                             .semantics { contentDescription = "Texto nuevo" },
                             singleLine = true, cursorBrush = SolidColor(LocalInk.current),
                             textStyle = TextStyle(color = white, fontSize = 15.sp, fontFamily = FontFamily.Monospace),

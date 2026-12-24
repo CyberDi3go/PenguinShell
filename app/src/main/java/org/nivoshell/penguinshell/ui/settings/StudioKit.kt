@@ -77,7 +77,7 @@ internal fun Chip(title: String, primary: Boolean = false, modifier: Modifier = 
     val accent = mint
     val color = when { !enabled -> mist.copy(alpha = .58f); primary -> night; else -> snow }
     val fill = if (!enabled) Color.White.copy(alpha = .04f) else if (primary) accent else Color.White.copy(alpha = .08f)
-    Box(modifier.clip(chipShape).background(fill)
+    Box(modifier.pressBounce(enabled).clip(chipShape).background(fill)
         .studioFocus(chipShape, if (primary) night else mint)
         .hand(enabled).clickable(enabled = enabled, role = Role.Button, onClick = click)
         .heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 8.dp),
@@ -119,7 +119,7 @@ internal fun Segments(labels: List<String>, selection: Int, pick: (Int) -> Unit)
                     group.forEachIndexed { col, title ->
                         val index = row * count + col
                         val chosen = index == selection
-                        Box(Modifier.weight(1f).fillMaxHeight().clip(pill)
+                        Box(Modifier.weight(1f).fillMaxHeight().pressBounce().clip(pill)
                             .background(if (chosen && !slides) GlassInk.chosen else Color.Transparent)
                             .studioFocus(pill).hand().selectable(chosen, role = Role.RadioButton) { pick(index) }
                             .heightIn(min = 48.dp).padding(horizontal = 5.dp, vertical = 6.dp),
@@ -145,7 +145,7 @@ internal fun Toggle(title: String, on: Boolean, detail: String? = null, change: 
     )
     // The padding keeps the first and last lines away from the rounded corners.
     val shape = RoundedCornerShape(10.dp)
-    Row(Modifier.fillMaxWidth().clip(shape).studioFocus(shape).hand()
+    Row(Modifier.fillMaxWidth().pressBounce(depth = .02f).clip(shape).studioFocus(shape).hand()
         .toggleable(value = on, role = Role.Switch, onValueChange = change)
         .heightIn(min = 48.dp).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -182,7 +182,7 @@ internal fun Step(title: String, value: Int, unit: String, range: IntRange, step
                 fun Adjust(increase: Boolean) {
                     val enabled = if (increase) value < range.last else value > range.first
                     val ink = if (enabled) snow else mist.copy(alpha = .35f)
-                    Canvas(Modifier.size(48.dp).clip(shape)
+                    Canvas(Modifier.size(48.dp).pressBounce(enabled, .14f).clip(shape)
                         .semantics { contentDescription = if (increase) "Aumentar $title" else "Reducir $title" }
                         .studioFocus(shape).hand(enabled).clickable(enabled = enabled, role = Role.Button) {
                             change((if (increase) value + step else value - step).coerceIn(range))
@@ -328,7 +328,7 @@ internal fun TabPills(tabs: List<StudioTab>, selected: StudioTab, pick: (StudioT
 
 @Composable
 internal fun Pill(title: String, active: Boolean, modifier: Modifier = Modifier, click: () -> Unit) {
-    Box(modifier.clip(CircleShape).background(if (active) GlassInk.chosen else Color.Transparent)
+    Box(modifier.pressBounce().clip(CircleShape).background(if (active) GlassInk.chosen else Color.Transparent)
         .studioFocus(CircleShape).hand()
         .selectable(selected = active, role = Role.Tab, onClick = click)
         .heightIn(min = 48.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {

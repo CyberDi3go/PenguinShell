@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package org.nivoshell.penguinshell.ui.settings
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import org.nivoshell.penguinshell.ui.mobile.CollisionSound
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.ImageBitmap
 import org.nivoshell.penguinshell.api.TerminalSettings
@@ -51,6 +54,23 @@ private fun Sample(s: TerminalSettings, sizing: Int? = null) = MobilePreview(s.m
     intensity = s.mobileIntensity, pauseOnSaver = s.mobilePauseOnSaver, reduceFps = s.mobileReduceFps,
     elasticity = s.mobileElasticity, lively = s.mobileLively)
 
+/** Turning it on plays a short sample, so nobody has to go back to Home to hear it. */
+@Composable
+private fun SoundOption(on: Boolean, change: (Boolean) -> Unit) {
+    val voice = remember { CollisionSound() }
+    val scope = rememberCoroutineScope()
+    DisposableEffect(voice) { onDispose { voice.release() } }
+    Toggle("Sonidos de las bolitas", on, "Al tocar, coger, soltar y chocar, y al abrir el cajón. Siguen el volumen de Android.") { next ->
+        change(next)
+        if (next) scope.launch {
+            for (cue in listOf(CollisionSound.Cue.TAP, CollisionSound.Cue.GRAB, CollisionSound.Cue.HIT, CollisionSound.Cue.DROP, CollisionSound.Cue.OPEN)) {
+                voice.play(cue, if (cue == CollisionSound.Cue.HIT) .2f else 1f)
+                delay(260)
+            }
+        }
+    }
+}
+
 /** The two saved keys stay as they are, so older backups and commands keep working. */
 internal enum class SaverMotion(val title: String, val pause: Boolean, val reduce: Boolean) {
     Same("Igual", false, false), Slow("Más lento", false, true), Still("Quietos", true, true);
@@ -74,17 +94,23 @@ private fun MotionCards(vm: TerminalViewModel, s: TerminalSettings) {
             else -> "Flotan despacio. Arrastra uno y suéltalo para lanzarlo."
         }, 13, mist)
         MobileMotionControls(vm, s)
-    }
-    Glass {
-        SectionTitle("Al chocar")
         MotionSlider("Elasticidad", s.mobileElasticity, ConfigSchema.MOBILE_ELASTICITY,
-            if (s.mobileElasticity == 0) "Rígidos." else "Cuánto se aplastan contra los bordes.") { amount ->
+            if (s.mobileElasticity == 0) "Rígidos." else "Cuánto rebotan y se aplastan al tocarlos y al chocar.") { amount ->
             vm.updateSettings { it.copy(mobileElasticity = amount) }
         }
-        Toggle("Sonido al chocar", s.mobileCollisionSound, "Un golpe suave. Suena más cuanto más fuerte chocan.") { on ->
-            vm.updateSettings { it.copy(mobileCollisionSound = on) }
+    }
+    Glass {
+        SectionTitle("Sonido y vibración")
+        SoundOption(s.mobileCollisionSound) { on -> vm.updateSettings { it.copy(mobileCollisionSound = on) } }
+        Toggle("Vibración al chocar", s.mobileCollisionHaptics && s.haptic,
+            if (s.haptic) "Más firme cuanto más fuerte es el golpe." else "Activa antes la vibración breve en General.") { on ->
+            if (s.haptic) vm.updateSettings { it.copy(mobileCollisionHaptics = on) }
         }
-        Toggle("Vibración al chocar", s.mobileCollisionHaptics) { on -> vm.updateSettings { it.copy(mobileCollisionHaptics = on) } }
+    }
+    Glass {
+        SectionTitle("Conexiones")
+        Type("Cómo se unen las bolitas cercanas, y con tu dedo al mantenerlo pulsado en un hueco.", 14, mist)
+        ConnectionOptions(s) { change -> vm.updateSettings(change) }
     }
     Glass {
         SectionTitle("Fluidez y batería")

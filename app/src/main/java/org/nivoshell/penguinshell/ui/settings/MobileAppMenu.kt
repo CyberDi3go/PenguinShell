@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package org.nivoshell.penguinshell.ui.settings
 
+import androidx.compose.ui.graphics.TransformOrigin
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -136,7 +137,8 @@ internal fun MobileAppMenu(
     onDismiss: () -> Unit,
     shortcuts: List<Pair<String, String>> = emptyList(),
     onShortcut: (String) -> Unit = {},
-    onGroup: (() -> Unit)? = null
+    onGroup: (() -> Unit)? = null,
+    origin: TransformOrigin = TransformOrigin.Center
 ) {
     val context = LocalContext.current
     val parts = remember(app.packageName) { AppKey.parse(app.packageName) }
@@ -157,13 +159,13 @@ internal fun MobileAppMenu(
     val dismiss by rememberUpdatedState(onDismiss)
     val scope = rememberCoroutineScope()
     LaunchedEffect(progress) {
-        if (animated) progress.animateTo(1f, tween(180))
+        if (animated) progress.animateTo(1f, GlassMotion.arrive())
     }
     fun close(action: () -> Unit = dismiss) {
         if (closing) return
         closing = true
         if (!animated || busy) action() else scope.launch {
-            progress.animateTo(0f, tween(120))
+            progress.animateTo(0f, GlassMotion.leave())
             action()
         }
     }
@@ -218,7 +220,8 @@ internal fun MobileAppMenu(
             onClose = { close() },
             shortcuts = shortcuts,
             onShortcut = { id -> close { onShortcut(id) } },
-            onGroup = onGroup?.let { group -> { close(group) } }
+            onGroup = onGroup?.let { group -> { close(group) } },
+            origin = origin
         )
     }
 }
@@ -244,16 +247,21 @@ internal fun MobileActionCard(
     onClose: () -> Unit,
     shortcuts: List<Pair<String, String>> = emptyList(),
     onShortcut: (String) -> Unit = {},
-    onGroup: (() -> Unit)? = null
+    onGroup: (() -> Unit)? = null,
+    origin: TransformOrigin = TransformOrigin.Center
 ) {
-    val quiet = Color(0xffafbccb)
-    val coral = Color(0xffffaaa5)
-    val shape = RoundedCornerShape(24.dp)
+    val quiet = GlassInk.soft
+    val coral = GlassInk.alert
     val animated = LocalAnimationsEnabled.current
     Column(
         Modifier.widthIn(max = 426.dp).fillMaxWidth().padding(16.dp)
-            .mobilePanel(accent, shape) {
-                alpha = progress().coerceIn(0f, 1f)
+            .sheet {
+                // It grows out of the ball that opened it.
+                val t = progress()
+                transformOrigin = origin
+                scaleX = .72f + .28f * t
+                scaleY = scaleX
+                alpha = (t * 2.4f).coerceIn(0f, 1f)
             }
             .semantics { paneTitle = "Opciones de aplicación" }
             .onPreviewKeyEvent {
@@ -283,7 +291,10 @@ internal fun MobileActionCard(
                     horizontalArrangement = Arrangement.spacedBy(if (large) 8.dp else 13.dp)
                 ) {
                     if (icon != null) {
-                        val art = Modifier.size(if (large) 44.dp else 54.dp)
+                        val art = Modifier.size(if (large) 44.dp else 54.dp).graphicsLayer {
+                            scaleX = .7f + .3f * progress()
+                            scaleY = scaleX
+                        }
                         if (icon is BitmapDrawable) {
                             Image(remember(icon) { icon.bitmap.asImageBitmap() }, null, art)
                         } else Canvas(art.clip(CircleShape)) {
@@ -313,7 +324,7 @@ internal fun MobileActionCard(
                 }
             }
         }
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
+        BoxWithConstraints(Modifier.fillMaxWidth().arrive(progress, .10f)) {
             val together = maxWidth >= 304.dp * LocalDensity.current.fontScale
             val star = if (favorite) MenuGlyph.Pinned else MenuGlyph.Star
             val pinLabel = if (favorite) "Quitar de favoritas" else "Añadir a favoritas"
@@ -329,7 +340,7 @@ internal fun MobileActionCard(
                 }
             }
         }
-        if (shortcuts.isNotEmpty()) Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+        if (shortcuts.isNotEmpty()) Column(Modifier.fillMaxWidth().arrive(progress, .18f).padding(top = 12.dp)) {
             BasicText("Accesos rápidos", Modifier.padding(start = 12.dp, bottom = 5.dp).semantics { heading() },
                 style = TextStyle(color = quiet, fontSize = 13.sp, fontWeight = FontWeight.Medium))
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White.copy(.05f))) {
@@ -337,7 +348,7 @@ internal fun MobileActionCard(
                     MenuAction(MenuGlyph.Bolt, title, quiet, enabled) { onShortcut(id) }
             }
         }
-        Column(Modifier) {
+        Column(Modifier.arrive(progress, .26f)) {
             Spacer(Modifier.height(9.dp))
             if (onGroup != null) MenuAction(MenuGlyph.Group, "Poner en un grupo", quiet, enabled, onGroup)
             MenuAction(MenuGlyph.Info, "Información de la app", quiet, enabled, onInfo)
@@ -350,11 +361,18 @@ internal fun MobileActionCard(
         }
         if (removable && profile == null) {
             Spacer(Modifier.height(8.dp))
-            Box(Modifier) {
+            Box(Modifier.arrive(progress, .34f)) {
                 MenuAction(MenuGlyph.Bin, "Desinstalar", coral, enabled, onUninstall)
             }
         }
     }
+}
+
+/** The rows follow the same spring a little later, also when it turns back halfway. */
+private fun Modifier.arrive(progress: () -> Float, start: Float) = graphicsLayer {
+    val t = (progress() - start) / (1f - start)
+    translationY = 14.dp.toPx() * (1f - t)
+    alpha = t.coerceIn(0f, 1f)
 }
 
 internal const val MAX_MENU_SHORTCUTS = 4
@@ -369,6 +387,9 @@ private fun Modifier.menuPress(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val hovered by interaction.collectIsHoveredAsState()
+    val scale = animateFloatAsState(if (pressed) .955f else 1f, label = "Pulsación",
+        animationSpec = if (!LocalAnimationsEnabled.current) snap()
+            else if (pressed) tween(80) else spring(dampingRatio = .48f, stiffness = 560f))
     val shape = RoundedCornerShape(18.dp)
     val highlight = animateFloatAsState(
         when {
@@ -379,13 +400,15 @@ private fun Modifier.menuPress(
         animationSpec = if (LocalAnimationsEnabled.current) tween(if (pressed) 70 else 145) else snap(),
         label = "Realce"
     )
-    return studioFocus(shape, ink)
+    return pressBounce(enabled, 0f).studioFocus(shape, ink)
         .pointerHoverIcon(if (enabled) PointerIcon.Hand else PointerIcon.Default)
         .clickable(interactionSource = interaction, indication = null, enabled = enabled,
             role = Role.Button, onClick = click)
         .graphicsLayer {
             this.shape = shape
             clip = true
+            scaleX = scale.value
+            scaleY = scaleX
             alpha = if (enabled) 1f else .58f
         }
         .background(fill)

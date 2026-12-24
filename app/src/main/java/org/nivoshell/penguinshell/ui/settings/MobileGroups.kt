@@ -48,7 +48,7 @@ import org.nivoshell.penguinshell.core.HomeGroups
 import org.nivoshell.penguinshell.ui.LauncherBackHandler
 import org.nivoshell.penguinshell.ui.mobile.FloatingHome
 
-/** A plain disc with up to four of the apps inside, drawn once per change. */
+/** Glass with up to four of the apps inside, drawn once per change. */
 internal fun renderGroupBall(edge: Int, icons: List<Bitmap>, accent: Color): Bitmap {
     val image = Bitmap.createBitmap(edge, edge, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(image)
@@ -95,7 +95,7 @@ internal fun rememberGroupBalls(
 @Composable
 private fun Sheet(accent: Color, title: String, onClose: () -> Unit, content: @Composable ColumnScope.(Boolean) -> Unit) {
     LauncherBackHandler { onClose() }
-    Box(Modifier.fillMaxSize().background(Color(0x63000000)).semantics {
+    Box(Modifier.fillMaxSize().background(GlassScrim).semantics {
         paneTitle = title
         isTraversalGroup = true
     }) {
@@ -107,7 +107,7 @@ private fun Sheet(accent: Color, title: String, onClose: () -> Unit, content: @C
             contentAlignment = Alignment.Center) {
             val short = maxHeight < 250.dp * LocalDensity.current.fontScale
             Column(Modifier.widthIn(max = 422.dp).fillMaxWidth()
-                .mobilePanel(accent, RoundedCornerShape(28.dp))
+                .sheet()
                 .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false) } }
                 .padding(12.dp)) { content(short) }
         }
@@ -136,7 +136,7 @@ private fun PanelButton(
     enabled: Boolean = true, click: () -> Unit
 ) {
     val shape = RoundedCornerShape(18.dp)
-    Box(modifier.studioFocus(shape, accent).clip(shape)
+    Box(modifier.pressBounce(enabled).studioFocus(shape, accent).clip(shape)
         .background(if (strong) accent.copy(if (enabled) .9f else .25f) else Color.White.copy(.08f))
         .pointerHoverIcon(PointerIcon.Hand).clickable(enabled = enabled, role = Role.Button, onClick = click)
         .heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {

@@ -31,7 +31,7 @@ Eliges cuál aparece al pulsar Inicio en **Ajustes → Inicio predeterminado**. 
 
 Cada icono es una bola de goma con peso e inercia y su color original. Acorrálalo contra un borde y se aplasta con suavidad bajo el dedo. Detrás se ve tu fondo de pantalla de Android.
 
-Tú eliges cómo se mueven: **Flotar**, **Gravedad** para que rueden al inclinar el teléfono, **Orden** en cuadrícula u **Órbita** en anillos que giran despacio. Todo viene tranquilo de serie. Si prefieres más espectáculo, puedes activar rebotes, ondas, luces y sonido.
+Tú eliges cómo se mueven: **Flotar**, **Gravedad** para que rueden al inclinar el teléfono, **Orden** en cuadrícula u **Órbita** en anillos que giran despacio. Los iconos tienen relieve, rebotan con suavidad y se unen con conexiones que puedes cambiar. Si prefieres más espectáculo, puedes activar giros, luces y sonido.
 
 - **Todas tus apps** flotan en un solo espacio, por orden alfabético. Recórrelo con el dedo o salta con las letras del borde. Si lo prefieres, cámbialo por una cuadrícula con nombres.
 - **Hasta 50 favoritas** en el inicio. También puedes juntar varias apps en un grupo.
