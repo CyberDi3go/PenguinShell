@@ -11,7 +11,7 @@ class StudioPolishTest {
     @Test fun matchingCardsAreBoundToTheirOwnPages() {
         for ((text, section) in listOf(
             "tamaño letra" to StudioSection.Reading,
-            "vibracion breve" to StudioSection.Input,
+            "vibracion breve" to StudioSection.Display,
             "usuario equipo" to StudioSection.Identity,
             "fijar tema" to StudioSection.Themes,
             "personalizar colores" to StudioSection.Custom,
@@ -31,9 +31,12 @@ class StudioPolishTest {
     }
 
     @Test fun generalSearchDoesNotJumpAndLiteOmitsLinuxCards() {
-        for (q in listOf("Linux", "Xfce", "Terminal", "Temas", "Fondo", "Aplicaciones")) {
+        for (q in listOf("Linux", "Xfce", "Terminal", "Aspecto", "Aplicaciones")) {
             assertNull(q, search(q).single().section)
         }
+        // Themes became a tab, and there is one background for each home.
+        assertEquals(listOf(StudioSection.Themes), search("Temas").map { it.section })
+        assertEquals(listOf(StudioSection.Wallpaper, StudioSection.Background), search("Fondo").map { it.section })
         for (q in listOf("ZIP exportar", "tar.gz", "carpeta personal", "reposo", "backup"))
             assertTrue(q, search(q, full = false).isEmpty())
     }

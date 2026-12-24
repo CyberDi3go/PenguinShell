@@ -130,6 +130,7 @@ internal object SearchPlaces {
         SearchPlace("debian", "Debian con Xfce", "escritorio pc ordenador linux"),
         SearchPlace("wrench", "Ajustes de Penguin Shell", "configuracion personalizar opciones launcher"),
         SearchPlace("drawer", "Todas las aplicaciones", "cajon apps lista"),
+        SearchPlace("torch", "Linterna", "luz flash torch encender apagar"),
         SearchPlace("wifi", "Wi-Fi", "wifi wlan inalambrica red ip", Settings.ACTION_WIFI_SETTINGS),
         SearchPlace("bluetooth", "Bluetooth", "auriculares emparejar", Settings.ACTION_BLUETOOTH_SETTINGS),
         SearchPlace("network", "Red e Internet", "datos moviles sim dns conexiones", Settings.ACTION_WIRELESS_SETTINGS),

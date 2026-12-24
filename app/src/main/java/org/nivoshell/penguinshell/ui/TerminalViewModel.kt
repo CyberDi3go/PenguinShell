@@ -386,8 +386,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
     var swipeSpeed by mutableStateOf(org.nivoshell.penguinshell.ui.components.SwipeSpeed.fromId(uiPrefs.swipeSpeed))
         private set
 
-    fun cycleSwipeSpeed() {
-        val next = swipeSpeed.next()
+    fun chooseSwipeSpeed(next: org.nivoshell.penguinshell.ui.components.SwipeSpeed) {
         swipeSpeed = next
         uiPrefs.swipeSpeed = next.id
     }
@@ -2786,6 +2785,16 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
         return withContext(Dispatchers.IO) {
             current.launchApp(app.packageName)?.let { "No se pudo abrir la aplicación." }
         }
+    }
+
+    internal suspend fun appShortcuts(key: String): List<Pair<String, String>> {
+        val current = engine ?: return emptyList()
+        return withContext(Dispatchers.IO) { runCatching { current.appShortcuts(key) }.getOrDefault(emptyList()) }
+    }
+
+    internal suspend fun launchShortcut(key: String, id: String): String? {
+        val current = engine ?: return "El launcher todavía se está preparando."
+        return withContext(Dispatchers.IO) { current.launchShortcut(key, id) }
     }
 
     private var launchingApp: Job? = null

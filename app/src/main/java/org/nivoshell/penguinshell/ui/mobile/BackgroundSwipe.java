@@ -3,7 +3,8 @@ package org.nivoshell.penguinshell.ui.mobile;
 
 /**
  * What a single finger did on the empty background. Home reports the gesture
- * and leaves its meaning to the settings. The drawer keeps two fixed actions.
+ * and leaves its meaning to the settings. In the drawer, up and
+ * down have a fixed meaning and the sides turn its pages.
  */
 public enum BackgroundSwipe {
     UP, DOWN, LEFT, RIGHT, DOUBLE_TAP, HOLD, FILTER_DRAWER, BACK;
@@ -18,7 +19,7 @@ public enum BackgroundSwipe {
             if (inDrawer) return dy < 0 ? FILTER_DRAWER : BACK;
             return dy < 0 ? UP : DOWN;
         }
-        if (!inDrawer && x >= threshold && x > y * 1.6f) return dx < 0 ? LEFT : RIGHT;
+        if (x >= threshold && x > y * 1.6f) return dx < 0 ? LEFT : RIGHT;
         return null;
     }
 

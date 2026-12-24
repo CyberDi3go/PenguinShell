@@ -62,8 +62,10 @@ class BackupServiceImpl(
                     .put("mobileElasticity", s.mobileElasticity)
                     .put("mobileSmooth", s.mobileSmooth)
                     .put("mobileFieldGestures", s.mobileFieldGestures)
+                    .put("mobileLively", s.mobileLively)
                     .put("mobileLinks", s.mobileLinks)
                     .put("mobileCollisionHaptics", s.mobileCollisionHaptics)
+                    .put("mobileCollisionSound", s.mobileCollisionSound)
                     .put("mobileDrawerButton", s.mobileDrawerButton)
                     .put("mobileSearchButton", s.mobileSearchButton)
                     .put("mobileReduceFps", s.mobileReduceFps)
@@ -80,6 +82,11 @@ class BackupServiceImpl(
                     .put("mobileHold", s.mobileHold)
                     .put("mobileTintIcons", s.mobileTintIcons)
                     .put("mobileIconPack", s.mobileIconPack)
+                    .put("mobileDrawerStyle", s.mobileDrawerStyle)
+                    .put("mobileLetterRail", s.mobileLetterRail)
+                    .put("mobileShadow", s.mobileShadow)
+                    .put("mobileClock", s.mobileClock)
+                    .put("mobileGroups", s.mobileGroups)
                     .put("favorites", JSONArray(s.favorites)))
                 .put("aliases", JSONObject(store.aliases() as Map<*, *>))
                 .put("notes", JSONArray(store.notes()))
@@ -151,7 +158,9 @@ class BackupServiceImpl(
                         mobileElasticity = js.optInt("mobileElasticity", cur.mobileElasticity),
                         mobileSmooth = js.optBoolean("mobileSmooth", cur.mobileSmooth),
                         mobileFieldGestures = js.optBoolean("mobileFieldGestures", cur.mobileFieldGestures),
+                        mobileLively = js.optBoolean("mobileLively", cur.mobileLively),
                         mobileLinks = js.optBoolean("mobileLinks", cur.mobileLinks),
+                        mobileCollisionSound = js.optBoolean("mobileCollisionSound", cur.mobileCollisionSound),
                         mobileCollisionHaptics = js.optBoolean("mobileCollisionHaptics", cur.mobileCollisionHaptics),
                         mobileDrawerButton = js.optBoolean("mobileDrawerButton", cur.mobileDrawerButton),
                         mobileSearchButton = js.optBoolean("mobileSearchButton", cur.mobileSearchButton),
@@ -169,6 +178,11 @@ class BackupServiceImpl(
                         mobileHold = js.optString("mobileHold", cur.mobileHold),
                         mobileTintIcons = js.optBoolean("mobileTintIcons", cur.mobileTintIcons),
                         mobileIconPack = js.optString("mobileIconPack", cur.mobileIconPack),
+                        mobileDrawerStyle = js.optString("mobileDrawerStyle", cur.mobileDrawerStyle),
+                        mobileLetterRail = js.optBoolean("mobileLetterRail", cur.mobileLetterRail),
+                        mobileShadow = js.optBoolean("mobileShadow", cur.mobileShadow),
+                        mobileClock = js.optBoolean("mobileClock", cur.mobileClock),
+                        mobileGroups = js.optString("mobileGroups", cur.mobileGroups),
                         favorites = favs ?: cur.favorites,
                     )
                 }

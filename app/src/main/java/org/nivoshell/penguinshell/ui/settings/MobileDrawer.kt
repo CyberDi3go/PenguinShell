@@ -37,20 +37,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/** True while the scene behind a panel is really blurred. Only then can the panel be glass. */
+internal val LocalFrost = staticCompositionLocalOf { false }
+
 /** The same ink and light direction under the search lens and the app menu. */
 @Composable
 internal fun Modifier.mobilePanel(
     accent: Color, shape: Shape, transform: GraphicsLayerScope.() -> Unit = {}
 ): Modifier {
-    val fill = remember(accent) {
-        Brush.linearGradient(listOf(
-            lerp(Color(0xff141e2c), accent, .074f).copy(.97f),
-            Color(0xf8111925), Color(0xfa0b1019)
-        ))
-    }
-    val edge = remember(accent) {
-        Brush.linearGradient(listOf(accent.copy(.38f), Color.White.copy(.066f), Color.White.copy(.155f)))
-    }
+    val frosted = LocalFrost.current
+    // One even tone and a hairline. The blur behind does the rest.
+    val fill = Color(0xff171b23).copy(if (frosted) .80f else .98f)
+    val edge = Color.White.copy(.05f)
     return graphicsLayer {
         this.shape = shape
         clip = true
@@ -67,7 +65,7 @@ internal fun MobileDismissButton(label: String, accent: Color, animated: Boolean
     val compression = animateFloatAsState(
         if (pressed) 1f else 0f, label = "Cerrar",
         animationSpec = if (!animated) snap() else if (pressed) tween(65)
-            else spring(dampingRatio = .8f, stiffness = 710f)
+            else tween(140)
     )
     Canvas(Modifier.size(48.dp).studioFocus(CircleShape, accent)
         .semantics { contentDescription = label }
@@ -75,7 +73,7 @@ internal fun MobileDismissButton(label: String, accent: Color, animated: Boolean
         .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = click)
     ) {
         val t = compression.value
-        val radius = 14.dp.toPx() * (1f - .12f * t)
+        val radius = 14.dp.toPx()
         val ink = lerp(Color(0xffdce5ef), accent, t.coerceIn(0f, 1f))
         drawCircle(ink.copy((if (hovered) .17f else .09f) + .11f * t), radius)
         val d = radius * .305f
@@ -181,9 +179,6 @@ internal fun MobileDrawerSearch(
             .mobilePanel(accent, RoundedCornerShape(28.dp)) {
                 val t = entry.value
                 alpha = t.coerceIn(0f, 1f)
-                translationY = -12.dp.toPx() * (1f - t)
-                scaleX = .955f + .045f * t
-                scaleY = .9f + .1f * t
             }.padding(2.dp)) {
             MobileSearchField(query, count, accent, animated, focus, onQuery, onSubmit,
                 onClose = {
@@ -206,6 +201,6 @@ internal fun MobileDrawerSearch(
         keyboard?.show()
     }
     LaunchedEffect(entry) {
-        if (animated) entry.animateTo(1f, spring(dampingRatio = .84f, stiffness = 560f))
+        if (animated) entry.animateTo(1f, tween(160))
     }
 }

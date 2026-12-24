@@ -8,6 +8,8 @@ package org.nivoshell.penguinshell.ui.mobile;
 final class DrawerReveal {
     float x, y, progress, drawX, drawY, scale, opacity;
     boolean expanding;
+    /** Fade between the two pages without any travel. */
+    boolean calm;
     private long started;
     private int duration;
 
@@ -21,7 +23,7 @@ final class DrawerReveal {
         this.x = x;
         this.y = y;
         this.expanding = expanding;
-        duration = expanding ? 420 : 330;
+        duration = calm ? expanding ? 200 : 170 : expanding ? 420 : 330;
         started = now;
         progress = 0;
     }
@@ -47,6 +49,13 @@ final class DrawerReveal {
     }
 
     void place(float targetX, float targetY, int index) {
+        if (calm) {
+            drawX = targetX;
+            drawY = targetY;
+            opacity = fade(progress);
+            scale = .97f + .03f * opacity;
+            return;
+        }
         float dx = targetX - x, dy = targetY - y;
         // Nearby icons appear first. No dependencies on app enumeration order.
         float distance = (float) Math.sqrt(dx*dx + dy*dy);
@@ -73,6 +82,13 @@ final class DrawerReveal {
 
     /** Outgoing apps return to the drawer control. Old controls gently recede. */
     void outgoing(Flow.Item from) {
+        if (calm) {
+            drawX = from.x;
+            drawY = from.y;
+            scale = 1;
+            opacity = 1 - fade(progress * 1.7f);
+            return;
+        }
         float t = expanding ? fade(progress * 2.4f) : fade(progress * 1.45f);
         float travel = t * (expanding ? .12f : 1);
         float dx = x - from.x, dy = y - from.y;

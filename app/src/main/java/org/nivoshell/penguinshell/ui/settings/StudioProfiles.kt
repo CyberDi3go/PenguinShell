@@ -23,24 +23,24 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.nivoshell.penguinshell.BuildConfig
 import org.nivoshell.penguinshell.api.TerminalSettings
 import org.nivoshell.penguinshell.ui.TerminalViewModel
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 private val hint = Color(0xffbbc7dc)
-private val well = Color(0xff080e19)
 
+/** Runs one change at a time and offers the way back. Shared by ready looks, profiles and the settings file. */
 @Composable
-internal fun ProfileOptions(vm: TerminalViewModel, s: TerminalSettings, studio: Studio) {
-    val context = LocalContext.current.applicationContext
-    val setup = remember(vm, studio) { LauncherSetup(context, vm, studio) }
+internal fun SetupActions(
+    studio: Studio, setup: LauncherSetup, content: @Composable (Boolean, (suspend () -> String?) -> Unit) -> Unit
+) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(studio) { studio.profiles.ensure() }
 
-    // One change at a time. A second tap must not replace the point to return to.
+    // A second tap must not replace the point to return to.
     fun run(work: suspend () -> String?) {
         if (busy) return
         busy = true
@@ -55,37 +55,55 @@ internal fun ProfileOptions(vm: TerminalViewModel, s: TerminalSettings, studio: 
             run { if (setup.undo()) "Todo vuelve a estar como antes." else "No se pudo deshacer el cambio." }
         }
     }
-    Glass(StudioSection.Profiles) {
-        ProfileList(studio.profiles.list, studio.profiles.active, s, studio.style(), busy,
-            use = { profile -> run {
-                if (setup.use(profile)) "Ahora usas ${profile.name}." else "No se pudo leer el perfil ${profile.name}."
-            } },
-            save = { name -> run {
-                if (setup.save(name)) "Perfil $name guardado." else "No se pudo guardar el perfil."
-            } },
-            remove = { profile -> run {
-                if (setup.remove(profile)) "Perfil ${profile.name} eliminado." else "No se pudo eliminar el perfil."
-            } })
-    }
-    Glass(StudioSection.SettingsFile) { SettingsTransfer(context, setup, busy, ::run) }
-    Glass(StudioSection.Reset) {
-        SectionTitle("Restablecer")
-        Type("Vuelve a las opciones de una instalación nueva. Se conservan tus favoritas, tus temas personales, los perfiles, los alias y las apps ocultas.", 14, hint)
-        var confirm by remember { mutableStateOf(false) }
-        if (!confirm) Chip("Restablecer ajustes…", modifier = Modifier.fillMaxWidth(), enabled = !busy) { confirm = true }
-        else ChipPair("Cancelar", "Restablecer", !busy, { confirm = false }) {
-            confirm = false
-            run { setup.reset(); "Ajustes restablecidos." }
+    content(busy, ::run)
+}
+
+@Composable
+internal fun ProfilesPage(vm: TerminalViewModel, s: TerminalSettings, studio: Studio, tab: StudioTab) {
+    val context = LocalContext.current.applicationContext
+    val setup = remember(vm, studio) { LauncherSetup(context, vm, studio) }
+    LaunchedEffect(studio) { studio.profiles.ensure() }
+    SetupActions(studio, setup) { busy, run ->
+        when (tab) {
+            StudioTab.Profiles -> Glass(StudioSection.Profiles) {
+                ProfileList(studio.profiles.list, studio.profiles.active, s, studio.style(), busy,
+                    use = { profile -> run {
+                        if (setup.use(profile)) "Ahora usas ${profile.name}." else "No se pudo leer el perfil ${profile.name}."
+                    } },
+                    save = { name -> run {
+                        if (setup.save(name)) "Perfil $name guardado." else "No se pudo guardar el perfil."
+                    } },
+                    remove = { profile -> run {
+                        if (setup.remove(profile)) "Perfil ${profile.name} eliminado." else "No se pudo eliminar el perfil."
+                    } })
+            }
+            StudioTab.Schedule -> Glass(StudioSection.Schedule) {
+                ScheduleOptions(studio.profiles.list, studio.profiles.shifts, studio.profiles::replaceShifts)
+            }
+            StudioTab.File -> Glass(StudioSection.SettingsFile) { SettingsTransfer(context, setup, busy, run) }
+            StudioTab.Reset -> Glass(StudioSection.Reset) { ResetOptions(BuildConfig.FLAVOR == "full", !busy,
+                mobile = { run { setup.resetMobile(); "Ajustes de Móvil restablecidos." } },
+                all = { run { setup.reset(); "Ajustes restablecidos." } }) }
+            else -> Unit
         }
     }
 }
 
 @Composable
-private fun ChipPair(first: String, second: String, enabled: Boolean, onFirst: () -> Unit, onSecond: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Chip(first, modifier = Modifier.weight(1f), enabled = enabled, click = onFirst)
-        Chip(second, true, Modifier.weight(1f), enabled = enabled, click = onSecond)
+private fun ResetOptions(full: Boolean, enabled: Boolean, mobile: () -> Unit, all: () -> Unit) {
+    var asking by remember { mutableStateOf<String?>(null) }
+    @Composable fun Row(name: String, detail: String, run: () -> Unit) {
+        Type(name, 16, weight = FontWeight.SemiBold)
+        Type(detail, 14, hint)
+        if (asking != name) Chip("Restablecer…", modifier = Modifier.fillMaxWidth(), enabled = enabled) { asking = name }
+        else ChipPair("Cancelar", "Restablecer", enabled, { asking = null }) {
+            asking = null
+            run()
+        }
     }
+    SectionTitle("Restablecer")
+    if (full) Row("Solo Móvil", "Iconos, movimiento, gestos, fondo y pantalla vuelven a su estado inicial.", mobile)
+    Row("Todo el launcher", "Se conservan tus favoritas, temas personales, perfiles, alias y apps ocultas.", all)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -95,7 +113,7 @@ internal fun ProfileList(
     use: (LauncherProfile) -> Unit, save: (String) -> Unit, remove: (LauncherProfile) -> Unit
 ) {
     SectionTitle("Perfiles")
-    Type("Guarda tus favoritas, el tema, los iconos, los gestos y las demás opciones con un nombre. Después cambias de uno a otro con un toque.", 14, hint)
+    Type("Cada perfil recuerda tus favoritas, el tema, los iconos, los gestos y las demás opciones.", 14, hint)
     if (profiles == null) {
         Type("Cargando perfiles…", 14, hint)
         return
@@ -104,7 +122,7 @@ internal fun ProfileList(
     for (profile in profiles) key(profile.name) {
         val active = using == profile.name
         val same = remember(profile, s, look) { profile.matches(s, look) }
-        Column(Modifier.fillMaxWidth().background(well, RoundedCornerShape(16.dp)).padding(12.dp),
+        Column(Modifier.fillMaxWidth().background(GlassInk.well, RoundedCornerShape(18.dp)).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Type(profile.name, 16, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f).padding(end = 8.dp))
@@ -201,7 +219,7 @@ private fun SettingsTransfer(
 @Composable
 internal fun ImportSummary(summary: SettingsFile.Summary) {
     fun count(n: Int, one: String, many: String) = if (n == 1) "1 $one" else "$n $many"
-    Column(Modifier.fillMaxWidth().background(well, RoundedCornerShape(16.dp)).padding(12.dp),
+    Column(Modifier.fillMaxWidth().background(GlassInk.well, RoundedCornerShape(18.dp)).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Type("Este archivo cambiará", 15, weight = FontWeight.SemiBold)
         if (summary.options > 0) Type(count(summary.options, "ajuste", "ajustes"), 14, hint)
