@@ -14,9 +14,9 @@ Las rutas de esta tabla parten de [app/src/main/java/org/nivoshell/penguinshell]
 | Una orden de terminal | `commands/`, `core/CommandsBootstrap.kt` | Reglas de `core/LineRouter.kt`, argumentos y completado en `core/CommandCompleter.kt` |
 | Qué apps aparecen y en qué orden | `core/CommandEngine.kt`, `core/InstalledApps.kt` | `system/AndroidController.kt`, `core/AppKey.kt`, `core/AppPrefs.kt` y `data/LocalStore.kt` |
 | Resolución de nombres al pulsar Intro | `core/AppMatcher.kt`, `core/AppGhost.kt` | `core/AcceptSuggestion.kt`, `core/EnterAppGhost.kt` y `previewInput` en el modelo de vista |
-| Búsqueda móvil y favoritas | `ui/settings/VisibleAppIndex.kt`, `MobileSuggestions.kt` | `MobileQuickSearch.kt`, `MobileHome.kt` y las pruebas de nombres repetidos |
+| Búsqueda móvil y favoritas | `ui/settings/VisibleAppIndex.kt`, `MobileSuggestions.kt` | `MobileQuickSearch.kt`, `MobileQuickAnswers.kt`, `SubnetMath.kt`, `MobileHome.kt` y las pruebas de nombres repetidos |
 | Iconos, widgets o etiquetas para TalkBack | `ui/settings/MobileContent.kt`, `MobileArtwork.kt` | `MobileIcon.kt`, `MobileCatalog.kt`, `MobileWidgets.kt` y `ui/mobile/FloatingHome.java` |
-| Colisiones, giros o acelerómetro | `ui/mobile/Flow.java`, `TiltInput.java` | `MobilePacing.java`, `CollisionFeedback.java`, `DrawerReveal.java` y `BackgroundSwipe.java` |
+| Colisiones, giros, formaciones o acelerómetro | `ui/mobile/Flow.java`, `TiltInput.java` | `Squash.java`, `Sparks.java`, `MobilePacing.java`, `CollisionFeedback.java`, `DrawerReveal.java` y `BackgroundSwipe.java` |
 | Texto, color e historial | `ui/linux/LinuxSessionController.kt` | `ui/linux/VtScreen.kt`, `ui/linux/SessionLineAssembler.kt` y `ui/tabs/TabScreen.kt` |
 | Visor y entrada de Xfce | `ui/desktop/DesktopHost.kt`, `DesktopSurface.java` | `DesktopWire.java`, `DesktopRaster.java` y `DesktopInput.java` |
 
@@ -45,6 +45,16 @@ Las interfaces compartidas están en [api](../app/src/main/java/org/nivoshell/pe
 | Desde 17 | Una cuadrícula espacial selecciona parejas próximas. Si se llena, el motor recorre todas las parejas. |
 
 La distancia de seguridad incluye el desplazamiento de **ambos** cuerpos. Cambiar el tamaño, arrastrar o superar el desplazamiento permitido obliga a reconstruir la información de vecinos. Antes de tocar ese margen, ejecuta las pruebas de separación, choques oblicuos y reanudación que se describen en [BUILD.md](../BUILD.md#prueba-continua-del-movimiento).
+
+### Iconos elásticos
+
+Los contactos siguen siendo entre círculos. `Squash` guarda aparte la forma visible de cada icono con el ángulo duplicado: apretar por la izquierda o por la derecha produce la misma figura. Un muelle amortiguado la devuelve al círculo. Esa forma nunca empuja a otro icono ni mantiene despierto un montón.
+
+Con el dedo sobre un icono, `Flow.cushion` reparte la presión entre los que forman una fila contra el borde. Cada uno cede una parte de su ancho antes de que la fila se rompa. Con la elasticidad a cero se usa el cálculo rígido original y `packaging/FlowBenchmark.java` debe dar las mismas posiciones.
+
+`Orden` y `Órbita` asignan un lugar a cada icono y lo atraen con un muelle. Las colisiones siguen activas. Un icono atrapado durante 0,8 segundos puede pasar por encima de los demás para volver a su sitio.
+
+`MobilePacing` pide hasta 120 FPS solo durante los gestos y el movimiento rápido. Si más de un tercio de los últimos 90 fotogramas llega tarde, vuelve a 60 durante 20 segundos.
 
 ## Del terminal al dibujo
 

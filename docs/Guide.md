@@ -52,6 +52,16 @@ Search suggests up to five local matches. Try initials, omit accents or use the 
 
 **Pin, hide or remove.** Hold an app to add it to the twelve favorites, hide it, inspect its details or visit a supported store. **Desinstalar** opens Android's confirmation for removable apps. Cancel to keep the app. In **Ajustes → Aplicaciones**, sort by name, recency or frequency, use **Ordenar favoritas** to reorder pins and **Ocultas** to restore hidden apps.
 
+### Rubber icons
+
+Corner an icon against an edge and it flattens under your finger. A whole row shares the squeeze until one icon slips out. Icons also stretch when thrown and wobble when they collide. Tap an empty spot to push nearby icons with a wave. Hold it to gather them under your finger, then let go to scatter them.
+
+In **Ajustes → Móvil → Movimiento**, choose **Flotar** (float), **Gravedad** (gravity), **Orden** (a grid) or **Órbita** (slowly turning rings). The same screen has the elasticity slider, switches for the background gestures and the lines between icons, and **Máxima fluidez** for up to 120 FPS.
+
+### Answers in quick search
+
+Quick search works things out offline as you type. Tap an answer to copy it. Try `192.168.10.77/26`, `12 GiB / 100 Mbps`, `15% of 350`, `port 443`, `http 502`, `exit 137`, `chmod 750`, `0xFF` or `unix 1700000000`. Words such as `wifi`, `vpn` or `adb` also offer that Android settings screen.
+
 ### Try the new spin
 
 Enable **Ajustes → Móvil → Movimiento → Gravedad**. Grab just above the center of an icon and flick it sideways. Repeat from below the center to reverse the spin. A glancing impact can spin other icons. As motion slows each icon keeps its last angle. Widgets stay upright. A second finger cancels the gesture.

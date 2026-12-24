@@ -51,6 +51,10 @@ public final class Flow {
         public float impactStrength() { return pulse; }
         public float impactX() { return pulseX; }
         public float impactY() { return pulseY; }
+        /** Rubber shape for a simple renderer: scale along and across an axis in radians. */
+        public float squashAxis() { return skin.axis(); }
+        public float squashAlong(float softness) { return Squash.along(skin.amount(softness)) * skin.shrink(); }
+        public float squashAcross(float softness) { return Squash.across(skin.amount(softness)) * skin.shrink(); }
 
         private void flash(float strength, float nx, float ny) {
             if (strength < pulse) return;
@@ -1446,10 +1450,11 @@ public final class Flow {
         float wa = a == held ? 0 : b == held ? 1 : .5f;
         float wb = 1 - wa;
         float overlap = (distance - d) * (d < .90f * distance ? 1.50f : gravity ? 1.24f : 1.12f);
+        if (softness > 0 && held != null && d >= softContact()
+                && cushion(a, b, nx, ny, distance - d, wa)) return overlap;
         // A row perfectly aligned on the floor has no sideways normal. When
         // squeezed, let one disc roll up instead of compressing the whole row.
-        // Rubber discs give up their width under the finger before they roll away.
-        if (d < (softness > 0 && held != null ? Math.min(.92f * distance, softContact()) : .92f * distance)) {
+        if (d < .92f * distance) {
             Item free = a == held ? b : a;
             if (a.y < cameraBand && Math.abs(dy) < .35f * distance) {
                 if (held == null) free = a.y >= b.y ? a : b;
@@ -1477,35 +1482,46 @@ public final class Flow {
                 else if (uphill.x > width - margin - band) uphill.x -= overlap * .2f;
             }
         }
-        float px = nx, py = ny;
-        boolean row = false;
-        if (softness > 0 && held != null && d >= softContact()
-                && ((a != held && atEdge(a)) || (b != held && atEdge(b)))) {
-            // Grip between rubber and wall. A row squeezed almost head-on stays
-            // in line and flattens. It buckles once it has no more width to give.
-            if (Math.abs(ny) < .42f) { px = Math.signum(nx); py = 0; row = true; }
-            else if (Math.abs(nx) < .42f) { px = 0; py = Math.signum(ny); row = true; }
-        }
-        // Rubber passes the push on a little at a time, so every disc of a
-        // squeezed row gives up a similar width.
-        float yield = overlap;
-        if (row) yield = (distance - d) * (a == held || b == held ? .28f : .56f);
-        a.x -= wa * yield * px;
-        a.y -= wa * yield * py;
-        b.x += wb * yield * px;
-        b.y += wb * yield * py;
+        a.x -= wa * overlap * nx;
+        a.y -= wa * overlap * ny;
+        b.x += wb * overlap * nx;
+        b.y += wb * overlap * ny;
         float closing = nx * (a.vx - b.vx) + ny * (a.vy - b.vy);
         if (closing > 0) strike(a, b, nx, ny, closing, wa, 0);
-        if (row) {
-            if (a != held) { if (px == 0) a.vx *= .5f; else a.vy *= .5f; }
-            if (b != held) { if (px == 0) b.vx *= .5f; else b.vy *= .5f; }
-        }
         if (held == a || held == b) {
             Item free = held == a ? b : a;
             if (softness == 0 || !grips(free))
                 slideAroundFinger(free, distance);
         }
         return overlap;
+    }
+
+    /** Rubber gripped by a wall. A row squeezed almost head-on under the finger
+     * stays in line and flattens. It buckles once it has no more width to give. */
+    private boolean cushion(Item a, Item b, float nx, float ny, float overlap, float wa) {
+        if ((a == held || !atEdge(a)) && (b == held || !atEdge(b))) return false;
+        boolean level = Math.abs(ny) < .42f;
+        if (!level && Math.abs(nx) >= .42f) return false;
+        float px = level ? Math.signum(nx) : 0, py = level ? 0 : Math.signum(ny);
+        float wb = 1 - wa;
+        // Pass the push on a little at a time, so that every disc of the row
+        // gives up a similar width.
+        float share = overlap * (a == held || b == held ? .28f : .56f);
+        a.x -= wa * share * px;
+        a.y -= wa * share * py;
+        b.x += wb * share * px;
+        b.y += wb * share * py;
+        float closing = nx * (a.vx - b.vx) + ny * (a.vy - b.vy);
+        if (closing > 0) strike(a, b, nx, ny, closing, wa, 0);
+        if (level) {
+            a.vy *= .5f;
+            b.vy *= .5f;
+        } else {
+            a.vx *= .5f;
+            b.vx *= .5f;
+        }
+        if (a == held || b == held) grips(a == held ? b : a);
+        return true;
     }
 
     private boolean atEdge(Item p) {

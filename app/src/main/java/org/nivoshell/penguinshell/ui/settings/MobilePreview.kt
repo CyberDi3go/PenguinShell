@@ -60,7 +60,7 @@ import org.nivoshell.penguinshell.ui.terminal.powerSaver
 @Composable
 internal fun MobilePreview(
     saved: Int, gravity: Boolean, draft: Int?, preview: (Int?) -> Unit, save: (Int) -> Unit,
-    intensity: Int = 100, pauseOnSaver: Boolean = false, reduceFps: Boolean = false,
+    intensity: Int = 100, pauseOnSaver: Boolean = false, reduceFps: Boolean = false, elasticity: Int = 0,
 ) {
     val accent = LocalTint.current
     val resources = LocalContext.current.resources
@@ -111,7 +111,8 @@ internal fun MobilePreview(
             .then(if (enabled) Modifier.flickPreview(sample) else Modifier)
         ) {
             // Only drawing observes frame updates. The slider and settings stay out of the frame loop.
-            sample.layout(size.width / density, size.height / density, diameter.value, intensity)
+            val softness = elasticity * .01f
+            sample.layout(size.width / density, size.height / density, diameter.value, intensity, softness)
             drawIntoCanvas { canvas ->
                 val native = canvas.nativeCanvas
                 for (i in marks.indices) {
@@ -126,6 +127,12 @@ internal fun MobilePreview(
                     val mark = marks[i]
                     native.save()
                     native.translate(cx, cy)
+                    if (motion && softness > 0f) {
+                        val axis = item.squashAxis() * 57.29578f
+                        native.rotate(axis)
+                        native.scale(item.squashAlong(softness), item.squashAcross(softness))
+                        native.rotate(-axis)
+                    }
                     if (motion && item.a != 0f) native.rotate(item.a * 57.29578f)
                     mark.setBounds(-radius, -radius, radius, radius)
                     mark.draw(native)
@@ -204,8 +211,9 @@ internal class MotionSample(private val gravity: Boolean) {
     var playing by mutableStateOf(false)
         private set
 
-    fun layout(w: Float, h: Float, d: Float, intensity: Int) {
+    fun layout(w: Float, h: Float, d: Float, intensity: Int, softness: Float = 0f) {
         frame // Register the draw phase as the sole observer.
+        world.setSoftness(softness)
         if (this.intensity != intensity) {
             this.intensity = intensity
             world.setIntensity(intensity * .01f)

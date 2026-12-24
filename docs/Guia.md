@@ -44,6 +44,32 @@ Con un lector de pantalla, la acción **Abrir notificaciones de Android** tambi�
   <a href="guide/monitor.png"><img src="guide/monitor.png" width="29%" alt="Monitor con valores de ejemplo"></a>
 </p>
 
+### Iconos de goma
+
+Acorrala un icono contra un borde y se aplastará bajo el dedo. Si hay varios en fila, se reparten el espacio hasta que uno se escapa. También se estiran al lanzarlos y tiemblan al chocar.
+
+| En un hueco del inicio | Qué ocurre |
+|---|---|
+| Toque corto | Una onda empuja los iconos cercanos |
+| Mantener pulsado | Un imán los junta bajo el dedo |
+| Soltar | Salen lanzados en todas direcciones |
+
+En **Ajustes → Móvil → Movimiento**, elige cómo se mueven: **Flotar**, **Gravedad**, **Orden** (cuadrícula fija) u **Órbita** (anillos que giran despacio). En Orden y Órbita puedes lanzar un icono y volverá a su sitio. Desde ahí también se ajusta la **Elasticidad**, se apagan el imán, la onda y las líneas entre iconos, y se activa la **Máxima fluidez** de hasta 120 FPS.
+
+### Respuestas en la búsqueda
+
+La búsqueda rápida calcula sobre la marcha, sin conexión. Toca una respuesta para copiarla.
+
+| Escribe | Obtienes |
+|---|---|
+| `192.168.10.77/26` | Red, equipos, primera y última dirección, difusión y máscaras. También IPv6 |
+| `12 GiB / 100 Mbps` | Tiempo de transferencia |
+| `15% de 350`, `(125 + 35) * 1,21` | El resultado |
+| `puerto 443`, `puerto ssh` | El servicio o su puerto habitual |
+| `http 502`, `exit 137` | Qué significa el código |
+| `chmod 750`, `0xFF`, `unix 1700000000` | Permisos, bases numéricas y fecha |
+| `wifi`, `vpn`, `adb`, `batería` | Acceso a esa pantalla de Ajustes de Android |
+
 ### Prueba el giro de los iconos
 
 Activa **Ajustes → Móvil → Movimiento → Gravedad**. Abre el cajón y lanza un icono agarrándolo un poco por encima del centro. Repite desde abajo para invertir el sentido del giro. Los roces también lo hacen girar. Al frenarse conserva el ángulo final. Los widgets permanecen legibles.

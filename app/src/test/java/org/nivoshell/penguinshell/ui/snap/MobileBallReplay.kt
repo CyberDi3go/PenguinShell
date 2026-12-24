@@ -165,4 +165,14 @@ class MobileBallReplay {
         assertTrue(scene[0].velocityX() < -40f)
         assertTrue(taps.isEmpty())
     }
+
+    @Test fun anIconKnowsItsBoundsForTheOpeningAnimation() {
+        val scene = Scene(2)
+        scene[0].x = 100f; scene[0].y = 200f
+        val box = scene.view.iconBounds("demo.app0")
+        assertEquals(100 * scene.dp, box.exactCenterX(), 1f)
+        assertEquals(200 * scene.dp, box.exactCenterY(), 1f)
+        assertEquals(scene[0].size * scene.dp, box.width().toFloat(), 1.5f)
+        assertTrue(scene.view.iconBounds("missing").isEmpty)
+    }
 }

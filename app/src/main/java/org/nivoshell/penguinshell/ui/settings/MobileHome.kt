@@ -52,6 +52,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.nivoshell.penguinshell.core.AppMatcher.App
 import org.nivoshell.penguinshell.data.LocalStore
+import org.nivoshell.penguinshell.system.LaunchOrigin
 import org.nivoshell.penguinshell.ui.LocalAnimationsEnabled
 import org.nivoshell.penguinshell.ui.Screen
 import org.nivoshell.penguinshell.ui.TerminalViewModel
@@ -187,12 +188,17 @@ internal fun MobileHome(
         if (searching) searching = false else drawer = false
     }
     LauncherBackHandler(enabled = active && drawer && selected == null) { back() }
-    val tap by rememberUpdatedState<(String) -> Unit> { id ->
-        if (live) when (id) {
+    fun go(place: String) {
+        when (place) {
             "terminal" -> vm.openTerminal()
             "debian" -> vm.openDesktop()
             "wrench" -> vm.screen = Screen.Settings
             "drawer" -> drawer = true
+        }
+    }
+    val tap by rememberUpdatedState<(String) -> Unit> { id ->
+        if (live) when (id) {
+            "terminal", "debian", "wrench", "drawer" -> go(id)
             "back" -> drawer = false
             "find" -> if (drawer) searching = true else quick = true
             else -> if (id.startsWith(FloatingHome.WIDGET_PREFIX)) {
@@ -278,11 +284,16 @@ internal fun MobileHome(
                 )
                 AndroidView(
                     factory = { host ->
+                        var opened: FloatingHome? = null
                         FloatingHome(host, object : FloatingHome.Listener {
-                            override fun onTap(id: String) = tap(id)
+                            override fun onTap(id: String) {
+                                opened?.let { if (id !in mobileDestinations) LaunchOrigin.set(id, it, it.iconBounds(id)) }
+                                tap(id)
+                            }
                             override fun onBackgroundSwipe(action: BackgroundSwipe) = swipe(action)
                             override fun onHold(id: String, xPx: Float, yPx: Float) = hold(id)
                         }).apply {
+                            opened = this
                             addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyEdge(this) }
                         }
                     },
@@ -335,6 +346,17 @@ internal fun MobileHome(
                     if (quick && active && resumed && app in currentApps) {
                         quick = false
                         selection = app
+                    }
+                },
+                onPlace = { place ->
+                    if (quick && active && resumed) {
+                        quick = false
+                        val intent = place.intent()
+                        if (intent == null) go(place.id)
+                        else if (runCatching { context.startActivity(intent) }.isFailure) {
+                            Toast.makeText(context, "Este móvil no tiene esa pantalla de ajustes.",
+                                Toast.LENGTH_SHORT).show()
+                        }
                     }
                 },
                 onClose = { quick = false }

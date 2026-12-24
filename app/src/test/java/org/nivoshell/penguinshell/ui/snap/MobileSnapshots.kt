@@ -80,6 +80,19 @@ class MobileSnapshots {
         }
     }
 
+    @Test fun quickSearchAnswers() {
+        paparazzi.snapshot {
+            CompositionLocalProvider(LocalInspectionMode provides true) {
+                Column(Modifier.fillMaxSize().background(Color(0xff09101a))) {
+                    for (text in listOf("192.168.10.77/26", "wifi")) Box(Modifier.weight(1f)) {
+                        MobileQuickSearch(VisibleAppIndex(listOf(App("Wifi Analyzer", "org.example.wifi"))), emptyList(),
+                            { null }, LocalTint.current, false, {}, {}, {}, start = text)
+                    }
+                }
+            }
+        }
+    }
+
     @Test fun quickSearchWithKeyboardAndLargeText() {
         val marks = mobileMarks(paparazzi.resources, 0xff83efd3.toInt())
         val apps = listOf("Mensajes y calendario", "Mensajes y calendario", "Archivos", "Álbum", "Notas").mapIndexed { i, label ->

@@ -5,6 +5,8 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.nivoshell.penguinshell.api.TerminalSettings
 import org.nivoshell.penguinshell.commands.SetCommand
+import org.nivoshell.penguinshell.ui.settings.MotionStyle
+import org.nivoshell.penguinshell.ui.settings.withDefaultBalls
 
 class MobileSettingsTest {
     private fun load(text: String, base: TerminalSettings = TerminalSettings()): TerminalSettings {
@@ -39,6 +41,8 @@ class MobileSettingsTest {
             mobileIconSize = 53, mobileIntensity = 128, mobileGravity = true, mobileAutoRotate = true,
             mobilePauseOnSaver = true, mobileMinimalIcons = false, mobileStatusBar = false,
             mobileCollisionHaptics = true, mobileMotionLight = false,
+            mobileLayout = "orbit", mobileElasticity = 35, mobileSmooth = false,
+            mobileFieldGestures = false, mobileLinks = false,
             favorites = listOf("app.music", "app.photos")
         )
         assertEquals(altered, load(ConfigParser.render(altered)))
@@ -79,6 +83,25 @@ class MobileSettingsTest {
         assertEquals(base.copy(mobileMotionLight = false), plain)
         val reset = SetCommand.change(plain, "icon-light", "default") as SetCommand.Outcome.Changed
         assertEquals(base, reset.next)
+    }
+
+    @Test fun ballStylesAreIndependentAndOldBackupsKeepGravity() {
+        val old = load("icon-gravity = on")
+        assertEquals(MotionStyle.Gravity, MotionStyle.of(old))
+        for (style in MotionStyle.entries) {
+            val next = style.applyTo(old)
+            assertEquals(style, MotionStyle.of(load(ConfigParser.render(next))))
+        }
+        assertEquals(TerminalSettings(), load("icon-gravity = off", old))
+        for (bad in listOf("icon-layout = spiral", "icon-elasticity = 101", "icon-elasticity = -1", "icon-smooth = 60",
+            "icon-field = maybe", "icon-links = 2")) {
+            assertTrue(bad, ConfigParser.parse(bad) is ConfigParser.Result.Fail)
+        }
+        val raw = SettingsStoreImpl.sanitize(TerminalSettings(mobileLayout = "?", mobileElasticity = 900))
+        assertEquals("free", raw.mobileLayout)
+        assertEquals(100, raw.mobileElasticity)
+        val base = TerminalSettings(mobileIconSize = 60)
+        assertEquals(base, base.copy(mobileLayout = "order", mobileElasticity = 0, mobileLinks = false).withDefaultBalls())
     }
 
     @Test fun shakeSensitivityCanBeMutedAndRestoredIndependently() {

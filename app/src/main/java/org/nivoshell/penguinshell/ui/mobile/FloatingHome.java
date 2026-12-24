@@ -1011,6 +1011,15 @@ public final class FloatingHome extends View implements SensorEventListener {
         }
     };
 
+    /** Visible square of an icon in the pixels of this view. Empty for an unknown one. */
+    public Rect iconBounds(String id) {
+        Flow.Item item = flow.get(id);
+        if (item == null) return new Rect();
+        float r = item.size * .5f;
+        return new Rect(Math.round((item.x - r) * dp), Math.round((item.y - r) * dp),
+                Math.round((item.x + r) * dp), Math.round((item.y + r) * dp));
+    }
+
     static boolean acceptsTap(String id) {
         return !id.startsWith(WIDGET_PREFIX) || (WIDGET_PREFIX + "previous").equals(id)
                 || (WIDGET_PREFIX + "play").equals(id) || (WIDGET_PREFIX + "next").equals(id);

@@ -1451,7 +1451,8 @@ private fun MobileOptions(
             vm.updateSettings { it.copy(mobileIconSize = size) }
         }
         MobilePreview(s.mobileIconSize, s.mobileGravity, sizing, { sizing = it }, ::saveSize,
-            intensity = s.mobileIntensity, pauseOnSaver = s.mobilePauseOnSaver, reduceFps = s.mobileReduceFps)
+            intensity = s.mobileIntensity, pauseOnSaver = s.mobilePauseOnSaver, reduceFps = s.mobileReduceFps,
+            elasticity = s.mobileElasticity)
         Step("Tamaño de los iconos", sizing ?: s.mobileIconSize, " dp",
             ConfigSchema.MOBILE_ICON_SIZES, change = ::saveSize)
         Type(if (LocalAnimationsEnabled.current) "Arrastra un icono para probar el movimiento. Si falta espacio, se ajusta el tamaño."
