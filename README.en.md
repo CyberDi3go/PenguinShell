@@ -1,106 +1,172 @@
-<h1 align="center">🐧 Penguin Shell</h1>
-<p align="center"><b>One Android launcher, three ways to use it</b><br>Terminal · Mobile with floating icons · PC mode with Debian 13 and Xfce</p>
-<p align="center"><code>2.0.2 Beta · build 50</code>　 <code>Android 10+</code>　 <code>ARM64</code>　 <code>No root required</code>　 <code>Built entirely with AI</code></p>
-<p align="center"><a href="README.md">Español</a>　·　<b>English</b>　·　<a href="docs/Guide.md">User guide</a>　·　<a href="https://github.com/CyberDi3go/PenguinShell/releases">Releases</a>　·　<a href="RELEASE.md">Verify the APK</a></p>
+<p align="center"><img src="docs/readme/hero-en.webp" width="100%" alt="Penguin Shell: Debian desktop with Xfce, launcher terminal and icons with gravity"></p>
+
+<p align="center"><code>Android 10+</code> <code>ARM64</code> <code>No root</code> <code>No ads</code> <code>Free software</code> <code>Beta</code></p>
+
+<p align="center"><a href="README.md">Español</a> · <b>English</b></p>
+
+<p align="center"><b><a href="https://github.com/CyberDi3go/PenguinShell/releases">Download</a></b> · <a href="#install">Install</a> · <a href="docs/Guide.md">Full guide</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="SECURITY.md">Security</a></p>
+
+**Penguin Shell replaces your Android home screen with three ways to use your phone.** Touch icons that float and collide, type commands in a terminal, or open a computer desktop. It carries a complete Debian 13, with `apt`, that runs without root and installs offline.
+
+It is built entirely with AI and it is free software.
+
+## Three modes
+
+| Mode | What it is | How to open it |
+| --- | --- | --- |
+| **[Mobile](#mobile-icons-with-physics)** | Round icons and widgets that float, roll and bounce | Type `movil` |
+| **[Terminal](#terminal-your-phone-from-the-keyboard)** | Open apps by name and control the phone with commands | Tap the **Terminal** icon |
+| **[PC](#pc-mode-debian-13-with-xfce)** | Xfce desktop on Debian 13 | Type `xfce` or tap the swirl |
+
+Choose which one the Home button opens in **Ajustes → Inicio predeterminado** (Settings → Default home). Switching modes leaves everything open in the others.
+
+## Mobile: icons with physics
 
 <p align="center">
-  <a href="docs/guide/terminal.png"><img src="docs/guide/terminal.png" width="16%" alt="Penguin Shell terminal showing system information from fastfetch"></a>
-  <a href="docs/guide/home.png"><img src="docs/guide/home.png" width="16%" alt="Mobile mode with floating Terminal, Debian and Settings icons alongside widgets"></a>
-  <a href="docs/guide/xfce.png"><img src="docs/guide/xfce.png" width="62%" alt="PC mode showing the Xfce desktop, Debian menu and shortcuts to Thunar and Mousepad"></a>
+  <img src="docs/readme/gravedad.webp" width="32%" alt="Icons fall, roll and pile up as the phone turns">
+  <img src="docs/readme/iman.webp" width="32%" alt="A magnet gathers the icons and letting go scatters them">
+  <img src="docs/readme/formas.webp" width="32%" alt="Icons go from floating to a grid and then to a ring">
 </p>
-<p align="center"><sub><b>Terminal</b> and <b>Mobile</b> with sample data · <b>PC mode</b> with a local Xfce session. Select any screenshot to enlarge it.</sub></p>
+<p align="center"><sub>Gravity · Icon magnet · Float, Grid and Orbit</sub></p>
 
-The “Shell” in Penguin Shell comes from its origins as a **terminal launcher** for Android. You could open an app just by typing its name. A fresh install still opens in Terminal, and you can switch to floating icons or a Linux desktop at any time.
+Every icon is a rubber ball with weight, spin and inertia. Throw one and it stretches, hits the rest and gives off sparks. Corner it against an edge and it flattens under your finger. Apps open by growing out of their own icon.
 
-## Switch between modes
+You choose how they move: **Flotar** (float), **Gravedad** (gravity) to make them roll as you tilt the phone, **Orden** (a grid) or **Órbita** (slowly turning rings).
 
-| Current mode | How to switch |
+| Gesture on an empty spot | What it does |
 | --- | --- |
-| **Terminal** | Type `movil` for floating icons or `xfce` for PC mode, then press Enter. |
-| **Mobile** · Floating icons | Tap the **Terminal** icon to enter commands or the **Debian swirl** to open PC mode. |
-| **PC mode** · Xfce | Choose **Más → Volver al inicio** to return to Terminal or Mobile without closing the desktop. If the session is still running, use `xfce` or the swirl to resume it. |
+| Short tap | A wave pushes nearby icons |
+| Hold | A magnet gathers them. Let go and they scatter |
+| Swipe up | All apps |
+| Swipe sideways | Quick search |
+| Swipe down | Android notifications |
 
-**Choose your start screen.** Type `settings` in Terminal or tap the wrench in Mobile. Under **Ajustes → Inicio predeterminado**, select **Terminal**, **Móvil** or **Xfce**. The choice takes effect on the next launch. If Penguin Shell is your default Android launcher, pressing **Home** also opens the selected mode.
+You can change what each swipe, the double tap and the long press do. For example, open the terminal, the Debian desktop or the next profile. Hold an app to see its options.
 
-To switch between Terminal and Mobile without changing your preference, use **Abrir Móvil ahora** or **Ir a la terminal** in the same menu, depending on your current mode.
+Widgets are balls too: clock, battery, CPU, memory and music controls. They always stay upright so you can read them. **Máxima fluidez** (maximum smoothness) raises motion to 120 FPS on compatible screens. In battery saver, you can lower the frame rate or stop the motion.
 
-## Install the beta
+<p align="center"><img src="docs/readme/movil.webp" width="100%" alt="Home with widgets, app drawer, search showing the details of a network, and an app menu"></p>
+<p align="center"><sub>Home · All apps · Answers in search · App options</sub></p>
 
-1. You need **Android 10 or later**, **ARM64** and **3 GiB free** after installation to unpack Debian. If you have an earlier build, [read the upgrade guide](docs/Guide.md#backups-and-updates) first.
-2. The **2.0.2 Beta** installer is `Penguin-Shell-2.0.2-beta-arm64.apk`. [Check the signature and SHA-256](RELEASE.md). If you have 2.0.1 Beta installed, open the APK and choose **Update**. If Android rejects the update, keep your current installation and check the certificate. You can also [build the app locally](BUILD.md).
-3. Open Penguin Shell to try it with your current Android launcher still in place. To make Penguin Shell your home app, type `setdefault` in Terminal and confirm in Android.
-4. To use Debian, type `linux` for Bash or `xfce` for PC mode. The APK includes **Debian 13**. On first use, keep the app open during offline setup and create a local account with a password.
+### A search that also answers
 
-> The app interface is in Spanish. The [English guide](docs/Guide.md) keeps the button labels as they appear on screen.
+It finds apps even if you get a letter wrong. It also settles work questions on the spot, offline. Tap an answer to copy it.
 
-## Terminal · Launch apps by name
-
-Type `apps` to list installed apps, then try `open Calculator` if your calculator is listed under that name. Swipe right to accept a suggestion or swipe up on the input line to recall the previous command. Run `fastfetch` to see the system summary shown in the first screenshot.
-
-The launcher has its own commands. If you enter Bash with `linux`, type `exit` to return to Penguin Shell before using `movil` or `xfce`. Bash and the desktop share your Debian home directory.
-
-[Terminal gestures](docs/Guide.md#terminal-gestures) · [Command directory](docs/Guide.md#command-directory)
-
-## Mobile · Floating icons
-
-Start your swipe in an empty space between icons on the home screen.
-
-| Swipe | Opens |
+| Type | You get |
 | --- | --- |
-| ↓ Down | Android notification shade |
-| ← Left or → right | Quick app search |
-| ↑ Up | App drawer |
+| `192.168.10.77/26` | Network, hosts, first and last address, and masks. IPv6 too |
+| `12 GiB / 100 Mbps` | How long the copy will take |
+| `port 443` `http 502` `exit 137` | What each number means |
+| `chmod 750` `0xFF` `unix 1700000000` | Permissions, number bases and dates |
+| `15% of 350` | The result |
+| `wifi` `vpn` `adb` | That Android settings screen |
 
-If your device blocks the launcher from opening the notification shade, swipe down from the top edge of the screen.
+## Terminal: your phone from the keyboard
 
-Tap an icon to open the app or drag it to move it. With a physical keyboard, **Ctrl + Shift + M** switches between Mobile and Terminal when the launcher prompt is available.
+This is where the “Shell” in the name comes from. Type an app's name and it opens. Suggestions appear as you type, and a swipe to the right accepts them.
+
+<p align="center"><img src="docs/readme/terminal.webp" width="92%" alt="Terminal with the command list, calculator, calendar, tasks, a QR code and text art"></p>
+
+| For… | Commands |
+| --- | --- |
+| Apps | `apps` `open` `fav` `tag` `hide` `shortcuts` |
+| The phone | `wifi` `bluetooth` `volume` `torch` `call` `search` |
+| Checking the system | `btop` `htop` `fastfetch` `battery` `df` `free` `doctor` |
+| Everyday tasks | `notes` `todo` `timer` `calc` `cal` `qr` `clip` |
+| Servers and network | `servidores` `ordenes` `red` |
+| Debian | `linux` for Bash and `xfce` for the desktop |
+
+`help` lists every command and `man` explains each one. `linux` takes you into Debian's Bash. `exit` brings you back to the launcher.
+
+[Gestures](docs/Guide.md#terminal-gestures) · [All commands](docs/Guide.md#command-directory)
+
+### Your servers in your pocket
+
+<p align="center"><img src="docs/readme/servidores.webp" width="92%" alt="Server list showing which ones answer, favorite commands and a network calculation"></p>
+<p align="center"><sub>Servers · Favorite commands · Network tools</sub></p>
+
+Type `srv` to see which servers answer. One tap connects over SSH, opens their logs, copies files or wakes them over the network. If a server is called `web`, you can also type `srv web`.
+
+- **`srv web resumen`** shows its memory, disk, failed services and pending updates.
+- **`ordenes`** keeps the commands you repeat most. They are typed on the line for you to check, or sent to a server.
+- **`red example.com`** checks the name, ping, website and certificate in one go. It works even when Debian is off.
+
+Penguin Shell does not store passwords. Your SSH key stays in Debian.
+
+## PC mode: Debian 13 with Xfce
+
+<p align="center"><img src="docs/readme/xfce.webp" width="100%" alt="Xfce desktop with the file manager, a Debian 13 terminal and the administration menu"></p>
+
+A desktop with windows, a file manager, an editor and a terminal. Connect a keyboard, a mouse or a monitor to use it like a computer.
+
+- **Control it with your fingers.** One moves the pointer and two right-click. Three switch between the three workspaces or show every window. The S Pen works too.
+- **Copy and paste** text between Android and Debian.
+- **Manage servers.** `xfce administrar` opens a menu to connect over SSH and install tools in groups: networking, remote desktop, Ansible and more.
+- **Turn on sound** if you need it, with `xfce sonido`.
+- **Install programs** with `apt` from the Debian repositories.
+- **Move files** between Android and Debian in **Ajustes → Archivos** (Settings → Files). SHA-256 lets you check that the copy is identical.
+- **Organize your work** with Penguin Proyectos and Penguin Archivos. They save versions, compare text and find duplicates.
+- **Come back any time.** The desktop stays open while you use the phone.
 
 <p align="center">
-  <a href="docs/guide/drawer.png"><img src="docs/guide/drawer.png" width="30%" alt="App drawer with 98 sample entries"></a>
-  <a href="docs/guide/search.png"><img src="docs/guide/search.png" width="30%" alt="Quick search with favorites"></a>
+  <img src="docs/readme/xfce-admin.webp" width="49%" alt="Menu to install administration tools in groups">
+  <img src="docs/readme/xfce-proyectos.webp" width="49%" alt="Penguin Proyectos with work folders">
 </p>
-<p align="center"><sub>App drawer　 ·　 Quick search</sub></p>
 
-Turn on **Ajustes → Móvil → Movimiento → Gravedad**. Grab an icon just above its center and flick it sideways. Try again from below to reverse the spin. Icons keep their angle when they stop, while widgets stay upright. Set the phone down to let the pile settle. The drawer filters small sensor fluctuations but responds when you slowly tilt the phone.
+## Make it yours
 
-<table>
-<tr>
-<td width="24%" align="center"><a href="docs/guide/actions.png"><img src="docs/guide/actions.png" alt="Long-press menu for a sample app" width="100%"></a></td>
-<td width="52%" valign="middle">
-<b>Make it yours</b><br><br>
-Hold an app to add it to favorites, hide it or open its details. Adjust gravity, haptics, shake sensitivity and wallpaper blur.<br><br>
-<b>Where is the memory going?</b><br><br>
-View launcher CPU and memory figures separately from system totals. Pick readings to display as widgets and adjust movement when battery saver is on.<br><br>
-<a href="docs/Guide.md#widgets-and-performance">Set up widgets and read the monitor</a>
-</td>
-<td width="24%" align="center"><a href="docs/guide/monitor.png"><img src="docs/guide/monitor.png" alt="Sample CPU and memory readings for the phone and launcher" width="100%"></a></td>
-</tr>
-</table>
+<p align="center"><img src="docs/readme/ajustes.webp" width="100%" alt="Settings by section, configurable gestures, terminal themes and profiles"></p>
+<p align="center"><sub>Settings · Gestures · Themes · Profiles</sub></p>
 
-## PC mode · Debian 13 with Xfce
+- **Icons.** With their original artwork, simplified or in a single color. You can also use an icon pack you have installed.
+- **Color.** Pick a swatch, your own hue or, from Android 12, the color of your wallpaper.
+- **Backgrounds.** Mist, Dunes, Orbit, Aurora, your own photo or black.
+- **Terminal.** 38 themes, an editor to make your own and an old monitor effect.
+- **Profiles.** Save up to eight, such as Work and Home, and switch between them with a gesture.
+- **A copy of your settings.** Export them to a file and bring them back later. You see what will change before applying it. The file is not encrypted.
 
-Slide one finger to move the pointer and tap with two fingers to right-click. You can also connect a keyboard and mouse.
+Settings are searchable and each section shows what you have chosen. If you don't like a profile change, you can undo it.
 
-- **Open an Android document in Debian.** In **Ajustes → Archivos**, tap **Importar desde Android**. Open the document in Thunar. When you’re done, return to **Archivos** and choose **Guardar en Android**. [Move files](docs/Guide.md#move-a-file-between-android-and-debian).
-- **Work with windows.** Tap the pencil icon on the panel to write in Mousepad. Hold **Más** to search for Android apps, then use Recents to return to the desktop. [Desktop controls](docs/Guide.md#desktop-controls).
-- **Keep projects together.** Open Penguin Proyectos in Xfce to organize documents, resources and deliverables. Penguin Archivos can compare text, save versions and find duplicate files by SHA-256. [Projects and versions](docs/Guide.md#projects-and-versions).
+## Install
 
-Debian runs through PRoot and shares the Android kernel. Xfce uses software rendering. This beta has no direct GPU acceleration, audio bridge or separate systemd boot. Save your documents before closing a session. Sensor behavior and power consumption still need tests on physical devices.
+**You need** Android 10 or later, an ARM64 device and 3 GiB free after installing.
 
-## User guide
+1. Download the APK from [Releases](https://github.com/CyberDi3go/PenguinShell/releases) and [check its signature](RELEASE.md).
+2. Open it to install. You can try it without changing your current launcher.
+3. To make it your home screen, type `setdefault` and confirm in Android.
+4. To set up Debian, type `linux` or `xfce`. The first time takes a while. Keep the app open and create a user with a password.
 
-[Full manual](docs/Guide.md) · [Terminal](docs/Guide.md#terminal-gestures) · [Mobile](docs/Guide.md#mobile-home) · [PC mode](docs/Guide.md#desktop-controls) · [Install programs](docs/Guide.md#install-debian-applications) · [Backups](docs/Guide.md#backups-and-updates) · [Tests and verification](RELEASE.md)
+> **Already have an earlier version?** 2.1.0 installs as a separate app, next to versions 1.x and 2.0.x, with its own settings and its own Debian. Move your files before uninstalling the old one. Later versions will install on top of 2.1.0. [How to switch](docs/Guide.md#backups-and-updates).
 
-## Build from source
+**To go back to your usual launcher**, type `home` or hold three fingers on the terminal.
 
-The **Full** variant includes Debian 13. To build it, prepare the Debian image and package list, then compile the Android app locally with JDK 21 and Android SDK 36. The [build guide](BUILD.md) covers both extracting the assets from a verified APK and creating them from scratch.
+## Privacy
 
-[Release notes](docs/Release-2.0.2-beta.md) · [Changelog](CHANGELOG.md) · [Security and privacy](SECURITY.md) · [Debian sources](packaging/SOURCES.md)
+- No ads, no accounts and no trackers.
+- It does not ask for your contacts, microphone, location or files.
+- What you search for in the launcher stays on the phone.
+- The Internet permission is for Debian and for the network and server checks you ask for. You can block new Debian connections with `linux red off`.
 
-For development, see the [code map](docs/Arquitectura.md) and [performance tests](docs/Rendimiento.md), both in Spanish.
+Debian runs inside the app with the same permissions. Install only programs you trust. [More on security](SECURITY.md) (in Spanish).
+
+## What it does not do yet
+
+This is a beta. The desktop has no graphics acceleration and Debian does not start services with systemd. Sound needs a separate install and there is no microphone. The app is in Spanish. Save your documents before closing a session.
+
+## Look inside
+
+| Document | Contents |
+| --- | --- |
+| [Build](BUILD.md) | Prepare Debian and build the APK |
+| [Architecture](docs/Arquitectura.md) | Code map |
+| [Performance](docs/Rendimiento.md) | Tests and measurements |
+| [Verification](RELEASE.md) | Signature and SHA-256 of each APK |
+| [Debian sources](packaging/SOURCES.md) | Included packages and where they come from |
+
+Most of these documents are in Spanish.
 
 ## License
 
-Copyright (C) 2026 PenguinShell contributors.
+[GNU GPL 3.0 or later](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-[GNU GPL v3.0 or later](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+<sub>The images come from the real Penguin Shell interface and its Debian, with sample apps and data. They are generated on a computer, not on a phone. The sample app icons are [Material Icons](https://github.com/google/material-design-icons) (Apache 2.0).</sub>
