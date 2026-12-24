@@ -40,13 +40,13 @@ class FullLinuxTest {
         val c = LinuxCommand(be)
         val r1 = c.handle(emptyList())
         assertEquals(1, r1.exitCode)
-        assertEquals("linux: Debian is not installed. Type 'linux install'.", r1.text())
+        assertEquals("linux: Debian no está instalado. Escribe 'linux install'.", r1.text())
         assertEquals(CommandResult.Action.OPEN_LINUX, c.handle(listOf("install")).action)
         assertEquals(listOf("INSTALL"), be.calls)
         be.isInstalled = true
-        assertEquals("linux: Debian is already installed", c.handle(listOf("install")).text())
+        assertEquals("linux: Debian ya está instalado", c.handle(listOf("install")).text())
         assertEquals(CommandResult.Action.OPEN_LINUX, c.handle(emptyList()).action)
-        assertEquals("linux: usage: linux [install|setup [profile]|reset|remove|log|red [on|off]|passwd|limits]", c.handle(listOf("foo")).text())
+        assertEquals("linux: uso: linux [install|setup [profile]|reset|remove|log|red [on|off]|passwd|limits]", c.handle(listOf("foo")).text())
         assertEquals(1, c.handle(listOf("install", "x")).exitCode)
     }
 
@@ -54,14 +54,14 @@ class FullLinuxTest {
         var now = 0L
         val be = FakeBackend(isInstalled = true)
         val c = LinuxCommand(be) { now }
-        assertTrue(c.handle(listOf("remove")).text().contains("again to confirm"))
+        assertTrue(c.handle(listOf("remove")).text().contains("otra vez para confirmar"))
         assertTrue(be.calls.isEmpty())
         c.handle(emptyList()) // otra orden en medio anula la confirmación
         be.calls.clear()
         c.handle(listOf("remove"))
         now += LinuxCommand.CONFIRM_MS + 1 // caducada
-        assertTrue(c.handle(listOf("remove")).text().contains("again to confirm"))
-        assertEquals("Debian removed.", c.handle(listOf("remove")).text())
+        assertTrue(c.handle(listOf("remove")).text().contains("otra vez para confirmar"))
+        assertEquals("Debian borrado.", c.handle(listOf("remove")).text())
         assertEquals(listOf("remove"), be.calls)
         be.isInstalled = true
         c.handle(listOf("reset"))
@@ -72,8 +72,8 @@ class FullLinuxTest {
     @Test fun ocupadoNoLanzaNada() {
         val be = FakeBackend(isInstalled = true).apply { isBusy = true }
         val c = LinuxCommand(be)
-        assertEquals("linux: a Linux session is already running", c.handle(emptyList()).text())
-        assertEquals("linux: busy, wait for the current operation", c.handle(listOf("install")).text())
+        assertEquals("linux: ya hay una sesión de Linux abierta", c.handle(emptyList()).text())
+        assertEquals("linux: ocupado, espera a que termine la operación en marcha", c.handle(listOf("install")).text())
         assertTrue(be.calls.isEmpty())
     }
 
@@ -160,7 +160,7 @@ class FullLinuxTest {
         s.start(cols = 80, rows = 24)
         val out = withTimeout(5000) { s.output.toList() }.joinToString("")
         assertTrue(out, out.contains("Permission denied"))
-        assertTrue(out, out.contains("[Linux ended: exit code 255"))
+        assertTrue(out, out.contains("[Linux ha terminado: código de salida 255"))
         assertEquals(listOf(255), codes)
         assertFalse(s.isRunning.value)
     }
@@ -176,7 +176,7 @@ class FullLinuxTest {
             override fun log() = text
         }
         val cmd = LinuxCommand(b)
-        assertEquals("linux: no log yet", cmd.handle(listOf("log")).text())
+        assertEquals("linux: todavía no hay registro", cmd.handle(listOf("log")).text())
         b.text = "exit code: 255\n"
         assertEquals("exit code: 255", cmd.handle(listOf("log")).text())
     }

@@ -36,7 +36,7 @@ class RootfsInstaller(
     val isInstalled: Boolean get() = store.isInstalled(spec.id)
 
     fun install(listener: Listener? = null) {
-        if (isInstalled) throw IOException("already installed")
+        if (isInstalled) throw IOException("ya está instalado")
         linuxDir.mkdirs(); cacheDir.mkdirs()
         ownerOnly(linuxDir)
         distroDir.mkdirs()
@@ -68,11 +68,11 @@ class RootfsInstaller(
                             val pct = (done * 100 / total).toInt()
                             if (pct != lastPct) { lastPct = pct; listener?.onProgress(Phase.DOWNLOAD, pct) }
                         }
-                        if (done != total) throw IOException("Incomplete Debian image")
+                        if (done != total) throw IOException("Imagen de Debian incompleta")
                     }
                 }
                 val actual = digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
-                if (actual != expected) throw IOException("Invalid Debian image SHA-256")
+                if (actual != expected) throw IOException("El SHA-256 de la imagen de Debian no coincide")
                 actual
             } else {
             downloader.download(url, size, sha256, archive) { done, total ->
@@ -96,10 +96,10 @@ class RootfsInstaller(
             if (bundled) {
                 val id = File(staging, "etc/machine-id")
                 if (java.nio.file.Files.exists(id.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS))
-                    throw IOException("Machine identity must be generated locally")
+                    throw IOException("La identidad del equipo se tiene que crear en el móvil")
                 id.writeText(java.util.UUID.randomUUID().toString().replace("-", "") + "\n")
             }
-            if (!staging.renameTo(rootfs)) throw IOException("cannot move rootfs")
+            if (!staging.renameTo(rootfs)) throw IOException("no se puede mover el sistema de ficheros")
             marker.writeText(verifiedHash + "\n")
             listener?.onProgress(Phase.CONFIGURE, 100)
         } catch (e: Exception) {

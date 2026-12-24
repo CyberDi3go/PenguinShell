@@ -15,7 +15,7 @@ import org.junit.Test
 
 class UiLocalizationTest {
 
-    private val spanishChars = Regex("[áéíóúÁÉÍÓÚñÑ¿¡«»]")
+    private val englishWords = Regex("\\b(the|and|with|your|shows?|opens?|clears?)\\b", RegexOption.IGNORE_CASE)
 
     @Test
     fun legacyThemeNamesPreservedAndStudioLocalized() {
@@ -29,28 +29,21 @@ class UiLocalizationTest {
         assertEquals(listOf("Laguna", "Iris", "Duna", "Cobalto", "Bosque", "Cerezo", "Lunar",
             "Sintetizador", "Fósforo P7", "Radar"), TerminalThemes.editions.map { it.displayName })
         assertEquals(listOf("Personal 1", "Personal 2", "Personal 3"), TerminalThemes.slots.map { it.displayName })
-        for (theme in TerminalThemes.all.take(10)) {
-            assertFalse(
-                "Theme displayName must be English: ${theme.displayName}",
-                spanishChars.containsMatchIn(theme.displayName),
-            )
-        }
         assertEquals("Carbon", TerminalThemes.Minimo.displayName)
-        assertEquals("Amber CRT", TerminalThemes.Ambar.displayName)
-        assertEquals("Green CRT", TerminalThemes.Phosphor.displayName)
+        assertEquals("Ámbar CRT", TerminalThemes.Ambar.displayName)
+        assertEquals("Verde CRT", TerminalThemes.Phosphor.displayName)
     }
 
     @Test
-    fun paletteEntriesAndGroupsAreEnglish() {
+    fun paletteEntriesAndGroupsAreSpanish() {
         val entries = PaletteCatalog.entries(favorites = listOf("termux"), copyLine = "echo hi")
         assertTrue(entries.isNotEmpty())
-        assertEquals("line", PaletteCatalog.GROUP_LINE)
-        assertEquals("favorites", PaletteCatalog.GROUP_FAV)
+        assertEquals("línea", PaletteCatalog.GROUP_LINE)
+        assertEquals("favoritas", PaletteCatalog.GROUP_FAV)
         assertEquals("terminal", PaletteCatalog.GROUP_UI)
-        assertEquals("commands", PaletteCatalog.GROUP_CMD)
+        assertEquals("órdenes", PaletteCatalog.GROUP_CMD)
         for (e in entries) {
-            assertFalse("Group in Spanish: ${e.group}", spanishChars.containsMatchIn(e.group))
-            assertFalse("Description in Spanish: ${e.description}", spanishChars.containsMatchIn(e.description))
+            assertFalse("Descripción en inglés: ${e.description}", englishWords.containsMatchIn(e.description))
         }
     }
 

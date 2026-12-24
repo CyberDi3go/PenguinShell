@@ -255,10 +255,48 @@ El launcher comprueba primero sus órdenes, después los ejecutables de Linux y 
 | Herramientas | `notes` `todo` `timer` `stopwatch` `cal` `date` `calc` `clip` `qr` |
 | Texto y azar | `echo` `base64` `rev` `seq` `uuidgen` `rand` `coin` `dice` |
 | Entorno | `set` `config` `theme` `font` `username` `hostname` `whoami` `alias` `unalias` `export` `unset` `env` `history` `palette` `clear` `type` `which` `linux` `tab` |
+| Servidores | `servidores` `ordenes` `red` |
 | Extras | `cowsay` `figlet` `fortune` `sl` `cmatrix` `pipes` `cbonsai` `tty-clock` |
 | Ayuda | `help` `man` `licenses` `crashlog` |
 
 En Debian, `sudo -i` solicita tu contraseña y abre una sesión de administración dentro de PRoot. `exit` vuelve al usuario normal. En el indicador del **launcher**, `home`, `android` y `exit` abren el selector de inicio. `set linux idle 10` fija diez minutos de reposo de la terminal de Linux. Puedes elegir de 1 a 30 en Ajustes.
+
+## Servidores y red
+
+Escribe `srv` para abrir el panel. Está en la edición completa y usa el Debian incluido.
+
+**Servidores.** Añade uno con su nombre y su dirección, por ejemplo `admin@192.168.1.10`. El panel indica cuáles contestan. Toca uno para ver sus acciones. Cada acción abre su propia pestaña.
+
+| Orden | Resultado |
+|---|---|
+| `srv web` | Entra por SSH en el servidor guardado como `web` |
+| `srv web resumen` | Sistema, memoria, disco, servicios con fallos y actualizaciones pendientes |
+| `srv web registros` | Registros en directo |
+| `srv web archivos` | Copia de ficheros con `sftp` |
+| `srv web clave` | Crea tu clave si no la tienes y la instala en el servidor |
+| `srv web ejecutar df -h` | Ejecuta una orden y enseña el resultado |
+| `srv web encender` | Lo enciende por red si has guardado su dirección física |
+| `srv estado` | Comprueba qué servidores contestan |
+
+La primera vez, Penguin Shell ofrece instalar el cliente de SSH en Debian. Dentro de Debian también puedes usar el nombre guardado con `ssh web`, `scp` o `git`. La app no guarda contraseñas.
+
+**Órdenes favoritas.** `ordenes` abre una lista con consultas habituales de disco, servicios, red y seguridad. Añade las tuyas. Al tocar una, se escribe en la línea para que la revises. También puedes enviarla a un servidor.
+
+**Red.** Funciona con Debian apagado.
+
+| Orden | Resultado |
+|---|---|
+| `red ejemplo.com` | Nombre, ping, web y certificado de una vez |
+| `red ping ejemplo.com` | Si contesta y cuánto tarda |
+| `red dns ejemplo.com mx` | Consulta DNS del tipo que elijas |
+| `red puertos 192.168.1.10 22,80,443` | Qué puertos contestan |
+| `red cert ejemplo.com` | Caducidad y emisor del certificado |
+| `red web https://ejemplo.com` | Código, tiempos y cabeceras |
+| `red subred 10.0.5.9/22` | Red, máscara y número de equipos |
+| `red encender AA:BB:CC:DD:EE:FF` | Enciende un equipo de tu red |
+| `red ip` | Direcciones del móvil |
+
+Mira puertos solo en equipos tuyos o para los que tengas permiso.
 
 ## Órdenes rápidas
 

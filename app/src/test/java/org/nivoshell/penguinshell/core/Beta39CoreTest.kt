@@ -53,7 +53,7 @@ class R39CoreTest {
         c.onSize(t, 40, 10)
         assertEquals(1, p.opened)
         assertNull(t.session)
-        assertTrue((0 until t.screen.rows).any { t.screen.rowText(it).contains("retry") })
+        assertTrue((0 until t.screen.rows).any { t.screen.rowText(it).contains("reintentar") })
  // un nuevo tamaño también reintenta (antes se quedaba bloqueada)
         c.retry(t)
         assertEquals(2, p.opened)

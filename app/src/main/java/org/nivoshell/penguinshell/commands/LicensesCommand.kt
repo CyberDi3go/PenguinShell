@@ -13,7 +13,7 @@ import org.nivoshell.penguinshell.core.CommandResult
 class LicensesCommand : Command {
     override val name = "licenses"
     override val aliases = listOf("licence", "license")
-    override val summary = "Show licenses and third-party notices"
+    override val summary = "Muestra las licencias y los avisos de terceros"
     override val usage = "licenses"
     override val manual = TEXT
 

@@ -19,17 +19,17 @@ class F3F4UiTest {
 
     @Test fun statusSummaryFormatsInstalledAndEmptyStates() {
         val off = LinuxStatusSummary.from(null, sessionRunning = false)
-        assertEquals("Not installed", off.distroLabel)
-        assertEquals("Unavailable", off.networkLabel)
+        assertEquals("No instalado", off.distroLabel)
+        assertEquals("No disponible", off.networkLabel)
         assertEquals("—", off.diskLabel)
 
         val st = LinuxStatus(user = "user", networkOn = true, usedBytes = 52_428_800L, distro = "Debian", version = "13.8")
         val on = LinuxStatusSummary.from(st, sessionRunning = true)
         assertEquals("user", on.userLabel)
-        assertEquals("On", on.networkLabel)
+        assertEquals("Activado", on.networkLabel)
         assertEquals("50.0 MB", on.diskLabel)
         assertEquals("Debian 13.8", on.distroLabel)
-        assertEquals("Running", on.sessionLabel)
+        assertEquals("En marcha", on.sessionLabel)
     }
 
     @Test fun byteFormattingHandlesUnits() {
@@ -57,12 +57,12 @@ class F3F4UiTest {
 
     @Test fun dangerPromptSafeDefaultIsCancel() {
         val p = DangerPrompt("rm -rf /", "Targets root filesystem")
-        assertEquals("Cancel", p.defaultAction)
+        assertEquals("Cancelar", p.defaultAction)
     }
 
     @Test fun commandGuardAsksOnlyOnVisiblePrompt() {
         val reason = CommandGuard.reason("rm -rf /", hiddenOrRaw = false)
-        assertEquals("Deletes the whole system or your home.", reason)
+        assertEquals("Borra todo el sistema o tu carpeta personal.", reason)
         assertNull(CommandGuard.reason("rm -rf /", hiddenOrRaw = true))
         assertNull(CommandGuard.reason("ls -l", hiddenOrRaw = false))
         assertNull(CommandGuard.reason("   ", hiddenOrRaw = false))
@@ -70,8 +70,8 @@ class F3F4UiTest {
 
     @Test fun commandGuardExpandeHistoriaAntesDeEvaluar() {
         val hist = listOf("ls /tmp", "rm -rf /")
-        assertEquals("Deletes the whole system or your home.", CommandGuard.reason("!!", hiddenOrRaw = false, history = hist))
-        assertEquals("Deletes the whole system or your home.", CommandGuard.reason("sudo !!", hiddenOrRaw = false, history = hist))
+        assertEquals("Borra todo el sistema o tu carpeta personal.", CommandGuard.reason("!!", hiddenOrRaw = false, history = hist))
+        assertEquals("Borra todo el sistema o tu carpeta personal.", CommandGuard.reason("sudo !!", hiddenOrRaw = false, history = hist))
  // !$ con una orden peligrosa en la última palabra.
         val hist2 = listOf("echo /", "rm -rf /")
         assertNotNull(CommandGuard.reason("sudo rm -rf !$", hiddenOrRaw = false, history = listOf("echo /")))

@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+- Nuevo panel **Servidores** en la terminal (`servidores` o `srv`). Guarda tus servidores y entra por SSH con un toque, enseña cuáles contestan y abre un resumen de cada uno, sus registros o la copia de ficheros. También instala tu clave y puede encender un equipo por red.
+- Nueva lista de **órdenes favoritas** (`ordenes`) para usar en el móvil o en un servidor guardado.
+- Nuevas herramientas de red (`red`): ping, DNS, puertos, certificados, web, subredes y encendido por red. Funcionan con Debian apagado.
+- Los mensajes, la ayuda y los manuales de la terminal están en español.
+- Al arrancar Debian con órdenes en espera ya no aparece texto suelto de Bash.
 - Se elimina la orden `notify` (y su alias `remind`), que en la edición Full no podía mostrar avisos con Android 13 o posterior.
 - `timer` funciona sin permiso de notificaciones. Guarda la cuenta atrás, indica el tiempo restante y recuerda cuándo ha terminado. En Android 10 a 12 sigue avisando al acabar si las notificaciones están activas.
 

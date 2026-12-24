@@ -75,13 +75,13 @@ object LinuxMigration {
         fun dir(rel: String, mustExist: Boolean) {
             when (val k = L2sRepair.kind(rootfs, rel)) {
                 Kind.REAL_DIR -> Unit
-                Kind.MISSING -> if (mustExist) out += "$rel is missing"
-                Kind.SYMLINK -> out += "$rel is a symbolic link"
-                else -> out += "$rel is not a real directory ($k)"
+                Kind.MISSING -> if (mustExist) out += "falta $rel"
+                Kind.SYMLINK -> out += "$rel es un enlace"
+                else -> out += "$rel no es una carpeta real ($k)"
             }
         }
         fun notLink(rel: String) {
-            if (L2sRepair.kind(rootfs, rel) == Kind.SYMLINK) out += "$rel is a symbolic link"
+            if (L2sRepair.kind(rootfs, rel) == Kind.SYMLINK) out += "$rel es un enlace"
         }
         dir("etc", mustExist = true)
         notLink("etc/hostname"); notLink("etc/hosts"); notLink("etc/bash.bashrc")
@@ -95,12 +95,12 @@ object LinuxMigration {
             when (L2sRepair.kind(rootfs, "var/cache/debconf")) {
                 Kind.MISSING -> Unit // sin debconf aún: se omite el frontend, el resto sigue
                 Kind.REAL_DIR -> notLink("var/cache/debconf/config.dat")
-                Kind.SYMLINK -> out += "var/cache/debconf is a symbolic link"
+                Kind.SYMLINK -> out += "var/cache/debconf es un enlace"
                 else -> {
  // Un tramo intermedio (var, var/cache) no es un directorio real.
                     for (p in listOf("var", "var/cache", "var/cache/debconf")) {
                         val k = L2sRepair.kind(rootfs, p)
-                        if (k != Kind.REAL_DIR) { out += "$p is not a real directory ($k)"; break }
+                        if (k != Kind.REAL_DIR) { out += "$p no es una carpeta real ($k)"; break }
                     }
                 }
             }
@@ -171,5 +171,5 @@ object LinuxMigration {
 
  /** Aviso en el terminal si la migración no se aplicó (sin código 3: no hace falta reinstalar). */
     const val SKIP_MESSAGE =
-        "linux: some system paths are symbolic links, so the file update was not applied. Nothing was changed."
+        "linux: algunas rutas del sistema son enlaces, así que no se ha aplicado la actualización de ficheros. No ha cambiado nada."
 }

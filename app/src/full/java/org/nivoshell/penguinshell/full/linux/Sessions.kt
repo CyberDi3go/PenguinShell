@@ -73,7 +73,7 @@ class ProotShellSession(
             val t = synchronized(tail) { tail.toString() }
  // Nunca se cierra en silencio: si falla, se dice en pantalla.
             runCatching { onExitReport(code, ms, t) }
-                .onFailure { e -> runCatching { onError(e) }; emit("\n[Linux ended: exit code $code; ${LinuxUser.describe(e)}]\n") }
+                .onFailure { e -> runCatching { onError(e) }; emit("\n[Linux ha terminado: código de salida $code; ${LinuxUser.describe(e)}]\n") }
                 .getOrNull()?.let { if (emitOutput) emit(it) else onChunk?.let { f -> runCatching { f(this@ProotShellSession, it) } } }
             runCatching { setRunning(false) }
             runCatching { writer.shutdown() }
@@ -167,10 +167,10 @@ class TaskSession(
 }
 
 fun friendlyError(e: Throwable): String = when (e) {
-    is SecureDownloader.VerifyException -> "download failed verification and was deleted"
-    is java.net.UnknownHostException -> "no internet connection"
-    is java.net.SocketTimeoutException -> "connection timed out"
-    is java.io.IOException -> if (e.message == "cancelled") "cancelled" else (e.message ?: "I/O error")
+    is SecureDownloader.VerifyException -> "la descarga no pasó la comprobación y se ha borrado"
+    is java.net.UnknownHostException -> "sin conexión a internet"
+    is java.net.SocketTimeoutException -> "se agotó el tiempo de conexión"
+    is java.io.IOException -> if (e.message == "cancelled") "cancelled" else (e.message ?: "error de lectura o escritura")
     else -> e.message ?: e.javaClass.simpleName
 }
 

@@ -62,7 +62,7 @@ class DistroEngineTest {
         val gz = TarBuilder().dir("./").file("./usr/bin/bash", "ELF").symlink("./etc/evil", "../etc/evil").gzip()
         val dl = SecureDownloader(HostPolicy(RootfsSpec.DEBIAN.allowedHosts)) { u -> Conn(u, gz, mutableListOf()) }
         val inst = RootfsInstaller(tmp.newFolder("f"), tmp.newFolder("c"), dl, size = gz.size.toLong(), sha256 = sha(gz))
-        try { inst.install(); throw AssertionError() } catch (e: java.io.IOException) { assertTrue(e.message!!.contains("symlink")) }
+        try { inst.install(); throw AssertionError() } catch (e: java.io.IOException) { assertTrue(e.message!!.contains("enlace")) }
         assertFalse(inst.rootfs.exists())
     }
 
@@ -162,18 +162,18 @@ class DistroEngineTest {
         val be = Fake(busy = false)
         val c = LinuxCommand(be)
         val d = c.handle(listOf("distro")).text()
-        assertTrue(d.contains("Only Debian")); assertTrue(d.contains("Fedora")); assertTrue(d.contains("linux legacy remove"))
-        assertTrue(c.handle(listOf("install", "ubuntu")).text().contains("Only Debian"))
+        assertTrue(d.contains("Solo se admite Debian")); assertTrue(d.contains("Fedora")); assertTrue(d.contains("linux legacy remove"))
+        assertTrue(c.handle(listOf("install", "ubuntu")).text().contains("Solo se admite Debian"))
         assertNull(be.switched)
  // Borrar lo antiguo pide confirmación (dos veces) y no toca Debian.
-        assertTrue(c.handle(listOf("legacy", "remove")).text().contains("again to confirm"))
+        assertTrue(c.handle(listOf("legacy", "remove")).text().contains("otra vez para confirmar"))
         assertEquals(listOf("Fedora"), be.legacy)
-        assertTrue(c.handle(listOf("legacy", "remove")).text().contains("removed Fedora"))
+        assertTrue(c.handle(listOf("legacy", "remove")).text().contains("borrado: Fedora"))
         assertTrue(be.legacy.isEmpty())
-        assertTrue(c.handle(listOf("legacy")).text().contains("nothing to clean"))
+        assertTrue(c.handle(listOf("legacy")).text().contains("nada que limpiar"))
         assertTrue(c.handle(listOf("setup")).text().contains("sysadmin"))
         assertTrue(c.handle(listOf("setup", "sysadmin")).text().contains("tl-setup sysadmin"))
-        assertTrue(c.handle(listOf("setup", "nope")).text().contains("unknown profile"))
+        assertTrue(c.handle(listOf("setup", "nope")).text().contains("perfil desconocido"))
         assertTrue(c.handle(listOf("limits")).text().contains("systemd"))
         assertFalse(c.manual.contains("ubuntu") || c.manual.contains("fedora"))
     }
@@ -189,7 +189,7 @@ class DistroEngineTest {
         assertTrue(s.startsWith("#!/bin/sh"))
         assertTrue(s.contains("apt-get install -y --no-install-recommends"))
         assertTrue(s.contains("openssh-client") && s.contains("rsync") && s.contains("tmux") && s.contains("jq"))
-        assertTrue(limits.readText().contains("No systemd"))
+        assertTrue(limits.readText().contains("Sin systemd"))
         val nf = File(root, "etc/profile.d/tl-notfound.sh").readText()
         assertTrue(nf.contains("systemctl|service|journalctl"))
         assertTrue(nf.contains("dig|nslookup|host) p=dnsutils"))

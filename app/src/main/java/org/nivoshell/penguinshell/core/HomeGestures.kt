@@ -32,17 +32,17 @@ enum class HomeGesture(
     val key: String, val title: String, val summary: String,
     val read: (TerminalSettings) -> String, val write: (TerminalSettings, String) -> TerminalSettings
 ) {
-    Up("swipe-up", "Deslizar arriba", "swipe up on the mobile background",
+    Up("swipe-up", "Deslizar arriba", "deslizar hacia arriba en el fondo del modo móvil",
         { it.mobileSwipeUp }, { s, v -> s.copy(mobileSwipeUp = v) }),
-    Down("swipe-down", "Deslizar abajo", "swipe down on the mobile background",
+    Down("swipe-down", "Deslizar abajo", "deslizar hacia abajo en el fondo del modo móvil",
         { it.mobileSwipeDown }, { s, v -> s.copy(mobileSwipeDown = v) }),
-    Left("swipe-left", "Deslizar a la izquierda", "swipe left on the mobile background",
+    Left("swipe-left", "Deslizar a la izquierda", "deslizar a la izquierda en el fondo del modo móvil",
         { it.mobileSwipeLeft }, { s, v -> s.copy(mobileSwipeLeft = v) }),
-    Right("swipe-right", "Deslizar a la derecha", "swipe right on the mobile background",
+    Right("swipe-right", "Deslizar a la derecha", "deslizar a la derecha en el fondo del modo móvil",
         { it.mobileSwipeRight }, { s, v -> s.copy(mobileSwipeRight = v) }),
-    DoubleTap("double-tap", "Tocar dos veces", "double tap on the mobile background",
+    DoubleTap("double-tap", "Tocar dos veces", "doble toque en el fondo del modo móvil",
         { it.mobileDoubleTap }, { s, v -> s.copy(mobileDoubleTap = v) }),
-    Hold("background-hold", "Mantener pulsado", "long press on the mobile background",
+    Hold("background-hold", "Mantener pulsado", "pulsación larga en el fondo del modo móvil",
         { it.mobileHold }, { s, v -> s.copy(mobileHold = v) });
 
     val actions get() = HomeAction.entries.filter { it != HomeAction.Magnet || this == Hold }

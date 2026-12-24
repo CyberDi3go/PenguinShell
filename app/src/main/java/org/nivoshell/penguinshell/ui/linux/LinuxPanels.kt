@@ -71,11 +71,11 @@ fun LinuxStatusPanel(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        PanelHeader(theme, "Linux status", onBack)
+        PanelHeader(theme, "Estado de Linux", onBack)
         StatusRow(theme, "Distro", summary.distroLabel)
-        StatusRow(theme, "User", summary.userLabel)
-        StatusRow(theme, "Network", summary.networkLabel)
-        StatusRow(theme, "Storage used", summary.diskLabel)
+        StatusRow(theme, "Usuario", summary.userLabel)
+        StatusRow(theme, "Red", summary.networkLabel)
+        StatusRow(theme, "Espacio usado", summary.diskLabel)
         StatusRow(theme, "Session", summary.sessionLabel)
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
@@ -83,24 +83,24 @@ fun LinuxStatusPanel(
             PanelButton(theme, "Refresh", enabled = !backup.busy, onClick = onRefresh, modifier = Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            PanelButton(theme, "Clear session", enabled = !backup.busy, onClick = onClearBuffer, modifier = Modifier.weight(1f))
+            PanelButton(theme, "Cerrar sesión", enabled = !backup.busy, onClick = onClearBuffer, modifier = Modifier.weight(1f))
             if (sessionRunning) {
-                PanelButton(theme, "Restart", enabled = !backup.busy, onClick = onRestartSession, modifier = Modifier.weight(1f))
+                PanelButton(theme, "Reiniciar", enabled = !backup.busy, onClick = onRestartSession, modifier = Modifier.weight(1f))
             }
         }
 
         Spacer(Modifier.height(6.dp))
         TermLabel("Backups", theme, color = theme.prompt, size = 14, bold = true, modifier = Modifier.semantics { heading() })
         TermLabel(
-            "Single archive with launcher settings, home, and distro. Chosen file only; no storage permissions.",
+            "Un solo fichero con los ajustes del launcher, tu carpeta personal y la distribución. Solo el fichero que elijas; sin permisos de almacenamiento.",
             theme, color = theme.dim, size = 13,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            PanelButton(theme, "Export backup", enabled = !backup.busy, onClick = onExportBackup, modifier = Modifier.weight(1f))
-            PanelButton(theme, "Import backup", enabled = !backup.busy, onClick = onImportBackup, modifier = Modifier.weight(1f))
+            PanelButton(theme, "Exportar copia", enabled = !backup.busy, onClick = onExportBackup, modifier = Modifier.weight(1f))
+            PanelButton(theme, "Importar copia", enabled = !backup.busy, onClick = onImportBackup, modifier = Modifier.weight(1f))
         }
         if (backup.busy) {
-            TermLabel("Working on backup archive…", theme, color = theme.prompt, size = 13,
+            TermLabel("Preparando la copia…", theme, color = theme.prompt, size = 13,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
         backup.message?.let { msg ->
@@ -126,7 +126,7 @@ fun DistroSelectorScreen(
     onBack: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
-        PanelHeader(theme, "Linux distributions", onBack)
+        PanelHeader(theme, "Distribuciones de Linux", onBack)
         Spacer(Modifier.height(6.dp))
         TermLabel(
             "La imagen incluida se verifica antes de instalar. Cambiar de sistema cierra la sesión actual.",
@@ -139,14 +139,14 @@ fun DistroSelectorScreen(
         }
         Spacer(Modifier.height(10.dp))
         if (items.isEmpty()) {
-            TermLabel("No distributions available.", theme, color = theme.dim, size = 14)
+            TermLabel("No hay distribuciones disponibles.", theme, color = theme.dim, size = 14)
         }
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(items, key = { it.id }) { item ->
                 val stateLabel = when {
                     item.active -> "Active"
-                    item.installed -> "Installed"
-                    else -> "Available"
+                    item.installed -> "Instalado"
+                    else -> "Disponible"
                 }
                 val detail = listOfNotNull(item.id, item.sizeLabel.takeIf { it.isNotEmpty() }).joinToString(" · ")
                 Row(
@@ -271,7 +271,7 @@ private fun ConfirmButton(label: String, color: androidx.compose.ui.graphics.Col
 private fun PanelHeader(theme: TerminalTheme, title: String, onBack: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         TermLabel(title, theme, color = theme.prompt, size = 18, bold = true, modifier = Modifier.weight(1f).semantics { heading() })
-        PanelButton(theme, "Back", enabled = true, onClick = onBack)
+        PanelButton(theme, "Atrás", enabled = true, onClick = onBack)
     }
 }
 

@@ -139,10 +139,29 @@ Start with `help`, `help gestos`, `help linux` or `man fav`. Try `apps cam` to f
 | Productivity | `notes` `todo` `timer` `stopwatch` `cal` `date` `calc` `clip` `qr` |
 | Text | `echo` `base64` `rev` `seq` `uuidgen` `rand` `coin` `dice` |
 | Shell | `set` `config` `theme` `font` `username` `hostname` `whoami` `alias` `unalias` `export` `unset` `env` `history` `palette` `clear` `type` `which` `linux` `tab` |
+| Servers | `servidores` `ordenes` `red` |
 | Fun | `cowsay` `figlet` `fortune` `sl` `cmatrix` `pipes` `cbonsai` `tty-clock` |
 | Help | `help` `man` `licenses` `crashlog` |
 
 **Context matters.** At the launcher, `home`, `exit` and `android` open the home chooser. In Debian, `exit` leaves the current shell. Use `sudo -i` for administrator tasks inside PRoot. This grants no Android privileges. Tab completes commands and files in Bash. Press twice to list options. `set linux idle 10` sets the Linux terminal timeout in minutes, from 1 to 30.
+
+### Servers and network
+
+Type `srv` to open the panel (Full edition). Save a server with a name and an address such as `admin@192.168.1.10`. The panel shows which servers answer. Every action opens in its own tab.
+
+| Command | Result |
+|---|---|
+| `srv web` | Open SSH to the server saved as `web` |
+| `srv web resumen` | System, memory, disk, failed services and pending updates |
+| `srv web registros` | Follow the logs |
+| `srv web archivos` | Copy files with `sftp` |
+| `srv web clave` | Create your key if needed and install it on the server |
+| `srv web ejecutar df -h` | Run one command and show its output |
+| `ordenes` | Open your favorite commands, for the phone or for a saved server |
+| `red example.com` | Check name, ping, web and certificate at once |
+| `red dns`, `red puertos`, `red cert`, `red web`, `red subred` | DNS, ports, certificates, HTTP and subnets |
+
+Saved names also work inside Debian with `ssh web`, `scp` or `git`. The app never stores passwords, and private keys stay in `~/.ssh` in Debian. Only check ports on machines you own or have permission to test. The terminal messages are in Spanish.
 
 ### Tools in one panel
 

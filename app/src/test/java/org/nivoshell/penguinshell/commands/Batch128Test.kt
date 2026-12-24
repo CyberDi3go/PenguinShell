@@ -18,7 +18,7 @@ class Batch128Test {
     @Test fun dateFormat() {
         assertEquals("2026-03-05", DateCommand.format(z, "%Y-%m-%d"))
         assertEquals("2026-03-05 14:07:09", DateCommand.format(z, "%F %T"))
-        assertEquals("5 Thursday March", DateCommand.format(z, "%e %A %B"))
+        assertEquals("5 jueves marzo", DateCommand.format(z, "%e %A %B"))
         assertEquals("064 4 10", DateCommand.format(z, "%j %u %V"))
         assertEquals("02 PM", DateCommand.format(z, "%I %p"))
         assertEquals(z.toEpochSecond().toString(), DateCommand.format(z, "%s"))
@@ -39,12 +39,12 @@ class Batch128Test {
     }
 
     @Test fun timerStatus() {
-        assertEquals("No timer running.", TimerCommand.status(0, "", 1000))
-        assertEquals("Timer done: x", TimerCommand.status(5000, "x", 6000))
-        assertEquals("Timer done.", TimerCommand.status(5000, "", 5000))
-        assertEquals("No timer running.", TimerCommand.status(5000, "x", 5000 + 86_400_000))
-        assertEquals("1:05 left (tea)", TimerCommand.status(66_000, "tea", 1000))
-        assertEquals("1:00:00 left", TimerCommand.status(3_600_000, "", 0))
+        assertEquals("No hay ninguna cuenta atrás.", TimerCommand.status(0, "", 1000))
+        assertEquals("Cuenta atrás terminada: x", TimerCommand.status(5000, "x", 6000))
+        assertEquals("Cuenta atrás terminada.", TimerCommand.status(5000, "", 5000))
+        assertEquals("No hay ninguna cuenta atrás.", TimerCommand.status(5000, "x", 5000 + 86_400_000))
+        assertEquals("Faltan 1:05 (tea)", TimerCommand.status(66_000, "tea", 1000))
+        assertEquals("Faltan 1:00:00", TimerCommand.status(3_600_000, "", 0))
         assertEquals("timer 5m 'pasta al dente'", TimerCommand.retryLine(listOf("5m", "pasta al dente")))
     }
 

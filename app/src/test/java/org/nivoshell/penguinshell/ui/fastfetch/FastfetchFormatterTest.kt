@@ -91,7 +91,7 @@ class FastfetchFormatterTest {
         assertEquals("80 % (charging)", wide["Battery"])
         assertEquals("1440x3088", wide["Resolution"])
         assertEquals("Penguin Shell 1.2.12", wide["Terminal"])
-        assertEquals("100.0 GiB / 256.0 GiB (39 %)", wide["Disk (/data)"])
+        assertEquals("100.0 GiB / 256.0 GiB (39 %)", wide["Disco (/data)"])
         val small = FastfetchFormatter.compactRows(info).toMap()
         assertEquals("100/256GiB", small["Disk"])
         val out = FastfetchFormatter.render(info, null, columns = 200)

@@ -70,8 +70,8 @@ class R6CoreTest {
     @Test fun sinLinuxInstaladoOPlay() {
         val ni = d("apt update", ctx(LineRouter.Linux.NOT_INSTALLED))
         assertEquals(Target.NO_LINUX, ni.target)
-        assertEquals("Linux is not installed. Type 'linux install debian'.", ni.message)
-        assertEquals("Linux is not available in this version.", d("!ls", ctx(LineRouter.Linux.UNAVAILABLE)).message)
+        assertEquals("Linux no está instalado. Escribe 'linux install debian'.", ni.message)
+        assertEquals("Linux no está disponible en esta versión.", d("!ls", ctx(LineRouter.Linux.UNAVAILABLE)).message)
         assertEquals(Target.APP, d("Maps", ctx(LineRouter.Linux.NOT_INSTALLED)).target)
         assertEquals(Target.LAUNCHER, d("help", ctx(LineRouter.Linux.UNAVAILABLE)).target)
     }

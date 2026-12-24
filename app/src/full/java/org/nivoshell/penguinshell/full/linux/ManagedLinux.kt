@@ -89,7 +89,7 @@ class ManagedLinux(private val linuxDir: File) {
         if (extrasInstalled(rootfs)) { runCatching { prefs.offer = LinuxPrefs.Offer.DONE }; return false }
         offerShown = true
         offerPending.value = true
-        events.tryEmit(LinuxEvent.ExtrasOffer(ShellScripts.EXTRAS, "Install ${ShellScripts.EXTRAS.joinToString(", ")}?"))
+        events.tryEmit(LinuxEvent.ExtrasOffer(ShellScripts.EXTRAS, "¿Instalar ${ShellScripts.EXTRAS.joinToString(", ")}?"))
         return true
     }
 
@@ -134,11 +134,11 @@ class ManagedLinux(private val linuxDir: File) {
     companion object {
         const val TICK_MS = 500L
 
-        const val QUEUED_TEXT = "Optional packages will be installed the next time Linux starts (after 'exit' or the idle stop)."
-        const val RUNNING_TEXT = "Installing optional packages (bash-completion, procps, libterm-readline-gnu-perl)…"
-        const val DONE_TEXT = "Optional packages installed."
-        fun failText(code: Int) = "Optional packages could not be installed (apt exit code $code; network?). " +
-            "They will be offered again. Type 'linux log' for details."
+        const val QUEUED_TEXT = "Los paquetes opcionales se instalarán la próxima vez que arranque Linux (tras 'exit' o al pararse por inactividad)."
+        const val RUNNING_TEXT = "Instalando paquetes opcionales (bash-completion, procps, libterm-readline-gnu-perl)…"
+        const val DONE_TEXT = "Paquetes opcionales instalados."
+        fun failText(code: Int) = "No se han podido instalar los paquetes opcionales (apt terminó con el código $code; ¿hay conexión?). " +
+            "Se volverán a ofrecer. Escribe 'linux log' para ver los detalles."
 
  /** los tres en dpkg con `install ok installed` (sin proot, sin seguir enlaces). */
         fun extrasInstalled(rootfs: File): Boolean = DpkgStatus.allInstalled(rootfs, ShellScripts.EXTRAS)

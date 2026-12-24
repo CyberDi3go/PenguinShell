@@ -7,8 +7,8 @@ package org.nivoshell.penguinshell.core
 
 /**
  * orden desconocida (paso 5 del reparto), con Linux parado o arrancado: el
- * mismo texto que la bash del rootfs (`bash: grok: command not found`, comprobado con Debian
- * bash 5.2), código 127, y «Did you mean» atenuado en una segunda línea. No abre apps por
+ * texto de bash en español (`bash: grok: orden no encontrada`), código 127, y
+ * «¿Querías decir…?» atenuado en una segunda línea. No abre apps por
  * parecido ni ejecuta nada. El nombre se sanea: sin ESC, controles C0/C1 ni marcas de dirección.
  */
 object NotFound {
@@ -27,12 +27,12 @@ object NotFound {
         return sb.toString()
     }
 
-    fun line(name: String): String = "bash: ${sanitize(name)}: command not found"
+    fun line(name: String): String = "bash: ${sanitize(name)}: orden no encontrada"
 
     fun result(name: String, didYouMean: String? = null): CommandResult = CommandResult(
         listOfNotNull(
             OutputLine(line(name), OutputLine.Kind.STDERR),
-            didYouMean?.let { OutputLine("Did you mean '${sanitize(it)}'?", OutputLine.Kind.INFO) },
+            didYouMean?.let { OutputLine("¿Querías decir '${sanitize(it)}'?", OutputLine.Kind.INFO) },
         ),
         exitCode = CODE,
     )

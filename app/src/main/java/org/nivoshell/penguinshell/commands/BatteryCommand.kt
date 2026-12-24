@@ -11,7 +11,7 @@ import org.nivoshell.penguinshell.core.CommandResult
 
 class BatteryCommand : Command {
     override val name = "battery"
-    override val summary = "Show battery status"
+    override val summary = "Muestra el estado de la batería"
     override val usage = "battery"
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult =

@@ -74,7 +74,7 @@ object Notifier {
             if (!canPost(app)) return
             val nm = app.getSystemService(NotificationManager::class.java) ?: return
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL, "Terminal notifications", NotificationManager.IMPORTANCE_DEFAULT),
+                NotificationChannel(CHANNEL, "Avisos de la terminal", NotificationManager.IMPORTANCE_DEFAULT),
             )
             val open = try { app.packageManager.getLaunchIntentForPackage(app.packageName) } catch (_: Exception) { null }
             val pi = open?.let {

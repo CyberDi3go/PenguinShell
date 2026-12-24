@@ -11,14 +11,14 @@ import org.nivoshell.penguinshell.core.CommandResult
 
 class HostnameCommand : Command {
     override val name = "hostname"
-    override val summary = "Show or change the prompt hostname"
-    override val usage = "hostname [name]"
+    override val summary = "Muestra o cambia el nombre de equipo del prompt"
+    override val usage = "hostname [nombre]"
     override val manual = """
-        |hostname — prompt hostname
+        |hostname — nombre de equipo del prompt
         |
-        |No arguments: print the current hostname.
-        |With a name: change and save it (same as 'set host <name>').
-        |Only affects the terminal prompt, not Android's actual system hostname.
+        |Sin nada detrás: muestra el nombre actual.
+        |Con un nombre: lo cambia y lo guarda (igual que 'set host <nombre>').
+        |Solo cambia el prompt de la terminal, no el nombre de Android.
     """.trimMargin()
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {

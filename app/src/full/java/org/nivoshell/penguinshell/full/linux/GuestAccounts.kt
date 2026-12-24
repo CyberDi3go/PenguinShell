@@ -25,13 +25,13 @@ object GuestAccounts {
  * entrada de shadow con [hash]. Bloquea root ('!'). Si el uid 1000 es de otro usuario, lanza [SetupException].
  */
     fun create(rootfs: File, name: String, hash: String, adminGroup: String = "sudo", lastChangeDays: Long = System.currentTimeMillis() / 86_400_000L) {
-        if (!LinuxUser.isValid(name)) throw SetupException("invalid user name '$name'")
+        if (!LinuxUser.isValid(name)) throw SetupException("nombre de usuario no válido: '$name'")
         require(hash.startsWith("$6$") && ':' !in hash && '\n' !in hash)
         val etc = File(rootfs, "etc")
-        if (!etc.isDirectory || Files.isSymbolicLink(etc.toPath())) throw SetupException("no /etc in the rootfs")
+        if (!etc.isDirectory || Files.isSymbolicLink(etc.toPath())) throw SetupException("falta /etc en el sistema")
         clearLocks(etc)
         val passwd = readLines(File(etc, "passwd"))
-        if (passwd.isEmpty()) throw SetupException("/etc/passwd is missing or empty")
+        if (passwd.isEmpty()) throw SetupException("/etc/passwd falta o está vacío")
         val group = readLines(File(etc, "group"))
         val shadow = readLines(File(etc, "shadow"))
         val gshadowFile = File(etc, "gshadow")
@@ -40,11 +40,11 @@ object GuestAccounts {
         val byUid = passwd.firstOrNull { it.split(':').getOrNull(2) == LinuxUser.UID.toString() }?.substringBefore(':')
         val existing = passwd.firstOrNull { it.substringBefore(':') == name }
         if (existing != null && existing.split(':').getOrNull(2) != LinuxUser.UID.toString()) {
-            throw SetupException("user '$name' already exists with another uid")
+            throw SetupException("el usuario '$name' ya existe con otro uid")
         }
         var rename: String? = null
         if (byUid != null && byUid != name) {
-            throw SetupException("uid 1000 already belongs to '$byUid'")
+            throw SetupException("el uid 1000 ya es de '$byUid'")
         }
         val home = "/home/$name"
         val pwLine = "$name:x:1000:1000::$home:/bin/bash"
@@ -90,7 +90,7 @@ object GuestAccounts {
                 }
             }
         }
-        if (!homeDir.isDirectory) throw SetupException("cannot create $home")
+        if (!homeDir.isDirectory) throw SetupException("no se puede crear $home")
         perms(homeDir, "rwx------")
 
         writeAtomic(File(etc, "group"), newGroup, "rw-r--r--")
@@ -144,7 +144,7 @@ object GuestAccounts {
             Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
         } catch (e: Exception) {
             runCatching { Files.deleteIfExists(tmp.toPath()) }
-            throw SetupException("cannot write /etc/${target.name}: ${e.javaClass.simpleName}")
+            throw SetupException("no se puede escribir /etc/${target.name}: ${e.javaClass.simpleName}")
         }
     }
 }

@@ -71,10 +71,10 @@ class BackupEngine(
     // =================================================================== exportar
 
     fun export(out: OutputStream, launcherSettings: ByteArray, distro: String = store.active): ExportStats {
-        if (launcherSettings.size > limits.settingsBytes) throw Violation("launcher settings too large")
-        if (distro !in BackupRules.ALLOWED_DISTROS) throw Violation("unsupported distro '$distro'")
+        if (launcherSettings.size > limits.settingsBytes) throw Violation("los ajustes del launcher ocupan demasiado")
+        if (distro !in BackupRules.ALLOWED_DISTROS) throw Violation("distribución no compatible: '$distro'")
         val root = store.rootfs(distro).toPath()
-        if (!store.isInstalled(distro)) throw Violation("Linux is not installed")
+        if (!store.isInstalled(distro)) throw Violation("Linux no está instalado")
         checkCopyActive()
         // Some document providers are pipe based. Batch the header and small writes,
         // and only flush once a complete gzip stream has been produced.
@@ -116,7 +116,7 @@ class BackupEngine(
         val user = LinuxUser.read(distroDir) ?: LinuxUser.readSetup(distroDir)
         val manifest = BackupRules.Manifest(BackupRules.FORMAT, distro, user)
         val manifestBytes = BackupRules.formatManifest(manifest).toByteArray()
-        if (manifestBytes.size > limits.manifestBytes) throw Violation("manifest too large")
+        if (manifestBytes.size > limits.manifestBytes) throw Violation("el índice de la copia es demasiado grande")
         w.bytes(BackupRules.MANIFEST, manifestBytes, 384, now)
         w.dir(BackupRules.LAUNCHER_DIR + "/", 448, now)
         w.bytes(BackupRules.SETTINGS, launcherSettings, 384, now)
@@ -136,7 +136,7 @@ class BackupEngine(
                 val paths = ArrayList<Path>()
                 for (path in stream) {
                     checkCopyActive()
-                    if (paths.size >= limits.entries) throw Violation("too many files for a backup")
+                    if (paths.size >= limits.entries) throw Violation("demasiados ficheros para una copia")
                     paths.add(path)
                 }
                 paths.sort()
@@ -146,7 +146,7 @@ class BackupEngine(
                 checkCopyActive()
                 val part = child.fileName.toString()
                 // Nunca convertir dos nombres distintos en la misma ruta al pasar a UTF-8.
-                if (child.fileSystem.getPath(part) != child.fileName) throw Violation("invalid file name")
+                if (child.fileSystem.getPath(part) != child.fileName) throw Violation("nombre de fichero no válido")
                 val childRel = if (rel.isEmpty()) part else "$rel/$part"
                 if (BackupRules.excludedFromExport(childRel)) continue
                 val a = attributes(child)
@@ -177,7 +177,7 @@ class BackupEngine(
         // El importador rechaza los ciclos. No entregar una copia que no podrá restaurar.
         for ((path, target) in links) {
             checkCopyActive()
-            if (BackupRules.symlinkEscapes(path, target, links, limits)) throw Violation("invalid symlink in backup")
+            if (BackupRules.symlinkEscapes(path, target, links, limits)) throw Violation("enlace no válido en la copia")
         }
         w.finish()
         return ExportStats(files, dirs, links.size, skipped)
@@ -192,7 +192,7 @@ class BackupEngine(
         val current = store.dir(store.active)
         if (!Files.notExists(current.toPath().resolve(PREVIOUS), LinkOption.NOFOLLOW_LINKS) ||
             current.listFiles()?.any { it.name.startsWith(OLD_PREFIX) } == true) {
-            throw IOException("Unfinished Linux recovery")
+            throw IOException("Hay una recuperación de Linux sin terminar")
         }
         val tmp = Files.createTempDirectory(linuxDir.toPath(), ".import-")
         try {
@@ -231,13 +231,13 @@ class BackupEngine(
         Files.createDirectory(previous) // nunca reutilizar una recuperación pendiente
         try {
             if (!Files.notExists(cur, LinkOption.NOFOLLOW_LINKS)) {
-                if (!Files.isDirectory(cur, LinkOption.NOFOLLOW_LINKS)) throw IOException("invalid rootfs")
+                if (!Files.isDirectory(cur, LinkOption.NOFOLLOW_LINKS)) throw IOException("sistema de ficheros no válido")
                 Files.move(cur, previous.resolve(BackupRules.ROOTFS), StandardCopyOption.ATOMIC_MOVE)
             }
             for (file in markers(dir)) {
                 val path = file.toPath()
                 if (Files.notExists(path, LinkOption.NOFOLLOW_LINKS)) continue
-                if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) throw IOException("invalid installation marker")
+                if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) throw IOException("marca de instalación no válida")
                 Files.move(path, previous.resolve(file.name), StandardCopyOption.ATOMIC_MOVE)
             }
             // Desde aquí, cualquier marca en dir pertenece a la nueva instalación.
@@ -334,7 +334,7 @@ class BackupEngine(
 
         /** No completion padding or silent truncation if the file changes during export. */
         fun file(name: String, path: Path, size: Long, mode: Int, mtime: Long) {
-            if (size > limits.entryBytes) throw Violation("file too large for a backup: $name")
+            if (size > limits.entryBytes) throw Violation("fichero demasiado grande para una copia: $name")
             header(name, '0', size, mode, mtime, "")
             var left = size
             // Match the ZIP reader on Android. Never follow a final symlink and
@@ -358,29 +358,29 @@ class BackupEngine(
         }
 
         fun finish() {
-            if (total > limits.totalBytes) throw Violation("Linux is too large for a backup")
+            if (total > limits.totalBytes) throw Violation("Linux ocupa demasiado para una copia")
             out.write(endBlocks)
         }
 
         // Import counts physical tar records, including PAX entries, padding and both end blocks.
         private fun countRecord(size: Long) {
-            if (++entries > limits.entries) throw Violation("too many files for a backup")
+            if (++entries > limits.entries) throw Violation("demasiados ficheros para una copia")
             total += BLOCK + TarExtractor.padded(size)
-            if (total > limits.totalBytes) throw Violation("Linux is too large for a backup")
+            if (total > limits.totalBytes) throw Violation("Linux ocupa demasiado para una copia")
         }
 
         private fun header(name: String, type: Char, size: Long, mode: Int, mtime: Long, link: String) {
             val nb = name.toByteArray(Charsets.UTF_8)
             val lb = link.toByteArray(Charsets.UTF_8)
-            if (nb.size > limits.pathBytes || lb.size > limits.pathBytes) throw Violation("path too long for a backup: $name")
-            if (size < 0 || size > limits.entryBytes) throw Violation("file too large for a backup")
+            if (nb.size > limits.pathBytes || lb.size > limits.pathBytes) throw Violation("ruta demasiado larga para una copia: $name")
+            if (size < 0 || size > limits.entryBytes) throw Violation("fichero demasiado grande para una copia")
             countRecord(size)
             if (nb.size > 100 || lb.size > 100) {
                 val sb = StringBuilder()
                 if (nb.size > 100) sb.append(paxRecord("path", name))
                 if (lb.size > 100) sb.append(paxRecord("linkpath", link))
                 val pax = sb.toString().toByteArray(Charsets.UTF_8)
-                if (pax.size > limits.metaBytes) throw Violation("header too large for a backup")
+                if (pax.size > limits.metaBytes) throw Violation("cabecera demasiado grande para una copia")
                 countRecord(pax.size.toLong())
                 out.write(block("././@PaxHeader".toByteArray(), 'x', pax.size.toLong(), 420, mtime, ByteArray(0)))
                 out.write(pax); pad(pax.size.toLong())
@@ -424,7 +424,7 @@ class BackupEngine(
 
             private fun octal(h: ByteArray, off: Int, len: Int, v: Long) {
                 val s = java.lang.Long.toOctalString(v).padStart(len - 1, '0')
-                require(s.length <= len - 1) { "tar field overflow" }
+                require(s.length <= len - 1) { "un campo del tar no cabe" }
                 s.toByteArray().copyInto(h, off); h[off + len - 1] = 0
             }
         }
@@ -450,17 +450,17 @@ class BackupEngine(
             var pax: Map<String, String> = emptyMap()
             while (true) {
                 checkCopyActive()
-                if (!TarExtractor.readFully(input, h)) throw Violation("truncated backup")
+                if (!TarExtractor.readFully(input, h)) throw Violation("copia incompleta")
                 if (h.all { it == 0.toByte() }) { ended = true; return null }
-                if (!TarExtractor.checksumOk(h)) throw Violation("corrupt backup (bad header)")
-                if (++entries > limits.entries) throw Violation("too many entries in backup")
+                if (!TarExtractor.checksumOk(h)) throw Violation("copia dañada (cabecera incorrecta)")
+                if (++entries > limits.entries) throw Violation("demasiadas entradas en la copia")
                 val type = h[156].toInt().toChar()
                 val rawSize = TarExtractor.parseOctal(h, 124, 12)
                 when (type) {
                     'x', 'L', 'K' -> {
-                        if (rawSize < 0 || rawSize > limits.metaBytes) throw Violation("corrupt backup (header too large)")
+                        if (rawSize < 0 || rawSize > limits.metaBytes) throw Violation("copia dañada (cabecera demasiado grande)")
                         val b = ByteArray(rawSize.toInt())
-                        if (!TarExtractor.readFully(input, b) && b.isNotEmpty()) throw Violation("truncated backup")
+                        if (!TarExtractor.readFully(input, b) && b.isNotEmpty()) throw Violation("copia incompleta")
                         discard(TarExtractor.padded(rawSize) - rawSize)
                         val text = String(b, Charsets.UTF_8)
                         when (type) {
@@ -471,12 +471,12 @@ class BackupEngine(
                         continue
                     }
                     'g' -> {
-                        if (rawSize < 0 || rawSize > limits.metaBytes) throw Violation("corrupt backup (header too large)")
+                        if (rawSize < 0 || rawSize > limits.metaBytes) throw Violation("copia dañada (cabecera demasiado grande)")
                         discard(TarExtractor.padded(rawSize)); continue
                     }
                 }
-                val size = pax["size"]?.let { it.toLongOrNull() ?: throw Violation("corrupt backup (bad size)") } ?: rawSize
-                if (size < 0 || size > limits.entryBytes) throw Violation("file too large in backup")
+                val size = pax["size"]?.let { it.toLongOrNull() ?: throw Violation("copia dañada (tamaño incorrecto)") } ?: rawSize
+                if (size < 0 || size > limits.entryBytes) throw Violation("fichero demasiado grande en la copia")
                 val name = pax["path"] ?: longName ?: ustarName(h)
                 val link = pax["linkpath"] ?: longLink ?: TarExtractor.cString(h, 157, 100)
                 val uid = pax["uid"]?.let { it.toLongOrNull() ?: -1L } ?: TarExtractor.parseOctal(h, 108, 8)
@@ -490,7 +490,7 @@ class BackupEngine(
         fun readBytes(size: Long): ByteArray {
             require(size == left && size <= Int.MAX_VALUE)
             val b = ByteArray(size.toInt())
-            if (b.isNotEmpty() && !TarExtractor.readFully(input, b)) throw Violation("truncated backup")
+            if (b.isNotEmpty() && !TarExtractor.readFully(input, b)) throw Violation("copia incompleta")
             left = 0
             return b
         }
@@ -500,7 +500,7 @@ class BackupEngine(
             while (left > 0) {
                 checkCopyActive()
                 val n = input.read(buf, 0, minOf(buf.size.toLong(), left).toInt())
-                if (n <= 0) throw Violation("truncated backup")
+                if (n <= 0) throw Violation("copia incompleta")
                 out.write(buf, 0, n); left -= n
             }
         }
@@ -509,18 +509,18 @@ class BackupEngine(
 
         /** Fuerza la comprobación CRC de GZIP. Nuestras copias llevan dos bloques TAR de cierre. */
         fun drain(backup: Boolean = false) {
-            if (!ended) throw Violation("truncated backup")
+            if (!ended) throw Violation("copia incompleta")
             var trailing = 0L
             while (true) {
                 checkCopyActive()
                 when (val n = input.read(buf)) {
                     -1 -> {
-                        if (backup && (trailing < BLOCK || trailing % BLOCK != 0L)) throw Violation("truncated backup")
+                        if (backup && (trailing < BLOCK || trailing % BLOCK != 0L)) throw Violation("copia incompleta")
                         return
                     }
-                    0 -> throw Violation("truncated backup")
+                    0 -> throw Violation("copia incompleta")
                     else -> if (backup) {
-                        for (i in 0 until n) if (buf[i] != 0.toByte()) throw Violation("unexpected data after end of backup")
+                        for (i in 0 until n) if (buf[i] != 0.toByte()) throw Violation("hay datos inesperados tras el final de la copia")
                         trailing += n
                     }
                 }
@@ -532,7 +532,7 @@ class BackupEngine(
             while (r > 0) {
                 checkCopyActive()
                 val k = input.read(buf, 0, minOf(buf.size.toLong(), r).toInt())
-                if (k <= 0) throw Violation("truncated backup")
+                if (k <= 0) throw Violation("copia incompleta")
                 r -= k
             }
         }

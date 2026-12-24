@@ -285,7 +285,7 @@ object SystemMonitor {
             return BatteryMetrics(
                 percent = null,
                 charging = false,
-                status = "Unknown",
+                status = "Desconocida",
                 tempC = null,
                 voltageMv = null,
                 currentMa = currentMa,
@@ -470,17 +470,17 @@ object SystemMonitor {
     }
 
     internal fun mapBatteryStatus(statusCode: Int): Pair<String, Boolean> = when (statusCode) {
-        BatteryManager.BATTERY_STATUS_CHARGING -> "Charging" to true
-        BatteryManager.BATTERY_STATUS_FULL -> "Full" to true
-        BatteryManager.BATTERY_STATUS_DISCHARGING -> "Discharging" to false
-        BatteryManager.BATTERY_STATUS_NOT_CHARGING -> "Not charging" to false
-        else -> "Unknown" to false
+        BatteryManager.BATTERY_STATUS_CHARGING -> "Cargando" to true
+        BatteryManager.BATTERY_STATUS_FULL -> "Completa" to true
+        BatteryManager.BATTERY_STATUS_DISCHARGING -> "En uso" to false
+        BatteryManager.BATTERY_STATUS_NOT_CHARGING -> "Sin cargar" to false
+        else -> "Desconocida" to false
     }
 
     internal fun mapBatteryPlugged(pluggedCode: Int): String? = when (pluggedCode) {
         BatteryManager.BATTERY_PLUGGED_AC -> "AC"
         BatteryManager.BATTERY_PLUGGED_USB -> "USB"
-        BatteryManager.BATTERY_PLUGGED_WIRELESS -> "Wireless"
+        BatteryManager.BATTERY_PLUGGED_WIRELESS -> "Inalámbrica"
         8 -> "Dock" // BatteryManager.BATTERY_PLUGGED_DOCK (API 33+)
         0 -> "Battery"
         else -> null

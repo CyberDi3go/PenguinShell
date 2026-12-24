@@ -16,16 +16,16 @@ import org.nivoshell.penguinshell.core.LineRouter
 class HelpCommand : Command {
     override val name = "help"
     override val aliases = listOf("?")
-    override val summary = "List available commands"
-    override val usage = "help [command]"
+    override val summary = "Lista las órdenes disponibles"
+    override val usage = "help [orden]"
     override val manual = """
-        |help — command reference
+        |help — ayuda de las órdenes
         |
-        |No arguments: list all commands with a short summary.
-        |With a name: show usage and summary for that command.
-        |help gestures (or help gestos): list gestures and their equivalent commands.
-        |help start: first steps (the same hint shown on first launch).
-        |For the full manual, run: man <command>
+        |Sin nada detrás: lista todas las órdenes con un resumen corto.
+        |Con un nombre: enseña cómo se usa esa orden.
+        |help gestures (o help gestos): los gestos y sus órdenes equivalentes.
+        |help start: primeros pasos (lo mismo que sale la primera vez).
+        |Para el manual completo: man <orden>
     """.trimMargin()
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
@@ -42,15 +42,15 @@ class HelpCommand : Command {
         }
         if (args.isNotEmpty()) {
             val cmd = ctx.registry.find(args[0])
-                ?: return CommandResult.error("help: no such command '${args[0].take(40)}'")
-            val out = arrayListOf("Usage: ${cmd.usage}", cmd.summary)
-            CommandDocs.EXAMPLES[cmd.name]?.firstOrNull()?.let { out += "Example: ${it.first}" }
+                ?: return CommandResult.error("help: no existe la orden '${args[0].take(40)}'")
+            val out = arrayListOf("Uso: ${cmd.usage}", cmd.summary)
+            CommandDocs.EXAMPLES[cmd.name]?.firstOrNull()?.let { out += "Ejemplo: ${it.first}" }
             out += "Manual: man ${cmd.name}"
             return CommandResult.ok(*out.toTypedArray())
         }
         val lines = ArrayList<String>()
         val c = ctx.columns
-        lines += TextLayout.wrap("Commands. 'help <command>' usage · 'man <command>' manual · 'help start' first steps · 'help gestures' gestures · 'palette' menu · 'man pipe' filters. With Linux installed, commands that also exist in Linux run there; use <cmd>-android for the built-in (e.g. fastfetch-android).", c)
+        lines += TextLayout.wrap("Órdenes. 'help <orden>' cómo se usa · 'man <orden>' manual · 'help start' primeros pasos · 'help gestures' gestos · 'palette' menú · 'man pipe' filtros. Con Linux instalado, las órdenes que también existen en Linux se ejecutan allí; usa <orden>-android para la propia (por ejemplo, fastfetch-android).", c)
         lines += ""
         val nameW = ctx.registry.all().maxOfOrNull { it.name.length }?.coerceIn(6, 14) ?: 12
  // 1.2.14: agrupado por categorías; lo que no tenga categoría va al final («Other»).
@@ -65,7 +65,7 @@ class HelpCommand : Command {
         }
         if (lines.lastOrNull() == "") lines.removeAt(lines.size - 1)
         lines += ""
-        lines += TextLayout.wrap("Exit: exit | home | android, or 3-finger hold. Settings: settings.", c)
+        lines += TextLayout.wrap("Salir: exit | home | android, o tres dedos quietos. Ajustes: settings.", c)
         return CommandResult.ok(*lines.toTypedArray())
     }
 }

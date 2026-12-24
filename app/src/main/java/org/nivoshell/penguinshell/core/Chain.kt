@@ -33,7 +33,7 @@ object Chain {
         var i = 0
         fun close(next: Op, token: String): String? {
             val t = buf.toString().trim()
-            if (t.isEmpty()) return "syntax error near unexpected token '$token'"
+            if (t.isEmpty()) return "error de sintaxis cerca de '$token'"
             segs += Segment(op, t)
             buf.setLength(0)
             op = next
@@ -57,11 +57,11 @@ object Chain {
         val last = buf.toString().trim()
         if (last.isEmpty()) {
             // `a;` al final es válido en bash; `a &&` no.
-            if (op != Op.SEQ) return Result.Fail("syntax error: unexpected end of line")
+            if (op != Op.SEQ) return Result.Fail("error de sintaxis: la línea está sin terminar")
         } else {
             segs += Segment(op, last)
         }
-        if (segs.size > MAX_SEGMENTS) return Result.Fail("too many commands in one line (max $MAX_SEGMENTS)")
+        if (segs.size > MAX_SEGMENTS) return Result.Fail("demasiadas órdenes en una línea (máximo $MAX_SEGMENTS)")
         return Result.Many(segs)
     }
 

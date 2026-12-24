@@ -68,18 +68,18 @@ object LinuxUser {
 
     fun setupScript(family: RootfsSpec.Family): String {
         val pkgs = """if ! command -v sudo >/dev/null 2>&1 || [ ! -s /etc/ssl/certs/ca-certificates.crt ]; then
-  echo "Installing sudo and ca-certificates..."
-  DEBIAN_FRONTEND=noninteractive apt-get update -q || { echo "Network needed to install sudo."; exit 3; }
+  echo "Instalando sudo y ca-certificates..."
+  DEBIAN_FRONTEND=noninteractive apt-get update -q || { echo "Hace falta conexión para instalar sudo."; exit 3; }
   DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends sudo ca-certificates
 fi
 if [ ! -r /usr/share/bash-completion/bash_completion ] || ! command -v ps >/dev/null 2>&1 || ! ls /usr/lib/*/perl5/*/Term/ReadLine/Gnu.pm >/dev/null 2>&1; then
-  echo "Installing ${ShellScripts.EXTRAS.joinToString(", ")}..."
-  DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends ${ShellScripts.EXTRAS.joinToString(" ")} || echo "Optional packages could not be installed (see 'help linux' to install them later)."
+  echo "Instalando ${ShellScripts.EXTRAS.joinToString(", ")}..."
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends ${ShellScripts.EXTRAS.joinToString(" ")} || echo "No se han podido instalar los paquetes opcionales (mira 'help linux' para instalarlos más tarde)."
 fi
 """
         return """set -e
-case "${'$'}TL_USER" in ''|root|*[!a-z0-9_-]*) echo "bad user name"; exit 2;; esac
-${pkgs}echo "User ${'$'}TL_USER is ready (${family.adminGroup} enabled)."
+case "${'$'}TL_USER" in ''|root|*[!a-z0-9_-]*) echo "nombre de usuario no válido"; exit 2;; esac
+${pkgs}echo "El usuario ${'$'}TL_USER está listo (${family.adminGroup} activado)."
 """
     }
 

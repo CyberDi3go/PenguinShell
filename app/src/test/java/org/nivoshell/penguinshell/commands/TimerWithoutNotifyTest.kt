@@ -45,7 +45,7 @@ class TimerWithoutNotifyTest {
     }
 
     @Test fun laConfirmacionDiceSiHabraAviso() {
-        assertEquals("Timer set: 10m (tea).", TimerCommand.confirmation("10m", "tea", notified = true))
-        assertTrue(TimerCommand.confirmation("10m", "", notified = false).endsWith("run 'timer' to check it."))
+        assertEquals("Cuenta atrás: 10m (tea).", TimerCommand.confirmation("10m", "tea", notified = true))
+        assertTrue(TimerCommand.confirmation("10m", "", notified = false).endsWith("escribe 'timer' para mirarla."))
     }
 }

@@ -14,22 +14,22 @@ import org.nivoshell.penguinshell.system.AndroidController
 class OpenCommand : Command {
     override val name = "open"
     override val aliases = listOf("launch", "app")
-    override val summary = "Launch an app by name or package"
-    override val usage = "open <app|package>"
+    override val summary = "Abre una app por su nombre o paquete"
+    override val usage = "open <app|paquete>"
     override val manual = """
-        |open — launch an installed app
+        |open — abre una app instalada
         |
-        |Matches by display name or package name.
-        |If multiple apps match, lists them so you can narrow it down.
-        |Examples:
+        |Busca por el nombre visible o por el paquete.
+        |Si coinciden varias, las lista para que afines.
+        |Ejemplos:
         |  open Chrome
         |  open com.android.settings
         |
-        |List all apps: apps
+        |Ver todas las apps: apps
     """.trimMargin()
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
-        if (args.isEmpty()) return CommandResult.error("Usage: open <app|package>")
+        if (args.isEmpty()) return CommandResult.error("Uso: open <app|paquete>")
         val q = args.joinToString(" ")
         val r = if (q.contains('.')) {
             // Parece un package name; si falla, probar como etiqueta.
@@ -64,12 +64,12 @@ class OpenCommand : Command {
             apps: List<AppMatcher.App>,
             launch: (String) -> AndroidController.Result,
         ): AndroidController.Result = when (val m = AppMatcher.resolve(q, apps)) {
-            is AppMatcher.Match.None -> AndroidController.Result.Err("No app matches '$q'.")
+            is AppMatcher.Match.None -> AndroidController.Result.Err("Ninguna app coincide con '$q'.")
             is AppMatcher.Match.One -> launch(m.app.packageName)
             is AppMatcher.Match.Many -> {
                 val list = m.apps.take(20).joinToString("\n") { "  ${it.label}" }
-                val more = if (m.apps.size > 20) "\n  ... and ${m.apps.size - 20} more" else ""
-                AndroidController.Result.Err("Multiple apps match; type one:\n$list$more")
+                val more = if (m.apps.size > 20) "\n  ... y ${m.apps.size - 20} más" else ""
+                AndroidController.Result.Err("Coinciden varias apps; escribe una:\n$list$more")
             }
         }
     }

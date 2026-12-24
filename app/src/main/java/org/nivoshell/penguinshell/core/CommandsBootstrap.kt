@@ -176,6 +176,9 @@ object CommandsBootstrap {
         r.register(SlCommand())
         r.register(UuidgenCommand())
         r.register(Base64Command())
+        r.register(org.nivoshell.penguinshell.commands.ServersCommand())
+        r.register(org.nivoshell.penguinshell.commands.SnippetsCommand())
+        r.register(org.nivoshell.penguinshell.commands.NetCommand())
  // órdenes del flavor (full: `linux*`). Sin flavor que lo aporte, `linux` solo avisa.
         CommandExtensions.commands().forEach { r.register(it) }
         if (r.find(LinuxUnavailableCommand.NAME) == null) r.register(LinuxUnavailableCommand())

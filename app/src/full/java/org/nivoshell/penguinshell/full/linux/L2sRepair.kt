@@ -237,6 +237,6 @@ object L2sRepair {
 
  /** Aviso para el código 3 (base de dpkg sin copia válida). Nunca se borra nada solo. */
     const val NO_DB_MESSAGE =
-        "linux: the package database (/var/lib/dpkg/status) was damaged by an older version and has no valid backup.\n" +
-            "apt and dpkg will not work. Your files are still there: copy what you need, then type 'linux reinstall'."
+        "linux: una versión antigua dañó la base de datos de paquetes (/var/lib/dpkg/status) y no hay una copia válida.\n" +
+            "apt y dpkg no funcionarán. Tus ficheros siguen ahí: copia lo que necesites y escribe 'linux reinstall'."
 }

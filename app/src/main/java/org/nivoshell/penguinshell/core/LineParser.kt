@@ -31,9 +31,9 @@ object LineParser {
         isBuiltin: (String) -> Boolean,
         resolveAlias: (String) -> String?,
     ): Result {
-        if (line.length > MAX_LINE) return Result.Fail("line is too long")
+        if (line.length > MAX_LINE) return Result.Fail("la línea es demasiado larga")
         val tokenized = Tokenizer.parse(line)
-        if (tokenized.unclosedQuote) return Result.Fail("unclosed quotes")
+        if (tokenized.unclosedQuote) return Result.Fail("comillas sin cerrar")
         var tokens = tokenized.tokens
         if (tokens.isEmpty()) return Result.Empty
 
@@ -43,19 +43,19 @@ object LineParser {
             val head = tokens[0]
             if (isBuiltin(head)) break
             val body = resolveAlias(head) ?: break
-            if (!seen.add(head)) return Result.Fail("$head: alias loop")
-            if (body.isBlank()) return Result.Fail("$head: empty alias")
+            if (!seen.add(head)) return Result.Fail("$head: el alias se llama a sí mismo")
+            if (body.isBlank()) return Result.Fail("$head: alias vacío")
             val expanded = Tokenizer.parse(body)
-            if (expanded.unclosedQuote) return Result.Fail("$head: unclosed quotes in alias")
+            if (expanded.unclosedQuote) return Result.Fail("$head: comillas sin cerrar en el alias")
             tokens = withArgsOrNull(expanded.tokens, tokens.drop(1))
-                ?: return Result.Fail("$head: alias expansion is too long")
-            if (tokens.isEmpty()) return Result.Fail("$head: empty alias")
+                ?: return Result.Fail("$head: el alias ampliado es demasiado largo")
+            if (tokens.isEmpty()) return Result.Fail("$head: alias vacío")
             depth++
         }
         if (tokens.isEmpty()) return Result.Empty
         val head = tokens[0]
         if (depth >= MAX_ALIAS_DEPTH && !isBuiltin(head) && resolveAlias(head) != null) {
-            return Result.Fail("$head: alias chain is too long")
+            return Result.Fail("$head: la cadena de alias es demasiado larga")
         }
         return Result.Ok(head, tokens.drop(1))
     }

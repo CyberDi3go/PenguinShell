@@ -153,19 +153,19 @@ class BackupEngineTest {
     @Test fun rejectsDotDot() { expectRejected(base().file("rootfs/../../outside", "x")) }
     @Test fun rejectsEmptyName() { expectRejected(base().file("", "x")) }
  // ".." por encima de "/" se queda en "/" (semántica del kernel): solo se rechazan bucles y destinos vacíos o con NUL.
-    @Test fun rejectsSymlinkLoop() { assertTrue(expectRejected(base().symlink("rootfs/home/x", "y").symlink("rootfs/home/y", "x")).contains("symlink")) }
-    @Test fun rejectsAbsoluteSymlinkLoop() { assertTrue(expectRejected(base().symlink("rootfs/x", "/../x")).contains("symlink")) }
+    @Test fun rejectsSymlinkLoop() { assertTrue(expectRejected(base().symlink("rootfs/home/x", "y").symlink("rootfs/home/y", "x")).contains("enlace")) }
+    @Test fun rejectsAbsoluteSymlinkLoop() { assertTrue(expectRejected(base().symlink("rootfs/x", "/../x")).contains("enlace")) }
     @Test fun rejectsChainedSymlinkLoop() {
         expectRejected(base().dir("rootfs/d/").symlink("rootfs/d/a", "/d/b").symlink("rootfs/d/b", "a/.."))
     }
     @Test fun rejectsWritingThroughSymlink() { expectRejected(base().symlink("rootfs/l", "usr").file("rootfs/l/x", "x")) }
-    @Test fun rejectsHardlinkOutside() { assertTrue(expectRejected(base().hardlink("rootfs/h", "../outside")).contains("hardlink")) }
+    @Test fun rejectsHardlinkOutside() { assertTrue(expectRejected(base().hardlink("rootfs/h", "../outside")).contains("enlace duro")) }
     @Test fun rejectsHardlinkOutsideRootfs() { expectRejected(base().hardlink("rootfs/h", BackupRules.SETTINGS)) }
-    @Test fun rejectsHardlinkMissing() { assertTrue(expectRejected(base().hardlink("rootfs/h", "rootfs/nope")).contains("missing")) }
+    @Test fun rejectsHardlinkMissing() { assertTrue(expectRejected(base().hardlink("rootfs/h", "rootfs/nope")).contains("falta")) }
     @Test fun rejectsHardlinkViaSymlink() { expectRejected(base().symlink("rootfs/l", "/").hardlink("rootfs/h", "rootfs/l/usr/bin/bash")) }
-    @Test fun rejectsCharDevice() { assertTrue(expectRejected(base().raw("rootfs/dev/sda", '3', ByteArray(0))).contains("device")) }
-    @Test fun rejectsBlockDevice() { assertTrue(expectRejected(base().raw("rootfs/dev/sda", '4', ByteArray(0))).contains("device")) }
-    @Test fun rejectsFifo() { assertTrue(expectRejected(base().raw("rootfs/p", '6', ByteArray(0))).contains("FIFO")) }
+    @Test fun rejectsCharDevice() { assertTrue(expectRejected(base().raw("rootfs/dev/sda", '3', ByteArray(0))).contains("dispositivo")) }
+    @Test fun rejectsBlockDevice() { assertTrue(expectRejected(base().raw("rootfs/dev/sda", '4', ByteArray(0))).contains("dispositivo")) }
+    @Test fun rejectsFifo() { assertTrue(expectRejected(base().raw("rootfs/p", '6', ByteArray(0))).contains("tubería")) }
     @Test fun rejectsMissingManifest() { expectRejected(TarBuilder().file(BackupRules.SETTINGS, "x").file("rootfs/usr/bin/bash", "x")) }
     @Test fun rejectsUnsupportedVersion() { assertTrue(expectRejected(base("format=9\ndistro=debian\n")).contains("format")) }
     @Test fun rejectsUnknownDistro() { expectRejected(base("format=1\ndistro=kali\n")) }
@@ -179,16 +179,16 @@ class BackupEngineTest {
     }
 
     @Test fun limits() {
-        assertTrue(expectRejected(base().file("rootfs/a", "1").file("rootfs/b", "2"), BackupRules.Limits(entries = 6)).contains("too many"))
-        assertTrue(expectRejected(base().file("rootfs/big", "x".repeat(100)), BackupRules.Limits(entryBytes = 50)).contains("too large"))
-        assertTrue(expectRejected(base().file("rootfs/big", "x".repeat(20_000)), BackupRules.Limits(totalBytes = 16_000)).contains("too large"))
-        assertTrue(expectRejected(base(), BackupRules.Limits(settingsBytes = 2)).contains("settings"))
+        assertTrue(expectRejected(base().file("rootfs/a", "1").file("rootfs/b", "2"), BackupRules.Limits(entries = 6)).contains("demasiadas"))
+        assertTrue(expectRejected(base().file("rootfs/big", "x".repeat(100)), BackupRules.Limits(entryBytes = 50)).contains("demasiado grande"))
+        assertTrue(expectRejected(base().file("rootfs/big", "x".repeat(20_000)), BackupRules.Limits(totalBytes = 16_000)).contains("demasiado grande"))
+        assertTrue(expectRejected(base(), BackupRules.Limits(settingsBytes = 2)).contains("ajustes"))
         val zeros = String(CharArray(3 shl 20) { '0' })
-        assertTrue(expectRejected(base().file("rootfs/zeros", zeros), BackupRules.Limits(ratioAfterBytes = 1 shl 20, maxRatio = 10)).contains("ratio"))
+        assertTrue(expectRejected(base().file("rootfs/zeros", zeros), BackupRules.Limits(ratioAfterBytes = 1 shl 20, maxRatio = 10)).contains("sospechosa"))
  // Hardlinks repetidos a un fichero grande también cuentan para el total.
         var t = base().file("rootfs/big", "x".repeat(4000))
         for (i in 0 until 5) t = t.hardlink("rootfs/h$i", "rootfs/big")
-        assertTrue(expectRejected(t, BackupRules.Limits(totalBytes = 18_000)).contains("too large"))
+        assertTrue(expectRejected(t, BackupRules.Limits(totalBytes = 18_000)).contains("demasiado grande"))
     }
 
  // ------------------------------------------------------------------ usuario y cuentas del manifest
@@ -242,9 +242,9 @@ class BackupEngineTest {
 
     @Test fun manifestDistroAllowedAndMountable() {
  // solo Debian. Una copia de Ubuntu/Fedora antigua se rechaza sin tocar nada.
-        assertTrue(expectRejected(base("format=1\ndistro=arch\n")).contains("unsupported distro"))
-        assertTrue(expectRejected(base("format=1\ndistro=ubuntu\n")).contains("unsupported distro"))
-        assertTrue(expectRejected(base("format=1\ndistro=fedora\n")).contains("unsupported distro"))
+        assertTrue(expectRejected(base("format=1\ndistro=arch\n")).contains("distribución no compatible"))
+        assertTrue(expectRejected(base("format=1\ndistro=ubuntu\n")).contains("distribución no compatible"))
+        assertTrue(expectRejected(base("format=1\ndistro=fedora\n")).contains("distribución no compatible"))
         assertEquals(setOf("debian"), BackupEngine.DEFAULT_SUPPORTED)
     }
 

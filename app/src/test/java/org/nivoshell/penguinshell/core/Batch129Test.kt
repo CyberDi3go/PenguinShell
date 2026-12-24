@@ -58,12 +58,12 @@ class Batch129Test {
             builtin = { mapOf("ls" to "ls", "notifs" to "notif")[it] },
             alias = { if (it == "yt") "open youtube" else null },
             apps = { listOf(maps) })
-        assertEquals("ls is a built-in command", TypeCommand.describe("ls", k("ls")))
-        assertEquals("notifs is a built-in command (same as notif)", TypeCommand.describe("notifs", k("notifs")))
-        assertEquals("yt is aliased to 'open youtube'", TypeCommand.describe("yt", k("yt")))
-        assertEquals("maps opens the app Maps (com.google.android.apps.maps)", TypeCommand.describe("maps", k("maps")))
+        assertEquals("ls es una orden propia", TypeCommand.describe("ls", k("ls")))
+        assertEquals("notifs es una orden propia (igual que notif)", TypeCommand.describe("notifs", k("notifs")))
+        assertEquals("yt es un alias de 'open youtube'", TypeCommand.describe("yt", k("yt")))
+        assertEquals("maps abre la app Maps (com.google.android.apps.maps)", TypeCommand.describe("maps", k("maps")))
         assertNull(TypeCommand.describe("zz", k("zz")))
-        assertEquals("built-in", WhichCommand.short(k("ls")))
+        assertEquals("orden propia", WhichCommand.short(k("ls")))
         assertEquals("alias: open youtube", WhichCommand.short(k("yt")))
         assertEquals(maps.packageName, WhichCommand.short(k("maps")))
         assertNull(WhichCommand.short(k("zz")))

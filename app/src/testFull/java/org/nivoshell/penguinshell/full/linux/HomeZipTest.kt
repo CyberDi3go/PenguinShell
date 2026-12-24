@@ -83,7 +83,7 @@ class HomeZipTest {
             }
         }
         val result = runCatching { HomeZip.export(distro, "user", sink) }
-        assertEquals("folder changed", result.exceptionOrNull()?.message)
+        assertEquals("la carpeta ha cambiado", result.exceptionOrNull()?.message)
         val file = tmp.newFile("partial.zip").apply { writeBytes(sink.toByteArray()) }
         assertTrue(runCatching { ZipFile(file).use { it.size() } }.exceptionOrNull() is IOException)
     }

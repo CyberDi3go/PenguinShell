@@ -116,7 +116,7 @@ class R24Test {
     }
 
     @Test fun ordenDelLauncherNoDistingueMayusculasYGana() {
-        val withSettings = apps + App("Settings", "com.android.settings")
+        val withSettings = apps + App("Ajustes", "com.android.settings")
         assertEquals(LineRouter.Target.LAUNCHER, LineRouter.decide("settings", ctx(guest, withSettings)).target)
         assertEquals(LineRouter.Target.LAUNCHER, LineRouter.decide("Settings", ctx(guest, withSettings)).target)
     }

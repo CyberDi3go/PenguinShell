@@ -12,12 +12,12 @@ import org.nivoshell.penguinshell.system.AndroidController
 
 class ShareCommand : Command {
     override val name = "share"
-    override val summary = "Share text via the system share sheet"
-    override val usage = "share <text>"
+    override val summary = "Comparte un texto con el menú del sistema"
+    override val usage = "share <texto>"
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
         val text = args.joinToString(" ").trim()
-        if (text.isEmpty()) return CommandResult.error("Usage: share <text>")
+        if (text.isEmpty()) return CommandResult.error("Uso: share <texto>")
         return when (val r = ctx.android.shareText(text)) {
             is AndroidController.Result.Ok -> CommandResult.info(r.message)
             is AndroidController.Result.Err -> CommandResult.error(r.message)

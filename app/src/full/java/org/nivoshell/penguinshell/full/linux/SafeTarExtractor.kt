@@ -88,9 +88,9 @@ class SafeTarExtractor(
             override fun close() = Unit
         })
         val tarStream = Counting(if (gzip) GZIPInputStream(raw, 64 * 1024) else raw) { tarBytes ->
-            if (cancelled) throw IOException("cancelled")
-            if (tarBytes > limits.totalBytes) throw Violation(if (backup) "backup too large" else "archive too large")
-            if (gzip && tarBytes > limits.ratioAfterBytes && tarBytes > raw.count * limits.maxRatio) throw Violation("suspicious compression ratio")
+            if (cancelled) throw IOException("cancelado")
+            if (tarBytes > limits.totalBytes) throw Violation(if (backup) "la copia es demasiado grande" else "el archivo es demasiado grande")
+            if (gzip && tarBytes > limits.ratioAfterBytes && tarBytes > raw.count * limits.maxRatio) throw Violation("compresión sospechosa")
         }
         tarStream.use { readEntries(it, st, backup, layered) }
     }
@@ -102,38 +102,38 @@ class SafeTarExtractor(
         val r = BackupEngine.TarReader(tarStream, limits)
 
         while (true) {
-            if (cancelled) throw IOException("cancelled")
+            if (cancelled) throw IOException("cancelado")
             val e = r.next() ?: break
-            if (++st.entries > limits.entries) throw Violation("too many entries in archive")
+            if (++st.entries > limits.entries) throw Violation("demasiadas entradas en el archivo")
             if (backup && st.manifest == null) {
-                if (e.name != BackupRules.MANIFEST || !e.isRegular) throw Violation("not a PenguinShell backup (no manifest)")
-                if (e.size > limits.manifestBytes) throw Violation("manifest too large")
+                if (e.name != BackupRules.MANIFEST || !e.isRegular) throw Violation("no es una copia de PenguinShell (falta el índice)")
+                if (e.size > limits.manifestBytes) throw Violation("el índice de la copia es demasiado grande")
                 st.manifest = BackupRules.parseManifest(r.readBytes(e.size), supportedDistros)
                 continue
             }
             when (e.type) {
                 '3', '4', '6' -> {
-                    if (backup) throw Violation(if (e.type == '6') "FIFO in backup" else "device file in backup")
+                    if (backup) throw Violation(if (e.type == '6') "la copia contiene una tubería con nombre" else "la copia contiene un fichero de dispositivo")
                     st.skipped++; r.skipRest(); continue
                 }
                 '0', '\u0000', '7', '5', '2', '1' -> {}
-                else -> throw Violation("unsupported entry type in archive")
+                else -> throw Violation("tipo de entrada no compatible en el archivo")
             }
             if (!backup && e.type == '5' && e.name.split('/').all { it.isEmpty() || it == "." }) { r.skipRest(); continue } // «./»
-            val parts = BackupRules.entryParts(e.name, limits) ?: throw Violation("unsafe path in archive")
+            val parts = BackupRules.entryParts(e.name, limits) ?: throw Violation("ruta no segura en el archivo")
             val rel: String
             if (backup) {
                 val joined = parts.joinToString("/")
-                if (joined == BackupRules.MANIFEST) throw Violation("duplicate manifest")
+                if (joined == BackupRules.MANIFEST) throw Violation("el índice de la copia está repetido")
                 if (joined == BackupRules.LAUNCHER_DIR && e.type == '5') { r.skipRest(); continue }
                 if (joined == BackupRules.SETTINGS && e.isRegular) {
-                    if (st.settings != null) throw Violation("duplicate launcher settings")
-                    if (e.size > limits.settingsBytes) throw Violation("launcher settings too large")
+                    if (st.settings != null) throw Violation("los ajustes del launcher están repetidos")
+                    if (e.size > limits.settingsBytes) throw Violation("los ajustes del launcher ocupan demasiado")
                     st.settings = r.readBytes(e.size); continue
                 }
-                rel = BackupRules.rootfsRel(parts) ?: throw Violation("unexpected entry in backup")
+                rel = BackupRules.rootfsRel(parts) ?: throw Violation("entrada inesperada en la copia")
                 if (rel.isEmpty()) {
-                    if (e.type != '5') throw Violation("bad rootfs entry")
+                    if (e.type != '5') throw Violation("entrada incorrecta del sistema de ficheros")
                     st.dirModes.add(DirMode(newRoot, BackupRules.sanitizeMode(e.mode, false, e.uid), e.mtime)); r.skipRest(); continue
                 }
             } else {
@@ -141,15 +141,15 @@ class SafeTarExtractor(
             }
             if (layered && parts.last().startsWith(WH)) { whiteout(st, parts); r.skipRest(); continue }
             if (rel in links) {
-                if (!layered) throw Violation("duplicate symlink in archive")
+                if (!layered) throw Violation("enlace repetido en el archivo")
                 links.remove(rel) // una capa superior sustituye el enlace
             }
-            if (BackupRules.underSymlink(rel, links)) throw Violation("entry under a symlink in archive")
+            if (BackupRules.underSymlink(rel, links)) throw Violation("entrada dentro de un enlace en el archivo")
             if (backup && BackupRules.excludedFromExport(rel)) { r.skipRest(); continue } // se regenera abajo
             val target = newRoot.resolve(rel).normalize()
-            if (!target.startsWith(newRoot) || target == newRoot) throw Violation("unsafe path in archive")
+            if (!target.startsWith(newRoot) || target == newRoot) throw Violation("ruta no segura en el archivo")
             Files.createDirectories(target.parent)
-            if (!target.parent.toRealPath().startsWith(rootReal)) throw Violation("unsafe path in archive")
+            if (!target.parent.toRealPath().startsWith(rootReal)) throw Violation("ruta no segura en el archivo")
             if (layered) st.layer.add(rel)
 
             when (e.type) {
@@ -161,33 +161,33 @@ class SafeTarExtractor(
                     r.skipRest()
                 }
                 '2' -> {
-                    if (e.link.isEmpty() || e.link.contains('\u0000') || e.link.toByteArray().size > limits.pathBytes) throw Violation("bad symlink in archive")
+                    if (e.link.isEmpty() || e.link.contains('\u0000') || e.link.toByteArray().size > limits.pathBytes) throw Violation("enlace incorrecto en el archivo")
                     if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
-                        if (!layered) throw Violation("symlink over an existing entry in archive")
+                        if (!layered) throw Violation("un enlace pisa otra entrada del archivo")
                         removeRel(st, rel) // en disco aún no hay symlinks: el borrado no sale del rootfs
                     }
                     links[rel] = e.link
                     r.skipRest()
                 }
                 '1' -> {
-                    val lp = BackupRules.entryParts(e.link, limits) ?: throw Violation("hardlink outside the rootfs")
+                    val lp = BackupRules.entryParts(e.link, limits) ?: throw Violation("enlace duro fuera del sistema de ficheros")
                     val lrel = (if (backup) BackupRules.rootfsRel(lp) else lp.joinToString("/"))?.takeIf { it.isNotEmpty() }
-                        ?: throw Violation("hardlink outside the rootfs")
-                    if (lrel in links || BackupRules.underSymlink(lrel, links)) throw Violation("hardlink outside the rootfs")
+                        ?: throw Violation("enlace duro fuera del sistema de ficheros")
+                    if (lrel in links || BackupRules.underSymlink(lrel, links)) throw Violation("enlace duro fuera del sistema de ficheros")
                     val src = newRoot.resolve(lrel).normalize()
-                    if (!src.startsWith(newRoot) || src == target) throw Violation("bad hardlink in archive")
-                    if (!Files.isRegularFile(src, LinkOption.NOFOLLOW_LINKS)) throw Violation("hardlink target missing in archive")
+                    if (!src.startsWith(newRoot) || src == target) throw Violation("enlace duro incorrecto en el archivo")
+                    if (!Files.isRegularFile(src, LinkOption.NOFOLLOW_LINKS)) throw Violation("falta el destino de un enlace duro en el archivo")
                     st.written += Files.size(src)
-                    if (st.written > limits.totalBytes) throw Violation(if (backup) "backup too large" else "archive too large")
+                    if (st.written > limits.totalBytes) throw Violation(if (backup) "la copia es demasiado grande" else "el archivo es demasiado grande")
                     if (!backup) deleteRegular(target)
                     Files.copy(src, target, LinkOption.NOFOLLOW_LINKS)
                     setMode(target, modes.get(src) or 256)
                     r.skipRest()
                 }
                 else -> { // fichero regular
-                    if (e.size > limits.entryBytes) throw Violation("file too large in archive")
+                    if (e.size > limits.entryBytes) throw Violation("fichero demasiado grande en el archivo")
                     st.written += e.size
-                    if (st.written > limits.totalBytes) throw Violation(if (backup) "backup too large" else "archive too large")
+                    if (st.written > limits.totalBytes) throw Violation(if (backup) "la copia es demasiado grande" else "el archivo es demasiado grande")
                     // El temporal de una copia empieza vacío. CREATE_NEW detecta las entradas
                     // repetidas y evita comprobar y borrar cada fichero antes de escribirlo.
                     if (!backup) deleteRegular(target)
@@ -206,27 +206,27 @@ class SafeTarExtractor(
         val links = st.links
         val manifest = st.manifest
         if (backup) {
-            if (manifest == null) throw Violation("not a PenguinShell backup (no manifest)")
-            if (st.settings == null) throw Violation("backup without launcher settings")
+            if (manifest == null) throw Violation("no es una copia de PenguinShell (falta el índice)")
+            if (st.settings == null) throw Violation("la copia no lleva los ajustes del launcher")
         }
 
         // Antes de crear ningún symlink: sin enlaces en disco, estas comprobaciones no pueden salir del temporal.
         if (backup) for (ex in BackupRules.EXCLUDED) links.remove(ex)
         for ((rel, t) in links) {
             checkCopyActive()
-            if (BackupRules.symlinkEscapes(rel, t, links, limits)) throw Violation("symlink points outside the rootfs")
+            if (BackupRules.symlinkEscapes(rel, t, links, limits)) throw Violation("un enlace apunta fuera del sistema de ficheros")
         }
         val hasShell = listOf("usr/bin/bash", "bin/bash").any { rel ->
             rel !in links && !BackupRules.underSymlink(rel, links) && Files.isRegularFile(newRoot.resolve(rel), LinkOption.NOFOLLOW_LINKS)
         }
-        if (!hasShell) throw Violation("rootfs has no bash")
+        if (!hasShell) throw Violation("el sistema de ficheros no tiene bash")
         var setupUser: String? = null
         if (backup) {
             val passwd = lockAccounts(newRoot, links)
             val user = manifest!!.user
             if (user != null) {
                 when (BackupRules.uidOf(passwd, user)) {
-                    0L -> throw Violation("invalid Linux user in backup (uid 0)")
+                    0L -> throw Violation("el usuario de Linux de la copia no es válido (uid 0)")
                     null -> {} // no está en el /etc/passwd de la copia: se ignora y el alta usa el usuario del launcher
                     else -> setupUser = user.takeIf { LinuxUser.isValid(it) }
                 }
@@ -237,7 +237,7 @@ class SafeTarExtractor(
             checkCopyActive()
             val p = newRoot.resolve(rel)
             Files.createDirectories(p.parent)
-            if (!p.parent.toRealPath().startsWith(st.rootReal)) throw Violation("unsafe path in archive")
+            if (!p.parent.toRealPath().startsWith(st.rootReal)) throw Violation("ruta no segura en el archivo")
             Files.createSymbolicLink(p, Paths.get(t))
         }
         // Crear un enlace modifica la fecha de su carpeta. Reponerla solo al final.
@@ -253,11 +253,11 @@ class SafeTarExtractor(
     /** `.wh.<nombre>` o `.wh..wh..opq` (OCI image-spec, layer.md). Nunca toca nada fuera del rootfs. */
     private fun whiteout(st: State, parts: List<String>) {
         val dir = parts.dropLast(1).joinToString("/")
-        if (dir.isNotEmpty() && (dir in st.links || BackupRules.underSymlink(dir, st.links))) throw Violation("whiteout under a symlink in archive")
+        if (dir.isNotEmpty() && (dir in st.links || BackupRules.underSymlink(dir, st.links))) throw Violation("marca de borrado dentro de un enlace en el archivo")
         val name = parts.last()
         if (name == OPAQUE) { opaque(st, dir); return }
         val victim = name.removePrefix(WH)
-        if (victim.isEmpty() || victim == "." || victim == ".." || victim.startsWith(WH)) throw Violation("bad whiteout in archive")
+        if (victim.isEmpty() || victim == "." || victim == ".." || victim.startsWith(WH)) throw Violation("marca de borrado incorrecta en el archivo")
         val rel = if (dir.isEmpty()) victim else "$dir/$victim"
         if (rel !in st.layer) removeRel(st, rel)
     }
@@ -285,8 +285,8 @@ class SafeTarExtractor(
 
     private fun safe(st: State, rel: String): Path {
         val p = st.newRoot.resolve(rel).normalize()
-        if (!p.startsWith(st.newRoot) || p == st.newRoot) throw Violation("unsafe path in archive")
-        if (Files.exists(p.parent, LinkOption.NOFOLLOW_LINKS) && !p.parent.toRealPath().startsWith(st.rootReal)) throw Violation("unsafe path in archive")
+        if (!p.startsWith(st.newRoot) || p == st.newRoot) throw Violation("ruta no segura en el archivo")
+        if (Files.exists(p.parent, LinkOption.NOFOLLOW_LINKS) && !p.parent.toRealPath().startsWith(st.rootReal)) throw Violation("ruta no segura en el archivo")
         return p
     }
 
@@ -330,7 +330,7 @@ class SafeTarExtractor(
     }
 
     private fun deleteRegular(p: Path) {
-        if (Files.isDirectory(p, LinkOption.NOFOLLOW_LINKS)) throw Violation("file over a directory in archive")
+        if (Files.isDirectory(p, LinkOption.NOFOLLOW_LINKS)) throw Violation("un fichero pisa una carpeta en el archivo")
         Files.deleteIfExists(p)
     }
 }
@@ -340,7 +340,7 @@ internal class Counting(input: InputStream, private val check: ((Long) -> Unit)?
     var count = 0L
     override fun read(): Int = super.read().also { if (it >= 0) add(1) }
     override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also {
-        if (it == 0 && len > 0) throw IOException("archive read stalled")
+        if (it == 0 && len > 0) throw IOException("la lectura del archivo se ha quedado parada")
         if (it > 0) add(it.toLong())
     }
     override fun skip(n: Long): Long {

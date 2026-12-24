@@ -22,6 +22,16 @@ La opción **Simplificar iconos** procesa localmente los iconos de Android. Para
 
 Las favoritas y ocultas se guardan en la configuración local. Las copias de seguridad pueden incluir estos identificadores. Ocultar una app solo afecta a la lista de Penguin Shell. La app sigue instalada y puede aparecer en Android, en notificaciones y en otros launchers. Para desinstalar hay que confirmar en Android. En un perfil de trabajo pueden aplicarse restricciones del administrador.
 
+## Servidores y herramientas de red
+
+Estas funciones solo están en la edición completa. La lista de servidores (nombre, dirección, usuario, puerto y grupo) y las órdenes favoritas se guardan **sin cifrar** en el almacenamiento privado de la aplicación. Penguin Shell nunca pide ni guarda contraseñas de servidores ni claves privadas.
+
+- SSH funciona dentro de Debian, con su propio cliente. La clave se crea con `ssh-keygen` en `~/.ssh` y se protege con la contraseña que elijas. OpenSSH comprueba la identidad de cada servidor y pide confirmación la primera vez.
+- Los servidores guardados se escriben en un fichero propio de `~/.ssh`, para que funcionen también `ssh`, `scp` y `git`. Las claves y ese fichero forman parte de las copias completas de Debian. Guárdalas en un lugar de confianza.
+- El launcher solo se conecta cuando ejecutas una orden o mientras el panel de servidores está abierto, para comprobar cuáles contestan. Cada consulta va directa al equipo indicado, y las de DNS al servidor que use Android.
+- Las consultas de `red web` y `red cert` no envían datos tuyos ni guardan nada. `red cert` también enseña certificados que no son válidos, para poder revisarlos.
+- Mira puertos solo en equipos tuyos o para los que tengas permiso.
+
 ## Penguin Archivos
 
 Los resultados y selecciones permanecen en la memoria del programa. La búsqueda se limita a registros visibles de la carpeta personal, con límites de lectura y sin seguir enlaces simbólicos. Los ZIP incluyen los nombres relativos y el contenido seleccionado **sin cifrar**. Revisa las rutas antes de confirmar. Las búsquedas pueden mostrar información privada en pantalla. El shell puede guardar las órdenes en su historial.

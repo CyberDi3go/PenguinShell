@@ -40,7 +40,7 @@ class R32CoreTest {
 
     @Test fun helpStartMencionaMantenerParaLimpiar() {
         val start = GestureHelp.start().joinToString("\n")
-        assertTrue(start.contains("hold one finger still for about 3 s"))
-        assertTrue(start.contains("clears the screen"))
+        assertTrue(start.contains("un dedo quieto unos 3 s"))
+        assertTrue(start.contains("limpia la pantalla"))
     }
 }

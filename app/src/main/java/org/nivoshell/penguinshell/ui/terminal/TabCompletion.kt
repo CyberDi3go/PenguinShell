@@ -228,7 +228,7 @@ object CompletionColumns {
             }
             out += sb.toString().trimEnd()
         }
-        if (items.size > MAX_SHOWN) out += "… ${items.size - MAX_SHOWN} more"
+        if (items.size > MAX_SHOWN) out += "… ${items.size - MAX_SHOWN} más"
         return out
     }
 }

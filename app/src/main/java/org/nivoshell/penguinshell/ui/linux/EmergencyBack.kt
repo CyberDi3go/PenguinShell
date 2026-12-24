@@ -33,9 +33,9 @@ class EmergencyBack(private val windowMs: Long = WINDOW_MS) {
         const val SIGINT = 2
         const val SIGKILL = 9
         const val SIGTERM = 15
-        const val NOTICE_INTERRUPT = "^C sent · Back again within 2 s: terminate"
-        const val NOTICE_TERMINATE = "SIGTERM sent to the foreground program · Back again: kill"
-        const val NOTICE_KILL = "SIGKILL sent to the foreground program"
-        const val NOTICE_NONE = "No foreground program to stop (the shell is not touched)"
+        const val NOTICE_INTERRUPT = "^C enviado · Atrás otra vez antes de 2 s: terminar"
+        const val NOTICE_TERMINATE = "SIGTERM enviado al programa en marcha · Atrás otra vez: matarlo"
+        const val NOTICE_KILL = "SIGKILL enviado al programa en marcha"
+        const val NOTICE_NONE = "No hay ningún programa que parar (la shell no se toca)"
     }
 }

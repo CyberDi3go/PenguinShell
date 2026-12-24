@@ -102,7 +102,7 @@ class R29CoreTest {
         val help = GestureHelp.text()
         val start = GestureHelp.start().joinToString("\n")
         val legend = GestureMap.LEGEND.joinToString("\n")
-        assertTrue("explica el relleno del nombre", "exact app name" in help)
+        assertTrue("explica el relleno del nombre", "nombre exacto" in help)
         for (t in listOf(help, start, legend)) {
             assertFalse("la ayuda de gestos no enseña a escribir open: $t", "open <" in t || "fills open" in t || "`open`" in t)
         }

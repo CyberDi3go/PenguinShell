@@ -57,10 +57,10 @@ fun extraKeyDescription(key: ExtraKey): String = when (key) {
     ExtraKey.ESC -> "Escape"
     ExtraKey.TAB -> "Tab"
     ExtraKey.CTRL -> "Control"
-    ExtraKey.LEFT -> "Left arrow"
-    ExtraKey.UP -> "Up arrow"
-    ExtraKey.RIGHT -> "Right arrow"
-    ExtraKey.DOWN -> "Down arrow"
+    ExtraKey.LEFT -> "Flecha izquierda"
+    ExtraKey.UP -> "Flecha arriba"
+    ExtraKey.RIGHT -> "Flecha derecha"
+    ExtraKey.DOWN -> "Flecha abajo"
     ExtraKey.PIPE -> "Pipe"
     ExtraKey.SLASH -> "Slash"
     ExtraKey.TILDE -> "Tilde"
@@ -106,7 +106,7 @@ private fun TabControls(theme: TerminalTheme, tabs: TabBar) {
         androidx.compose.animation.shrinkHorizontally(androidx.compose.animation.core.tween(duration))
     Row(Modifier.fillMaxHeight().keyDivider(theme.dim), verticalAlignment = Alignment.CenterVertically) {
         androidx.compose.animation.AnimatedVisibility(visible = label != null, enter = enter, exit = exit) {
-            TabKey("Next tab, ${label ?: ""}", tabs.onNext) {
+            TabKey("Pestaña siguiente, ${label ?: ""}", tabs.onNext) {
                 androidx.compose.animation.AnimatedContent(
                     targetState = label ?: "",
                     transitionSpec = {
@@ -119,7 +119,7 @@ private fun TabControls(theme: TerminalTheme, tabs: TabBar) {
         }
         androidx.compose.animation.AnimatedVisibility(visible = showClose, enter = enter, exit = exit) {
             TabKey(
-                if (tabs.closeArmed) "Close tab, tap again to confirm" else "Close tab",
+                if (tabs.closeArmed) "Cerrar pestaña, toca otra vez para confirmar" else "Cerrar pestaña",
                 tabs.onClose,
                 highlight = theme.error.takeIf { tabs.closeArmed },
             ) {
@@ -130,7 +130,7 @@ private fun TabControls(theme: TerminalTheme, tabs: TabBar) {
                 )
             }
         }
-        TabKey("New tab", tabs.onNew) { KeyText(theme, "+", emphasized = false, size = 16) }
+        TabKey("Pestaña nueva", tabs.onNew) { KeyText(theme, "+", emphasized = false, size = 16) }
     }
 }
 
@@ -216,7 +216,7 @@ private fun KeysRow(theme: TerminalTheme, ctrlArmed: Boolean, onKey: (ExtraKey) 
                     .terminalKey(theme.prompt.takeIf { armed }) { onKey(key) }
                     .semantics {
                         contentDescription = extraKeyDescription(key)
-                        if (key == ExtraKey.CTRL) stateDescription = if (ctrlArmed) "On" else "Off"
+                        if (key == ExtraKey.CTRL) stateDescription = if (ctrlArmed) "Activado" else "Desactivado"
                     },
                 contentAlignment = Alignment.Center,
             ) {

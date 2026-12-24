@@ -22,17 +22,17 @@ class NotifCommand(
 
     override val name = "notif"
     override val aliases = listOf("notifs")
-    override val summary = "Open Android notification history"
+    override val summary = "Abre el historial de notificaciones de Android"
     override val usage = "notif"
     override val manual = """
-        |notif — notification history
+        |notif — historial de notificaciones
         |
-        |Alias: notifs
+        |También: notifs
         |
-        |Usage
-        |  notif    open Android's native Notification History (falls back to notification settings)
+        |Uso
+        |  notif    abre el historial de Android (o los ajustes de notificaciones si no existe)
         |
-        |Uses standard Android settings intents only (no extra permissions).
+        |Solo abre pantallas de ajustes de Android (sin permisos adicionales).
     """.trimMargin()
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult =
@@ -40,14 +40,14 @@ class NotifCommand(
 
     internal fun run(args: List<String>, tryOpen: (String) -> Boolean): CommandResult {
         if (args.isNotEmpty()) {
-            return CommandResult.error("Usage: $usage")
+            return CommandResult.error("Uso: $usage")
         }
         for (target in FALLBACK_CHAIN) {
             if (tryOpen(target.action)) {
                 return CommandResult.info(target.message)
             }
         }
-        return CommandResult.error("notif: could not open Android notification settings.")
+        return CommandResult.error("notif: no se pudieron abrir los ajustes de notificaciones de Android.")
     }
 
     internal data class Target(val action: String, val message: String)
@@ -59,10 +59,10 @@ class NotifCommand(
         const val ACTION_SETTINGS = Settings.ACTION_SETTINGS
 
         internal val FALLBACK_CHAIN: List<Target> = listOf(
-            Target(ACTION_NOTIFICATION_HISTORY, "Opening notification history…"),
-            Target(ACTION_ALL_APPS_NOTIFICATION_SETTINGS, "Opening notification settings…"),
-            Target(ACTION_APP_NOTIFICATION_SETTINGS, "Opening app notification settings…"),
-            Target(ACTION_SETTINGS, "Opening system settings…"),
+            Target(ACTION_NOTIFICATION_HISTORY, "Abriendo el historial de notificaciones…"),
+            Target(ACTION_ALL_APPS_NOTIFICATION_SETTINGS, "Abriendo los ajustes de notificaciones…"),
+            Target(ACTION_APP_NOTIFICATION_SETTINGS, "Abriendo los ajustes de notificaciones de la app…"),
+            Target(ACTION_SETTINGS, "Abriendo los ajustes del sistema…"),
         )
 
         private fun tryStartAction(context: Context, action: String): Boolean = try {

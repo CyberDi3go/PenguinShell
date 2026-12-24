@@ -29,20 +29,20 @@ internal fun human(bytes: Long): String {
 class DateCommand : Command {
     override val name = "date"
     override val aliases = listOf("time")
-    override val summary = "Show current date and time"
-    override val usage = "date [-u] [iso | +FORMAT]"
+    override val summary = "Muestra la fecha y la hora"
+    override val usage = "date [-u] [iso | +FORMATO]"
     override val manual = """
-        |date — current date and time
+        |date — fecha y hora actuales
         |
-        |  date                full local date and time
-        |  date -u             in UTC
+        |  date                fecha y hora locales completas
+        |  date -u             en UTC
         |  date iso            ISO 8601
-        |  date +%s            seconds since 1970
-        |  date +%Y-%m-%d      custom format
-        |Format codes: %Y year, %y 2-digit year, %m month, %d day, %e day (no zero),
-        |%H hour, %I hour 1-12, %p AM/PM, %M minute, %S second, %s epoch,
-        |%j day of year, %u weekday 1-7, %V ISO week, %A/%a weekday, %B/%b month,
-        |%Z zone, %z offset, %F = %Y-%m-%d, %T = %H:%M:%S, %n newline, %% percent
+        |  date +%s            segundos desde 1970
+        |  date +%Y-%m-%d      formato a medida
+        |Códigos: %Y año, %y año de 2 cifras, %m mes, %d día, %e día (sin cero),
+        |%H hora, %I hora 1-12, %p AM/PM, %M minuto, %S segundo, %s segundos desde 1970,
+        |%j día del año, %u día de la semana 1-7, %V semana ISO, %A/%a día, %B/%b mes,
+        |%Z zona, %z diferencia, %F = %Y-%m-%d, %T = %H:%M:%S, %n salto de línea, %% tanto por ciento
     """.trimMargin()
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
@@ -52,13 +52,13 @@ class DateCommand : Command {
         val fi = args.indexOfFirst { it.startsWith("+") }
         if (fi >= 0) {
             val fmt = args.subList(fi, args.size).joinToString(" ").substring(1)
-            if (fmt.length > MAX_FMT) return CommandResult.error("date: format is too long")
+            if (fmt.length > MAX_FMT) return CommandResult.error("date: el formato es demasiado largo")
             return CommandResult.ok(format(z, fmt))
         }
         val bad = args.firstOrNull { it != "-u" && it != "iso" }
-        if (bad != null) return CommandResult.error("date: unknown option '$bad'. Usage: $usage")
+        if (bad != null) return CommandResult.error("date: opción desconocida '$bad'. Uso: $usage")
         if ("iso" in args) return CommandResult.ok(DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(z))
-        val f = DateTimeFormatter.ofPattern("EEE d MMM yyyy HH:mm:ss zzz", Locale.US)
+        val f = DateTimeFormatter.ofPattern("EEE d MMM yyyy HH:mm:ss zzz", Locale.forLanguageTag("es"))
         return CommandResult.ok(f.format(z))
     }
 
@@ -67,7 +67,7 @@ class DateCommand : Command {
 
         /** Subconjunto de strftime; códigos desconocidos se copian tal cual. */
         fun format(z: java.time.ZonedDateTime, fmt: String): String {
-            fun p(pattern: String) = DateTimeFormatter.ofPattern(pattern, Locale.US).format(z)
+            fun p(pattern: String) = DateTimeFormatter.ofPattern(pattern, Locale.forLanguageTag("es")).format(z)
             val sb = StringBuilder()
             var i = 0
             while (i < fmt.length) {
@@ -83,7 +83,7 @@ class DateCommand : Command {
                         'e' -> z.dayOfMonth.toString()
                         'H' -> p("HH")
                         'I' -> p("hh")
-                        'p' -> p("a")
+                        'p' -> if (z.hour < 12) "AM" else "PM"
                         'M' -> p("mm")
                         'S' -> p("ss")
                         's' -> z.toEpochSecond().toString()
@@ -112,7 +112,7 @@ class DateCommand : Command {
 
 class UptimeCommand : Command {
     override val name = "uptime"
-    override val summary = "Time since last device boot"
+    override val summary = "Tiempo desde el último arranque del móvil"
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
         val s = SystemClock.elapsedRealtime() / 1000
@@ -128,12 +128,12 @@ class UptimeCommand : Command {
 
 class DfCommand : Command {
     override val name = "df"
-    override val summary = "Show storage space"
+    override val summary = "Muestra el espacio de almacenamiento"
     override val usage = "df"
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
         val rows = ArrayList<String>()
-        rows += String.format(Locale.ROOT, "%-12s %8s %8s %8s %5s", "Filesystem", "Size", "Used", "Avail", "Use%")
+        rows += String.format(Locale.ROOT, "%-12s %8s %8s %8s %5s", "Disco", "Tamaño", "Usado", "Libre", "Uso%")
         fun row(label: String, path: String?) {
             if (path == null) return
             val st = try { StatFs(path) } catch (_: Exception) { return }
@@ -150,11 +150,11 @@ class DfCommand : Command {
 class FreeCommand : Command {
     override val name = "free"
     override val aliases = listOf("mem")
-    override val summary = "Show device and app RAM usage"
+    override val summary = "Muestra el uso de RAM del móvil y de la app"
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
         val am = ctx.appContext.getSystemService(ActivityManager::class.java)
-            ?: return CommandResult.error("free: unavailable")
+            ?: return CommandResult.error("free: no disponible")
         val mi = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
         val used = mi.totalMem - mi.availMem
         val rt = Runtime.getRuntime()
@@ -163,7 +163,7 @@ class FreeCommand : Command {
             String.format(Locale.ROOT, "%-6s %8s %8s %8s", "", "total", "used", "free"),
             String.format(Locale.ROOT, "%-6s %8s %8s %8s", "Mem:", human(mi.totalMem), human(used), human(mi.availMem)),
             String.format(Locale.ROOT, "%-6s %8s %8s %8s", "App:", human(rt.maxMemory()), human(appUsed), human(rt.maxMemory() - appUsed)),
-            if (mi.lowMemory) "Warning: system is low on memory." else "",
+            if (mi.lowMemory) "Aviso: al sistema le queda poca memoria." else "",
         ).let { r -> r.copy(lines = r.lines.filter { it.text.isNotEmpty() }) }
     }
 }

@@ -22,12 +22,12 @@ class AliasNameTest {
         for (n in listOf("home", "salir", "exit")) {
             val msg = AliasCommand.rejectName(n, builtins::contains)
             assertNotNull(n, msg)
-            assertEquals("alias: '$n' is a built-in command; choose another name", msg)
+            assertEquals("alias: '$n' es una orden propia; elige otro nombre", msg)
         }
     }
 
     @Test fun nombreInvalido() {
         val msg = AliasCommand.rejectName("foo bar", builtins::contains)
-        assertEquals("alias: invalid name 'foo bar'", msg)
+        assertEquals("alias: nombre no válido 'foo bar'", msg)
     }
 }

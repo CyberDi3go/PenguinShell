@@ -330,7 +330,7 @@ fun SettingsScreen(
             if (ui.message != null) TermLabel(ui.message, theme, color = theme.dim, size = 13, modifier = Modifier.padding(vertical = 6.dp))
 
             Group("Linux", theme)
-            SettingRow("Linux status", linuxSummary.ifEmpty { "Status & backups" }, "status · export/import", theme) { onOpenLinuxStatus() }
+            SettingRow("Estado de Linux", linuxSummary.ifEmpty { "Status & backups" }, "status · export/import", theme) { onOpenLinuxStatus() }
             SettingRow("Debian Linux", linuxSummary.ifEmpty { "Install or open" }, "debian linux", theme) { onOpenDistros() }
 
             Group(stringResource(R.string.settings_group_system), theme)

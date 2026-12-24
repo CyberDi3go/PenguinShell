@@ -36,18 +36,18 @@ object VarExpansion {
                         n == '?' -> { out.append(lookup("?") ?: "0"); i += 2; continue }
                         n == '{' -> {
                             val end = line.indexOf('}', i + 2)
-                            if (end < 0) return Result.Fail("bad substitution")
+                            if (end < 0) return Result.Fail("sustitución incorrecta")
                             val name = line.substring(i + 2, end)
-                            if (!isName(name) && name != "?") return Result.Fail("\${$name}: bad substitution")
+                            if (!isName(name) && name != "?") return Result.Fail("\${$name}: sustitución incorrecta")
                             out.append(lookup(name).orEmpty()); i = end + 1
-                            if (out.length > MAX_OUT) return Result.Fail("line is too long")
+                            if (out.length > MAX_OUT) return Result.Fail("la línea es demasiado larga")
                             continue
                         }
                         n != null && (n == '_' || n.isLetter()) && n.code < 128 -> {
                             var j = i + 1
                             while (j < line.length && (line[j] == '_' || (line[j].isLetterOrDigit() && line[j].code < 128))) j++
                             out.append(lookup(line.substring(i + 1, j)).orEmpty()); i = j
-                            if (out.length > MAX_OUT) return Result.Fail("line is too long")
+                            if (out.length > MAX_OUT) return Result.Fail("la línea es demasiado larga")
                             continue
                         }
                     }

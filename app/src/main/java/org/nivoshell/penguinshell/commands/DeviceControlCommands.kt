@@ -18,7 +18,7 @@ internal fun AndroidController.Result.toCmd(): CommandResult = when (this) {
 class TorchCommand : Command {
     override val name = "torch"
     override val aliases = listOf("flash")
-    override val summary = "Turn flashlight on, off, or toggle"
+    override val summary = "Enciende, apaga o cambia la linterna"
     override val usage = "torch [on|off]"
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
@@ -26,7 +26,7 @@ class TorchCommand : Command {
             null -> null
             "on", "1" -> true
             "off", "0" -> false
-            else -> return CommandResult.error("Usage: $usage")
+            else -> return CommandResult.error("Uso: $usage")
         }
         return ctx.android.setTorch(on).toCmd()
     }
@@ -35,7 +35,7 @@ class TorchCommand : Command {
 class VolumeCommand : Command {
     override val name = "volume"
     override val aliases = listOf("vol")
-    override val summary = "Media volume: view, raise, lower, mute, or set %"
+    override val summary = "Volumen multimedia: ver, subir, bajar, silenciar o fijar un %"
     override val usage = "volume [up|down|mute|0-100|panel]"
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult =
@@ -45,7 +45,7 @@ class VolumeCommand : Command {
 
 class WifiCommand : Command {
     override val name = "wifi"
-    override val summary = "Open quick Wi-Fi panel (Android restricts apps from toggling it directly)"
+    override val summary = "Abre el panel rápido de Wi-Fi (Android no deja a las apps cambiarlo directamente)"
     override val usage = "wifi [internet]"
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult =
@@ -55,7 +55,7 @@ class WifiCommand : Command {
 class BluetoothCommand : Command {
     override val name = "bluetooth"
     override val aliases = listOf("bt")
-    override val summary = "Open Bluetooth settings (no Bluetooth permissions needed)"
+    override val summary = "Abre los ajustes de Bluetooth (no hacen falta permisos)"
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult =
         ctx.android.openSettings("bluetooth").toCmd()
@@ -63,12 +63,12 @@ class BluetoothCommand : Command {
 
 class BrightnessCommand : Command {
     override val name = "brightness"
-    override val summary = "Open display settings for brightness"
+    override val summary = "Abre los ajustes de pantalla para cambiar el brillo"
     override val manual = """
-        |brightness — display brightness
+        |brightness — brillo de la pantalla
         |
-        |Changing system brightness requires the special WRITE_SETTINGS permission.
-        |To keep permissions minimal, this command opens Android display settings.
+        |Cambiar el brillo del sistema necesita el permiso especial WRITE_SETTINGS.
+        |Para pedir los permisos mínimos, esta orden abre los ajustes de pantalla de Android.
     """.trimMargin()
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult =
@@ -78,11 +78,11 @@ class BrightnessCommand : Command {
 class CallCommand : Command {
     override val name = "call"
     override val aliases = listOf("dial")
-    override val summary = "Open dialer with a number (you tap Call; no permissions)"
-    override val usage = "call <number>"
+    override val summary = "Abre el teléfono con un número (tú pulsas Llamar; sin permisos)"
+    override val usage = "call <número>"
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
-        if (args.isEmpty()) return CommandResult.error("Usage: $usage")
+        if (args.isEmpty()) return CommandResult.error("Uso: $usage")
         return ctx.android.dial(args.joinToString("")).toCmd()
     }
 }
@@ -90,12 +90,12 @@ class CallCommand : Command {
 class SearchCommand : Command {
     override val name = "search"
     override val aliases = listOf("find", "google", "ddg")
-    override val summary = "Search the web using the system search app"
-    override val usage = "search <query>"
+    override val summary = "Busca en la web con la app de búsqueda del sistema"
+    override val usage = "search <texto>"
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
         val q = args.joinToString(" ").trim()
-        if (q.isEmpty()) return CommandResult.error("Usage: $usage")
+        if (q.isEmpty()) return CommandResult.error("Uso: $usage")
         return ctx.android.webSearch(q).toCmd()
     }
 }
@@ -103,11 +103,11 @@ class SearchCommand : Command {
 class UninstallCommand : Command {
     override val name = "uninstall"
     override val aliases = listOf("appinfo")
-    override val summary = "Open an app's info page to uninstall it (you confirm)"
+    override val summary = "Abre la ficha de una app para desinstalarla (tú confirmas)"
     override val usage = "uninstall <app>"
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
-        if (args.isEmpty()) return CommandResult.error("Usage: $usage")
+        if (args.isEmpty()) return CommandResult.error("Uso: $usage")
         return ctx.android.openAppDetails(args.joinToString(" ")).toCmd()
     }
 }
@@ -115,7 +115,7 @@ class UninstallCommand : Command {
 class TopCommand : Command {
     override val name = "top"
     override val aliases = listOf("ps")
-    override val summary = "CPU, memory, and status of this app (Android hides other apps)"
+    override val summary = "CPU, memoria y estado de esta app (Android oculta las demás)"
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
         val rt = Runtime.getRuntime()
@@ -123,9 +123,9 @@ class TopCommand : Command {
         val cpuMs = android.os.Process.getElapsedCpuTime()
         return CommandResult.ok(
             "PID ${android.os.Process.myPid()}  ${ctx.appContext.packageName}",
-            "Threads: ${Thread.activeCount()}  CPU time: ${cpuMs / 1000}s  Cores: ${rt.availableProcessors()}",
-            "Heap: ${human(used)} / ${human(rt.maxMemory())}",
-            "Note: since Android 7, non-root apps cannot list other apps' processes.",
+            "Hilos: ${Thread.activeCount()}  Tiempo de CPU: ${cpuMs / 1000}s  Núcleos: ${rt.availableProcessors()}",
+            "Memoria: ${human(used)} / ${human(rt.maxMemory())}",
+            "Nota: desde Android 7, sin root no se pueden ver los procesos de otras apps.",
         )
     }
 }

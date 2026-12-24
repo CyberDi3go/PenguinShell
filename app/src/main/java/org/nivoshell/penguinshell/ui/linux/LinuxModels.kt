@@ -24,18 +24,18 @@ data class LinuxStatusSummary(
             if (status == null) {
                 LinuxStatusSummary(
                     userLabel = "—",
-                    networkLabel = "Unavailable",
+                    networkLabel = "No disponible",
                     diskLabel = "—",
-                    distroLabel = "Not installed",
-                    sessionLabel = if (sessionRunning) "Running" else "Idle",
+                    distroLabel = "No instalado",
+                    sessionLabel = if (sessionRunning) "En marcha" else "En reposo",
                 )
             } else {
                 LinuxStatusSummary(
                     userLabel = status.user ?: "root",
-                    networkLabel = if (status.networkOn) "On" else "Off",
+                    networkLabel = if (status.networkOn) "Activado" else "Desactivado",
                     diskLabel = formatBytes(status.usedBytes),
                     distroLabel = listOf(status.distro, status.version).filter { it.isNotBlank() }.joinToString(" "),
-                    sessionLabel = if (sessionRunning) "Running" else "Idle",
+                    sessionLabel = if (sessionRunning) "En marcha" else "En reposo",
                 )
             }
 
@@ -87,7 +87,7 @@ data class DangerPrompt(
     val defaultAction: String = SAFE_ACTION,
 ) {
     companion object {
-        const val SAFE_ACTION = "Cancel"
+        const val SAFE_ACTION = "Cancelar"
     }
 }
 

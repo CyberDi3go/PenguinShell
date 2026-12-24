@@ -507,7 +507,7 @@ fun BonsaiOverlay(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BasicText(
-                text = "[tap/r] new",
+                text = "[toque/r] otro",
                 style = hudStyle,
                 modifier = Modifier
                     .heightIn(min = 38.dp)

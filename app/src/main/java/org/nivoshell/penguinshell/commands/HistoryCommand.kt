@@ -11,24 +11,24 @@ import org.nivoshell.penguinshell.core.CommandResult
 
 class HistoryCommand : Command {
     override val name = "history"
-    override val summary = "Show or clear the command history"
+    override val summary = "Muestra o borra el historial de órdenes"
     override val usage = "history [n|clear|-c]"
     override val manual = """
-        |history — commands typed before
+        |history — órdenes escritas antes
         |
-        |  history          all (numbered)
-        |  history 20       last 20
-        |  history clear    delete everything saved: launcher history, Linux predictor,
-        |                   and the saved session (scrollback and directory). Alias: history -c
-        |  history | grep open   search it
-        |  !!               run the last command again (!! | grep x works too)
-        |  !12              run command number 12
-        |  !-2              the one before last
-        |  !open            the last one starting with 'open'
-        |Repeated commands are saved once. Not saved, ever: a line starting with a space, an empty
-        |line, and anything typed while the terminal has echo off (passwords).
-        |The history is kept only in private app storage (excluded from backups), at most 1000
-        |entries (oldest dropped first).
+        |  history          todas (numeradas)
+        |  history 20       las 20 últimas
+        |  history clear    borra todo lo guardado: historial del launcher, predictor de Linux
+        |                   y la sesión guardada (texto y carpeta). También: history -c
+        |  history | grep open   busca en él
+        |  !!               repite la última orden (también vale !! | grep x)
+        |  !12              ejecuta la orden número 12
+        |  !-2              la penúltima
+        |  !open            la última que empieza por 'open'
+        |Una orden repetida se guarda una sola vez. Nunca se guardan: una línea que empieza por un espacio,
+        |una línea vacía ni lo escrito con el eco apagado (contraseñas).
+        |El historial está solo en la carpeta privada de la app (fuera de las copias), con un máximo de 1000
+        |entradas (se van las más antiguas).
     """.trimMargin()
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
@@ -36,12 +36,12 @@ class HistoryCommand : Command {
             // Normalmente lo atiende CommandEngine (también borra lo registrado en HistoryClear).
             ctx.store.clearHistory()
             val failed = org.nivoshell.penguinshell.core.HistoryClear.clearAll()
-            return if (failed.isEmpty()) CommandResult.info("History cleared (launcher, Linux predictor, saved session).")
-            else CommandResult.error("history: could not clear everything (${failed.joinToString()})")
+            return if (failed.isEmpty()) CommandResult.info("Historial borrado (launcher, predictor de Linux y sesión guardada).")
+            else CommandResult.error("history: no se pudo borrar todo (${failed.joinToString()})")
         }
         val n = args.firstOrNull()?.toIntOrNull()
         val items = if (n != null && n > 0) ctx.history.takeLast(n) else ctx.history
-        if (items.isEmpty()) return CommandResult.info("(history empty)")
+        if (items.isEmpty()) return CommandResult.info("(historial vacío)")
         val start = ctx.history.size - items.size + 1
         val lines = items.mapIndexed { i, line -> "  ${start + i}  $line" }
         return CommandResult.ok(*lines.toTypedArray())

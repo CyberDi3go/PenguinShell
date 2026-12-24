@@ -51,13 +51,13 @@ class Batch1214Test {
     @Test fun paginaDeManualConSecciones() {
         for (c in reg.all()) {
             val p = ManualTexts.render(reg, c.name)
-            for (s in listOf("NAME", "SYNOPSIS", "EXAMPLES", "SEE ALSO")) assertTrue("${c.name} sin $s", p.contains(s))
+            for (s in listOf("NOMBRE", "USO", "EJEMPLOS", "VER TAMBIÉN")) assertTrue("${c.name} sin $s", p.contains(s))
             assertTrue(p.contains("    ${c.name} - ${c.summary}"))
-            if (c.aliases.isNotEmpty()) assertTrue(p.contains("ALIASES"))
+            if (c.aliases.isNotEmpty()) assertTrue(p.contains("TAMBIÉN"))
         }
         val index = ManualTexts.render(reg, null)
         CommandDocs.CATEGORIES.forEach { assertTrue(index.contains("${it.first}:")) }
-        assertEquals("man: no manual entry for 'zzz'", ManualTexts.render(reg, "zzz"))
+        assertEquals("man: no hay manual para 'zzz'", ManualTexts.render(reg, "zzz"))
     }
 
     @Test fun descripcionSinTituloDuplicado() {
@@ -69,12 +69,12 @@ class Batch1214Test {
  // ---------------------------------------------------------------- errores
 
     @Test fun erroresEstiloBash() {
-        assertEquals("todo: usage: todo add <text>", ErrorStyle.format("todo", "Usage: todo add <text>"))
-        assertEquals("todo: task not found", ErrorStyle.format("todo", "Task not found."))
-        assertEquals("fav: favorite not found", ErrorStyle.format("fav", "Favorite not found."))
+        assertEquals("todo: uso: todo add <texto>", ErrorStyle.format("todo", "Uso: todo add <texto>"))
+        assertEquals("todo: no existe esa tarea", ErrorStyle.format("todo", "No existe esa tarea."))
+        assertEquals("fav: no existe esa favorita", ErrorStyle.format("fav", "No existe esa favorita."))
         assertEquals("config import: bad file", ErrorStyle.format("config", "config import: bad file"))
-        assertEquals("wifi: Wi-Fi is off", ErrorStyle.format("wifi", "Wi-Fi is off."))
-        assertEquals("open: app not found: x", ErrorStyle.format("open", "App not found: x"))
+        assertEquals("wifi: Wi-Fi apagado", ErrorStyle.format("wifi", "Wi-Fi apagado."))
+        assertEquals("open: no se encuentra la app: x", ErrorStyle.format("open", "No se encuentra la app: x"))
         assertEquals("df: wait...", ErrorStyle.format("df", "wait..."))
         assertEquals("a: x\nsecond.", ErrorStyle.format("a", "x.\nsecond."))
     }
@@ -83,13 +83,13 @@ class Batch1214Test {
         val r = CommandResult(
             listOf(
                 OutputLine("info", OutputLine.Kind.STDOUT),
-                OutputLine("Note not found.", OutputLine.Kind.STDERR),
+                OutputLine("No existe esa nota.", OutputLine.Kind.STDERR),
                 OutputLine("Other.", OutputLine.Kind.STDERR),
             ),
             1,
         )
         val n = ErrorStyle.normalize("notes", r)
-        assertEquals(listOf("info", "notes: note not found", "Other."), n.lines.map { it.text })
+        assertEquals(listOf("info", "notes: no existe esa nota", "Other."), n.lines.map { it.text })
         assertEquals(1, n.exitCode)
         assertEquals(CommandResult.EMPTY, ErrorStyle.normalize("x", CommandResult.EMPTY))
     }
@@ -105,10 +105,10 @@ class Batch1214Test {
         assertEquals(1, ErrorStyle.distance("ab", "ba"))
         val r = CommandEngine.resolveAppLaunch("hepl", "hepl", emptyList(), "help") { error("no launch") }
  // el texto de bash, y la sugerencia en una segunda línea atenuada.
-        assertEquals(listOf("bash: hepl: command not found", "Did you mean 'help'?"), r.lines.map { it.text })
+        assertEquals(listOf("bash: hepl: orden no encontrada", "¿Querías decir 'help'?"), r.lines.map { it.text })
         assertEquals(127, r.exitCode)
         val r2 = CommandEngine.resolveAppLaunch("qqq", "qqq", emptyList()) { error("no launch") }
-        assertEquals("bash: qqq: command not found", r2.lines.single().text)
+        assertEquals("bash: qqq: orden no encontrada", r2.lines.single().text)
     }
 
  // ---------------------------------------------------------------- autocompletado
@@ -150,7 +150,7 @@ class Batch1214Test {
 
     @Test fun valoresCerradosSinRangos() {
         assertEquals(emptyList<String>(), CommandCompleter.values("10-28"))
-        assertEquals(emptyList<String>(), CommandCompleter.values("1-32 of [A-Za-z0-9._-]"))
+        assertEquals(emptyList<String>(), CommandCompleter.values("1-32 de [A-Za-z0-9._-]"))
         assertEquals(listOf("long", "short", "default"), CommandCompleter.values("long|short"))
     }
 }

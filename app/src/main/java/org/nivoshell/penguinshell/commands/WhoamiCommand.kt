@@ -11,7 +11,7 @@ import org.nivoshell.penguinshell.core.CommandResult
 
 class WhoamiCommand : Command {
     override val name = "whoami"
-    override val summary = "Print the prompt username"
+    override val summary = "Muestra el usuario del prompt"
     override val usage = "whoami"
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult =

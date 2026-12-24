@@ -348,6 +348,20 @@ fun TerminalApp(vm: TerminalViewModel) {
                     val text = remember(topic) { runCatching { AppDependencies.manualText(topic) }.getOrDefault("") }
                     ManualScreen(theme = theme, topic = topic, text = text, fontSizeSp = fontSp, onBack = vm::closePanels)
                 }
+                Panel(visible = screen is Screen.Admin, background = theme.background, modifier = panelModifier) {
+                    val tab = remember { (screen as? Screen.Admin)?.tab } ?: return@Panel
+                    val store by androidx.compose.runtime.produceState<org.nivoshell.penguinshell.sysadmin.AdminStore?>(null) {
+                        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { org.nivoshell.penguinshell.sysadmin.AdminStore.get(context) }
+                    }
+                    val calls = remember(vm) {
+                        org.nivoshell.penguinshell.ui.sysadmin.AdminCalls(
+                            run = vm::runOnServer, insert = vm::insertCommand, copy = vm::copyPrivately, close = vm::closePanels,
+                            net = { org.nivoshell.penguinshell.commands.NetCommand.tools.run(it) },
+                        )
+                    }
+                    val ink = remember(theme, studio.accentColor) { org.nivoshell.penguinshell.ui.sysadmin.AdminInk(theme, studio.accentColor) }
+                    store?.let { org.nivoshell.penguinshell.ui.sysadmin.AdminPanel(ink, tab, it, vm.serverHealth, calls) }
+                }
                 when (val sc = screen) {
                     Screen.Btop -> BtopOverlay(fontSizeSp = fontSp, onExit = vm::closePanels)
                     Screen.Htop -> HtopOverlay(fontSizeSp = fontSp, onExit = vm::closePanels)

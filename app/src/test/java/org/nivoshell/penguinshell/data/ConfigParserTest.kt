@@ -52,8 +52,8 @@ class ConfigParserTest {
     }
 
     @Test fun malformado() {
-        assertTrue(fail("esto no tiene igual")[0].startsWith("line 1:"))
-        assertTrue(fail("user = user\n= valor")[0].startsWith("line 2:"))
+        assertTrue(fail("esto no tiene igual")[0].startsWith("línea 1:"))
+        assertTrue(fail("user = user\n= valor")[0].startsWith("línea 2:"))
         assertTrue(fail("user = a\u0007b").isNotEmpty())
         // No es UTF-8
         val r = ConfigParser.parse(byteArrayOf(0xC3.toByte(), 0x28, 0xFF.toByte()))
@@ -62,10 +62,10 @@ class ConfigParserTest {
 
     @Test fun enorme() {
         val big = "# " + "x".repeat(ConfigParser.MAX_BYTES)
-        assertTrue(fail(big)[0].contains("large"))
+        assertTrue(fail(big)[0].contains("grande"))
         assertTrue(ConfigParser.parse(ByteArray(ConfigParser.MAX_BYTES + 1) { 'a'.code.toByte() }) is ConfigParser.Result.Fail)
         val many = (1..ConfigParser.MAX_LINES + 1).joinToString("\n") { "# $it" }
-        assertTrue(fail(many)[0].contains("lines"))
+        assertTrue(fail(many)[0].contains("líneas"))
         // Justo en el límite de líneas, con salto final: vale.
         ok((1..ConfigParser.MAX_LINES).joinToString("\n") { "# $it" } + "\n")
     }
@@ -73,14 +73,14 @@ class ConfigParserTest {
     @Test fun clavesDesconocidas() {
         val e = fail("user = user\nrm = -rf\n")
         assertEquals(1, e.size)
-        assertTrue(e[0], e[0].startsWith("line 2:") && e[0].contains("unknown"))
+        assertTrue(e[0], e[0].startsWith("línea 2:") && e[0].contains("desconocida"))
     }
 
     @Test fun valoresInvalidos() {
         val e = fail("user = al ex\nheader = quizá\nfont = 99\ntheme = rosa\nprompt = x\nhost = a;b\n")
         assertEquals(6, e.size)
-        assertTrue(e[1].startsWith("line 2:"))
-        assertTrue(fail("user = a\nuser = b")[0].contains("duplicate"))
+        assertTrue(e[1].startsWith("línea 2:"))
+        assertTrue(fail("user = a\nuser = b")[0].contains("repetida"))
     }
 
     @Test fun nadaSeEjecutaYTodoONada() {
@@ -94,14 +94,14 @@ class ConfigParserTest {
     @Test fun aliasQueTapaSalidas() {
         for (n in listOf("exit", "home", "salir", "android", "launcher", "exitlauncher", "panico", "panic")) {
             val e = fail("alias.$n = open youtube")
-            assertTrue(e[0], e[0].startsWith("line 1:"))
+            assertTrue(e[0], e[0].startsWith("línea 1:"))
         }
         // También un builtin normal.
         assertTrue(fail("alias.echo = open maps").isNotEmpty())
     }
 
     @Test fun aliasRecursivoYCiclo() {
-        assertTrue(fail("alias.yo = yo")[0].contains("cannot call itself"))
+        assertTrue(fail("alias.yo = yo")[0].contains("no puede llamarse a sí mismo"))
         assertTrue(fail("alias.a = b\nalias.b = a").isNotEmpty())
         // Ciclo con un alias que ya existe.
         assertTrue(fail("alias.b = a x", aliases = mapOf("a" to "b")).isNotEmpty())

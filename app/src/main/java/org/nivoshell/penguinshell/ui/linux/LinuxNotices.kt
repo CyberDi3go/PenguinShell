@@ -10,9 +10,9 @@ package org.nivoshell.penguinshell.ui.linux
  * Textos visibles en inglés. LÓGICA decide cuándo arranca o se para; la UI solo los pinta.
  */
 object LinuxNotices {
-    const val STARTING = "Starting Linux…"
-    const val STOPPED_IDLE = "Linux stopped (idle)"
-    const val STOPPED = "Linux stopped"
+    const val STARTING = "Arrancando Linux…"
+    const val STOPPED_IDLE = "Linux parado (sin uso)"
+    const val STOPPED = "Linux parado"
 
  /** «Starting Linux…» solo si el arranque tarda más de esto. */
     const val START_NOTICE_DELAY_MS = 1_000L
@@ -32,30 +32,30 @@ object LinuxHelpTexts {
 
     val OFFER_COMMAND = "sudo apt-get install " + OFFER_PACKAGES.joinToString(" ")
 
-    const val OFFER_TITLE = "Install recommended packages?"
+    const val OFFER_TITLE = "¿Instalar los paquetes recomendados?"
     val OFFER_BODY =
-        "TAB completion and process tools work better with these packages: " +
-            OFFER_PACKAGES.joinToString(", ") + ". Nothing is installed unless you confirm. " +
-            "If you accept, they are installed the next time Linux starts. " +
-            "If you say no, you will not be asked again; you can always run:\n" + OFFER_COMMAND
-    const val OFFER_YES = "Install"
-    const val OFFER_NO = "No, thanks"
+        "TAB y las herramientas de procesos funcionan mejor con estos paquetes: " +
+            OFFER_PACKAGES.joinToString(", ") + ". No se instala nada si no lo confirmas. " +
+            "Si aceptas, se instalan la próxima vez que arranque Linux. " +
+            "Si dices que no, no se volverá a preguntar; siempre puedes escribir:\n" + OFFER_COMMAND
+    const val OFFER_YES = "Instalar"
+    const val OFFER_NO = "No, gracias"
 
     val ROOT = listOf(
-        "Root: run 'sudo -i' and type your user password (it is asked in a hidden field).",
-        "'su' and 'su -' work the same as 'sudo -i'. Root has no password of its own.",
-        "Root here is root only inside Linux (proot), not of the phone. No Android permissions change.",
-        "The prompt shows user@host:dir \$ as a user and root@host:dir# as root; 'exit' goes back.",
+        "Root: escribe 'sudo -i' y la contraseña de tu usuario (se pide en un campo oculto).",
+        "'su' y 'su -' hacen lo mismo que 'sudo -i'. Root no tiene contraseña propia.",
+        "Aquí root lo es solo dentro de Linux (proot), no en el móvil. No cambia ningún permiso de Android.",
+        "El prompt enseña user@equipo:carpeta \$ como usuario y root@equipo:carpeta# como root; 'exit' vuelve.",
     )
 
     val TAB = listOf(
-        "TAB completes commands, files and options; press it twice to list all options.",
-        "Inside a running program (python, vim, ssh) TAB goes to that program.",
-        "Better completion: $OFFER_COMMAND",
+        "TAB completa órdenes, ficheros y opciones; púlsalo dos veces para verlas todas.",
+        "Dentro de un programa en marcha (python, vim, ssh), TAB va a ese programa.",
+        "Para completar mejor: $OFFER_COMMAND",
     )
 
     val SETTINGS = listOf(
-        "set hostname <name>   letters, digits and hyphens, 1-63, default 'android'",
-        "set linux idle <min>  stop Linux after 1-30 idle minutes (default 5)",
+        "set hostname <nombre>  letras, cifras y guiones, 1-63, inicial 'android'",
+        "set linux idle <min>   para Linux tras 1-30 minutos sin uso (inicial, 5)",
     )
 }

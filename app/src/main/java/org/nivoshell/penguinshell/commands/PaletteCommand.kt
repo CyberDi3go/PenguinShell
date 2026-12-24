@@ -13,17 +13,17 @@ import org.nivoshell.penguinshell.core.CommandResult
 class PaletteCommand : Command {
     override val name = "palette"
     override val aliases = listOf("menu")
-    override val summary = "Open settings, apps, favorites and the command finder"
+    override val summary = "Abre ajustes, apps, favoritas y el buscador de órdenes"
     override val usage = "palette"
     override val manual = """
-        |palette — command palette
+        |palette — paleta de órdenes
         |
-        |Usage
+        |Uso
         |  palette
         |
-        |Same as holding two fingers on the screen.
-        |Find apps, settings or commands. Use Atajos for history and Copy line.
-        |A command is inserted for review. Only Enter runs it.
+        |Es lo mismo que mantener dos dedos en la pantalla.
+        |Busca apps, ajustes u órdenes. En Atajos están el historial y Copiar línea.
+        |La orden se escribe para que la revises. Solo Intro la ejecuta.
     """.trimMargin()
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult =

@@ -24,7 +24,7 @@ class BackupValidatorTest {
     @Test fun demasiadoGrande() {
         val big = ByteArray(BackupValidator.MAX_BYTES + 1) { '{'.code.toByte() }
         val r = BackupValidator.validate(big) as BackupValidator.Result.Fail
-        assertEquals("backup file is too large", r.message)
+        assertEquals("la copia es demasiado grande", r.message)
  // Justo en el límite de bytes, el contenido no es JSON válido; el tamaño sí pasa.
         assertTrue(BackupValidator.MAX_BYTES == 512 * 1024)
     }
@@ -38,17 +38,17 @@ class BackupValidatorTest {
 
     @Test fun formatoIncorrecto() {
         val r = BackupValidator.validate(bytes("""{"format":"otro","version":1}""")) as BackupValidator.Result.Fail
-        assertEquals("not a PenguinShell backup", r.message)
+        assertEquals("no es una copia de PenguinShell", r.message)
     }
 
     @Test fun versionIncorrecta() {
         val r = BackupValidator.validate(bytes("""{"format":"penguinshell-backup","version":2}""")) as BackupValidator.Result.Fail
-        assertEquals("unsupported backup version", r.message)
+        assertEquals("versión de la copia no compatible", r.message)
     }
 
     @Test fun jsonCorrupto() {
         val r = BackupValidator.validate(bytes("{esto no es json")) as BackupValidator.Result.Fail
-        assertEquals("backup is corrupted or unreadable", r.message)
+        assertEquals("la copia está dañada o no se puede leer", r.message)
     }
 
     @Test fun temaInvalidoSeIgnora() {

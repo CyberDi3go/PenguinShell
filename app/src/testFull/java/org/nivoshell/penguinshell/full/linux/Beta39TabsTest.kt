@@ -116,7 +116,7 @@ class R39TabsTest {
         val b = Be(openTabs = 2)
         val r = LinuxCommand(b).handle(listOf("passwd"))
         assertEquals(1, r.exitCode)
-        assertEquals("linux: close the other tabs first ('tab list', 'tab close <n>').", r.lines.joinToString { it.text })
+        assertEquals("linux: cierra antes las otras pestañas ('tab list', 'tab close <n>').", r.lines.joinToString { it.text })
         assertEquals(0, b.passwdCalls)
         val ok = Be(openTabs = 0)
         LinuxCommand(ok).handle(listOf("passwd"))

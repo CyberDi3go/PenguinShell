@@ -15,10 +15,10 @@ object NameRules {
 
     /** null si es válido; si no, el motivo en una línea. */
     fun reject(name: String): String? = when {
-        name.isEmpty() -> "cannot be empty"
-        name.length > MAX -> "max $MAX characters"
-        !ALLOWED.matches(name) -> "only letters, numbers, '.', '_' and '-'"
-        name.startsWith("-") || name.startsWith(".") -> "cannot start with '-' or '.'"
+        name.isEmpty() -> "no puede estar vacío"
+        name.length > MAX -> "máximo $MAX caracteres"
+        !ALLOWED.matches(name) -> "solo letras, números, '.', '_' y '-'"
+        name.startsWith("-") || name.startsWith(".") -> "no puede empezar por '-' ni '.'"
         else -> null
     }
 

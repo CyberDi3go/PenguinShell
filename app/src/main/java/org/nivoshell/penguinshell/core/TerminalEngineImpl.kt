@@ -80,7 +80,7 @@ class TerminalEngineImpl(
         val result = try {
             engine.stageConfig(ConfigIo.read(appContext, uri))
         } catch (e: Exception) {
-            CommandResult.error("config import: could not read file (${e.javaClass.simpleName})")
+            CommandResult.error("config import: no se pudo leer el fichero (${e.javaClass.simpleName})")
         }
         emitResult(result)
     }.flowOn(Dispatchers.IO)
@@ -147,6 +147,7 @@ class TerminalEngineImpl(
             CommandResult.Action.OPEN_TTY_CLOCK -> {
                 emit(EngineEvent.OpenTtyClock(color = result.actionArg?.ifBlank { "green" } ?: "green"))
             }
+            CommandResult.Action.OPEN_ADMIN -> emit(EngineEvent.OpenAdmin(result.actionArg.orEmpty()))
             CommandResult.Action.OPEN_LINUX -> emit(EngineEvent.OpenLinux)
             CommandResult.Action.NONE -> Unit
         }

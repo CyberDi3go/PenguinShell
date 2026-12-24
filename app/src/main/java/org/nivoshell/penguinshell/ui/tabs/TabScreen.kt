@@ -67,7 +67,7 @@ fun TabTerminalView(
     val cell = remember(gridStyle) { measurer.measure("M", gridStyle).size }
     BoxWithConstraints(
         modifier.fillMaxSize().background(theme.background)
-            .semantics { contentDescription = "Debian terminal tab" },
+            .semantics { contentDescription = "Pestaña de Debian" },
     ) {
         val cols = (constraints.maxWidth / cell.width.coerceAtLeast(1)).coerceAtLeast(VtScreen.MIN)
         val rows = (constraints.maxHeight / cell.height.coerceAtLeast(1)).coerceAtLeast(VtScreen.MIN)

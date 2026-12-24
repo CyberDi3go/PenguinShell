@@ -23,9 +23,9 @@ object AliasRules {
     )
 
     fun rejectName(name: String, isBuiltin: (String) -> Boolean): String? = when {
-        !NAME.matches(name) -> "alias: invalid name '$name'"
-        isBuiltin(name) -> "alias: '$name' is a built-in command; choose another name"
-        name.lowercase() in RESERVED -> "alias: '$name' is reserved (emergency exit or built-in command)"
+        !NAME.matches(name) -> "alias: nombre no válido '$name'"
+        isBuiltin(name) -> "alias: '$name' es una orden propia; elige otro nombre"
+        name.lowercase() in RESERVED -> "alias: '$name' está reservado (salida de emergencia u orden propia)"
         else -> null
     }
 
@@ -40,17 +40,17 @@ object AliasRules {
         existing: Map<String, String>,
     ): String? {
         rejectName(name, isBuiltin)?.let { return it }
-        if (body.isBlank()) return "alias: $name: command is empty"
-        if (body.length > MAX_BODY) return "alias: $name: command is too long"
+        if (body.isBlank()) return "alias: $name: la orden está vacía"
+        if (body.length > MAX_BODY) return "alias: $name: la orden es demasiado larga"
         if (body.any { it == '\n' || it == '\r' || (it.isISOControl() && it != '\t') }) {
-            return "alias: $name: control characters are not allowed"
+            return "alias: $name: no se admiten caracteres de control"
         }
         val t = Tokenizer.parse(body)
-        if (t.unclosedQuote) return "alias: $name: unclosed quotes"
-        val head = t.tokens.firstOrNull() ?: return "alias: $name: command is empty"
-        if (head == name) return "alias: $name: cannot call itself"
+        if (t.unclosedQuote) return "alias: $name: comillas sin cerrar"
+        val head = t.tokens.firstOrNull() ?: return "alias: $name: la orden está vacía"
+        if (head == name) return "alias: $name: no puede llamarse a sí mismo"
         if (isConfirm(head, t.tokens.getOrNull(1))) {
-            return "alias: $name: 'config apply' cannot be used in an alias (must be typed manually)"
+            return "alias: $name: 'config apply' no se puede usar en un alias (hay que escribirlo a mano)"
         }
         // Seguir la cadena como lo haría LineParser, con el alias nuevo incluido.
         val all = existing + (name to body)
@@ -59,14 +59,14 @@ object AliasRules {
         val seen = hashSetOf(name)
         while (!isBuiltin(cur)) {
             val next = all[cur] ?: break
-            if (!seen.add(cur)) return "alias: $name: forms a cycle ($cur)"
+            if (!seen.add(cur)) return "alias: $name: forma un círculo ($cur)"
             depth++
-            if (depth > LineParser.MAX_ALIAS_DEPTH) return "alias: $name: alias chain is too long"
+            if (depth > LineParser.MAX_ALIAS_DEPTH) return "alias: $name: la cadena de alias es demasiado larga"
             val nt = Tokenizer.parse(next).tokens
             val nh = nt.firstOrNull() ?: break
-            if (nh == name) return "alias: $name: forms a cycle ($cur → $name)"
+            if (nh == name) return "alias: $name: forma un círculo ($cur → $name)"
             if (isConfirm(nh, nt.getOrNull(1))) {
-                return "alias: $name: resolves to 'config apply', which must be confirmed manually"
+                return "alias: $name: acaba en 'config apply', que hay que confirmar a mano"
             }
             cur = nh
         }

@@ -15,9 +15,9 @@ import org.nivoshell.penguinshell.core.CommandResult
  */
 class CrashTestCommand : Command {
     override val name = "crash-test"
-    override val summary = "DEBUG: simulate an engine crash (safe mode)"
+    override val summary = "DEPURACIÓN: simula un fallo del motor (modo seguro)"
     override val usage = "crash-test"
-    override val manual = "crash-test — debug only. Throws an exception to test safe mode."
+    override val manual = "crash-test — solo para depurar. Provoca un error para probar el modo seguro."
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
         throw IllegalStateException("simulated engine failure")

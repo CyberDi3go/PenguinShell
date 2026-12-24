@@ -15,19 +15,20 @@ object CommandDocs {
     /** Categorías en el orden de `help`. */
     val CATEGORIES: List<Pair<String, List<String>>> = listOf(
         "Apps" to listOf("apps", "open", "fav", "tag", "hide", "unhide", "shortcuts", "uninstall"),
-        "Phone" to listOf(
+        "Móvil" to listOf(
             "wifi", "bluetooth", "nfc", "volume", "brightness", "torch", "settings", "setdefault", "home",
             "call", "search", "browse", "share", "notif", "screenshot",
         ),
-        "System" to listOf("battery", "device", "df", "free", "uptime", "uname", "top", "htop", "btop", "fastfetch", "doctor"),
-        "Productivity" to listOf("notes", "todo", "timer", "stopwatch", "cal", "date", "calc", "clip", "qr"),
-        "Text" to listOf("echo", "base64", "rev", "seq", "uuidgen", "rand", "coin", "dice"),
+        "Sistema" to listOf("battery", "device", "df", "free", "uptime", "uname", "top", "htop", "btop", "fastfetch", "doctor"),
+        "Productividad" to listOf("notes", "todo", "timer", "stopwatch", "cal", "date", "calc", "clip", "qr"),
+        "Texto" to listOf("echo", "base64", "rev", "seq", "uuidgen", "rand", "coin", "dice"),
         "Shell" to listOf(
             "set", "config", "theme", "font", "username", "hostname", "whoami", "alias", "unalias",
             "export", "unset", "env", "history", "palette", "clear", "type", "which", "linux", "tab",
         ),
-        "Fun" to listOf("cowsay", "figlet", "fortune", "sl", "cmatrix", "pipes", "cbonsai", "tty-clock"),
-        "Help" to listOf("help", "man", "licenses", "crashlog", "crash-test"),
+        "Servidores" to listOf("servidores", "ordenes", "red"),
+        "Ocio" to listOf("cowsay", "figlet", "fortune", "sl", "cmatrix", "pipes", "cbonsai", "tty-clock"),
+        "Ayuda" to listOf("help", "man", "licenses", "crashlog", "crash-test"),
     )
 
     private val categoryOf: Map<String, String> =
@@ -41,139 +42,154 @@ object CommandDocs {
         val out = CATEGORIES.map { (t, names) -> t to names.mapNotNull { byName[it] } }
             .filter { it.second.isNotEmpty() }
         val rest = all.filter { category(it.name) == null }
-        return if (rest.isEmpty()) out else out + ("Other" to rest)
+        return if (rest.isEmpty()) out else out + ("Otras" to rest)
     }
 
     /** Ejemplos: orden escrita tal cual y qué hace. */
     val EXAMPLES: Map<String, List<Pair<String, String>>> = mapOf(
-        "apps" to listOf("apps" to "list all apps", "apps cam" to "apps whose name contains 'cam'", "apps @games" to "apps in the games group"),
-        "open" to listOf("open maps" to "open Maps", "open com.android.settings" to "open by package"),
-        "fav" to listOf("fav" to "list favorites", "fav add Maps" to "add a favorite", "fav 1" to "open favorite 1"),
-        "tag" to listOf("tag" to "list groups", "tag games add steam" to "add Steam to games", "tag games del" to "delete the group"),
-        "hide" to listOf("hide" to "list hidden apps", "hide calculator" to "hide an app"),
-        "unhide" to listOf("unhide calculator" to "show it again"),
-        "shortcuts" to listOf("shortcuts maps" to "list Maps shortcuts", "shortcuts maps 1" to "open the first one"),
-        "uninstall" to listOf("uninstall calculator" to "open its app info to uninstall"),
-        "wifi" to listOf("wifi" to "Wi-Fi panel", "wifi internet" to "internet panel"),
-        "bluetooth" to listOf("bt" to "Bluetooth settings"),
-        "nfc" to listOf("nfc" to "NFC panel"),
-        "volume" to listOf("vol" to "show media volume", "vol 40" to "set media volume to 40%", "vol panel" to "volume panel"),
-        "brightness" to listOf("brightness" to "display settings"),
-        "torch" to listOf("torch" to "toggle the flashlight", "torch off" to "turn it off"),
-        "settings" to listOf("settings" to "app settings", "settings battery" to "Android battery settings"),
-        "setdefault" to listOf("setdefault" to "make this the home app"),
-        "home" to listOf("home" to "pick another launcher"),
-        "call" to listOf("call 112" to "open the dialer with 112"),
-        "search" to listOf("search news today" to "web search", "search weather \$CITY" to "with a variable (see export)"),
-        "browse" to listOf("browse https://example.com" to "open a URL"),
-        "share" to listOf("share hello" to "share text"),
-        "notif" to listOf("notif" to "notification history"),
-        "screenshot" to listOf("screenshot" to "save the terminal as PNG"),
-        "battery" to listOf("battery" to "battery level and status"),
-        "device" to listOf("device" to "device summary"),
-        "df" to listOf("df" to "storage space"),
-        "free" to listOf("free" to "RAM usage"),
-        "uptime" to listOf("uptime" to "time since boot"),
-        "uname" to listOf("uname -a" to "all system info"),
-        "top" to listOf("top" to "this app's CPU and memory"),
-        "htop" to listOf("htop" to "classic monitor"),
-        "btop" to listOf("btop" to "modern monitor"),
-        "fastfetch" to listOf("fastfetch" to "system summary with logo"),
-        "doctor" to listOf("doctor" to "quick diagnostics"),
-        "notes" to listOf("notes" to "list notes", "notes add buy milk" to "add a note", "notes rm 1" to "remove note 1"),
-        "todo" to listOf("todo add backup photos" to "add a task", "todo done 1" to "mark task 1 done", "todo clear done" to "remove done tasks"),
-        "timer" to listOf("timer 25m focus" to "25-minute timer"),
-        "stopwatch" to listOf("sw start" to "start", "sw lap" to "lap time", "sw stop" to "stop"),
-        "cal" to listOf("cal" to "this month", "cal 12 2026" to "December 2026"),
-        "date" to listOf("date" to "local date and time", "date +%F" to "custom format", "date -u" to "UTC"),
+        "apps" to listOf("apps" to "lista todas las apps", "apps cam" to "apps con 'cam' en el nombre", "apps @games" to "apps del grupo games"),
+        "open" to listOf("open maps" to "abre Maps", "open com.android.settings" to "abre por paquete"),
+        "fav" to listOf("fav" to "lista las favoritas", "fav add Maps" to "añade una favorita", "fav 1" to "abre la favorita 1"),
+        "tag" to listOf("tag" to "lista los grupos", "tag games add steam" to "añade Steam a games", "tag games del" to "borra el grupo"),
+        "hide" to listOf("hide" to "lista las apps ocultas", "hide calculator" to "oculta una app"),
+        "unhide" to listOf("unhide calculator" to "la vuelve a mostrar"),
+        "shortcuts" to listOf("shortcuts maps" to "lista los accesos directos de Maps", "shortcuts maps 1" to "abre el primero"),
+        "uninstall" to listOf("uninstall calculator" to "abre su ficha para desinstalarla"),
+        "wifi" to listOf("wifi" to "panel de Wi-Fi", "wifi internet" to "panel de internet"),
+        "bluetooth" to listOf("bt" to "ajustes de Bluetooth"),
+        "nfc" to listOf("nfc" to "panel de NFC"),
+        "volume" to listOf("vol" to "muestra el volumen multimedia", "vol 40" to "pone el volumen al 40%", "vol panel" to "panel de volumen"),
+        "brightness" to listOf("brightness" to "ajustes de pantalla"),
+        "torch" to listOf("torch" to "enciende o apaga la linterna", "torch off" to "la apaga"),
+        "settings" to listOf("settings" to "ajustes de la app", "settings battery" to "ajustes de batería de Android"),
+        "setdefault" to listOf("setdefault" to "usa esta app como pantalla de inicio"),
+        "home" to listOf("home" to "elige otro launcher"),
+        "call" to listOf("call 112" to "abre el teléfono con el 112"),
+        "search" to listOf("search noticias de hoy" to "búsqueda en la web", "search tiempo \$CITY" to "con una variable (mira export)"),
+        "browse" to listOf("browse https://example.com" to "abre una dirección"),
+        "share" to listOf("share hola" to "comparte un texto"),
+        "notif" to listOf("notif" to "historial de notificaciones"),
+        "screenshot" to listOf("screenshot" to "guarda la terminal como PNG"),
+        "battery" to listOf("battery" to "nivel y estado de la batería"),
+        "device" to listOf("device" to "resumen del dispositivo"),
+        "df" to listOf("df" to "espacio de almacenamiento"),
+        "free" to listOf("free" to "uso de RAM"),
+        "uptime" to listOf("uptime" to "tiempo desde el arranque"),
+        "uname" to listOf("uname -a" to "toda la información del sistema"),
+        "top" to listOf("top" to "CPU y memoria de esta app"),
+        "htop" to listOf("htop" to "monitor clásico"),
+        "btop" to listOf("btop" to "monitor moderno"),
+        "fastfetch" to listOf("fastfetch" to "resumen del sistema con logotipo"),
+        "doctor" to listOf("doctor" to "diagnóstico rápido"),
+        "notes" to listOf("notes" to "lista las notas", "notes add comprar leche" to "añade una nota", "notes rm 1" to "borra la nota 1"),
+        "todo" to listOf("todo add copia de las fotos" to "añade una tarea", "todo done 1" to "marca la tarea 1 como hecha", "todo clear done" to "borra las tareas hechas"),
+        "timer" to listOf("timer 25m estudio" to "cuenta atrás de 25 minutos"),
+        "stopwatch" to listOf("sw start" to "empezar", "sw lap" to "tiempo parcial", "sw stop" to "parar"),
+        "cal" to listOf("cal" to "este mes", "cal 12 2026" to "diciembre de 2026"),
+        "date" to listOf("date" to "fecha y hora locales", "date +%F" to "formato a medida", "date -u" to "UTC"),
         "calc" to listOf("calc 2^10" to "1024", "calc (3+4)*2" to "14"),
-        "clip" to listOf("clip" to "show the clipboard", "clip set hello" to "copy text"),
-        "qr" to listOf("qr https://example.com" to "QR code for a URL"),
-        "echo" to listOf("echo hello" to "print text", "echo \$USER" to "print a variable", "echo \$?" to "exit code of the last command"),
-        "base64" to listOf("base64 hello" to "encode", "base64 -d aGVsbG8=" to "decode"),
-        "rev" to listOf("rev hello" to "olleh"),
-        "seq" to listOf("seq 5" to "1 to 5", "seq 0 2 10" to "0 to 10 in steps of 2"),
-        "uuidgen" to listOf("uuidgen" to "random UUID"),
-        "rand" to listOf("rand 100" to "1 to 100", "rand 2d6" to "roll two dice", "rand coin" to "flip a coin"),
-        "coin" to listOf("coin" to "heads or tails"),
-        "dice" to listOf("dice" to "one six-sided die", "dice 3d20" to "three d20"),
-        "set" to listOf("set" to "list settings", "set theme matrix" to "change a setting", "set app-sort recent" to "sort apps by recent use", "set keyboard auto off" to "no keyboard on open/return", "set font default" to "reset to default"),
-        "config" to listOf("config" to "show the config file", "config export file" to "save it to a file", "config import" to "load a file, then config apply"),
-        "theme" to listOf("theme" to "list themes", "theme amber-crt" to "switch theme"),
-        "font" to listOf("font" to "show the font size", "font 18" to "set it to 18 sp"),
-        "username" to listOf("username user" to "change the prompt user"),
-        "hostname" to listOf("hostname phone" to "change the prompt host"),
-        "whoami" to listOf("whoami" to "print the prompt user"),
-        "alias" to listOf("alias" to "list aliases", "alias m='open maps'" to "create an alias"),
-        "unalias" to listOf("unalias m" to "delete an alias"),
-        "export" to listOf("export CITY=Madrid" to "set a session variable"),
-        "unset" to listOf("unset CITY" to "remove it"),
-        "env" to listOf("env" to "list session variables"),
-        "history" to listOf("history" to "command history", "history 20" to "last 20 lines", "history clear" to "delete all saved history and session"),
-        "palette" to listOf("palette" to "open the command palette"),
-        "clear" to listOf("clear" to "clear the screen"),
-        "crashlog" to listOf("crashlog" to "show the last recorded crash", "crashlog clear" to "delete the local crash log"),
-        "type" to listOf("type maps" to "command, alias or app?"),
-        "which" to listOf("which open" to "what a name runs"),
-        "cowsay" to listOf("cowsay hello" to "a talking cow"),
-        "figlet" to listOf("figlet hi" to "big letters"),
-        "fortune" to listOf("fortune" to "a random fortune"),
-        "sl" to listOf("sl" to "steam locomotive"),
-        "cmatrix" to listOf("cmatrix" to "Matrix rain"),
-        "pipes" to listOf("pipes" to "screensaver", "pipes -p 4 -t 1" to "4 pipes, double lines"),
-        "cbonsai" to listOf("cbonsai -l" to "watch it grow"),
-        "tty-clock" to listOf("tty-clock" to "big clock", "tty-clock -C cyan" to "in cyan"),
-        "help" to listOf("help" to "commands by category", "help open" to "usage of open", "help gestures" to "gestures", "help licenses" to "licenses and notices"),
-        "licenses" to listOf("licenses" to "list licenses and third-party notices"),
-        "man" to listOf("man" to "manual index", "man set" to "manual for set", "man pipe" to "text filters"),
-        "crash-test" to listOf("crash-test" to "test safe mode (debug)"),
+        "clip" to listOf("clip" to "muestra el portapapeles", "clip set hola" to "copia un texto"),
+        "qr" to listOf("qr https://example.com" to "código QR de una dirección"),
+        "echo" to listOf("echo hola" to "escribe un texto", "echo \$USER" to "muestra una variable", "echo \$?" to "código de salida de la última orden"),
+        "base64" to listOf("base64 hola" to "codificar", "base64 -d aGVsbG8=" to "descodificar"),
+        "rev" to listOf("rev hola" to "aloh"),
+        "seq" to listOf("seq 5" to "del 1 al 5", "seq 0 2 10" to "de 0 a 10, de 2 en 2"),
+        "uuidgen" to listOf("uuidgen" to "UUID al azar"),
+        "rand" to listOf("rand 100" to "del 1 al 100", "rand 2d6" to "tira dos dados", "rand coin" to "lanza una moneda"),
+        "coin" to listOf("coin" to "cara o cruz"),
+        "dice" to listOf("dice" to "un dado de seis caras", "dice 3d20" to "tres dados de 20"),
+        "set" to listOf("set" to "lista los ajustes", "set theme matrix" to "cambia un ajuste", "set app-sort recent" to "ordena las apps por uso reciente", "set keyboard auto off" to "sin teclado al abrir o volver", "set font default" to "vuelve al valor inicial"),
+        "config" to listOf("config" to "muestra el fichero de configuración", "config export file" to "la guarda en un fichero", "config import" to "carga un fichero; después, config apply"),
+        "theme" to listOf("theme" to "lista los temas", "theme amber-crt" to "cambia de tema"),
+        "font" to listOf("font" to "muestra el tamaño de letra", "font 18" to "la pone a 18 sp"),
+        "username" to listOf("username user" to "cambia el usuario del prompt"),
+        "hostname" to listOf("hostname movil" to "cambia el equipo del prompt"),
+        "whoami" to listOf("whoami" to "muestra el usuario del prompt"),
+        "alias" to listOf("alias" to "lista los alias", "alias m='open maps'" to "crea un alias"),
+        "unalias" to listOf("unalias m" to "borra un alias"),
+        "export" to listOf("export CITY=Madrid" to "define una variable de la sesión"),
+        "unset" to listOf("unset CITY" to "la borra"),
+        "env" to listOf("env" to "lista las variables de la sesión"),
+        "history" to listOf("history" to "historial de órdenes", "history 20" to "las 20 últimas líneas", "history clear" to "borra el historial y la sesión guardados"),
+        "palette" to listOf("palette" to "abre la paleta de órdenes"),
+        "clear" to listOf("clear" to "limpia la pantalla"),
+        "crashlog" to listOf("crashlog" to "muestra el último fallo registrado", "crashlog clear" to "borra el registro de fallos"),
+        "type" to listOf("type maps" to "¿orden, alias o app?"),
+        "which" to listOf("which open" to "qué ejecuta un nombre"),
+        "cowsay" to listOf("cowsay hola" to "una vaca que habla"),
+        "figlet" to listOf("figlet hola" to "letras grandes"),
+        "fortune" to listOf("fortune" to "una frase al azar"),
+        "sl" to listOf("sl" to "locomotora de vapor"),
+        "cmatrix" to listOf("cmatrix" to "lluvia de Matrix"),
+        "pipes" to listOf("pipes" to "salvapantallas", "pipes -p 4 -t 1" to "4 tuberías de línea doble"),
+        "cbonsai" to listOf("cbonsai -l" to "míralo crecer"),
+        "tty-clock" to listOf("tty-clock" to "reloj grande", "tty-clock -C cyan" to "en cian"),
+        "help" to listOf("help" to "órdenes por categoría", "help open" to "cómo se usa open", "help gestures" to "gestos", "help licenses" to "licencias y avisos"),
+        "licenses" to listOf("licenses" to "lista las licencias y los avisos de terceros"),
+        "man" to listOf("man" to "índice del manual", "man set" to "manual de set", "man pipe" to "filtros de texto"),
+        "crash-test" to listOf("crash-test" to "prueba el modo seguro (depuración)"),
         "tab" to listOf(
-            "tab new" to "open another Debian terminal",
-            "tab 2" to "switch to tab 2 (tab 1 is the main terminal)",
-            "tab list" to "list the open tabs",
-            "tab close" to "close the current tab",
+            "tab new" to "abre otra terminal de Debian",
+            "tab 2" to "va a la pestaña 2 (la 1 es la terminal principal)",
+            "tab list" to "lista las pestañas abiertas",
+            "tab close" to "cierra la pestaña actual",
+        ),
+        "servidores" to listOf(
+            "srv" to "abre el panel de servidores",
+            "srv añadir web admin@192.168.1.10" to "guarda un servidor",
+            "srv web" to "entra por SSH en una pestaña nueva",
+            "srv web resumen" to "sistema, memoria, disco y servicios",
+            "srv estado" to "qué servidores contestan",
+        ),
+        "ordenes" to listOf("ordenes" to "abre tus órdenes favoritas"),
+        "red" to listOf(
+            "red ejemplo.com" to "lo comprueba todo de una vez",
+            "red dns ejemplo.com mx" to "servidores de correo",
+            "red puertos 192.168.1.10 22,80,443" to "qué puertos contestan",
+            "red cert ejemplo.com" to "caducidad del certificado",
+            "red subred 10.0.5.9/22" to "red, máscara y número de equipos",
         ),
         "linux" to listOf(
-            "linux install" to "install bundled Debian",
-            "linux" to "start Linux now (it also starts on the first Linux command)",
-            "linux reset" to "reinstall from scratch (also 'linux reinstall')",
-            "linux remove" to "delete Debian",
-            "linux log" to "why the last start failed",
-            "linux passwd" to "set a new Linux password without the old one (Linux stopped; confirms your screen lock)",
+            "linux install" to "instala el Debian incluido",
+            "linux" to "arranca Linux ahora (también arranca con la primera orden de Linux)",
+            "linux reset" to "reinstala desde cero (también 'linux reinstall')",
+            "linux remove" to "borra Debian",
+            "linux log" to "por qué falló el último arranque",
+            "linux passwd" to "pone una contraseña nueva de Linux sin la anterior (Linux parado; pide el bloqueo de pantalla)",
         ),
     )
 
     /** Página de manual con el mismo formato para todos: NAME, SYNOPSIS, ALIASES, DESCRIPTION, EXAMPLES. */
     fun page(cmd: Command): String {
         val out = ArrayList<String>()
-        out += "NAME"
+        out += "NOMBRE"
         out += "    ${cmd.name} - ${cmd.summary}"
         out += ""
-        out += "SYNOPSIS"
+        out += "USO"
         out += "    ${cmd.usage}"
         val aliases = LineRouter.displayAliases(cmd.name, cmd.aliases)
         if (aliases.isNotEmpty()) {
             out += ""
-            out += "ALIASES"
+            out += "TAMBIÉN"
             out += "    ${aliases.joinToString(", ")}"
         }
         val body = description(cmd)
         if (body.isNotEmpty()) {
             out += ""
-            out += "DESCRIPTION"
+            out += "DESCRIPCIÓN"
             body.forEach { out += if (it.isBlank()) "" else "    $it" }
         }
         val ex = EXAMPLES[cmd.name].orEmpty()
         if (ex.isNotEmpty()) {
             out += ""
-            out += "EXAMPLES"
+            out += "EJEMPLOS"
             val w = ex.maxOf { it.first.length }.coerceAtMost(28)
             ex.forEach { (c, what) -> out += "    ${c.padEnd(w)}  $what" }
         }
         category(cmd.name)?.let {
             out += ""
-            out += "SEE ALSO"
-            out += "    help (category: $it)"
+            out += "VER TAMBIÉN"
+            out += "    help (categoría: $it)"
         }
         return out.joinToString("\n")
     }

@@ -94,8 +94,8 @@ class R7ScreenRealTest {
                     p + "false",
                     p + "ls /noexiste", "ls: cannot access '/noexiste': No such file or directory",
                     p + "cd /noexiste", "bash: cd: /noexiste: No such file or directory",
-                    p + "foo123", "bash: foo123: command not found",
-                    p + "grok", "bash: grok: command not found",
+                    p + "foo123", "bash: foo123: orden no encontrada",
+                    p + "grok", "bash: grok: orden no encontrada",
  // QA: una salida legítima igual a una orden NO se borra.
                     p + "echo ls", "ls",
                     p,
@@ -115,7 +115,7 @@ class R7ScreenRealTest {
             st.run(long)
             same(listOf(
                 p + long, "0123456789".repeat(10),
-                p + "grok", "bash: grok: command not found",
+                p + "grok", "bash: grok: orden no encontrada",
                 p + "ls", "a.txt  b.txt",
                 p + "cd /noexiste", "bash: cd: /noexiste: No such file or directory",
                 p + long, "0123456789".repeat(10),
@@ -130,7 +130,7 @@ class R7ScreenRealTest {
             st.submit("ls"); st.submit("ls"); st.submit("foo123"); st.submit("echo ls")
             assertEquals("arrancando, la app no pinta eco previo", 0, st.screen.lines.size)
             st.waitFree()
-            same(listOf(p + "ls", "a.txt  b.txt", p + "ls", "a.txt  b.txt", p + "foo123", "bash: foo123: command not found", p + "echo ls", "ls", p), st.view())
+            same(listOf(p + "ls", "a.txt  b.txt", p + "ls", "a.txt  b.txt", p + "foo123", "bash: foo123: orden no encontrada", p + "echo ls", "ls", p), st.view())
         } finally { st.close() }
     }
 
@@ -155,7 +155,7 @@ class R7ScreenRealTest {
             s.appendCommand(name)
             s.engineOutput(NotFound.line(name), error = true)
         }
-        same(listOf(p + "grok", "bash: grok: command not found", p + "foo123", "bash: foo123: command not found", p), s.screen())
+        same(listOf(p + "grok", "bash: grok: orden no encontrada", p + "foo123", "bash: foo123: orden no encontrada", p), s.screen())
         assertEquals(127, NotFound.CODE)
     }
 
@@ -168,7 +168,7 @@ class R7ScreenRealTest {
             st.sendRaw(keys); Thread.sleep(400)
             st.run("grok")
             val v = st.view()
-            same(listOf(p + "ls", "a.txt  b.txt", p + "grok", "bash: grok: command not found", p), v)
+            same(listOf(p + "ls", "a.txt  b.txt", p + "grok", "bash: grok: orden no encontrada", p), v)
             assertFalse("nunca `lsgrok`: $v", v.any { "lsgrok" in it })
         } finally { st.close() }
     }
@@ -254,7 +254,7 @@ class R7ScreenRealTest {
             assertEquals("ls", c2.commonPrefix); assertFalse(c2.unique); assertEquals("ls", c2.insert)
             assertTrue(c2.candidates.none { it.startsWith("__tl_") })
             st.run("grok")
-            same(listOf(p + "ls", "a.txt  b.txt", p + "grok", "bash: grok: command not found", p), st.view())
+            same(listOf(p + "ls", "a.txt  b.txt", p + "grok", "bash: grok: orden no encontrada", p), st.view())
         } finally { st.close() }
     }
 
@@ -346,7 +346,7 @@ class R7ScreenRealTest {
             st.settle()
             same(before, st.view())             // nada en pantalla
             st.run("grok")                      // nada pegado en readline
-            same(before.dropLast(1) + listOf(p + "grok", "bash: grok: command not found", p), st.view())
+            same(before.dropLast(1) + listOf(p + "grok", "bash: grok: orden no encontrada", p), st.view())
             assertEquals(h0 + listOf("grok"), histLines())
         } finally { st.close() }
     }

@@ -12,7 +12,7 @@ class CommandRegistry {
 
     fun register(command: Command) {
         val key = command.name.lowercase()
-        require(key.isNotBlank()) { "Unnamed command" }
+        require(key.isNotBlank()) { "Orden sin nombre" }
         primary[key] = command
         byName[key] = command
         command.aliases.forEach { byName[it.lowercase()] = command }
