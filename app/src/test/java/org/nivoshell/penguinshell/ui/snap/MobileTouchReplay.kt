@@ -73,6 +73,7 @@ class MobileTouchReplay {
         swipe(drawer, 0, 90)
         assertEquals(listOf(BackgroundSwipe.DOWN, BackgroundSwipe.RIGHT,
             BackgroundSwipe.LEFT, BackgroundSwipe.UP,
+            BackgroundSwipe.LEFT, BackgroundSwipe.RIGHT,
             BackgroundSwipe.FILTER_DRAWER, BackgroundSwipe.BACK), actions)
 
         actions.clear()

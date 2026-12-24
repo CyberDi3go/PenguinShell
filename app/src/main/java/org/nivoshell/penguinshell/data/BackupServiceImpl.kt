@@ -62,8 +62,10 @@ class BackupServiceImpl(
                     .put("mobileElasticity", s.mobileElasticity)
                     .put("mobileSmooth", s.mobileSmooth)
                     .put("mobileFieldGestures", s.mobileFieldGestures)
+                    .put("mobileLively", s.mobileLively)
                     .put("mobileLinks", s.mobileLinks)
                     .put("mobileCollisionHaptics", s.mobileCollisionHaptics)
+                    .put("mobileCollisionSound", s.mobileCollisionSound)
                     .put("mobileDrawerButton", s.mobileDrawerButton)
                     .put("mobileSearchButton", s.mobileSearchButton)
                     .put("mobileReduceFps", s.mobileReduceFps)
@@ -156,7 +158,9 @@ class BackupServiceImpl(
                         mobileElasticity = js.optInt("mobileElasticity", cur.mobileElasticity),
                         mobileSmooth = js.optBoolean("mobileSmooth", cur.mobileSmooth),
                         mobileFieldGestures = js.optBoolean("mobileFieldGestures", cur.mobileFieldGestures),
+                        mobileLively = js.optBoolean("mobileLively", cur.mobileLively),
                         mobileLinks = js.optBoolean("mobileLinks", cur.mobileLinks),
+                        mobileCollisionSound = js.optBoolean("mobileCollisionSound", cur.mobileCollisionSound),
                         mobileCollisionHaptics = js.optBoolean("mobileCollisionHaptics", cur.mobileCollisionHaptics),
                         mobileDrawerButton = js.optBoolean("mobileDrawerButton", cur.mobileDrawerButton),
                         mobileSearchButton = js.optBoolean("mobileSearchButton", cur.mobileSearchButton),

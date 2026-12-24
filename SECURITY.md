@@ -18,7 +18,7 @@ La vibración opcional de los choques usa la respuesta táctil de Android. Respe
 
 La edición completa declara `android.permission.REQUEST_DELETE_PACKAGES` para abrir la confirmación del desinstalador del sistema. La pulsación larga muestra las opciones. Solo al tocar **Desinstalar** se vuelve a comprobar el identificador de la app, el perfil y las políticas de Android. No se ofrece para el launcher, aplicaciones del sistema ni perfiles de trabajo. Se añade una consulta limitada a los controladores de `ACTION_DELETE` para el esquema `package`.
 
-La opción **Simplificar iconos** procesa localmente los iconos de Android. Para ver una ficha en la tienda se envía el identificador de la app al instalador indicado por Android, solo al solicitarlo y en el perfil personal. Si la tienda no puede atender la petición, aparece un aviso.
+Los estilos de icono **Simple** y **Un color** procesan localmente los iconos de Android. Para ver una ficha en la tienda se envía el identificador de la app al instalador indicado por Android, solo al solicitarlo y en el perfil personal. Si la tienda no puede atender la petición, aparece un aviso.
 
 Las favoritas y ocultas se guardan en la configuración local. Las copias de seguridad pueden incluir estos identificadores. Ocultar una app solo afecta a la lista de Penguin Shell. La app sigue instalada y puede aparecer en Android, en notificaciones y en otros launchers. Para desinstalar hay que confirmar en Android. En un perfil de trabajo pueden aplicarse restricciones del administrador.
 

@@ -16,6 +16,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.WindowInsets
@@ -43,6 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -213,6 +215,21 @@ fun TerminalApp(vm: TerminalViewModel) {
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
+    // A scheduled profile waits while you are in a panel or in the desktop. Without turns there is no clock.
+    if (studio.profiles.shifts.isNotEmpty() && screen == Screen.Terminal && !vm.desktopVisible && status == EngineStatus.Ready) {
+        androidx.compose.runtime.LaunchedEffect(lifecycleOwner, settings, studio.profiles.shifts) {
+            val setup = org.nivoshell.penguinshell.ui.settings.LauncherSetup(context, vm, studio)
+            lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                while (true) {
+                    setup.followShift()?.let { name ->
+                        android.widget.Toast.makeText(context, "Perfil $name", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    val now = java.time.LocalTime.now()
+                    kotlinx.coroutines.delay((3_600 - now.minute * 60 - now.second) * 1_000L + 1_000L)
+                }
+            }
+        }
+    }
     val animations = rememberAnimationsEnabled(settings.anim)
     val crt = if (screen == Screen.Terminal && !mobile && !preparingMobile && !vm.desktopVisible && !vm.linuxPassword &&
         vm.linuxSetupUser == null && !vm.installingDesktop && studio.crtEnabled(theme.id)
@@ -259,7 +276,10 @@ fun TerminalApp(vm: TerminalViewModel) {
     ) {
  // el fundido del tema vive en un composable que SOLO pinta el color, para no
  // recomponer el árbol de la terminal en cada fotograma.
-        ThemeFadeBackground(color = themeBg, modifier = Modifier.fillMaxSize())
+        // With the Android wallpaper the window itself is transparent while the touch home is up.
+        val throughWindow = (mobile || preparingMobile) && studio.androidWallpaper && status !is EngineStatus.Failed
+        org.nivoshell.penguinshell.ui.settings.WallpaperWindow(throughWindow)
+        if (!throughWindow) ThemeFadeBackground(color = themeBg, modifier = Modifier.fillMaxSize())
         if (studio.source != 0 && !mobile && !preparingMobile && !vm.desktopVisible && status !is EngineStatus.Failed && (screen == Screen.Terminal || inStudio)) {
             StudioBackground(studio,theme,wallpaper,if(studio.motion) vm.followTick else 0,themeAnim)
         }
@@ -335,8 +355,11 @@ fun TerminalApp(vm: TerminalViewModel) {
                         CrtOverlay(theme, Modifier.matchParentSize().padding(bottom = bottom), crt)
                     }
                 }
-                Panel(visible = inStudio, background = androidx.compose.ui.graphics.Color.Transparent, modifier = panelModifier) {
-                    StudioScreen(vm,settings,studio,theme,wallpaper,screen,exitToAndroid)
+                // The glass reaches the edges. Only its content keeps clear of the bars.
+                Panel(visible = inStudio, background = androidx.compose.ui.graphics.Color.Transparent, modifier = Modifier) {
+                    val bars = if (mobile) rootInsets.union(WindowInsets.statusBars).asPaddingValues()
+                        else androidx.compose.foundation.layout.PaddingValues()
+                    StudioScreen(vm, settings, studio, theme, wallpaper, screen, bars, exit = exitToAndroid)
                 }
                 vm.workPage?.let { initial ->
                     if (vm.canOpenWork()) {
@@ -461,16 +484,11 @@ private fun Panel(visible: Boolean, background: androidx.compose.ui.graphics.Col
     val anim = LocalAnimationsEnabled.current
     AnimatedVisibility(
         visible = visible,
- // entrada con desaceleración enfática (240 ms) y salida con aceleración (160 ms); solo capa
- // (alfa + escala mínima). Sin animar con `set anim off`.
-        enter = if (anim) {
-            fadeIn(tween(org.nivoshell.penguinshell.core.PanelFx.ENTER_MS, easing = PanelDecelerate)) +
-                androidx.compose.animation.scaleIn(tween(org.nivoshell.penguinshell.core.PanelFx.ENTER_MS, easing = PanelDecelerate), initialScale = org.nivoshell.penguinshell.core.PanelFx.ENTER_SCALE)
-        } else androidx.compose.animation.EnterTransition.None,
-        exit = if (anim) {
-            fadeOut(tween(org.nivoshell.penguinshell.core.PanelFx.EXIT_MS, easing = PanelAccelerate)) +
-                androidx.compose.animation.scaleOut(tween(org.nivoshell.penguinshell.core.PanelFx.EXIT_MS, easing = PanelAccelerate), targetScale = org.nivoshell.penguinshell.core.PanelFx.EXIT_SCALE)
-        } else androidx.compose.animation.ExitTransition.None,
+        // Only a short fade. Nothing slides or grows. `set anim off` removes it.
+        enter = if (anim) fadeIn(tween(org.nivoshell.penguinshell.core.PanelFx.ENTER_MS, easing = PanelDecelerate))
+            else androidx.compose.animation.EnterTransition.None,
+        exit = if (anim) fadeOut(tween(org.nivoshell.penguinshell.core.PanelFx.EXIT_MS, easing = PanelAccelerate))
+            else androidx.compose.animation.ExitTransition.None,
     ) {
         Box(
             Modifier

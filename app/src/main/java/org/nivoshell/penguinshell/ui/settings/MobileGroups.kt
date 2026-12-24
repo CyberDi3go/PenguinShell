@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -47,7 +48,7 @@ import org.nivoshell.penguinshell.core.HomeGroups
 import org.nivoshell.penguinshell.ui.LauncherBackHandler
 import org.nivoshell.penguinshell.ui.mobile.FloatingHome
 
-/** Glass with up to four of the apps inside, drawn once per change. */
+/** A plain disc with up to four of the apps inside, drawn once per change. */
 internal fun renderGroupBall(edge: Int, icons: List<Bitmap>, accent: Color): Bitmap {
     val image = Bitmap.createBitmap(edge, edge, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(image)
@@ -92,7 +93,7 @@ internal fun rememberGroupBalls(
 }
 
 @Composable
-private fun Sheet(accent: Color, title: String, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+private fun Sheet(accent: Color, title: String, onClose: () -> Unit, content: @Composable ColumnScope.(Boolean) -> Unit) {
     LauncherBackHandler { onClose() }
     Box(Modifier.fillMaxSize().background(Color(0x63000000)).semantics {
         paneTitle = title
@@ -100,11 +101,15 @@ private fun Sheet(accent: Color, title: String, onClose: () -> Unit, content: @C
     }) {
         Box(Modifier.matchParentSize().clickable(interactionSource = null, indication = null,
             onClickLabel = "Cerrar", onClick = onClose))
-        Box(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), contentAlignment = Alignment.Center) {
+        // The safe area ends where the keyboard begins. In what is left, a short
+        // sheet gives up its buttons before the field or the list.
+        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center) {
+            val short = maxHeight < 250.dp * LocalDensity.current.fontScale
             Column(Modifier.widthIn(max = 422.dp).fillMaxWidth()
                 .mobilePanel(accent, RoundedCornerShape(28.dp))
                 .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false) } }
-                .padding(12.dp), content = content)
+                .padding(12.dp)) { content(short) }
         }
     }
 }
@@ -119,7 +124,7 @@ private fun NameField(text: String, hint: String, accent: Color, modifier: Modif
         keyboardActions = KeyboardActions(onDone = { onDone() }),
         decorationBox = { input ->
             Box(Modifier.heightIn(min = 48.dp).padding(horizontal = 14.dp), contentAlignment = Alignment.CenterStart) {
-                if (text.isEmpty()) BasicText(hint, style = TextStyle(color = PanelQuiet, fontSize = 16.sp))
+                if (text.isEmpty()) BasicText(hint, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = PanelQuiet, fontSize = 16.sp))
                 input()
             }
         })
@@ -159,7 +164,7 @@ internal fun MobileGroupPanel(
         editing = false
         onSave(title, chosen.toList())
     }
-    Sheet(accent, HomeGroups.title(name), { if (editing && !startEditing) editing = false else onClose() }) {
+    Sheet(accent, HomeGroups.title(name), { if (editing && !startEditing) editing = false else onClose() }) { short ->
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (editing) NameField(title, "Nombre del grupo", accent, Modifier.weight(1f), ::save) { title = it }
             else Column(Modifier.weight(1f)) {
@@ -178,6 +183,7 @@ internal fun MobileGroupPanel(
                 } else AppTile(app, artwork(app), accent, animated, onOptions = { onOptions(app) }) { onLaunch(app, it) }
             }
         }
+        if (short && editing) return@Sheet
         Spacer(Modifier.height(10.dp))
         if (editing) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PanelButton("Borrar grupo", accent, Modifier.weight(1f), click = onDelete)
@@ -199,8 +205,8 @@ internal fun MobileGroupPicker(
     var title by remember { mutableStateOf("") }
     val slug = HomeGroups.slug(title)
     fun create() { if (slug != null) onCreate(slug) }
-    Sheet(accent, "Grupos", onClose) {
-        Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Sheet(accent, "Grupos", onClose) { short ->
+        if (!short) Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 BasicText("Grupos", Modifier.semantics { heading() },
                     style = TextStyle(color = PanelInk, fontSize = 21.sp, fontWeight = FontWeight.SemiBold))
@@ -214,7 +220,7 @@ internal fun MobileGroupPicker(
                 val on = app.packageName in keys
                 val shape = RoundedCornerShape(18.dp)
                 Row(Modifier.fillMaxWidth().studioFocus(shape, accent).clip(shape)
-                    .background(if (on) accent.copy(.2f) else Color.White.copy(.055f)).pointerHoverIcon(PointerIcon.Hand)
+                    .background(if (on) Color.White.copy(.13f) else Color.White.copy(.045f)).pointerHoverIcon(PointerIcon.Hand)
                     .clickable(role = Role.Checkbox) { onToggle(name) }
                     .semantics { toggleableState = androidx.compose.ui.state.ToggleableState(on) }
                     .heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {

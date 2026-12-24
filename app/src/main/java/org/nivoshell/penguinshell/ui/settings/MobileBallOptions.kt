@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
 import org.nivoshell.penguinshell.api.TerminalSettings
+import org.nivoshell.penguinshell.core.HomeGesture
 import org.nivoshell.penguinshell.data.ConfigSchema
 import org.nivoshell.penguinshell.ui.TerminalViewModel
 import org.nivoshell.penguinshell.ui.mobile.Flow
@@ -36,18 +37,13 @@ internal fun TerminalSettings.withDefaultBalls(): TerminalSettings {
     val fresh = TerminalSettings()
     return copy(mobileLayout = fresh.mobileLayout, mobileElasticity = fresh.mobileElasticity,
         mobileSmooth = fresh.mobileSmooth, mobileFieldGestures = fresh.mobileFieldGestures,
-        mobileLinks = fresh.mobileLinks, mobileShadow = fresh.mobileShadow, mobileClock = fresh.mobileClock,
+        mobileLinks = fresh.mobileLinks, mobileLively = fresh.mobileLively, mobileShadow = fresh.mobileShadow, mobileClock = fresh.mobileClock,
         mobileDrawerStyle = fresh.mobileDrawerStyle, mobileLetterRail = fresh.mobileLetterRail)
 }
 
 @Composable
-private fun Hint(text: String) = BasicText(text, style = TextStyle(
-    color = Color(0xffbbc7dc), fontSize = 13.sp, lineHeight = 18.sp
-))
-
-@Composable
 internal fun MobileMotionStyle(vm: TerminalViewModel, s: TerminalSettings) {
-    BasicText("Cómo se mueven", style = TextStyle(color = Color(0xffeff5ff), fontSize = 15.sp, lineHeight = 20.sp))
+    SectionTitle("Cómo se mueven")
     Segments(MotionStyle.entries.map { it.title }, MotionStyle.of(s).ordinal) { choice ->
         vm.updateSettings { MotionStyle.entries[choice].applyTo(it) }
     }
@@ -56,21 +52,33 @@ internal fun MobileMotionStyle(vm: TerminalViewModel, s: TerminalSettings) {
 @Composable
 internal fun MobileBallControls(vm: TerminalViewModel, s: TerminalSettings) {
     MotionSlider("Elasticidad", s.mobileElasticity, ConfigSchema.MOBILE_ELASTICITY,
-        if (s.mobileElasticity == 0) "Los iconos son rígidos."
-        else "Los iconos se aplastan al acorralarlos contra un borde, se estiran al lanzarlos y tiemblan al chocar.") { amount ->
+        if (s.mobileElasticity == 0) "Rígidos."
+        else "Se aplastan contra los bordes, se estiran al lanzarlos y tiemblan al chocar.") { amount ->
         vm.updateSettings { it.copy(mobileElasticity = amount) }
     }
-    Toggle("Onda al tocar el fondo", s.mobileFieldGestures) { on ->
+    Toggle("Onda al tocar el fondo", s.mobileFieldGestures, "Un toque en un hueco empuja los iconos cercanos.") { on ->
         vm.updateSettings { it.copy(mobileFieldGestures = on) }
     }
-    if (s.mobileFieldGestures) Hint("Un toque corto en un hueco empuja los iconos cercanos. El imán, al mantener pulsado, se elige en Gestos y accesos.")
-    Toggle("Líneas entre iconos", s.mobileLinks) { on ->
+    Toggle("Líneas entre iconos", s.mobileLinks, "Une los cercanos como los equipos de una red.") { on ->
         vm.updateSettings { it.copy(mobileLinks = on) }
     }
-    if (s.mobileLinks) Hint("Une los iconos cercanos del inicio como si fueran los equipos de una red.")
-    Toggle("Máxima fluidez", s.mobileSmooth) { on ->
+    Toggle("Máxima fluidez", s.mobileSmooth, if (s.mobileSmooth) "Hasta 120 FPS si tu pantalla lo permite. Baja solo si el móvil va justo." else "Hasta 60 FPS al moverse.") { on ->
         vm.updateSettings { it.copy(mobileSmooth = on) }
     }
-    Hint(if (s.mobileSmooth) "Hasta 120 FPS durante los gestos si tu pantalla lo permite. Baja a 60 si el móvil va justo y en flote lento sigue a 30."
-        else "Hasta 60 FPS al moverse y 30 en flote lento.")
+}
+
+/** Touch home only. Shared options such as animations and the terminal stay as they are. */
+internal fun TerminalSettings.withDefaultMobile(): TerminalSettings {
+    val fresh = TerminalSettings()
+    return HomeGesture.entries.fold(this) { s, gesture -> gesture.write(s, gesture.read(fresh)) }.copy(
+        mobileTintIcons = fresh.mobileTintIcons, mobileIconPack = fresh.mobileIconPack,
+        mobileIconSize = fresh.mobileIconSize, mobileGravity = fresh.mobileGravity,
+        mobileAutoRotate = fresh.mobileAutoRotate, mobilePauseOnSaver = fresh.mobilePauseOnSaver,
+        mobileMinimalIcons = fresh.mobileMinimalIcons, mobileIntensity = fresh.mobileIntensity,
+        mobileShakeSensitivity = fresh.mobileShakeSensitivity,
+        mobileStatusBar = fresh.mobileStatusBar, mobileCollisionHaptics = fresh.mobileCollisionHaptics,
+        mobileCollisionSound = fresh.mobileCollisionSound,
+        mobileMotionLight = fresh.mobileMotionLight, mobileDrawerButton = fresh.mobileDrawerButton,
+        mobileSearchButton = fresh.mobileSearchButton, mobileReduceFps = fresh.mobileReduceFps
+    ).withDefaultBalls()
 }

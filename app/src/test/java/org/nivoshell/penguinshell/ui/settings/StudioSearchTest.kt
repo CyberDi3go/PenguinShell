@@ -22,15 +22,10 @@ class StudioSearchTest {
     }
 
     @Test fun startupCanOfferAnImmediateLaunchWithoutChangingTheDefault() {
-        assertFalse(StudioStart.showDesktopAction(false, null))
-        assertTrue(StudioStart.showDesktopAction(true, null))
         for (name in listOf("xfce", "interfaz gráfica", "interfaz XFCE", "escritorio")) {
             assertTrue(name, StudioStart.matches(name))
-            val shortcut = DesktopShortcut.find(name)
-            assertTrue(name, StudioStart.showDesktopAction(false, shortcut))
+            assertEquals(name, DesktopShortcut.Open, DesktopShortcut.find(name))
         }
-        assertFalse(StudioStart.showDesktopAction(false, DesktopShortcut.Manage))
-        assertFalse(StudioStart.showDesktopAction(true, DesktopShortcut.Manage))
     }
 
     @Test fun crtHonoursTheExistingSwitchBeforeAThemeIsCustomized() {

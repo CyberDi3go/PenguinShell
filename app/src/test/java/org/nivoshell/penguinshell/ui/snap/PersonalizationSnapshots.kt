@@ -28,7 +28,7 @@ import org.nivoshell.penguinshell.core.HomeGesture
 import org.nivoshell.penguinshell.ui.LocalAnimationsEnabled
 import org.nivoshell.penguinshell.ui.settings.*
 
-/** Gestures, icon styles, profiles and the grouped landing page. All names are invented. */
+/** Gestures, icon styles and profiles. All names are invented. */
 class PersonalizationSnapshots {
     @get:Rule val paparazzi = Paparazzi(
         deviceConfig = DeviceConfig.PIXEL_5, theme = "android:Theme.Material.NoActionBar"
@@ -42,12 +42,6 @@ class PersonalizationSnapshots {
                     verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
             }
         }
-
-    @Test fun landing() = shot {
-        val s = TerminalSettings(favorites = List(5) { "org.example.a$it" })
-        SectionGroups(StudioSearch.results("", true, null),
-            { StudioSummary.of(it, s, "Laguna", "Menta", "Trabajo") }) {}
-    }
 
     @Test fun gestures() = shot {
         Glass { SectionTitle("Gestos y accesos"); GestureOptions(TerminalSettings(mobileSwipeUp = "terminal"), HomeGesture.DoubleTap) {} }

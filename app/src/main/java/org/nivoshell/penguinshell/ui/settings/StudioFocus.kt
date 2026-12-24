@@ -38,7 +38,7 @@ internal fun Modifier.studioAnchor(section: StudioSection?, shape: Shape): Modif
     val jump = LocalStudioJump.current
     if (jump == null || jump.section != section) return@composed this
     LaunchedEffect(jump) { jump.scroll.scrollTo(jump.top.await()) }
-    border(2.dp, LocalTint.current.copy(alpha = .64f), shape)
+    border(1.dp, GlassInk.text.copy(alpha = .28f), shape)
         .onPlaced { coordinates ->
             if (!jump.top.isCompleted) {
                 jump.top.complete(coordinates.positionInParent().y.roundToInt().coerceAtLeast(0))

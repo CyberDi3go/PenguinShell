@@ -29,14 +29,13 @@ Choose which one the Home button opens in **Ajustes → Inicio predeterminado** 
 </p>
 <p align="center"><sub>Gravity · Icon magnet · Float, Grid and Orbit</sub></p>
 
-Every icon is a rubber ball with weight, spin and inertia. Throw one and it stretches, hits the rest and gives off sparks. Corner it against an edge and it flattens under your finger. Apps open by growing out of their own icon.
+Every icon is a rubber ball with weight and inertia, in its original colors. Corner it against an edge and it softly flattens under your finger. If you prefer more of a show, you can turn on bounces, ripples, lights and sound.
 
 You choose how they move: **Flotar** (float), **Gravedad** (gravity) to make them roll as you tilt the phone, **Orden** (a grid) or **Órbita** (slowly turning rings).
 
 | Gesture on an empty spot | What it does |
 | --- | --- |
-| Short tap | A wave pushes nearby icons |
-| Hold | A magnet gathers them. Let go and they scatter |
+| Hold | A magnet gathers them. Let go and they drift apart |
 | Swipe up | All apps |
 | Swipe sideways | Quick search |
 | Swipe down | Android notifications |

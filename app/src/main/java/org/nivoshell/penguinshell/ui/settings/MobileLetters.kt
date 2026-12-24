@@ -12,6 +12,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.Canvas
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -57,8 +58,7 @@ internal class AppLetters(apps: List<App>) {
 internal val RAIL_WIDTH = 28.dp
 
 /**
- * A strip of letters for one thumb. The letter under the finger moves out from
- * behind it. [onPick] gets the letter while the finger moves and null at the end.
+ * A strip of letters for one thumb. The chosen letter shows next to it. [onPick] gets the letter while the finger moves and null at the end.
  */
 @Composable
 internal fun LetterRail(
@@ -129,20 +129,18 @@ internal fun LetterRail(
                     val gap = kotlin.math.abs(i - last)
                     if (i % every != 0 && !(shown > 0 && gap == 0)) continue
                     val near = shown * (1 - gap / 4f).coerceAtLeast(0f)
-                    ink.textSize = text * (1 + .45f * near)
+                    ink.textSize = text
                     ink.color = (if (gap == 0 && shown > .3f) accent else Color(0xffe3ebf8))
                         .copy(alpha = lerp(.62f, 1f, near)).toArgb()
                     val y = cell * (i + .5f)
-                    native.drawText(letters[i].toString(), size.width * .5f - 16.dp.toPx() * near,
+                    native.drawText(letters[i].toString(), size.width * .5f,
                         y - (ink.ascent() + ink.descent()) * .5f, ink)
                 }
                 if (shown > .01f) {
                     val r = 27.dp.toPx()
-                    val center = Offset(-58.dp.toPx() + 14.dp.toPx() * (1 - shown),
+                    val center = Offset(-44.dp.toPx(),
                         (cell * (last + .5f)).coerceIn(minOf(r, size.height / 2), maxOf(size.height - r, size.height / 2)))
                     drawCircle(Color(0xff1a2536), r, center, alpha = .94f * shown)
-                    drawCircle(accent, r, center, alpha = .55f * shown,
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
                     ink.textSize = 27.dp.toPx()
                     ink.color = Color.White.copy(alpha = shown).toArgb()
                     native.drawText(letters[last].toString(), center.x,
@@ -150,4 +148,22 @@ internal fun LetterRail(
                 }
             }
         })
+}
+
+/** Balls on one page of the floating drawer: four by five on a phone, more on a tablet. */
+internal fun drawerPage(widthDp: Int, heightDp: Int): Int =
+    ((widthDp - 28).coerceAtLeast(200) / 92 * ((heightDp - 90).coerceAtLeast(150) / 132)).coerceIn(6, 60) - 2
+
+/** Where the user is among the pages. A screen reader can turn them from here. */
+@Composable
+internal fun PageDots(count: Int, page: Int, modifier: Modifier, go: (Int) -> Unit) {
+    Canvas(modifier.size((count * 14).dp, 18.dp).semantics {
+        contentDescription = "Página"
+        stateDescription = "${page + 1} de $count"
+        progressBarRangeInfo = ProgressBarRangeInfo(page.toFloat(), 0f..(count - 1).toFloat(), (count - 2).coerceAtLeast(0))
+        setProgress { value -> go(value.roundToInt().coerceIn(0, count - 1)); true }
+    }) {
+        for (i in 0 until count) drawCircle(Color.White.copy(if (i == page) .9f else .32f), (if (i == page) 3f else 2.4f) * density,
+            Offset((i + .5f) * 14 * density, size.height / 2))
+    }
 }

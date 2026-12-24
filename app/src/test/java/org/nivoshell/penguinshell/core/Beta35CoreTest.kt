@@ -68,8 +68,8 @@ class R35CoreTest {
 
  // ---- fluidez ----
     @Test fun panelesMasLargosYCurvasEnfaticas() {
-        assertEquals(240, PanelFx.ENTER_MS)
-        assertEquals(160, PanelFx.EXIT_MS)
+        assertEquals(160, PanelFx.ENTER_MS)
+        assertEquals(120, PanelFx.EXIT_MS)
         val app = src("ui/TerminalApp.kt")
         assertTrue(app.contains("PanelDecelerate") && app.contains("PanelAccelerate"))
         assertTrue(app.contains("CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)"))

@@ -111,11 +111,12 @@ class SettingsFileTest {
 
     @Test fun landingRowsDescribeTheCurrentChoices() {
         fun line(page: StudioPage, s: TerminalSettings = settings) = StudioSummary.of(page, s, "Laguna", "Lima", "Trabajo")
-        assertEquals("Iconos de 80 dp · flotando", line(StudioPage.Mobile))
-        assertEquals("1 favorita · orden por nombre", line(StudioPage.Apps))
-        assertEquals("Letra de 17,5 sp · prompt largo", line(StudioPage.Type))
-        assertEquals("Letra de 15 sp · prompt corto", line(StudioPage.Type, TerminalSettings(promptStyle = "corto")))
-        assertEquals("Laguna en uso", line(StudioPage.Look))
-        assertEquals("Perfil Trabajo", line(StudioPage.Profiles))
+        assertEquals("Iconos de 80 dp en modo Flotar", line(StudioPage.Mobile))
+        assertEquals("1 favorita, por nombre", line(StudioPage.Apps))
+        assertEquals("Laguna, letra de 17,5 sp", line(StudioPage.Type))
+        assertEquals("Laguna, letra de 15 sp", line(StudioPage.Type, TerminalSettings()))
+        assertEquals("Acento Lima", line(StudioPage.Look))
+        assertEquals("Acento Lima, sin animaciones", line(StudioPage.Look, TerminalSettings(anim = false)))
+        assertEquals("Usas Trabajo", line(StudioPage.Profiles))
     }
 }
