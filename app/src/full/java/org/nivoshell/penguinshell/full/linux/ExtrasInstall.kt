@@ -228,14 +228,15 @@ object ExtrasProcess {
         }
     }
 
- /** SIGKILL del proceso y de todos sus descendientes; luego el grupo (`kill -9 -pid`) si sigue alguno. */
+ /** SIGKILL del proceso y de todos sus descendientes; luego el grupo (`kill -9 -- -pid`) si sigue alguno. */
     internal fun destroyTree(p: Process) {
         val pid = processId(p)
         if (pid != null) {
             descendantsOf(pid).asReversed().forEach { killPid(it) }
             killPid(pid)
+            // Without "--", some versions of kill read a group such as -1234 as -1, every process.
             runCatching {
-                ProcessBuilder("kill", "-9", "-$pid").redirectErrorStream(true).start()
+                ProcessBuilder("kill", "-9", "--", "-$pid").redirectErrorStream(true).start()
                     .waitFor(2, java.util.concurrent.TimeUnit.SECONDS)
             }
         }
