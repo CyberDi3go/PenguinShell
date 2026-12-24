@@ -46,7 +46,7 @@ internal object StudioSearch {
             Label("Widgets", "móvil música reproductor tiempo clima reloj memoria RAM CPU temperatura batería")
         ),
         StudioSection.Drawer to listOf(
-            Label("Cajón de aplicaciones", "móvil bolitas cuadrícula con nombres ordenado flotante páginas apps grupos"),
+            Label("Cajón de aplicaciones", "móvil bolitas cuadrícula con nombres ordenadas páginas apps grupos"),
             Label("Letras para saltar", "móvil cajón abecedario índice alfabeto")
         ),
         StudioSection.Wallpaper to listOf(
