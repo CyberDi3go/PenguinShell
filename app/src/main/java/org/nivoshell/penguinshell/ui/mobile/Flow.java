@@ -84,7 +84,7 @@ public final class Flow {
     private boolean edgeToEdge;
     private float[] cutouts, obstacles;
     private int obstacleEnd;
-    private float top, cameraBand;
+    private float top, cameraBand, ceiling;
     private float margin, spacing, maxSpeed, gravityScale;
     private float intensity = 1f, bounce = .86f, contactBounce = .88f;
     private boolean gravity, frozen, sleeping;
@@ -196,9 +196,23 @@ public final class Flow {
         }
     }
 
+    /** Dp at the top that no disc enters, for a fixed panel such as the large clock.
+     * A panel that would take almost half of a short screen is ignored. */
+    public void setCeiling(float dp) {
+        if (!(dp > 0)) dp = 0;
+        if (ceiling == dp) return;
+        ceiling = dp;
+        if (reserved() > 0) for (Item item : items) item.y = Math.max(item.y, dp);
+        layout(false);
+        wake();
+    }
+
+    private float reserved() { return ceiling < height * .45f ? ceiling : 0; }
+
     private void fitTop(float diameter) {
         float r = diameter * .5f;
         top = edgeToEdge ? r : margin;
+        if (reserved() > 0) top = Math.max(top, ceiling + r);
         cameraBand = 0;
         obstacleEnd = 0;
         if (cutouts == null) return;
@@ -546,7 +560,7 @@ public final class Flow {
             return;
         }
         float pad = Math.min(9, Math.min(width, height) * .04f);
-        float w = width - 2 * pad, h = height - 2 * pad;
+        float w = width - 2 * pad, h = height - 2 * pad - reserved();
         int cols = 1;
         float best = 0;
         for (int c = 1; c <= n; c++) {
@@ -582,7 +596,7 @@ public final class Flow {
                 int row = i / cols;
                 float colWidth = w / Math.min(cols, n - row * cols);
                 p.x = pad + (i % cols + .5f) * colWidth + .34f * (colWidth - spacing) * p.dx;
-                p.y = pad + (row + .5f) * rowHeight + .34f * (rowHeight - spacing) * p.dy;
+                p.y = pad + reserved() + (row + .5f) * rowHeight + .34f * (rowHeight - spacing) * p.dy;
                 p.vx = gravity ? 0 : p.dx * p.pace;
                 p.vy = gravity ? 0 : p.dy * p.pace;
                 p.rim = 0;
