@@ -73,25 +73,43 @@ This is where the “Shell” in the name comes from. Type an app's name and it 
 | The phone | `wifi` `bluetooth` `volume` `torch` `call` `search` |
 | Checking the system | `btop` `htop` `fastfetch` `battery` `df` `free` `doctor` |
 | Everyday tasks | `notes` `todo` `timer` `calc` `cal` `qr` `clip` |
+| Servers and network | `servidores` `ordenes` `red` |
 | Debian | `linux` for Bash and `xfce` for the desktop |
 
 `help` lists every command and `man` explains each one. `linux` takes you into Debian's Bash. `exit` brings you back to the launcher.
 
 [Gestures](docs/Guide.md#terminal-gestures) · [All commands](docs/Guide.md#command-directory)
 
+### Your servers in your pocket
+
+<p align="center"><img src="docs/readme/servidores.webp" width="92%" alt="Server list showing which ones answer, favorite commands and a network calculation"></p>
+<p align="center"><sub>Servers · Favorite commands · Network tools</sub></p>
+
+Type `srv` to see which servers answer. One tap connects over SSH, opens their logs, copies files or wakes them over the network. If a server is called `web`, you can also type `srv web`.
+
+- **`srv web resumen`** shows its memory, disk, failed services and pending updates.
+- **`ordenes`** keeps the commands you repeat most. They are typed on the line for you to check, or sent to a server.
+- **`red example.com`** checks the name, ping, website and certificate in one go. It works even when Debian is off.
+
+Penguin Shell does not store passwords. Your SSH key stays in Debian.
+
 ## PC mode: Debian 13 with Xfce
 
-<p align="center"><img src="docs/readme/xfce.webp" width="100%" alt="Xfce desktop with the file manager and a Debian 13 terminal"></p>
+<p align="center"><img src="docs/readme/xfce.webp" width="100%" alt="Xfce desktop with the file manager, a Debian 13 terminal and the administration menu"></p>
 
-A desktop with windows, a file manager, an editor and a terminal. One finger moves the pointer and two fingers right-click. Connect a keyboard and mouse to use it like a computer.
+A desktop with windows, a file manager, an editor and a terminal. Connect a keyboard, a mouse or a monitor to use it like a computer.
 
+- **Control it with your fingers.** One moves the pointer and two right-click. Three switch between the three workspaces or show every window. The S Pen works too.
+- **Copy and paste** text between Android and Debian.
+- **Manage servers.** `xfce administrar` opens a menu to connect over SSH and install tools in groups: networking, remote desktop, Ansible and more.
+- **Turn on sound** if you need it, with `xfce sonido`.
 - **Install programs** with `apt` from the Debian repositories.
 - **Move files** between Android and Debian in **Ajustes → Archivos** (Settings → Files). SHA-256 lets you check that the copy is identical.
 - **Organize your work** with Penguin Proyectos and Penguin Archivos. They save versions, compare text and find duplicates.
 - **Come back any time.** The desktop stays open while you use the phone.
 
 <p align="center">
-  <img src="docs/readme/xfce-menu.webp" width="49%" alt="Debian application menu">
+  <img src="docs/readme/xfce-admin.webp" width="49%" alt="Menu to install administration tools in groups">
   <img src="docs/readme/xfce-proyectos.webp" width="49%" alt="Penguin Proyectos with work folders">
 </p>
 
@@ -127,13 +145,13 @@ Settings are searchable and each section shows what you have chosen. If you don'
 - No ads, no accounts and no trackers.
 - It does not ask for your contacts, microphone, location or files.
 - What you search for in the launcher stays on the phone.
-- The Internet permission is for Debian. You can block its new connections with `linux red off`.
+- The Internet permission is for Debian and for the network and server checks you ask for. You can block new Debian connections with `linux red off`.
 
 Debian runs inside the app with the same permissions. Install only programs you trust. [More on security](SECURITY.md) (in Spanish).
 
 ## What it does not do yet
 
-This is a beta. The desktop has no graphics acceleration or sound, and Debian does not start services with systemd. Menus are in Spanish, while many terminal replies are in English. Save your documents before closing a session.
+This is a beta. The desktop has no graphics acceleration and Debian does not start services with systemd. Sound needs a separate install and there is no microphone. The app is in Spanish. Save your documents before closing a session.
 
 ## Look inside
 

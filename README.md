@@ -73,25 +73,43 @@ De aquí viene el «Shell» del nombre. Escribe el nombre de una app y se abre. 
 | El teléfono | `wifi` `bluetooth` `volume` `torch` `call` `search` |
 | Ver cómo va el sistema | `btop` `htop` `fastfetch` `battery` `df` `free` `doctor` |
 | El día a día | `notes` `todo` `timer` `calc` `cal` `qr` `clip` |
+| Servidores y red | `servidores` `ordenes` `red` |
 | Debian | `linux` para Bash y `xfce` para el escritorio |
 
 `help` muestra todas las órdenes y `man` explica cada una. Con `linux` entras en el Bash de Debian. `exit` te devuelve al launcher.
 
 [Gestos](docs/Guia.md#gestos-de-terminal) · [Todas las órdenes](docs/Guia.md#manual-de-comandos)
 
+### Tus servidores en el bolsillo
+
+<p align="center"><img src="docs/readme/servidores.webp" width="92%" alt="Lista de servidores con los que contestan, órdenes favoritas y cálculo de una red"></p>
+<p align="center"><sub>Servidores · Órdenes favoritas · Herramientas de red</sub></p>
+
+Escribe `srv` y verás qué servidores contestan. Con un toque entras por SSH, abres sus registros, copias ficheros o los enciendes por red. Si el servidor se llama `web`, también puedes escribir `srv web`.
+
+- **`srv web resumen`** enseña su memoria, disco, servicios con fallos y actualizaciones pendientes.
+- **`ordenes`** guarda las que más repites. Se escriben en la línea para que las revises, o las mandas a un servidor.
+- **`red ejemplo.com`** comprueba de una vez el nombre, el ping, la web y el certificado. Funciona aunque Debian esté apagado.
+
+Penguin Shell no guarda contraseñas. Tu clave de SSH se queda en Debian.
+
 ## Modo PC: Debian 13 con Xfce
 
-<p align="center"><img src="docs/readme/xfce.webp" width="100%" alt="Escritorio Xfce con el gestor de archivos y una terminal de Debian 13"></p>
+<p align="center"><img src="docs/readme/xfce.webp" width="100%" alt="Escritorio Xfce con el gestor de archivos, una terminal de Debian 13 y el menú de administración"></p>
 
-Un escritorio con ventanas, gestor de archivos, editor y terminal. Un dedo mueve el puntero y dos hacen clic derecho. Si conectas teclado y ratón, se usa como un ordenador.
+Un escritorio con ventanas, gestor de archivos, editor y terminal. Si conectas teclado, ratón o un monitor, se usa como un ordenador.
 
+- **Manéjalo con los dedos.** Uno mueve el puntero y dos hacen clic derecho. Con tres cambias entre los tres escritorios o ves todas las ventanas. También funciona con el S Pen.
+- **Copia y pega** texto entre Android y Debian.
+- **Administra servidores.** `xfce administrar` abre un menú para conectarte por SSH e instalar herramientas por grupos: redes, escritorio remoto, Ansible y más.
+- **Activa el sonido** si lo necesitas, con `xfce sonido`.
 - **Instala programas** con `apt` desde los repositorios de Debian.
 - **Pasa archivos** entre Android y Debian en **Ajustes → Archivos**. Puedes comprobar que la copia es idéntica con SHA-256.
 - **Organiza tu trabajo** con Penguin Proyectos y Penguin Archivos. Guardan versiones, comparan textos y encuentran duplicados.
 - **Vuelve cuando quieras.** El escritorio sigue abierto mientras usas el móvil.
 
 <p align="center">
-  <img src="docs/readme/xfce-menu.webp" width="49%" alt="Menú de aplicaciones de Debian">
+  <img src="docs/readme/xfce-admin.webp" width="49%" alt="Menú para instalar herramientas de administración por grupos">
   <img src="docs/readme/xfce-proyectos.webp" width="49%" alt="Penguin Proyectos con las carpetas de trabajo">
 </p>
 
@@ -127,13 +145,13 @@ Los ajustes tienen buscador y cada sección muestra lo que tienes elegido. Si un
 - Sin anuncios, sin cuentas y sin rastreadores.
 - No pide acceso a tus contactos, micrófono, ubicación ni archivos.
 - Lo que buscas en el launcher se queda en el teléfono.
-- El permiso de Internet es para Debian. Puedes cortar sus conexiones nuevas con `linux red off`.
+- El permiso de Internet es para Debian y para las comprobaciones de red y servidores que tú pidas. Puedes cortar las conexiones nuevas de Debian con `linux red off`.
 
 Debian funciona dentro de la app y con sus mismos permisos. Instala solo programas de confianza. [Más sobre seguridad](SECURITY.md).
 
 ## Lo que todavía no hace
 
-Es una beta. El escritorio no usa la tarjeta gráfica ni tiene sonido, y Debian no arranca servicios con systemd. Los menús están en español, aunque muchas respuestas de la terminal salen en inglés. Guarda tus documentos antes de cerrar una sesión.
+Es una beta. El escritorio no usa la tarjeta gráfica y Debian no arranca servicios con systemd. El sonido necesita una instalación aparte y no hay micrófono. Guarda tus documentos antes de cerrar una sesión.
 
 ## Para quien quiera mirar dentro
 
