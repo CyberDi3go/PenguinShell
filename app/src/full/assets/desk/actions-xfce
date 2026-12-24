@@ -56,6 +56,11 @@ case "$1" in
   desktopfolder) exec thunar "$(local_folder DESKTOP)" ;;
   console) exec xfce4-terminal --disable-server ;;
   editor) exec mousepad ;;
+  admin|ssh|kits|sound)
+    part=$1
+    [[ $part != admin ]] || part=
+    exec xfce4-terminal --disable-server --title='Penguin Administración' \
+        -x /bin/bash "$DESK/admin-xfce" ${part:+"$part"} ;;
   settings) exec xfce4-settings-manager ;;
   calculator) exec galculator ;;
   tasks) exec xfce4-taskmanager ;;

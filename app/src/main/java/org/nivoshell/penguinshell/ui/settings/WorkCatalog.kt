@@ -40,7 +40,10 @@ internal enum class WorkLinux(val title: String, val verb: String, val detail: S
     Search("Buscar", "buscar", "Buscador de aplicaciones"),
     Tasks("Procesos", "procesos", "Administrador de tareas"),
     Calculator("Calculadora", "calculadora", "Calculadora de escritorio"),
-    Settings("Ajustes", "ajustes", "Configuración de Xfce");
+    Settings("Ajustes", "ajustes", "Configuración de Xfce"),
+    Admin("Administración", "administrar", "Servidores, redes y herramientas"),
+    Ssh("SSH", "ssh", "Conectar a un servidor"),
+    Sound("Sonido", "sonido", "Instalar o activar el audio de Xfce");
 
     val target: String get() = checkNotNull(DesktopCommand.target(verb))
     private val words = AppMatcher.norm("linux xfce debian $title $detail").split(" ")

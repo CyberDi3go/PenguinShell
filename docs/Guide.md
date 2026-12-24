@@ -156,18 +156,27 @@ Type `xfce` at the launcher or select **Ajustes → Linux → Abrir Xfce**. Open
 | `terminal` · `editor` · `fotos` · `pdf` | Terminal, Mousepad, image viewer or PDF options |
 | `writer` · `calc` · `impress` · `draw` | Installed LibreOffice module |
 | `buscar` · `ajustes` · `procesos` · `calculadora` | Finder, settings, task manager or calculator |
+| `ssh` · `administrar` · `sonido` | Connect to a server, administration tools or sound setup |
 | `status` · `stop` · `help` | Session status, confirmed shutdown or help |
 
 **Panel táctil** starts in trackpad mode. Slide one finger to move the pointer, tap to click and tap with two fingers for a secondary click. To resize, park the pointer on a corner, hold still, drag and release. Alternatively double-tap and drag on the second tap. **Más → Sesión → Redimensionar** or Alt + F8 helps with thin borders. For direct taps choose **Más → Controles → Toque directo**.
 
 Scroll vertically or horizontally with two fingers. Pinch to zoom. Two fingers pan the magnified image. Use **Más → Pantalla → Ajustar a la pantalla** to reset.
 
-- **Teclado** toggles the Android keyboard. Swipe the key strip to see additional keys. Combine Ctrl, Alt and Shift. Tap a modifier again to release it.
-- **Más** opens the sliders menu. Hold for mobile app search. Type a package or name, choose with arrows and Enter, or use Esc. Return through Recents to resume the desktop.
-- **Sesión** includes windows, files, console, shortcuts, and confirmed shutdown. **Volver al inicio** is above the tabs. **Pantalla** sets size, fit, wallpaper and refresh caps of 12, 30 or 60 FPS for Ahorro, Equilibrio and Fluido.
-- **Controles** sets pointer mode, file opening taps and toolbar side. Choose Flotante, Oculta or Fija. Fold the bar with its arrow and tap the bottom tab to restore it. External keyboards and mice work through Android.
+Swipe three fingers left or right to change workspace, up for the window list and down to show the desktop. In trackpad mode a three-finger tap is a middle click. The S Pen points at the exact spot in both modes and its side button is a secondary click.
 
-The viewer stops requesting frames in the background. Linux programs can continue until Android stops them. Use `xfce status` then `xfce` to reconnect. If first setup was interrupted, check free space, reopen the app and retry `xfce`. Android and Xfce use separate clipboards.
+- **Teclado** toggles the Android keyboard. Swipe the key strip to see additional keys. Combine Ctrl, Alt and Shift. Tap a modifier again to release it. **Copiar** and **Pegar** move text between Debian and Android. **Fn** shows F1 to F12. Hold an arrow to repeat it.
+- **Más** opens the sliders menu. Hold for mobile app search. Type a package or name, choose with arrows and Enter, or use Esc. Return through Recents to resume the desktop.
+- **Sesión** includes windows, files, console, shortcuts, and confirmed shutdown. **Volver al inicio** is above the tabs. **Pantalla** sets size, fit, wallpaper and refresh caps of 12, 30 or 60 FPS for Ahorro, Equilibrio and Fluido. While you touch or type, the first two rise to 24 and 60. **Más espacio** can reach 1920 × 1080 on an external display.
+- **Controles** sets pointer mode, file opening taps, toolbar side, clipboard and sound. Choose Flotante, Oculta or Fija. Fold the bar with its arrow and tap the bottom tab to restore it. External keyboards and mice work through Android.
+
+The viewer stops requesting frames in the background. Linux programs can continue until Android stops them. Use `xfce status` then `xfce` to reconnect. If first setup was interrupted, check free space, reopen the app and retry `xfce`.
+
+**Clipboard.** By default text crosses only when you press **Copiar** or **Pegar**. **Más → Controles → Portapapeles → Automático** shares it both ways while the desktop is visible, except for text that its source app marks as sensitive. Any Debian program can then read what you copy in Android.
+
+**Servers.** **Más → Sesión → Servidores SSH** lists the hosts in `~/.ssh/config` or accepts `user@server:port`. The same menu copies your key to a server and installs optional tool sets such as Remmina, nmap, FileZilla and Ansible. APT shows the size and asks first. Android does not grant raw network access, so some nmap and mtr modes can fail.
+
+**Sound.** It is optional. **Más → Sesión → Sonido** installs PulseAudio in Debian. There is no microphone access.
 
 ### Install Debian applications
 
@@ -210,6 +219,6 @@ Choose **Editar** to confirm a verified local copy before editing the original i
 
 **Already using an experimental build?** Back up your work before installing. Android may recognize the package. If it asks you to uninstall or reports a signature conflict, cancel and [check the package and certificate](../RELEASE.md).
 
-Debian uses Android's kernel through PRoot. It runs with software rendering, without a separate systemd boot, direct GPU access or an audio bridge. The app includes Bash, APT, Python 3, Git, curl, Nano, Vim and Xfce tools. Android can reclaim background processes. Save open documents regularly.
+Debian uses Android's kernel through PRoot. It runs with software rendering, without a separate systemd boot or direct GPU access. Sound is optional. The app includes Bash, APT, Python 3, Git, curl, Nano, Vim and Xfce tools. Android can reclaim background processes. Save open documents regularly.
 
 [Verification and test limits](../RELEASE.md) · [Guía en español](Guia.md)

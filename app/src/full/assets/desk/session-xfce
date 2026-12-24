@@ -9,15 +9,31 @@ install_default() {
     cp -n "$DESK/$1.xml" "$conf/$2.xml"
   fi
 }
+# Every sleep is a new process under PRoot. Share the timer of start-xfce.
+if [[ -p $XDG_RUNTIME_DIR/nap ]]; then
+  exec 8<>"$XDG_RUNTIME_DIR/nap"
+  nap() { read -rt "$1" -u 8 _ || :; }
+else
+  nap() { sleep "$1"; }
+fi
 /bin/bash "$DESK/icons-xfce" || :
 install_default panel xfce4-panel
 install_default xsettings xsettings
 install_default xfwm4 xfwm4
+# Older profiles had a single workspace and no way to add one from the app.
+# Offer three, once. Xfconf has not read the file yet at this point.
+spaces=$XDG_CONFIG_HOME/xfce4/.penguin-workspaces-v1
+if [[ ! -e $spaces ]]; then
+  if [[ -f $conf/xfwm4.xml && ! -L $conf/xfwm4.xml ]] &&
+     grep -q '"workspace_count" type="int" value="1"' "$conf/xfwm4.xml"; then
+    sed -i 's/\("workspace_count" type="int" value="\)1"/\13"/' "$conf/xfwm4.xml" || :
+  fi
+  : >"$spaces" || :
+fi
 wall_mode=init
 if [[ ! -e "$conf/xfce4-desktop.xml" && ! -L "$conf/xfce4-desktop.xml" ]]; then wall_mode=fresh; fi
 if [[ ! -f "$XDG_CONFIG_HOME/user-dirs.dirs" ]]; then xdg-user-dirs-update || :; fi
-xset s off || :
-xset -dpms 2>/dev/null || :
+xset s off -dpms 2>/dev/null || :
 unset SESSION_MANAGER
 # Xfdesktop publishes its background properties for the primary monitor.
 # Some private Xvnc servers leave the only virtual output unmarked.
@@ -39,7 +55,7 @@ startup_retry() {
     unset 'service[$pid]'
     [[ -z ${boot_retried[$name]-} ]] || return 1
     boot_retried[$name]=1
-    sleep .25
+    nap .25
     case "$name" in
       wm) xfwm4 --compositor=off & wm=$! ;;
       panel) xfce4-panel --disable-wm-check & panel=$! ;;
@@ -47,20 +63,18 @@ startup_retry() {
     service[$!]=$name
 }
 declare -A boot_retried=()
-xfwm4 --compositor=off --replace &
-wm=$!
-service[$wm]=wm
-for i in {1..100}; do
-    if ! kill -0 "$wm" 2>/dev/null; then startup_retry "$wm" wm; fi
-    if xprop -root _NET_SUPPORTING_WM_CHECK | grep 'window id # 0x' >/dev/null; then break; fi
-    sleep .12
-done
-xprop -root _NET_SUPPORTING_WM_CHECK | grep 'window id # 0x' >/dev/null
 # Only migrate the old built-in icon. Custom panel layouts are left intact.
-if [[ $(xfconf-query -c xfce4-panel -p /plugins/plugin-1 2>/dev/null) == applicationsmenu &&
+# Most profiles do not have it, and each query costs a process.
+if grep -q '"start-here"' "$conf/xfce4-panel.xml" 2>/dev/null &&
+   [[ $(xfconf-query -c xfce4-panel -p /plugins/plugin-1 2>/dev/null) == applicationsmenu &&
       $(xfconf-query -c xfce4-panel -p /plugins/plugin-1/button-icon 2>/dev/null) == start-here ]]; then
     xfconf-query -c xfce4-panel -p /plugins/plugin-1/button-icon -s /usr/share/pixmaps/debian-logo.png || :
 fi
+# These three do not need each other to load. Starting them together lets
+# the phone use several cores; the window manager adopts what is already open.
+xfwm4 --compositor=off --replace &
+wm=$!
+service[$wm]=wm
 xfce4-panel --disable-wm-check &
 panel=$!
 service[$panel]=panel
@@ -70,15 +84,29 @@ service[$panel]=panel
 xfdesktop --disable-wm-check &
 desktop=$!
 service[$desktop]=desktop
+wm_ready() { [[ $(xprop -root _NET_SUPPORTING_WM_CHECK) == *'window id # 0x'* ]]; }
+# Limits in seconds, not in attempts. The first start on a slow phone, with
+# cold storage and no caches yet, is no reason to give up on the desktop.
+limit=$((SECONDS + 45))
+while (( SECONDS < limit )); do
+    if ! kill -0 "$wm" 2>/dev/null; then startup_retry "$wm" wm; fi
+    if wm_ready; then break; fi
+    nap .06
+done
+wm_ready
 panel_visible() {
-    # Drain xwininfo even with many restored windows (pipefail + grep -q can
-    # otherwise turn a successful match into SIGPIPE).
-    xwininfo -root -tree | grep -i 'xfce4-panel' | grep -E '[0-9]{2,}x[0-9]{2,}' >/dev/null
+    local tree line
+    tree=$(xwininfo -root -tree) || return 1
+    while IFS= read -r line; do
+        if [[ ${line,,} == *xfce4-panel* && $line =~ [0-9]{2,}x[0-9]{2,} ]]; then return 0; fi
+    done <<<"$tree"
+    return 1
 }
-for i in {1..100}; do
+limit=$((SECONDS + 30))
+while (( SECONDS < limit )); do
     if panel_visible; then break; fi
     if ! kill -0 "$panel" 2>/dev/null; then startup_retry "$panel" panel; fi
-    sleep .15
+    nap .07
 done
 panel_visible
 # A warm start can expose the panel long before Xfdesktop has finished its
@@ -96,13 +124,13 @@ first_paint() {
        $event =~ _XROOTPMAP_ID[^0-9]*0x[0-9a-fA-F]*[1-9a-fA-F] ]]
 }
 paint=unavailable
-for delay in .05 .08 .12 .16 .24 .32 .45 .60 0; do
+for delay in .05 .05 .06 .08 .1 .12 .16 .2 .28 .4 .5 0; do
     if first_paint; then paint=painted; break; fi
     kill -0 "$desktop" 2>/dev/null || break
-    sleep "$delay"
+    nap "$delay"
 done
 watch_backdrop() {
-    /bin/bash "$DESK/backdrop-xfce" watch "$desktop" &
+    /bin/bash "$DESK/backdrop-xfce" watch "$desktop" "$paint" &
     watcher=$!
     service[$watcher]=backdrop
 }

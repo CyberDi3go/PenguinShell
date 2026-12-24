@@ -13,6 +13,9 @@ public final class Smoke implements DesktopWire.Screen {
     public void start(int w,int h) { image=new BufferedImage(w,h,BufferedImage.TYPE_INT_RGB); }
     public void pixels(int x,int y,int w,int h,int[] argb) { image.setRGB(x,y,w,h,argb,0,w); }
     public void present() { frames++; }
+    public void copy(int x,int y,int w,int h,int fromX,int fromY) {
+        image.setRGB(x,y,w,h,image.getRGB(fromX,fromY,w,h,null,0,w),0,w);
+    }
 
     private enum Scene { APP, ORIGINAL, INSET, TIDE, RIGHT, RESTORED }
     // Both bundled test backgrounds are square, with a warm sun over blue

@@ -8,7 +8,8 @@ internal object DesktopCommand {
         "descargas" to "downloads", "escritorio" to "desktopfolder",
         "editor" to "editor", "writer" to "writer", "calc" to "calc", "impress" to "impress",
         "draw" to "draw", "pdf" to "pdf", "procesos" to "tasks", "ajustes" to "settings",
-        "calculadora" to "calculator", "fotos" to "images", "buscar" to "search"
+        "calculadora" to "calculator", "fotos" to "images", "buscar" to "search",
+        "administrar" to "admin", "ssh" to "ssh", "sonido" to "sound"
     )
     private val verbs = listOf("start", "status", "stop", "help") + targets.keys
     private val syntax = Regex("""(?:xfce|debian-ui|debian-xfce|debian[ \t]+xfce)(?:[ \t]+([a-z]+|--help))?""")

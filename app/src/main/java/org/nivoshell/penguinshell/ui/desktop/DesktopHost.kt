@@ -198,25 +198,49 @@ private const val CTRL = 0xffe3
 private const val ALT = 0xffe9
 private const val SHIFT = 0xffe1
 
-private data class Key(val text:String, val sym:Int, val mod:Int=0, val second:Int=0)
+private data class Key(val text:String, val sym:Int, val mod:Int=0, val second:Int=0, val repeats:Boolean=false)
 private val editing = listOf(
-    Key("Esc",0xff1b), Key("Tab",0xff09), Key("←",0xff51), Key("→",0xff53),
-    Key("↑",0xff52), Key("↓",0xff54), Key("Ctrl+C",99,CTRL), Key("Ctrl+Z",122,CTRL),
-    Key("Inicio",0xff50), Key("Fin",0xff57), Key("Supr",0xffff), Key("Ctrl+L",108,CTRL),
+    Key("Esc",0xff1b), Key("Tab",0xff09), Key("←",0xff51,repeats=true), Key("→",0xff53,repeats=true),
+    Key("↑",0xff52,repeats=true), Key("↓",0xff54,repeats=true), Key("Ctrl+C",99,CTRL), Key("Ctrl+Z",122,CTRL),
+    Key("|",0x7c), Key("/",0x2f), Key("-",0x2d), Key("~",0x7e),
+    Key("Inicio",0xff50), Key("Fin",0xff57), Key("Supr",0xffff,repeats=true), Key("Ctrl+L",108,CTRL),
     Key("Ctrl+V",118,CTRL), Key("Ctrl+X",120,CTRL), Key("Ctrl+A",97,CTRL), Key("Ctrl+S",115,CTRL), Key("Ctrl+D",100,CTRL),
-    Key("Av Pág",0xff56), Key("Re Pág",0xff55)
+    Key("Av Pág",0xff56,repeats=true), Key("Re Pág",0xff55,repeats=true)
 )
+private val functions = List(12) { Key("F${it+1}",0xffbe+it) }
 private val shortcuts = listOf(
+    Key("Escritorio anterior",0xff51,CTRL,ALT), Key("Escritorio siguiente",0xff53,CTRL,ALT),
     Key("Redimensionar",0xffc5,ALT), Key("Maximizar",0xffc7,ALT), Key("Alt+Tab",0xff09,ALT), Key("Mover",0xffc4,ALT), Key("Cerrar",0xffc1,ALT), Key("F11",0xffc8), Key("Ctrl+T",116,CTRL),
     Key("Ctrl+Shift+C",99,CTRL,SHIFT), Key("Ctrl+Shift+V",118,CTRL,SHIFT),
     Key("Ctrl+C",99,CTRL), Key("Ctrl+V",118,CTRL), Key("Ctrl+F",102,CTRL),
     Key("Ctrl+S",115,CTRL), Key("Ctrl+P",112,CTRL), Key("Ctrl+O",111,CTRL), Key("Deshacer",122,CTRL), Key("Rehacer",121,CTRL), Key("F2",0xffbf), Key("F5",0xffc2)
 )
 
+/** Text only crosses between Debian and Android through these two actions,
+ * unless the user turns on the automatic clipboard. */
+private class Clip(val copy:()->Unit, val paste:()->Unit)
+
+/** Switches that need no more than a stored preference. */
+private class Comfort(val share:Boolean, val awake:Boolean, val sound:Boolean, val set:(String,Boolean)->Unit)
+
 @Composable
 private fun KeyButton(key:Key, side:Boolean=false, click:()->Unit) {
+    val touch = remember { MutableInteractionSource() }
+    val latest by rememberUpdatedState(click)
+    var repeated by remember { mutableStateOf(false) }
+    if (key.repeats) {
+        // Same feel as a held physical key. A scroll of the row cancels the press.
+        val pressed by touch.collectIsPressedAsState()
+        LaunchedEffect(pressed) {
+            if (!pressed) return@LaunchedEffect
+            repeated=false
+            delay(420)
+            repeated=true
+            while (true) { latest(); delay(55) }
+        }
+    }
     Box(Modifier.clip(RoundedCornerShape(10.dp)).background(panel)
-        .clickable(role=Role.Button,onClick=click)
+        .clickable(touch,LocalIndication.current,role=Role.Button) { if(repeated) repeated=false else latest() }
         .widthIn(min=48.dp).heightIn(min=48.dp)
         .padding(horizontal=if(side) 2.dp else 9.dp), contentAlignment=Alignment.Center) {
         Label(key.text,if(side && key.text.length>4) 11 else 14,mint,true)
@@ -224,8 +248,9 @@ private fun KeyButton(key:Key, side:Boolean=false, click:()->Unit) {
 }
 
 @Composable
-private fun EditingKeys(view: DesktopSurface?, side: Boolean) {
+private fun EditingKeys(view: DesktopSurface?, side: Boolean, clip: Clip) {
     var mask by remember(view) { mutableIntStateOf(0) }
+    var fn by remember(view) { mutableStateOf(false) }
     DisposableEffect(view) {
         onDispose { view?.setNextModifiers(0, null) }
     }
@@ -243,7 +268,15 @@ private fun EditingKeys(view: DesktopSurface?, side: Boolean) {
             Label(label,13,if(active) base else white,true)
         }
     }
-    for (key in editing) KeyButton(key,side) {
+    Box(Modifier.clip(RoundedCornerShape(12.dp)).background(if(fn) mint else panel)
+        .semantics { selected=fn; contentDescription="Teclas de función" }
+        .clickable(role=Role.Button) { fn=!fn }
+        .widthIn(min=48.dp).heightIn(min=48.dp).padding(horizontal=if(side) 2.dp else 8.dp),
+        contentAlignment=Alignment.Center) { Label("Fn",13,if(fn) base else white,true) }
+    if (!fn) {
+        for ((label,run) in listOf("Copiar" to clip.copy,"Pegar" to clip.paste)) KeyButton(Key(label,0),side) { arm(0); run() }
+    }
+    for (key in if(fn) functions else editing) KeyButton(key,side) {
         val pending=mask
         arm(0)
         if(key.mod==0) view?.modifiedKey(pending,key.sym) else view?.chord(key.mod,key.second,key.sym)
@@ -251,14 +284,14 @@ private fun EditingKeys(view: DesktopSurface?, side: Boolean) {
 }
 
 @Composable
-private fun Toolbar(view:DesktopSurface?, ime:Boolean, side:Boolean, keyboard:()->Unit, more:()->Unit, search:()->Unit) {
+private fun Toolbar(view:DesktopSurface?, ime:Boolean, side:Boolean, clip:Clip, keyboard:()->Unit, more:()->Unit, search:()->Unit) {
     if (side) {
         // Landscape can leave only 120 dp above the IME. Keep the modifiers
         // reachable beside the navigation strip without shrinking tap targets.
         Row(Modifier.width(PocketLayout.sideWidthDp(ime).dp).fillMaxHeight().background(dockFinish)) {
             if (ime) Column(Modifier.width(PocketLayout.HANDLE_DP.dp).fillMaxHeight().verticalScroll(rememberScrollState()),
                 horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(4.dp)) {
-                EditingKeys(view,true)
+                EditingKeys(view,true,clip)
             }
             Column(Modifier.width(PocketLayout.HANDLE_DP.dp).fillMaxHeight().verticalScroll(rememberScrollState()),
                 horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(4.dp)) {
@@ -282,7 +315,7 @@ private fun Toolbar(view:DesktopSurface?, ime:Boolean, side:Boolean, keyboard:()
                 val strip = if(scroll) Modifier else Modifier.weight(1f).horizontalScroll(rememberScrollState())
                 Row(strip,
                     horizontalArrangement=Arrangement.spacedBy(4.dp)) {
-                    EditingKeys(view,false)
+                    EditingKeys(view,false,clip)
                 }
             } else if (showFit) Tool(Symbol.Fit,"Ajustar",compact) { view?.fit() }
             Tool(Symbol.More,"Más",compact,click=more)
@@ -476,7 +509,7 @@ private fun QuickRow(vararg items:Pair<String,String>, action:(String)->Unit) {
 @Composable
 private fun MobileControls(view:DesktopSurface?, relative:Boolean, mode:Int, setPointer:(Boolean)->Unit,
                            setSize:(Int)->Unit, dock:Int, setDock:(Int)->Unit, speed:Int, setSpeed:(Int)->Unit, left:Boolean, setLeft:(Boolean)->Unit,
-                           action:(String)->Unit, dismiss:()->Unit, terminal:()->Unit, stop:()->Unit, search:()->Unit) {
+                           clip:Clip, comfort:Comfort, action:(String)->Unit, dismiss:()->Unit, terminal:()->Unit, stop:()->Unit, search:()->Unit) {
     var page by remember { mutableIntStateOf(0) }
     val animate = LocalAnimationsEnabled.current
     Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically,
@@ -508,6 +541,13 @@ private fun MobileControls(view:DesktopSurface?, relative:Boolean, mode:Int, set
             Action(SEARCH_LABEL,onClick=search)
             QuickRow("Menú de Xfce" to "apps","Ventanas" to "windows",action=action)
             QuickRow("Archivos" to "files","Consola" to "console","Buscar" to "search",action=action)
+            Label("Administración de sistemas",15,white,true)
+            QuickRow("Servidores SSH" to "ssh","Instalar herramientas" to "kits","Sonido" to "sound",action=action)
+            Label("Copiar y pegar con Android",15,white,true)
+            Row(horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+                Action("Copiar selección") { dismiss(); clip.copy() }
+                Action("Pegar") { dismiss(); clip.paste() }
+            }
             Label("Atajos de teclado",15,white,true)
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement=Arrangement.spacedBy(6.dp)) {
@@ -536,7 +576,9 @@ private fun MobileControls(view:DesktopSurface?, relative:Boolean, mode:Int, set
             }
             Label("Rendimiento",15,white,true)
             Choices(listOf("Ahorro","Equilibrio","Fluido"),speed,setSpeed)
-            Label("Hasta ${DesktopWire.FrameGate.framesPerSecond(speed)} fps. El cambio es inmediato. La fluidez depende del equipo y de la carga de Xfce.",13,muted)
+            Label("Hasta ${DesktopWire.FrameGate.framesPerSecond(speed)} fps${if(speed==1) ", y 60 mientras tocas o escribes" else ""}. El cambio es inmediato. La fluidez depende del equipo y de la carga de Xfce.",13,muted)
+            Label("Pantalla del móvil",15,white,true)
+            Choices(listOf("Se apaga sola","Siempre encendida"),if(comfort.awake) 1 else 0) { comfort.set("awake",it==1) }
             Action("Ajustes de Xfce") { action("settings") }
         }
         else -> {
@@ -544,6 +586,13 @@ private fun MobileControls(view:DesktopSurface?, relative:Boolean, mode:Int, set
             Choices(listOf("Panel táctil","Toque directo"),if(relative) 0 else 1) { setPointer(it==0) }
             Label(if(relative) "Desliza para mover el puntero. Para redimensionar, sitúalo en una esquina, mantén pulsado y arrastra. También puedes tocar dos veces y arrastrar en el segundo toque. Toca con dos dedos para el clic derecho."
                 else "Toca para hacer clic. Mantén pulsado para el menú contextual. Arrastra para mover o seleccionar.",14,muted)
+            Label("Con tres dedos: a los lados cambias de escritorio, hacia arriba ves las ventanas y hacia abajo muestras el fondo. El botón del S Pen hace clic derecho.",14,muted)
+            Label("Portapapeles",15,white,true)
+            Choices(listOf("Con botones","Automático"),if(comfort.share) 1 else 0) { comfort.set("clipboard",it==1) }
+            Label(if(comfort.share) "Lo que copies en Android o en Debian se puede pegar en el otro lado. No lo uses si copias contraseñas."
+                else "El texto solo pasa de un lado a otro cuando pulsas Copiar o Pegar.",13,muted)
+            Label("Sonido de Debian",15,white,true)
+            Choices(listOf("Silenciado","Activado"),if(comfort.sound) 1 else 0) { comfort.set("sound",it==1) }
             Label("Barra de herramientas",15,white,true)
             Choices(listOf("Flotante","Oculta","Fija"),dock,setDock)
             if(dock!=2) {
@@ -568,6 +617,9 @@ internal fun DesktopHost(vm: TerminalViewModel, ime:Boolean, level:Int, accent:C
     var dock by remember(prefs) { mutableIntStateOf(prefs.getInt("dock",0).coerceIn(0,2)) }
     var speed by remember(prefs) { mutableIntStateOf(prefs.getInt("speed",1).coerceIn(0,2)) }
     var left by remember(prefs){ mutableStateOf(prefs.getBoolean("left",false)) }
+    var share by remember(prefs) { mutableStateOf(prefs.getBoolean("clipboard",false)) }
+    var awake by remember(prefs) { mutableStateOf(prefs.getBoolean("awake",false)) }
+    var sound by remember(prefs) { mutableStateOf(prefs.getBoolean("sound",true)) }
     var hidden by remember(dock) { mutableStateOf(dock==1) }
     val owner=LocalLifecycleOwner.current
     val session=vm.desktopSession
@@ -638,6 +690,14 @@ internal fun DesktopHost(vm: TerminalViewModel, ime:Boolean, level:Int, accent:C
             slow=false
         } finally { timeout.cancel() }
     }
+    // Coming back to a running session starts at stage 0 again. Keep the music playing.
+    LaunchedEffect(session,sound,stage) { if(session==null || stage==4) DesktopAudio.update(session,dir,sound) }
+    var notice by remember(session) { mutableStateOf<String?>(null) }
+    LaunchedEffect(notice) { if(notice!=null) { delay(1900); notice=null } }
+    val clip = Clip(
+        // Android 13 and later already confirm every copy by themselves.
+        copy={ view?.copyToAndroid { if(android.os.Build.VERSION.SDK_INT<33) notice="Copiado en Android" } },
+        paste={ if(view?.pasteFromAndroid()==false) notice="No hay texto copiado en Android" })
     fun leave() { menu=false; view?.dismissKeyboard(); vm.hideDesktop() }
     fun resetStart() { vm.setStartInDesktop(false); leave() }
     fun retryDesktop() { leave(); vm.openDesktop() }
@@ -720,6 +780,14 @@ internal fun DesktopHost(vm: TerminalViewModel, ime:Boolean, level:Int, accent:C
                         }).also { surface ->
                             view=surface
                             surface.setApplicationMenu { session?.write("apps\n") }
+                            surface.setDesktopGesture { direction ->
+                                when(direction) {
+                                    DesktopInput.TripleSwipe.LEFT -> surface.chord(CTRL,ALT,0xff53)
+                                    DesktopInput.TripleSwipe.RIGHT -> surface.chord(CTRL,ALT,0xff51)
+                                    DesktopInput.TripleSwipe.UP -> session?.write("windows\n")
+                                    DesktopInput.TripleSwipe.DOWN -> surface.chord(CTRL,ALT,0x64)
+                                }
+                            }
                             surface.setPanelControl { l,r -> session?.write("panel-inset-$l-$r\n") }
                         } }, modifier=Modifier.fillMaxSize(),onReset=null,onRelease={
                             it.release()
@@ -730,6 +798,8 @@ internal fun DesktopHost(vm: TerminalViewModel, ime:Boolean, level:Int, accent:C
                             it.setControlsOpen(controlsOpen)
                             it.setSearching(searching)
                             it.preferences(relative,mode,speed)
+                            it.setClipboardSharing(share)
+                            it.keepScreenOn=awake
                         })
                     }
                     if(!connected) {
@@ -754,10 +824,17 @@ internal fun DesktopHost(vm: TerminalViewModel, ime:Boolean, level:Int, accent:C
                     val edges=if(side) WindowInsetsSides.Vertical + WindowInsetsSides.End
                         else WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
                     Box(Modifier.align(anchor).background(dockFinish).windowInsetsPadding(safe.only(edges))) {
-                        Toolbar(view,keyboardVisible,side,::toggleKeyboard,
+                        Toolbar(view,keyboardVisible,side,clip,::toggleKeyboard,
                             { view?.dismissKeyboard(); menu=true },::openPhoneApps)
                     }
                 }
+            }
+        }
+        notice?.let { text ->
+            Box(Modifier.align(Alignment.TopCenter).windowInsetsPadding(controlInsets()).padding(top=14.dp)
+                .clip(RoundedCornerShape(50)).background(panel).border(1.dp,rimLight,RoundedCornerShape(50))
+                .semantics { liveRegion=LiveRegionMode.Polite }.padding(horizontal=18.dp,vertical=10.dp)) {
+                Label(text,14)
             }
         }
         if (searching && failure == null && !closing) {
@@ -801,6 +878,10 @@ internal fun DesktopHost(vm: TerminalViewModel, ime:Boolean, level:Int, accent:C
                             dock=dock, setDock={ dock=it; hidden=it==1; prefs.edit { putInt("dock",it) } },
                             left=left, setLeft={ left=it; prefs.edit { putBoolean("left",it) } },
                             speed=speed, setSpeed={ speed=it; prefs.edit { putInt("speed",it) } },
+                            clip=clip, comfort=Comfort(share,awake,sound) { key,on ->
+                                when(key) { "clipboard" -> share=on; "awake" -> awake=on; "sound" -> sound=on }
+                                prefs.edit { putBoolean(key,on) }
+                            },
                             action={ menu=false; view?.requestFocus(); session.write(it+"\n") },
                             dismiss={ menu=false; view?.requestFocus() }, terminal=::leave,
                             stop={ vm.confirmStop=true }, search={ menu=false; openPhoneApps() })

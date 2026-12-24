@@ -1,0 +1,26 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Optional sound. PulseAudio writes to a private FIFO that only this app
+# reads. No network module and no microphone.
+set -euo pipefail
+umask 077
+[[ -x /usr/bin/pulseaudio ]] || exit 0
+exec 6>"$XDG_RUNTIME_DIR/sound.lock"
+flock -n 6 || exit 0
+fifo=$DESK/audio.pcm
+if [[ ! -p $fifo || -L $fifo ]]; then
+    rm -f -- "$fifo"
+    mkfifo "$fifo"
+fi
+printf '%s\n' "$$" >"$XDG_RUNTIME_DIR/sound.pid"
+# Keep an old kernel's accept() working, as the display and the bus do.
+if [[ -f /usr/local/lib/ps-accept.so && ${LD_PRELOAD-} != *ps-accept.so* ]]; then
+    export LD_PRELOAD="${LD_PRELOAD:+$LD_PRELOAD:}/usr/local/lib/ps-accept.so"
+fi
+# The runtime directory is only reachable by this user. An idle output is
+# suspended, so silence does not keep the phone awake.
+exec /usr/bin/pulseaudio -n --daemonize=no --use-pid-file=no --exit-idle-time=-1 \
+    --disable-shm=yes --high-priority=no --realtime=no --log-target=stderr --log-level=error \
+    -L "module-native-protocol-unix auth-anonymous=1 socket=$XDG_RUNTIME_DIR/pulse.sock" \
+    -L "module-pipe-sink file=$fifo sink_name=android format=s16le rate=48000 channels=2 use_system_clock_for_timing=yes sink_properties=device.description=Android" \
+    -L "module-suspend-on-idle timeout=2" </dev/null

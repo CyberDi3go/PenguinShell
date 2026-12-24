@@ -70,6 +70,18 @@ class DesktopPixelsReplay {
             resize(320, 88)
             block(0, 0, 320, 88, 125)
             compare() // The canvas must now write to the replacement bitmap.
+            // Areas moved by the guest, overlapping in every direction and
+            // taller than the staging strip.
+            for ((to, from) in listOf((0 to 0) to (0 to 7), (0 to 9) to (0 to 0),
+                (5 to 0) to (0 to 0), (0 to 3) to (6 to 0), (40 to 2) to (3 to 2))) {
+                val w = 320 - maxOf(to.first, from.first)
+                val h = 88 - maxOf(to.second, from.second)
+                val moved = IntArray(w * h)
+                reference.getPixels(moved, 0, w, from.first, from.second, w, h)
+                reference.setPixels(moved, 0, w, to.first, to.second, w, h)
+                surface.copy(to.first, to.second, w, h, from.first, from.second)
+                compare()
+            }
         } finally {
             surface.release()
         }

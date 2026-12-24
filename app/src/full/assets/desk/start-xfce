@@ -18,6 +18,12 @@ mkdir -p /tmp/.X11-unix
 mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$HOME/.cache"
 exec 9>"$DESK/lock"
 flock -n 9 || exit 1
+# Only the holder of this lock runs display 27. When Android ends the app, X
+# leaves its own lock behind with a process number that another app may be
+# using by now. X would then refuse to start until the phone is restarted.
+if [[ -e /tmp/.X27-lock || -L /tmp/.X27-lock || -S /tmp/.X11-unix/X27 ]]; then
+  rm -f /tmp/.X27-lock /tmp/.X11-unix/X27
+fi
 export XDG_RUNTIME_DIR
 XDG_RUNTIME_DIR=$(mktemp -d "$DESK/r.XXXXXX")
 r=$XDG_RUNTIME_DIR
@@ -1064,7 +1070,26 @@ DESKTOP
 penguin_files || :
 unset -f penguin_files penguin_write_entry
 # END Penguin Archivos
+export PULSE_SERVER="unix:$r/pulse.sock"
+# A menu entry for this session only, like the ones above.
+if [[ ! -d $r/share/applications ]]; then
+    mkdir -m 700 -p "$r/share/applications"
+    export XDG_DATA_DIRS="$r/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+fi
+printf '%s\n' '[Desktop Entry]' Type=Application 'Name=Penguin Administración' \
+    'Comment=Conecta a servidores por SSH e instala herramientas de sistemas' \
+    "Exec=/bin/bash $DESK/actions-xfce admin" Icon=network-server Terminal=false StartupNotify=false \
+    'Categories=System;' 'Keywords=Penguin;Shell;SSH;Servidor;Redes;Sonido;Sistemas;' \
+    >"$r/share/applications/org.penguinshell.Administracion.desktop" || :
 export XAUTHORITY="$r/Xauthority"
+# Wait on a pipe nobody writes to. Under PRoot every sleep is a new process,
+# which made short polls slower than the services they were waiting for.
+if mkfifo "$r/nap" 2>/dev/null; then
+    exec 8<>"$r/nap"
+    nap() { read -rt "$1" -u 8 _ || :; }
+else
+    nap() { sleep "$1"; }
+fi
 pids=()
 stage() { : >"$DESK/stage-$1"; }
 cleanup() {
@@ -1075,6 +1100,7 @@ cleanup() {
   # Wind down the shell and display before D-Bus. Keep settings writable until
   # GTK clients have had time to observe the closing display.
   local i p
+  if [[ -s $r/sound.pid ]]; then kill -TERM "$(<"$r/sound.pid")" 2>/dev/null; fi
   for ((i=${#pids[@]}-1; i>=0; i--)); do
     p=${pids[i]}
     if [[ "$p" != "${ended:-}" ]]; then
@@ -1104,12 +1130,10 @@ if [[ "$u:$g" != "$(id -u):$(id -g)" ]]; then
 fi
 if [[ -f /usr/local/lib/ps-accept.so ]]; then accept_env=(LD_PRELOAD=/usr/local/lib/ps-accept.so); fi
 export DBUS_SESSION_BUS_ADDRESS="unix:path=$DESK/bus"
-env "${dbus_env[@]}" dbus-daemon --session --nofork --nopidfile --address="$DBUS_SESSION_BUS_ADDRESS" 9>&- &
+env "${dbus_env[@]}" dbus-daemon --session --nofork --nopidfile --address="$DBUS_SESSION_BUS_ADDRESS" 8>&- 9>&- &
 pids+=($!)
-for i in {1..100}; do [[ -S "$DESK/bus" ]] && break; kill -0 "${pids[0]}"; sleep .1; done
-env "${dbus_env[@]}" timeout 10 gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus --method org.freedesktop.DBus.ListNames >/dev/null
-stage display
-touch "$XAUTHORITY"
+# The display does not depend on the bus. Start both, then check each one.
+: >"$XAUTHORITY"
 printf 'add %s . %s\n' "$DISPLAY" "$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')" | xauth -q
 key=$(head -c 6 /dev/urandom | base64)
 printf '%s\n' "$key" | tigervncpasswd -f >"$r/pass"
@@ -1118,28 +1142,57 @@ printf '%s\n' "$key" | tigervncpasswd -f >"$r/pass"
 env "${accept_env[@]}" Xtigervnc "$DISPLAY" -desktop PenguinShell -rendernode "" -auth "$XAUTHORITY" \
     -nolisten tcp -nolisten local -localhost yes -rfbport -1 -rfbunixpath "$DESK/display.sock" -rfbunixmode 0600 \
     -SecurityTypes VncAuth -PasswordFile "$r/pass" -geometry 768x1152 -depth 24 -FrameRate 60 \
-    -AcceptCutText=0 -SendCutText=0 -AcceptSetDesktopSize=1 -extension MIT-SHM 9>&- &
+    -AcceptCutText=1 -SendCutText=1 -SendPrimary=0 -SetPrimary=1 \
+    -AcceptSetDesktopSize=1 -extension MIT-SHM 8>&- 9>&- &
 pids+=($!)
+for i in {1..250}; do [[ -S "$DESK/bus" ]] && break; kill -0 "${pids[0]}"; nap .04; done
+env "${dbus_env[@]}" timeout 10 gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus --method org.freedesktop.DBus.ListNames >/dev/null
+stage display
+for i in {1..250}; do [[ -S "$DESK/display.sock" ]] && break; kill -0 "${pids[1]}"; nap .04; done
 for i in {1..100}; do
   kill -0 "${pids[1]}"
-  if timeout 3 xdpyinfo >/dev/null 2>&1; then break; fi
-  sleep .12
+  if screen=$(timeout 3 xdpyinfo 2>/dev/null); then break; fi
+  nap .1
 done
-timeout 4 xdpyinfo >/dev/null
+[[ -n ${screen-} ]] || screen=$(timeout 4 xdpyinfo)
 test -S "$DESK/display.sock"
+# GTK picks its visuals by loading the whole software 3D driver, once in each
+# program that starts before the answer is on the root window. That is most of
+# the start of Xfce. Give it the answer of the last session, but only while
+# this display offers exactly the same visuals.
+visuals=$XDG_CACHE_HOME/penguinshell-visuals
+screen=${screen#*number of visuals:}
+known=
+if [[ -f $visuals && ! -L $visuals ]] && { read -r known; IFS= read -rd '' same || :; } <"$visuals" &&
+   [[ $known =~ ^[0-9]{1,9},[0-9]{1,9}$ && $same == "$screen"$'\n' ]]; then
+  xprop -root -f GDK_VISUALS 32i -set GDK_VISUALS "$known" || :
+else
+  known=
+fi
 stage shell
 env "${dbus_env[@]}" /bin/bash "$DESK/session-xfce" 9>&- &
 pids+=($!)
-for i in {1..160}; do
+limit=$((SECONDS + 90))
+while (( SECONDS < limit )); do
   for p in "${pids[@]}"; do kill -0 "$p"; done
   [[ -f "$r/panel" ]] && break
-  sleep .25
+  nap .05
 done
 test -f "$r/panel"
 printf %s "$key" >"$r/key"
 unset key
 mv "$r/key" "$DESK/viewer-key"
 : >"$DESK/ready"
+# Never one of the watched services. A sound failure must not close Xfce.
+if [[ -x /usr/bin/pulseaudio ]]; then
+  env "${dbus_env[@]}" /bin/bash "$DESK/sound-xfce" </dev/null 8>&- 9>&- &
+fi
+if [[ -z $known ]] && known=$(xprop -root GDK_VISUALS 2>/dev/null) &&
+   [[ $known =~ ^GDK_VISUALS\(INTEGER\)\ =\ ([0-9]{1,9}),\ ([0-9]{1,9})$ ]]; then
+  rm -f -- "$visuals"
+  printf '%s,%s\n%s\n' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "$screen" >"$visuals" || :
+fi
+unset screen same known
 # Foreground PTY owned by the app. No polling, network control port or guest command evaluation.
 (
   while IFS= read -r line; do
@@ -1156,13 +1209,13 @@ mv "$r/key" "$DESK/viewer-key"
           env "${dbus_env[@]}" timeout 3 /bin/bash "$DESK/panel-xfce" "$line" </dev/null || :
           if [[ $line == panel-inset-0-0 ]]; then inset=; else inset=1; fi
         fi ;;
-      apps|windows|search|files|document|downloads|desktopfolder|console|editor|settings|writer|calc|impress|draw|writer-safe|calc-safe|impress-safe|draw-safe|pdf|images|calculator|tasks|health|wall-wallpaper|wall-tide|wall-dusk|wall-aurora|wall-eclipse|single|double)
+      apps|windows|search|files|document|downloads|desktopfolder|console|editor|settings|writer|calc|impress|draw|writer-safe|calc-safe|impress-safe|draw-safe|pdf|images|calculator|tasks|health|wall-wallpaper|wall-tide|wall-dusk|wall-aurora|wall-eclipse|single|double|admin|ssh|kits|sound)
         env "${dbus_env[@]}" /bin/bash "$DESK/actions-xfce" "$line" </dev/null &
         ;;
     esac
   done
   exit 1
-) <&0 9>&- &
+) <&0 8>&- 9>&- &
 reader=$!
 pids+=("$reader")
 wait -n -p ended "${pids[@]}" || exit 1
