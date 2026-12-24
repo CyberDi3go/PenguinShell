@@ -139,7 +139,17 @@ object AnsiParser {
 
     private fun applySgr(start: Sgr, params: String, theme: TerminalTheme): Sgr {
         if (params.isEmpty()) return Sgr.DEFAULT
-        val codes = params.split(';', ':').map { it.toIntOrNull() ?: 0 }
+        // `4:3` is one code with a detail. Read as two, the 3 turned the italics on.
+        val codes = params.split(';').flatMap { field ->
+            val parts = field.split(':').map { it.toIntOrNull() ?: 0 }
+            when {
+                parts.size == 1 -> parts
+                parts[0] == 38 || parts[0] == 48 ->
+                    if (parts[1] == 2 && parts.size >= 6) parts.take(2) + parts.subList(3, 6) else parts
+                parts[0] == 4 && parts[1] == 0 -> listOf(24)
+                else -> parts.take(1)
+            }
+        }
         var s = start
         var i = 0
         while (i < codes.size) {
@@ -184,7 +194,7 @@ object AnsiParser {
         return s
     }
 
-    private fun color256(n: Int, theme: TerminalTheme): Color? = when (n) {
+    internal fun color256(n: Int, theme: TerminalTheme): Color? = when (n) {
         in 0..15 -> theme.palette[n]
         in 16..231 -> {
             val v = n - 16

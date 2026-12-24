@@ -22,7 +22,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.sp
@@ -139,9 +138,6 @@ private fun gridRow(s: VtScreen, r: Int, theme: TerminalTheme, open: androidx.co
     return annotate(c, a, cursor, theme, open)
 }
 
-private fun color(idx: Int, theme: TerminalTheme, default: Color): Color =
-    if (idx == 0) default else theme.palette.getOrNull(idx - 1) ?: default
-
 /** Fila → texto con colores del tema; [cursorCol] ≥ 0 pinta el cursor (inverso, color del cursor del tema). */
 internal fun annotate(
     chars: CharArray, attrs: IntArray, cursorCol: Int, theme: TerminalTheme,
@@ -166,11 +162,8 @@ private fun styled(chars: CharArray, attrs: IntArray, cursorCol: Int, theme: Ter
         val cursor = c == cursorCol
         var end = c + 1
         if (!cursor) while (end < n && attrs[end] == a && end != cursorCol) end++
-        var fg = color(VtScreen.fg(a), theme, theme.foreground)
-        var bg = color(VtScreen.bg(a), theme, Color.Unspecified)
-        if (VtScreen.inverse(a)) { val o = fg; fg = if (bg == Color.Unspecified) theme.background else bg; bg = o }
-        if (cursor) { fg = theme.background; bg = theme.cursor }
-        withStyle(SpanStyle(color = fg, background = bg, fontWeight = if (VtScreen.bold(a)) FontWeight.Bold else null)) {
+        val look = org.nivoshell.penguinshell.ui.linux.cellStyle(a, theme)
+        withStyle(if (cursor) look.copy(color = theme.background, background = theme.cursor) else look) {
             append(String(chars, c, end - c))
         }
         c = end

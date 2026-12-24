@@ -211,7 +211,8 @@ class TabsController(
  // El tamaño pudo cambiar mientras arrancaba.
             runCatching { opened.resize(t.screen.cols, t.screen.rows) }
             opened.output.collect { chunk ->
-                t.screen.feed(chunk)
+                // A sequence that the grid cannot take must cost this screen, never the whole app.
+                runCatching { t.screen.feed(chunk) }.onFailure { t.screen.reset() }
                 withContext(main) { t.version++ }
             }
  // Salió bash (exit, Ctrl+D) o se cerró por reposo: la pestaña desaparece sin ruido.

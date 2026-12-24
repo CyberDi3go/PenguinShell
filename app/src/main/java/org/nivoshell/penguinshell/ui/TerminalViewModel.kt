@@ -3039,14 +3039,10 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
     fun saveCapture(bitmap: android.graphics.Bitmap?) {
         if (bitmap == null) return appendError("screenshot: no se pudo copiar la pantalla.")
         viewModelScope.launch {
-            val name = withContext(Dispatchers.IO) {
-                try {
-                    runCatching { org.nivoshell.penguinshell.data.ConfigIo.savePicture(getApplication(), bitmap) }.getOrNull()
-                } finally {
-                    bitmap.recycle()
-                }
+            val saved = withContext(Dispatchers.IO) {
+                org.nivoshell.penguinshell.ui.desktop.DesktopPicture.save(getApplication(), bitmap, "Penguin Shell").also { bitmap.recycle() }
             }
-            if (name != null) appendSystem("Imagen guardada en Imágenes/$name") else appendError("screenshot: no se pudo guardar la imagen.")
+            if (saved) appendSystem("Imagen guardada en Imágenes, carpeta Penguin Shell") else appendError("screenshot: no se pudo guardar la imagen.")
             followTick++
         }
     }

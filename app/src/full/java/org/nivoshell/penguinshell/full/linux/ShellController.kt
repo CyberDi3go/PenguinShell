@@ -342,6 +342,9 @@ class ShellController(
             if (eraseAtRootMark) put("\r\u001b[K")
         }
         eraseAtRootMark = false
+        // Bash can refuse a typed `exit` (stopped jobs, two arguments). A new prompt says that it stays:
+        // without this the terminal looked alive and dropped every command from then on.
+        if (stopReason == LinuxStopReason.EXIT && stopAt == 0L && !cleanExit) stopReason = null
         if (!hidden) closeOpenLine() else openLine.setLength(0)
         hidden = false
         secretRisk = false
