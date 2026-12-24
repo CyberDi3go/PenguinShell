@@ -18,7 +18,7 @@ class MobileImageTest {
         val desk=tmp.newFolder("desk")
         val prefix=desk.absolutePath
         val common=listOf("-b","$prefix:/mnt/desk","-b","$prefix/shm:/dev/shm",
-            "-b","$prefix/input:/dev/input","-b","$prefix/ps-pad.so:/usr/local/lib/ps-accept.so")
+            "-b","$prefix/input:/dev/input","-b","$prefix/x11:/tmp/.X11-unix","-b","$prefix/ps-pad.so:/usr/local/lib/ps-accept.so")
         assertEquals(common,ProotCommand.desktopBinds(desk,true))
         assertEquals(common+listOf("-b","$prefix/version:/proc/version"),ProotCommand.desktopBinds(desk,false))
         assertTrue(runCatching { ProotCommand.desktopBinds(File(desk,"unsafe:mount"),false) }.isFailure)

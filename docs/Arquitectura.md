@@ -16,10 +16,10 @@ Las rutas de esta tabla parten de [app/src/main/java/org/nivoshell/penguinshell]
 | Resolución de nombres al pulsar Intro | `core/AppMatcher.kt`, `core/AppGhost.kt` | `core/AcceptSuggestion.kt`, `core/EnterAppGhost.kt` y `previewInput` en el modelo de vista |
 | Búsqueda móvil y favoritas | `ui/settings/VisibleAppIndex.kt`, `MobileSuggestions.kt` | `MobileQuickSearch.kt`, `MobileQuickAnswers.kt`, `SubnetMath.kt`, `MobileHome.kt` y las pruebas de nombres repetidos |
 | Iconos, widgets o etiquetas para TalkBack | `ui/settings/MobileContent.kt`, `MobileArtwork.kt` | `MobileIcon.kt`, `MobileCatalog.kt`, `MobileWidgets.kt` y `ui/mobile/FloatingHome.java` |
-| Colisiones, giros, formaciones o acelerómetro | `ui/mobile/Flow.java`, `TiltInput.java` | `Squash.java`, `Links.java`, `Sparks.java`, `MobilePacing.java`, `CollisionFeedback.java`, `ImpactBuzz.java`, `DrawerReveal.java` y `BackgroundSwipe.java` |
+| Colisiones, giros, formaciones o acelerómetro | `ui/mobile/Flow.java`, `TiltInput.java` | `Squash.java`, `Links.java`, `TouchLight.java`, `MobilePacing.java`, `CollisionFeedback.java`, `ImpactBuzz.java`, `DrawerReveal.java` y `BackgroundSwipe.java` |
 | Texto, color e historial | `ui/linux/LinuxSessionController.kt` | `ui/linux/VtScreen.kt`, `ui/linux/SessionLineAssembler.kt` y `ui/tabs/TabScreen.kt` |
-| Visor y entrada de Xfce | `ui/desktop/DesktopHost.kt`, `DesktopSurface.java` | `DesktopWire.java`, `DesktopRaster.java` y `DesktopInput.java` |
-| Mandos del modo PC | `ui/desktop/DesktopPads.kt`, `PadServer.kt` | `PadState.kt`, `PadPointer.kt`, `SteamReport.kt` y, en Debian, `packaging/pad.c` |
+| Visor y entrada de Xfce | `ui/desktop/DesktopHost.kt`, `DesktopSurface.java` | `DesktopWire.java`, `DesktopRaster.java`, `DesktopInput.java` y `RelativePointer.java` |
+| Mandos del modo PC | `ui/desktop/DesktopPads.kt`, `PadServer.kt` | `PadState.kt`, `PadPointer.kt`, `SteamReport.kt` y, en Debian, `packaging/pad.c` y `pad-test.py` |
 | 3D de Debian con el chip del móvil | `ui/desktop/DesktopGpu.kt`, `native/gpu/ps-gpu.c` | `packaging/gpu.c`, `native/build-gpu.sh` y su parche |
 
 Las interfaces compartidas están en [api](../app/src/main/java/org/nivoshell/penguinshell/api). El proveedor de Linux, la instalación de Debian y las copias de seguridad pertenecen a [Full](../app/src/full/java/org/nivoshell/penguinshell/full). Mantén las llamadas a Linux detrás del proveedor para que [Play](../app/src/play) pueda compilar sin Debian. El código nativo y la receta del sistema invitado se mantienen en [native](../native) y [packaging](../packaging).

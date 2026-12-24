@@ -29,6 +29,7 @@ class DesktopCommandTest {
     }
 
     @Test fun shortcutsOnlyCarryLiteralVerbs() {
+        assertNull(DesktopCommand.parse("xfce juegos")); assertNull(DesktopCommand.target("juegos"))
         assertEquals("start", DesktopCommand.parse("xfce"))
         assertEquals("stop", DesktopCommand.parse("xfce stop"))
         assertEquals("help", DesktopCommand.parse("xfce --help"))

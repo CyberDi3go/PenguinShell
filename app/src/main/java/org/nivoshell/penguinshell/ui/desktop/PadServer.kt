@@ -21,7 +21,7 @@ import java.util.concurrent.CopyOnWriteArrayList
  * presents as /dev/input/eventN. Only programs of this app can reach the folder.
  * One thread, asleep unless a game connects or asks for vibration.
  */
-internal class PadServer(private val dir: File, private val rumble: (slot: Int, Rumble) -> Unit) {
+internal class PadServer(private val dir: File, private val news: () -> Unit, private val rumble: (slot: Int, Rumble) -> Unit) {
     private class Slot(val number: Int, val file: File) {
         val state = PadState()
         var bound: LocalSocket? = null
@@ -33,6 +33,10 @@ internal class PadServer(private val dir: File, private val rumble: (slot: Int, 
         val rumble = Rumble()
         /** A game that stopped reading gets the whole state once it is back. */
         var behind = true
+        /** The test of the panel, not a program of the user. */
+        @Volatile var test = false
+        val program: String? by lazy { runCatching {
+            File("/proc/${socket.peerCredentials.pid}/comm").readText().trim().takeIf { it.isNotEmpty() } }.getOrNull() }
     }
 
     private val slots = arrayOfNulls<Slot>(MOST)
@@ -44,7 +48,19 @@ internal class PadServer(private val dir: File, private val rumble: (slot: Int, 
     private val thread = Thread(::serve, "Xfce-pads").apply { isDaemon = true; start() }
 
     /** A program has a controller open, so buttons belong to it and not to the desktop. */
-    val playing get() = clients.isNotEmpty()
+    val playing get() = clients.any { !it.test }
+    fun users(): List<String> = clients.filter { !it.test }.mapNotNull { it.program }.distinct()
+
+    /** The test in Debian received what the app sent. */
+    @Volatile var answered = false
+        private set
+    @Volatile private var testing = false
+    fun test(on: Boolean) {
+        testing = on
+        answered = false
+        // The program ends by itself when its connection does.
+        if (!on) for (client in clients) if (client.test) runCatching { client.socket.shutdownOutput() }
+    }
 
     /** First free number, or -1 when all of them are taken. */
     @Synchronized
@@ -138,6 +154,7 @@ internal class PadServer(private val dir: File, private val rumble: (slot: Int, 
         if (!ours || clients.size >= MOST_CLIENTS) { runCatching { socket.close() }; return@synchronized }
         clients += Client(slot, socket)
         send(slot)
+        news()
     }
 
     private fun read(client: Client): Boolean {
@@ -146,7 +163,12 @@ internal class PadServer(private val dir: File, private val rumble: (slot: Int, 
         if (n <= 0) return false
         m.position(m.position() + n)
         if (m.hasRemaining()) return true
-        if (client.rumble.accept(m)) rumble(client.slot.number, client.rumble)
+        if (m.getShort(16).toInt() == Rumble.EV_TEST) {
+            client.test = true
+            if (!testing) runCatching { client.socket.shutdownOutput() }
+            else if (m.getInt(20) == 1) answered = true
+            news()
+        } else if (client.rumble.accept(m)) rumble(client.slot.number, client.rumble)
         m.clear()
         return true
     }
@@ -155,6 +177,7 @@ internal class PadServer(private val dir: File, private val rumble: (slot: Int, 
         clients -= client
         runCatching { client.socket.close() }
         if (client.rumble.strong != 0 || client.rumble.weak != 0) rumble(client.slot.number, Rumble())
+        news()
     }
 
     fun close() { closed = true; poke() }

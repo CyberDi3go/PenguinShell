@@ -3,6 +3,7 @@ package org.nivoshell.penguinshell.ui.desktop
 
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.math.abs
 
 /** One controller, whatever its brand, seen as the Xbox 360 one that every PC game knows. */
 internal class PadState {
@@ -21,7 +22,15 @@ internal class PadState {
     fun trigger(axis: Int, value: Float) { axes[axis] = (value.coerceIn(0f, 1f) * 255 + .5f).toInt() }
     fun hat(axis: Int, value: Int) { axes[axis] = value.coerceIn(-1, 1) }
 
+    /** What the user is holding, in words. */
+    fun describe(): List<String> = NAMES.filterIndexed { i, _ -> has(i) } +
+        STICKS.filter { (_, x) -> maxOf(abs(axes[x]), abs(axes[x + 1])) > 8000 }.map { it.first } +
+        listOfNotNull("L2".takeIf { axes[LT] > 40 }, "R2".takeIf { axes[RT] > 40 }, "Cruceta".takeIf { axes[HX] != 0 || axes[HY] != 0 })
+
     companion object {
+        /** On an Xbox controller and on a PlayStation one, by number of button. */
+        val NAMES = listOf("A o ✕", "B o ○", "X o □", "Y o △", "L1", "R1", "Select", "Start", "Logotipo", "L3", "R3")
+        private val STICKS = listOf("Palanca izquierda" to 0, "Palanca derecha" to 3)
         const val A = 0; const val B = 1; const val X = 2; const val Y = 3; const val L1 = 4; const val R1 = 5
         const val SELECT = 6; const val START = 7; const val MODE = 8; const val L3 = 9; const val R3 = 10
         const val LX = 0; const val LY = 1; const val LT = 2; const val RX = 3; const val RY = 4; const val RT = 5
@@ -86,6 +95,8 @@ internal class Rumble {
         const val EV_FF = 0x15
         const val EV_EFFECT = 0x7f01
         const val EV_LENGTH = 0x7f02
+        /** The test of assets/desk/pad-test.py: 0 introduces it and 1 says that something arrived. */
+        const val EV_TEST = 0x7f03
         /** Android counts the strength from 1 to 255. */
         fun amplitude(power: Int) = if (power <= 0) 0 else (power / 257).coerceIn(1, 255)
     }

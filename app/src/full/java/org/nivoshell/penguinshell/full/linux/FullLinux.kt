@@ -450,7 +450,7 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
         }
         for (name in listOf("start-xfce", "session-xfce", "actions-xfce", "icons-xfce", "office-xfce",
             "backdrop-xfce", "panel-xfce", "admin-xfce", "sound-xfce", "browse-xfce", "style-xfce",
-            "games-xfce", "game-xfce", "pad-test.py", "ps-pad.so",
+            "pad-test.py", "ps-pad.so",
             "arrange.py", "penguin.css", "terminal.xml",
             "dusk.svg", "tide.svg", "aurora.svg", "eclipse.svg", "panel.xml", "xsettings.xml", "wallpaper.svg", "xfwm4.xml")) {
             val tmp = File.createTempFile("prepare", ".part", dir)
@@ -460,30 +460,19 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
             } finally { tmp.delete() }
         }
         // The guest needs a writable POSIX shared memory directory even when
-        // Android has no /dev/shm. It lives only for this desktop, outside backups.
-        val memory = File(dir, "shm")
-        if (memory.exists()) {
-            check(ProotCommand.safeTmpDir(dir, memory))
-            FileTree.deleteRecursively(memory)
+        // Android has no /dev/shm. Game controllers get one socket each in input, see
+        // PadServer, the screen has its own in x11 and
+        // 3D programs find the graphics chip in gpu, see DesktopGpu. They live only for this desktop,
+        // outside backups.
+        for (name in listOf("shm", "input", "x11", "gpu")) {
+            val part = File(dir, name)
+            if (part.exists()) {
+                check(ProotCommand.safeTmpDir(dir, part))
+                FileTree.deleteRecursively(part)
+            }
+            check(part.mkdir() && ProotCommand.safeTmpDir(dir, part))
+            ownerOnly(part)
         }
-        check(memory.mkdir() && ProotCommand.safeTmpDir(dir, memory))
-        ownerOnly(memory)
-        // Game controllers. The app creates one socket here for each one, see PadServer.
-        val pads = File(dir, "input")
-        if (pads.exists()) {
-            check(ProotCommand.safeTmpDir(dir, pads))
-            FileTree.deleteRecursively(pads)
-        }
-        check(pads.mkdir() && ProotCommand.safeTmpDir(dir, pads))
-        ownerOnly(pads)
-        // Where 3D programs find the graphics chip of the phone, see DesktopGpu.
-        val gpu = File(dir, "gpu")
-        if (gpu.exists()) {
-            check(ProotCommand.safeTmpDir(dir, gpu))
-            FileTree.deleteRecursively(gpu)
-        }
-        check(gpu.mkdir() && ProotCommand.safeTmpDir(dir, gpu))
-        ownerOnly(gpu)
         // Keep /proc/self (especially status, maps and fd) live. Only supply
         // the missing version line. Never include device or build identifiers.
         val release = Regex("""^[0-9]+[.][0-9]+(?:[.][0-9]+)?""")

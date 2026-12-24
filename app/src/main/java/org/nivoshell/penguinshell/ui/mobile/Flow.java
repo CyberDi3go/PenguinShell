@@ -118,7 +118,6 @@ public final class Flow {
     // The seats after the user has placed a disc by hand. Null while they follow the list.
     private Item[] seats;
     private float overX, overY;
-    private float peakX, peakY;
     // The held background finger pulls every disc. Waves travel outwards from a tap.
     private boolean magnet;
     private float magnetX, magnetY;
@@ -544,11 +543,6 @@ public final class Flow {
     }
 
     int waveCount() { return waves; }
-    float waveX(int i) { return waveX[i]; }
-    float waveY(int i) { return waveY[i]; }
-    float waveRadius(int i) { return waveR[i]; }
-    /** 1 at the origin, 0 where the front disappears. */
-    float waveFade(int i) { return Math.max(0, 1 - waveR[i] / WAVE_REACH) * Math.min(1, wavePower[i] / 420); }
 
     private void spreadWaves(float dt) {
         int keep = 0;
@@ -759,16 +753,11 @@ public final class Flow {
         return speed;
     }
 
-    /** Where the strongest impact of the last frame touched, in dp. */
-    float impactPointX() { return peakX; }
-    float impactPointY() { return peakY; }
 
     private void impact(Item a, Item b, float speed, float nx, float ny) {
         if (speed < MIN_IMPACT_SPEED || frozen) return;
         if (speed > peakImpact) {
             peakImpact = speed;
-            peakX = a.x + nx * a.size * .5f;
-            peakY = a.y + ny * a.size * .5f;
         }
         // Gentle drift and static contact pressure have no visual response.
         float strength = Math.min(1, (speed - MIN_IMPACT_SPEED) / (speed + 220) * 1.22f);
