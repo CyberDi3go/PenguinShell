@@ -17,7 +17,7 @@ import org.nivoshell.penguinshell.ui.theme.TerminalThemes
 class FastfetchCommand : Command {
     override val name = "fastfetch"
     override val aliases = listOf("neofetch")
-    override val summary = "System summary with logo"
+    override val summary = "Resumen del sistema con logotipo"
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult = try {
         val themeId = ctx.settings?.settings?.value?.themeId
@@ -30,6 +30,6 @@ class FastfetchCommand : Command {
         )
         CommandResult.ok(FastfetchFormatter.render(info, theme, TerminalMetrics.columns.value))
     } catch (_: Exception) {
-        CommandResult.error("fastfetch: could not read system info")
+        CommandResult.error("fastfetch: no se pudo leer la información del sistema")
     }
 }

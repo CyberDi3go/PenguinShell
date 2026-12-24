@@ -61,15 +61,15 @@ class LinuxLogicTest {
         assertEquals(null, LinuxDiagnostics.exitMessage(1, 60_000, "")) // bash normal tras un fallo
         val err = (1..30).joinToString("\n") { "l$it" }
         val m = LinuxDiagnostics.exitMessage(255, 100, err)!!
-        assertTrue(m, m.contains("[Linux ended: exit code 255, the Debian program was killed by a signal]") && m.contains("linux log"))
+        assertTrue(m, m.contains("[Linux ha terminado: código de salida 255, una señal cerró el programa de Debian]") && m.contains("linux log"))
         assertTrue(m.contains("  l30") && m.contains("  l11\n") && !m.contains("  l10\n"))
-        assertTrue(LinuxDiagnostics.exitMessage(255, 100, "")!!.contains("proot printed nothing"))
-        assertTrue(LinuxDiagnostics.exitMessage(182, 100, "")!!.contains("loader failed"))
+        assertTrue(LinuxDiagnostics.exitMessage(255, 100, "")!!.contains("proot no escribió nada"))
+        assertTrue(LinuxDiagnostics.exitMessage(182, 100, "")!!.contains("falló el cargador"))
         assertTrue(LinuxDiagnostics.exitMessage(159, 100, "")!!.contains("SIGSYS"))
         assertTrue(LinuxDiagnostics.exitMessage(139, 600_000, "")!!.contains("SIGSEGV"))
         val log = LinuxDiagnostics.logText("t", listOf("android: x"), ProotCommand.Spec("p", listOf("p", "-r"), listOf("A=1", "PROOT_HOSTNAME=dev"), "/"),
             listOf("libproot.so: 1 bytes"), 255, 0, "proot error: boom")
-        assertTrue(log.contains("exit code: 255") && log.contains("proot error: boom") && log.contains("libproot.so: 1 bytes"))
+        assertTrue(log.contains("código de salida: 255") && log.contains("proot error: boom") && log.contains("libproot.so: 1 bytes"))
         assertTrue(log, log.contains("host=dev"))
     }
 
@@ -148,7 +148,7 @@ class LinuxLogicTest {
         val gz = TarBuilder().file("etc/x", "1").gzip()
         val dl = SecureDownloader(HostPolicy(RootfsSpec.ALLOWED_HOSTS)) { u -> Conn(u, gz) }
         val inst = RootfsInstaller(tmp.newFolder("f"), tmp.newFolder("c"), dl, size = gz.size.toLong(), sha256 = sha(gz))
-        try { inst.install(); throw AssertionError() } catch (e: java.io.IOException) { assertEquals("rootfs has no bash", e.message) }
+        try { inst.install(); throw AssertionError() } catch (e: java.io.IOException) { assertEquals("el sistema de ficheros no tiene bash", e.message) }
         assertFalse(inst.rootfs.exists())
     }
 

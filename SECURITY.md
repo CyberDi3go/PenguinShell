@@ -1,6 +1,6 @@
 # Seguridad y privacidad
 
-**Penguin Shell 2.0.2 Beta · 23 de diciembre de 2026**
+**Penguin Shell 2.1.0 Beta · 24 de diciembre de 2026**
 
 ## Móvil
 
@@ -22,6 +22,16 @@ La opción **Simplificar iconos** procesa localmente los iconos de Android. Para
 
 Las favoritas y ocultas se guardan en la configuración local. Las copias de seguridad pueden incluir estos identificadores. Ocultar una app solo afecta a la lista de Penguin Shell. La app sigue instalada y puede aparecer en Android, en notificaciones y en otros launchers. Para desinstalar hay que confirmar en Android. En un perfil de trabajo pueden aplicarse restricciones del administrador.
 
+## Servidores y herramientas de red
+
+Estas funciones solo están en la edición completa. La lista de servidores (nombre, dirección, usuario, puerto y grupo) y las órdenes favoritas se guardan **sin cifrar** en el almacenamiento privado de la aplicación. Penguin Shell nunca pide ni guarda contraseñas de servidores ni claves privadas.
+
+- SSH funciona dentro de Debian, con su propio cliente. La clave se crea con `ssh-keygen` en `~/.ssh` y se protege con la contraseña que elijas. OpenSSH comprueba la identidad de cada servidor y pide confirmación la primera vez.
+- Los servidores guardados se escriben en un fichero propio de `~/.ssh`, para que funcionen también `ssh`, `scp` y `git`. Las claves y ese fichero forman parte de las copias completas de Debian. Guárdalas en un lugar de confianza.
+- El launcher solo se conecta cuando ejecutas una orden o mientras el panel de servidores está abierto, para comprobar cuáles contestan. Cada consulta va directa al equipo indicado, y las de DNS al servidor que use Android.
+- Las consultas de `red web` y `red cert` no envían datos tuyos ni guardan nada. `red cert` también enseña certificados que no son válidos, para poder revisarlos.
+- Mira puertos solo en equipos tuyos o para los que tengas permiso.
+
 ## Penguin Archivos
 
 Los resultados y selecciones permanecen en la memoria del programa. La búsqueda se limita a registros visibles de la carpeta personal, con límites de lectura y sin seguir enlaces simbólicos. Los ZIP incluyen los nombres relativos y el contenido seleccionado **sin cifrar**. Revisa las rutas antes de confirmar. Las búsquedas pueden mostrar información privada en pantalla. El shell puede guardar las órdenes en su historial.
@@ -38,7 +48,7 @@ El proceso valida los componentes de la ruta sin seguir enlaces simbólicos, lim
 
 ## Alcance
 
-El paquete `org.nivoshell.penguinshell.xfce.experimental` identifica la beta pública y las compilaciones de prueba desde la 33. La versión pública 1.x se instala por separado. Consérvala hasta completar la [migración de documentos](docs/Guia.md#si-ya-usas-penguin-shell) y comprobar las copias.
+El paquete `org.nivoshell.penguinshell.xfce.beta` identifica la beta pública desde la 2.1.0. Las versiones 1.x y 2.0.x usan otros identificadores y se instalan por separado. Consérvalas hasta completar la [migración de documentos](docs/Guia.md#si-ya-usas-penguin-shell) y comprobar las copias.
 
 Las herramientas del buscador de Xfce usan datos locales. El buscador de Xfce solo puede enviar destinos predefinidos al escritorio. El cuaderno comparte el almacenamiento privado de notas y tareas del launcher. Se solicita protección de pantalla en las pestañas Notas y Salida. El visor de salida omite las líneas de orden y queda bloqueado durante la entrada de contraseñas y las sesiones a pantalla completa. Un programa que imprima información sensible todavía puede exponerla. Usa un teclado de confianza y trata cualquier dato que copies al portapapeles como compartido con Android.
 
@@ -51,6 +61,8 @@ La terminal de Debian y el escritorio se ejecutan como procesos de la misma apli
 - La preferencia de inicio es local. Solo el valor exacto `xfce` de la edición completa activa el inicio automático. La selección de un destino no permite introducir comandos. El inicio de sesión no guarda ni rellena la contraseña del usuario.
 - `ps-open` utiliza la ruta resuelta dentro de la carpeta personal, comprueba el tipo de archivo y elige un programa conocido. La extensión no garantiza que el contenido sea de confianza.
 - Copia de seguridad automática deshabilitada. Solo la actividad principal se exporta. Sin permisos generales de almacenamiento, accesibilidad, contactos, micrófono o instalación de paquetes. El launcher consulta las aplicaciones que se pueden abrir.
+- Los paquetes de iconos son aplicaciones instaladas por ti. PenguinShell lee sus imágenes y su lista de equivalencias, limitada a 60.000 entradas, y no ejecuta su código.
+- El archivo de **Perfiles y copia** es texto sin cifrar. Incluye el nombre de usuario de la terminal, los alias y los identificadores de las apps ocultas. Al importar se valida completo y se muestran los alias antes de aplicarlos.
 - La primera instalación verifica el SHA-256 de la imagen incluida antes de extraerla. El extractor limita número y tamaño de archivos, comprueba rutas y enlaces, y prepara el sistema en un directorio temporal. La identidad de la máquina y el usuario se crean en el dispositivo.
 - La sesión gráfica utiliza TigerVNC en un socket de archivo privado en modo 0600. Se comprueba el UID del otro extremo desde Android. La autenticación VNC emplea un secreto temporal de ocho caracteres y el mecanismo clásico DES del protocolo. La protección depende del aislamiento local del sistema. Evita exponer o reenviar este socket. X11 usa una cookie aleatoria. Tanto X11 como el visor gráfico tienen TCP deshabilitado.
 - En Android 13 y posteriores, se solicita al sistema ocultar el contenido en Recientes. La terminal y Xfce permiten capturas y grabación a través de Android. Comprueba qué información aparece antes de compartir pantalla. El instalador conserva el enmascaramiento de contraseñas. El visor solo mueve texto entre Android y Xfce cuando pulsas Copiar o Pegar. El modo Automático es opcional: mientras el escritorio está a la vista, los programas de Debian pueden leer lo que copies en Android, salvo los textos marcados como confidenciales. El sonido opcional de Debian sale por un canal privado de la aplicación, sin red ni micrófono. El teclado que selecciones en Android puede procesar lo que escribas. La aplicación solicita desactivar el aprendizaje personalizado en el escritorio.

@@ -34,7 +34,7 @@ class Batch1211Test {
         val plan = ConfigDiff.plan(TerminalSettings(), emptyMap(), p, mapOf("games" to listOf("a.b")))
         assertEquals(mapOf("work" to listOf("x.y")), plan.tags)
         assertEquals(1, plan.lines.size)
-        assertTrue(plan.lines[0].startsWith("tag work: (new)"))
+        assertTrue(plan.lines[0].startsWith("tag work: (nuevo)"))
     }
 
     @Test fun guard() {

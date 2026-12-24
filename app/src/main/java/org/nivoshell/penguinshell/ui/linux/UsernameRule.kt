@@ -34,8 +34,8 @@ object UsernameRule {
  /** Mensaje corto en inglés bajo el campo; null si el nombre vale. */
     fun message(name: String): String? = when (validate(name)) {
         Result.OK -> null
-        Result.EMPTY -> "Enter a username."
-        Result.INVALID -> "Use a lowercase name (a-z, 0-9, _-, max 32)."
-        Result.RESERVED -> "That name is reserved."
+        Result.EMPTY -> "Escribe un nombre de usuario."
+        Result.INVALID -> "Usa un nombre en minúsculas (a-z, 0-9, _-, máximo 32)."
+        Result.RESERVED -> "Ese nombre está reservado."
     }
 }

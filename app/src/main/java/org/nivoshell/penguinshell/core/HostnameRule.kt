@@ -17,10 +17,10 @@ object HostnameRule {
 
  /** null si vale; si no, el motivo en una línea (sin repetir el valor recibido). */
     fun reject(name: String): String? = when {
-        name.isEmpty() -> "cannot be empty"
-        name.length > MAX -> "max $MAX characters"
-        name.any { !(it in 'a'..'z' || it in '0'..'9' || it == '-') } -> "only a-z, 0-9 and '-'"
-        name.startsWith("-") || name.endsWith("-") -> "cannot start or end with '-'"
+        name.isEmpty() -> "no puede estar vacío"
+        name.length > MAX -> "máximo $MAX caracteres"
+        name.any { !(it in 'a'..'z' || it in '0'..'9' || it == '-') } -> "solo a-z, 0-9 y '-'"
+        name.startsWith("-") || name.endsWith("-") -> "no puede empezar ni acabar en '-'"
         else -> null
     }
 

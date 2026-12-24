@@ -58,6 +58,11 @@ class BackupServiceImpl(
                     .put("mobileIntensity", s.mobileIntensity)
                     .put("mobileShakeSensitivity", s.mobileShakeSensitivity)
                     .put("mobileGravity", s.mobileGravity)
+                    .put("mobileLayout", s.mobileLayout)
+                    .put("mobileElasticity", s.mobileElasticity)
+                    .put("mobileSmooth", s.mobileSmooth)
+                    .put("mobileFieldGestures", s.mobileFieldGestures)
+                    .put("mobileLinks", s.mobileLinks)
                     .put("mobileCollisionHaptics", s.mobileCollisionHaptics)
                     .put("mobileDrawerButton", s.mobileDrawerButton)
                     .put("mobileSearchButton", s.mobileSearchButton)
@@ -67,6 +72,14 @@ class BackupServiceImpl(
                     .put("mobileStatusBar", s.mobileStatusBar)
                     .put("mobilePauseOnSaver", s.mobilePauseOnSaver)
                     .put("mobileMinimalIcons", s.mobileMinimalIcons)
+                    .put("mobileSwipeUp", s.mobileSwipeUp)
+                    .put("mobileSwipeDown", s.mobileSwipeDown)
+                    .put("mobileSwipeLeft", s.mobileSwipeLeft)
+                    .put("mobileSwipeRight", s.mobileSwipeRight)
+                    .put("mobileDoubleTap", s.mobileDoubleTap)
+                    .put("mobileHold", s.mobileHold)
+                    .put("mobileTintIcons", s.mobileTintIcons)
+                    .put("mobileIconPack", s.mobileIconPack)
                     .put("favorites", JSONArray(s.favorites)))
                 .put("aliases", JSONObject(store.aliases() as Map<*, *>))
                 .put("notes", JSONArray(store.notes()))
@@ -83,16 +96,16 @@ class BackupServiceImpl(
             }
             val cr = app.contentResolver
             val uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                ?: error("could not create file")
+                ?: error("no se pudo crear el fichero")
             try {
                 cr.openOutputStream(uri)?.use { it.write(o.toString(2).toByteArray(Charsets.UTF_8)) }
-                    ?: error("could not write file")
+                    ?: error("no se pudo escribir el fichero")
                 cr.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
             } catch (e: Exception) {
                 cr.delete(uri, null, null)
                 throw e
             }
-            "Backup saved to Downloads/$name"
+            "Copia guardada en Descargas/$name"
         }
     }
 
@@ -101,7 +114,7 @@ class BackupServiceImpl(
             val bytes = app.contentResolver.openInputStream(uri)?.use { input ->
                 val buf = input.readNBytesCompat(MAX_BYTES + 1)
                 buf
-            } ?: error("could not read file")
+            } ?: error("no se pudo leer el fichero")
             when (val v = BackupValidator.validate(bytes)) {
                 is BackupValidator.Result.Fail -> error(v.message)
                 is BackupValidator.Result.Ok -> Unit
@@ -134,6 +147,11 @@ class BackupServiceImpl(
                         mobileIntensity = js.optInt("mobileIntensity", cur.mobileIntensity),
                         mobileShakeSensitivity = js.optInt("mobileShakeSensitivity", cur.mobileShakeSensitivity),
                         mobileGravity = js.optBoolean("mobileGravity", cur.mobileGravity),
+                        mobileLayout = js.optString("mobileLayout", cur.mobileLayout),
+                        mobileElasticity = js.optInt("mobileElasticity", cur.mobileElasticity),
+                        mobileSmooth = js.optBoolean("mobileSmooth", cur.mobileSmooth),
+                        mobileFieldGestures = js.optBoolean("mobileFieldGestures", cur.mobileFieldGestures),
+                        mobileLinks = js.optBoolean("mobileLinks", cur.mobileLinks),
                         mobileCollisionHaptics = js.optBoolean("mobileCollisionHaptics", cur.mobileCollisionHaptics),
                         mobileDrawerButton = js.optBoolean("mobileDrawerButton", cur.mobileDrawerButton),
                         mobileSearchButton = js.optBoolean("mobileSearchButton", cur.mobileSearchButton),
@@ -143,6 +161,14 @@ class BackupServiceImpl(
                         mobileStatusBar = js.optBoolean("mobileStatusBar", cur.mobileStatusBar),
                         mobilePauseOnSaver = js.optBoolean("mobilePauseOnSaver", cur.mobilePauseOnSaver),
                         mobileMinimalIcons = js.optBoolean("mobileMinimalIcons", cur.mobileMinimalIcons),
+                        mobileSwipeUp = js.optString("mobileSwipeUp", cur.mobileSwipeUp),
+                        mobileSwipeDown = js.optString("mobileSwipeDown", cur.mobileSwipeDown),
+                        mobileSwipeLeft = js.optString("mobileSwipeLeft", cur.mobileSwipeLeft),
+                        mobileSwipeRight = js.optString("mobileSwipeRight", cur.mobileSwipeRight),
+                        mobileDoubleTap = js.optString("mobileDoubleTap", cur.mobileDoubleTap),
+                        mobileHold = js.optString("mobileHold", cur.mobileHold),
+                        mobileTintIcons = js.optBoolean("mobileTintIcons", cur.mobileTintIcons),
+                        mobileIconPack = js.optString("mobileIconPack", cur.mobileIconPack),
                         favorites = favs ?: cur.favorites,
                     )
                 }

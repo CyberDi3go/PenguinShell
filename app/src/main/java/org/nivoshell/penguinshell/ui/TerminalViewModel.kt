@@ -110,6 +110,8 @@ sealed interface Screen {
     data object Htop : Screen
     data object Cmatrix : Screen
     data object Sl : Screen
+    /** Servidores, órdenes favoritas y herramientas de red. */
+    data class Admin(val tab: org.nivoshell.penguinshell.ui.sysadmin.AdminTab) : Screen
     data class Pipes(val pipes: Int = 5, val style: Int = 0) : Screen
     data class Bonsai(val live: Boolean = true, val infinite: Boolean = false, val blossom: Boolean = false) : Screen
     data class TtyClock(val color: String = "green") : Screen
@@ -629,7 +631,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
         if (linuxSetupBusy || linuxSetupUser == null) return
         if (!org.nivoshell.penguinshell.ui.linux.UsernameRule.isValid(username)) {
             linuxSetupMessage = org.nivoshell.penguinshell.ui.linux.UsernameRule.message(username)
-                ?: "Invalid username."
+                ?: "Nombre de usuario no válido."
             return
         }
         linuxSetupUser = username
@@ -695,7 +697,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
  // Visible en el terminal: clase + mensaje, nunca la contraseña.
                 val why = result.exceptionOrNull()?.let { org.nivoshell.penguinshell.core.LinuxErrors.describe(it) }
                     ?: runCatching { provider.lastSetupError }.getOrNull()
-                if (why != null) viewModelScope.launch(Dispatchers.Main) { appendError("linux: user setup failed: $why") }
+                if (why != null) viewModelScope.launch(Dispatchers.Main) { appendError("linux: falló la creación del usuario: $why") }
             }
             ok
         } finally {
@@ -711,9 +713,9 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         if (org.nivoshell.penguinshell.ui.linux.SecretInput.tooLong(src)) {
-            appendError("Password is too long (max ${org.nivoshell.penguinshell.ui.linux.SecretInput.MAX_CHARS}). Nothing was sent.")
+            appendError("La contraseña es demasiado larga (máximo ${org.nivoshell.penguinshell.ui.linux.SecretInput.MAX_CHARS}). No se ha enviado nada.")
         } else if (org.nivoshell.penguinshell.ui.linux.SecretInput.hasControl(src)) {
-            appendError("Password has a line break or control character. Nothing was sent.")
+            appendError("La contraseña tiene un salto de línea o un carácter de control. No se ha enviado nada.")
         }
         org.nivoshell.penguinshell.ui.linux.SecretInput.submit(src) { chars -> session.sendSecret(chars) }
         setInput("")
@@ -857,7 +859,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
             snapshotFloorId = nextId - 1
             lastLinuxCwd = null
             snapshotStore.clear()
-            if (!snapshotStore.lastWriteOk) error("session snapshot not deleted")
+            if (!snapshotStore.lastWriteOk) error("no se borró la sesión guardada")
         }
         org.nivoshell.penguinshell.core.HistoryClear.set("cwd") {
             AppDependencies.linuxProvider.clearSavedCwd()
@@ -872,6 +874,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
  // el flavor full engancha Linux al arrancar (idempotente), sin esperar a `linux`.
         viewModelScope.launch(Dispatchers.Default) {
             org.nivoshell.penguinshell.core.CommandExtensions.attach(getApplication())
+            if (tabsEnabled()) launch { runCatching { keepSshConfig() } }
  // avisos de arranque y parada de Linux bajo demanda.
             val events = runCatching { AppDependencies.linuxProvider.events }.getOrNull() ?: return@launch
             withContext(Dispatchers.Main) {
@@ -896,7 +899,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
         if (guard.previousStartCrashed()) {
             launchPolicy.cancel()
             pendingMobileStart = false
-            engineStatus = EngineStatus.Failed("Previous terminal startup did not complete cleanly.")
+            engineStatus = EngineStatus.Failed("La terminal no terminó bien su último arranque.")
  // Aun en modo seguro cargamos los ajustes (son ligeros) para tema y prompt.
             viewModelScope.launch { loadSettingsOnly() }
         } else {
@@ -1068,7 +1071,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
                 launchPolicy.cancel()
                 pendingMobileStart = false
                 guard.markStarted()
-                engineStatus = EngineStatus.Failed("Could not start engine (${t.javaClass.simpleName}).")
+                engineStatus = EngineStatus.Failed("No se pudo arrancar el motor (${t.javaClass.simpleName}).")
             }
         }
     }
@@ -1556,7 +1559,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
         acceptedApp = null
         followTick++
         recordSubmitted(line)
-        val err = runCatching { engine?.launchApp(ghost.app.packageName) }.getOrElse { "Could not open app." }
+        val err = runCatching { engine?.launchApp(ghost.app.packageName) }.getOrElse { "No se pudo abrir la app." }
         if (err != null) appendError(err)
     }
 
@@ -1714,7 +1717,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
     private fun runLine(line: String, isPermissionRetry: Boolean) {
         val eng = engine
         if (eng == null) {
-            appendError("Engine unavailable. To exit: 3-finger hold or top-right corner.")
+            appendError("El motor no está disponible. Para salir: 3 dedos quietos o la esquina superior derecha.")
             return
         }
         currentJob = viewModelScope.launch {
@@ -1748,7 +1751,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
                 if (TerminalThemes.contains(ev.themeId)) {
                     updateSettings { it.copy(themeId = TerminalThemes.canonical(ev.themeId) ?: TerminalThemes.DEFAULT_ID) }
                 } else {
-                    appendError("theme: unknown theme '${ev.themeId}'. Themes: ${TerminalThemes.ids.joinToString(", ")}")
+                    appendError("theme: tema desconocido '${ev.themeId}'. Temas: ${TerminalThemes.ids.joinToString(", ")}")
                 }
             }
             EngineEvent.OpenSettings -> screen = Screen.Settings
@@ -1769,7 +1772,74 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
             is EngineEvent.OpenPipes -> screen = Screen.Pipes(ev.pipes, ev.style)
             is EngineEvent.OpenBonsai -> screen = Screen.Bonsai(ev.live, ev.infinite, ev.blossom)
             is EngineEvent.OpenTtyClock -> screen = Screen.TtyClock(ev.color)
+            is EngineEvent.OpenAdmin -> onAdmin(ev.target)
             EngineEvent.OpenLinux -> openLinuxFromProvider()
+        }
+    }
+
+ // ---------------------------------------------------------------- administración de sistemas
+
+ /** Última comprobación de cada servidor: al volver al panel se ve enseguida, sin esperar. */
+    internal val serverHealth = androidx.compose.runtime.mutableStateMapOf<String, org.nivoshell.penguinshell.sysadmin.NetProbe.Health>()
+
+    private fun onAdmin(target: String) {
+        val parts = target.split('\t', limit = 4)
+        if (parts[0] != "ir") {
+            screen = Screen.Admin(org.nivoshell.penguinshell.ui.sysadmin.AdminTab.of(parts[0]))
+            return
+        }
+        val action = org.nivoshell.penguinshell.sysadmin.ServerAction.of(parts.getOrElse(2) { "" }) ?: return
+        viewModelScope.launch {
+            val server = withContext(Dispatchers.IO) {
+                org.nivoshell.penguinshell.sysadmin.AdminStore.get(getApplication()).state.value.servers.find(parts[1])
+            } ?: return@launch
+            runOnServer(server, action, parts.getOrElse(3) { "" })
+        }
+    }
+
+ /** Abre una pestaña de Debian con la acción sobre [server]. Si no se puede, lo explica en la pestaña 1. */
+    internal fun runOnServer(
+        server: org.nivoshell.penguinshell.sysadmin.Server,
+        action: org.nivoshell.penguinshell.sysadmin.ServerAction,
+        command: String = "",
+    ) {
+        viewModelScope.launch {
+            val why = withContext(Dispatchers.IO) {
+                runCatching {
+                    val book = org.nivoshell.penguinshell.sysadmin.AdminStore.get(getApplication()).state.value.servers
+                    AppDependencies.linuxProvider.writeSshConfig(org.nivoshell.penguinshell.sysadmin.SshConfig.render(book))
+                }.getOrElse { "No se pudo preparar la conexión en Debian." }
+            }
+            openTerminal()
+            val scripts = org.nivoshell.penguinshell.sysadmin.ServerScripts
+            val reason = why ?: tabs.newTab(scripts.tab(server, action, command), scripts.title(server, action))
+            if (reason != null) {
+                if (tabs.index != 0) tabs.select(0)
+                appendError(reason)
+                followTick++
+            }
+        }
+    }
+
+ /** Copia privada: Android no enseña el contenido en la vista previa del portapapeles. */
+    internal fun copyPrivately(text: String) {
+        val done = runCatching {
+            val cm = getApplication<Application>().getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            val clip = android.content.ClipData.newPlainText("Penguin Shell", text)
+            clip.description.extras = android.os.PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
+            cm.setPrimaryClip(clip)
+        }.isSuccess
+        android.widget.Toast.makeText(getApplication(), if (done) "Copiado" else "No se pudo copiar", android.widget.Toast.LENGTH_SHORT).show()
+    }
+
+ /** Los servidores guardados también valen al escribir `ssh nombre` en Debian: se mantienen al día. */
+    private suspend fun keepSshConfig() = withContext(Dispatchers.IO) {
+        var first = true
+        org.nivoshell.penguinshell.sysadmin.AdminStore.get(getApplication()).state.map { it.servers }.distinctUntilChanged().collect { book ->
+            if (!first || book.servers.isNotEmpty()) {
+                runCatching { AppDependencies.linuxProvider.writeSshConfig(org.nivoshell.penguinshell.sysadmin.SshConfig.render(book)) }
+            }
+            first = false
         }
     }
 
@@ -1819,9 +1889,9 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun onEngineFailure(t: Throwable) {
         consecutiveFailures++
-        appendError("internal engine error (${t.javaClass.simpleName}). Terminal is still running.")
+        appendError("error interno del motor (${t.javaClass.simpleName}). La terminal sigue en marcha.")
         if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
-            engineStatus = EngineStatus.Failed("Engine failed $consecutiveFailures times in a row.")
+            engineStatus = EngineStatus.Failed("El motor ha fallado $consecutiveFailures veces seguidas.")
         }
     }
 
@@ -2041,7 +2111,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
 
     fun onDistroSelected(item: org.nivoshell.penguinshell.ui.linux.DistroItem) {
         when {
-            item.active -> distroMessage = "${item.name} is already active."
+            item.active -> distroMessage = "${item.name} ya está en uso."
             item.installed -> pendingDistroAction = org.nivoshell.penguinshell.ui.linux.DistroAction(item, install = false)
             else -> pendingDistroAction = org.nivoshell.penguinshell.ui.linux.DistroAction(item, install = true)
         }
@@ -2065,7 +2135,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
                 runCatching { AppDependencies.linuxProvider.installDistro(item.id) }.getOrNull()
             }
             if (session == null) {
-                distroMessage = "Could not start install for ${item.name}."
+                distroMessage = "No se pudo empezar a instalar ${item.name}."
                 return@launch
             }
             closePanels()
@@ -2079,10 +2149,10 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
                 runCatching { AppDependencies.linuxProvider.switchDistro(item.id) }.getOrDefault(false)
             }
             if (!ok) {
-                distroMessage = "Could not switch to ${item.name}."
+                distroMessage = "No se pudo cambiar a ${item.name}."
                 return@launch
             }
-            distroMessage = "Switched to ${item.name}."
+            distroMessage = "Ahora usas ${item.name}."
             refreshNet()
         }
     }
@@ -2324,14 +2394,14 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
                 runCatching { AppDependencies.linuxProvider.restartSession() }.getOrNull()
             }
             linux?.finish()
-            if (fresh == null) appendError("Could not restart the Linux session") else openLinux(fresh)
+            if (fresh == null) appendError("No se pudo reiniciar la sesión de Linux") else openLinux(fresh)
         }
     }
 
  /** `linux` (EngineEvent.OpenLinux): pide la sesión al proveedor fuera del hilo principal. */
     fun openLinuxFromProvider() {
         if (linux != null) {
-            appendError("A Linux session is already running.")
+            appendError("Ya hay una sesión de Linux en marcha.")
             return
         }
         if (maybeOpenLinuxSetup()) return
@@ -2352,7 +2422,7 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
  */
     fun openLinux(session: ShellSession) {
         if (linux != null) {
-            appendError("A Linux session is already running.")
+            appendError("Ya hay una sesión de Linux en marcha.")
             return
         }
         if (!installingDesktop) mobileHome = false
@@ -2922,8 +2992,8 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
                 Result.failure(t)
             }
             backupMessage = r.fold(
-                onSuccess = { "Backup saved: $it" },
-                onFailure = { "Could not export: ${it.message ?: it.javaClass.simpleName}" },
+                onSuccess = { "Copia guardada: $it" },
+                onFailure = { "No se pudo exportar: ${it.message ?: it.javaClass.simpleName}" },
             )
             backupBusy = false
         }
@@ -2942,8 +3012,8 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
                 Result.failure(t)
             }
             backupMessage = r.fold(
-                onSuccess = { "Configuration imported." },
-                onFailure = { "Could not import: ${it.message ?: it.javaClass.simpleName}" },
+                onSuccess = { "Configuración importada." },
+                onFailure = { "No se pudo importar: ${it.message ?: it.javaClass.simpleName}" },
             )
             backupBusy = false
         }
@@ -3032,8 +3102,8 @@ class TerminalViewModel(app: Application) : AndroidViewModel(app) {
         val ALLOWED_PERMISSIONS: Set<String> = setOf(android.Manifest.permission.POST_NOTIFICATIONS)
         const val MAX_SUGGESTIONS = 30
         const val MAX_CONSECUTIVE_FAILURES = 3
-        const val LINUX_UNAVAILABLE = "Linux is not available in this build."
-        const val LINUX_ENDED = "[Linux session ended]"
-        const val SAF_NOT_AVAILABLE = "Not available. Use backup export/import."
+        const val LINUX_UNAVAILABLE = "Linux no está disponible en esta versión."
+        const val LINUX_ENDED = "[Sesión de Linux terminada]"
+        const val SAF_NOT_AVAILABLE = "No disponible. Exporta o importa una copia."
     }
 }

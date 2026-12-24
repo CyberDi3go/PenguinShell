@@ -25,20 +25,20 @@ import java.util.UUID
 class FigletCommand : Command {
     override val name = "figlet"
     override val aliases = listOf("banner")
-    override val summary = "Big ASCII letters"
-    override val usage = "figlet <text>"
+    override val summary = "Letras ASCII grandes"
+    override val usage = "figlet <texto>"
     override val manual = """
-        |figlet — big ASCII letters
+        |figlet — letras ASCII grandes
         |
-        |  figlet <text>   draw text with a 5-line font (A-Z, 0-9, . , ! ? - : / space)
+        |  figlet <texto>  dibuja el texto con letras de 5 líneas (A-Z, 0-9, . , ! ? - : / espacio)
         |
-        |Up to 40 characters. Long text wraps to the screen width.
-        |Unknown characters are drawn as '?'.
+        |Hasta 40 caracteres. Un texto largo se ajusta al ancho de la pantalla.
+        |Los caracteres desconocidos se dibujan como '?'.
     """.trimMargin()
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
         val text = args.joinToString(" ").trim()
-        if (text.isEmpty()) return CommandResult.error("figlet: usage: figlet <text>")
+        if (text.isEmpty()) return CommandResult.error("figlet: uso: figlet <texto>")
         return CommandResult.ok(*render(text.take(MAX_CHARS), ctx.columns).toTypedArray())
     }
 
@@ -116,14 +116,14 @@ class FigletCommand : Command {
 
 class CowsayCommand : Command {
     override val name = "cowsay"
-    override val summary = "A cow says your text"
-    override val usage = "cowsay <text>"
+    override val summary = "Una vaca dice tu texto"
+    override val usage = "cowsay <texto>"
     override val manual = """
-        |cowsay — a talking cow
+        |cowsay — una vaca que habla
         |
-        |  cowsay <text>      the cow says it
-        |  fortune | cowsay   not supported: pipes only take filters (see man pipe)
-        |  cowsay             the cow says a fortune
+        |  cowsay <texto>     la vaca lo dice
+        |  fortune | cowsay   no se puede: las tuberías solo admiten filtros (mira man pipe)
+        |  cowsay             la vaca dice una frase
     """.trimMargin()
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
@@ -163,34 +163,34 @@ class CowsayCommand : Command {
 
 class FortuneCommand : Command {
     override val name = "fortune"
-    override val summary = "A random geek fortune"
-    override val manual = "fortune — print a random short geek saying (offline list)."
+    override val summary = "Una frase friki al azar"
+    override val manual = "fortune — muestra una frase friki corta al azar (lista sin conexión)."
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult =
         CommandResult.ok(*TextLayout.wrap(pick(), ctx.columns).toTypedArray())
 
     companion object {
         val SAYINGS = listOf(
-            "There's no place like 127.0.0.1.",
-            "It works on my machine.",
-            "Have you tried turning it off and on again?",
-            "sudo make me a sandwich.",
-            "Real programmers count from 0.",
-            "Keep calm and read the man page.",
-            "Weeks of coding can save you hours of planning.",
-            "A clean desk is a sign of a full trash folder.",
-            "To understand recursion, first understand recursion.",
-            "rm -rf is not a backup strategy.",
-            "The cloud is just someone else's computer.",
-            "Clear skies tonight? Point the telescope up.",
-            "Every meteorite is older than the Earth's oldest rocks.",
-            "Ctrl+C, Ctrl+V: the engineer's oldest friends.",
-            "Talk is cheap. Show me the logs.",
-            "Offline is a feature.",
-            "Always encrypt your backups. Then test them.",
-            "Fewer permissions, fewer problems.",
-            "The best launcher is the one you never notice.",
-            "Hello, world. Goodbye, bloatware.",
+            "No hay lugar como 127.0.0.1.",
+            "En mi máquina funciona.",
+            "¿Has probado a apagarlo y volverlo a encender?",
+            "sudo hazme un bocadillo.",
+            "Los programadores de verdad cuentan desde 0.",
+            "Mantén la calma y lee el manual.",
+            "Semanas programando pueden ahorrarte horas de planificación.",
+            "Un escritorio limpio es señal de una papelera llena.",
+            "Para entender la recursividad, primero entiende la recursividad.",
+            "rm -rf no es una estrategia de copias de seguridad.",
+            "La nube es solo el ordenador de otra persona.",
+            "¿Cielo despejado esta noche? Apunta el telescopio hacia arriba.",
+            "Todo meteorito es más viejo que las rocas más antiguas de la Tierra.",
+            "Ctrl+C, Ctrl+V: los amigos más antiguos del ingeniero.",
+            "Hablar es fácil. Enséñame los registros.",
+            "Funcionar sin conexión es una ventaja.",
+            "Cifra siempre tus copias. Y luego pruébalas.",
+            "Menos permisos, menos problemas.",
+            "El mejor launcher es el que nunca notas.",
+            "Hola, mundo. Adiós, programas de relleno.",
         )
         private val rng = SecureRandom()
         fun pick(): String = SAYINGS[rng.nextInt(SAYINGS.size)]
@@ -199,8 +199,8 @@ class FortuneCommand : Command {
 
 class SlCommand : Command {
     override val name = "sl"
-    override val summary = "Steam locomotive (you meant ls?)"
-    override val manual = "sl — a little steam train for when you mistype ls. Try 'apps' to list apps."
+    override val summary = "Locomotora de vapor (¿querías decir ls?)"
+    override val manual = "sl — un trenecito de vapor para cuando escribes mal ls. Prueba 'apps' para ver las apps."
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult =
         CommandResult.ok(*TRAIN.toTypedArray()).copy(action = CommandResult.Action.OPEN_SL)
@@ -215,27 +215,27 @@ class SlCommand : Command {
             "  |_______|_|___H__/__|_____/[]",
             "   \\_/   \\_O=====O=====O=====O/",
             "",
-            "Choo choo! Did you mean 'apps'?",
+            "¡Chu, chu! ¿Querías decir 'apps'?",
         )
     }
 }
 
 class CalCommand : Command {
     override val name = "cal"
-    override val summary = "Month calendar"
-    override val usage = "cal [month] [year]"
+    override val summary = "Calendario del mes"
+    override val usage = "cal [mes] [año]"
     override val manual = """
-        |cal — month calendar (weeks start on Monday)
+        |cal — calendario del mes (las semanas empiezan en lunes)
         |
-        |  cal              this month, today marked with []
-        |  cal 12           December of this year
-        |  cal 3 2027       March 2027
-        |  cal 2027         not supported: give a month too
+        |  cal              este mes, con hoy marcado entre []
+        |  cal 12           diciembre de este año
+        |  cal 3 2027       marzo de 2027
+        |  cal 2027         no se puede: indica también el mes
     """.trimMargin()
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
         val today = LocalDate.now()
-        val ym = parse(args, today) ?: return CommandResult.error("cal: usage: cal [month 1-12] [year 1-9999]")
+        val ym = parse(args, today) ?: return CommandResult.error("cal: uso: cal [mes 1-12] [año 1-9999]")
         return CommandResult.ok(*render(ym, today).toTypedArray())
     }
 
@@ -248,11 +248,11 @@ class CalCommand : Command {
         }
 
         fun render(ym: YearMonth, today: LocalDate?): List<String> {
-            val title = "${ym.month.getDisplayName(TextStyle.FULL, Locale.US)} ${ym.year}"
+            val title = "${ym.month.getDisplayName(TextStyle.FULL, Locale.forLanguageTag("es"))} ${ym.year}"
             val out = ArrayList<String>()
             val width = 7 * 4
             out += " ".repeat(((width - title.length) / 2).coerceAtLeast(0)) + title
-            out += " Mo  Tu  We  Th  Fr  Sa  Su"
+            out += " lu  ma  mi  ju  vi  sá  do"
             val row = StringBuilder()
             val lead = ym.atDay(1).dayOfWeek.value - DayOfWeek.MONDAY.value
             repeat(lead) { row.append("    ") }
@@ -270,25 +270,25 @@ class CalCommand : Command {
 class StopwatchCommand : Command {
     override val name = "stopwatch"
     override val aliases = listOf("sw")
-    override val summary = "Simple stopwatch"
+    override val summary = "Cronómetro sencillo"
     override val usage = "stopwatch [start|stop|lap|reset]"
     override val manual = """
-        |stopwatch — simple stopwatch (alias: sw)
+        |stopwatch — cronómetro sencillo (alias: sw)
         |
-        |  stopwatch          show elapsed time
-        |  stopwatch start    start or resume
-        |  stopwatch stop     pause
-        |  stopwatch lap      show elapsed time and keep running
-        |  stopwatch reset    back to 00:00:00
+        |  stopwatch          muestra el tiempo
+        |  stopwatch start    empieza o sigue
+        |  stopwatch stop     lo para
+        |  stopwatch lap      muestra el tiempo sin pararlo
+        |  stopwatch reset    vuelve a 00:00:00
         |
-        |It keeps running while the launcher is closed. No alarms, no notifications.
+        |Sigue contando con el launcher cerrado. Sin alarmas ni notificaciones.
     """.trimMargin()
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
         val p = ctx.appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val s = State(p.getLong(K_ACC, 0L), p.getLong(K_START, -1L))
         val now = System.currentTimeMillis()
-        val (next, msg) = step(s, args.firstOrNull()?.lowercase(), now) ?: return CommandResult.error("stopwatch: usage: $usage")
+        val (next, msg) = step(s, args.firstOrNull()?.lowercase(), now) ?: return CommandResult.error("stopwatch: uso: $usage")
         if (next != s) p.edit { putLong(K_ACC, next.accumulated); putLong(K_START, next.startedAt) }
         return CommandResult.ok(msg)
     }
@@ -304,11 +304,11 @@ class StopwatchCommand : Command {
         private const val K_START = "start"
 
         fun step(s: State, op: String?, now: Long): Pair<State, String>? = when (op) {
-            null, "status", "lap" -> s to "${format(s.elapsed(now))}${if (s.running) "" else " (stopped)"}"
-            "start" -> if (s.running) s to "${format(s.elapsed(now))} (already running)"
-                else State(s.accumulated, now) to "${format(s.accumulated)} started"
-            "stop" -> if (!s.running) s to "${format(s.accumulated)} (stopped)"
-                else State(s.elapsed(now), -1) to "${format(s.elapsed(now))} stopped"
+            null, "status", "lap" -> s to "${format(s.elapsed(now))}${if (s.running) "" else " (parado)"}"
+            "start" -> if (s.running) s to "${format(s.elapsed(now))} (ya está en marcha)"
+                else State(s.accumulated, now) to "${format(s.accumulated)} en marcha"
+            "stop" -> if (!s.running) s to "${format(s.accumulated)} (parado)"
+                else State(s.elapsed(now), -1) to "${format(s.elapsed(now))} parado"
             "reset" -> State(0, -1) to "00:00:00 reset"
             else -> null
         }
@@ -323,22 +323,22 @@ class StopwatchCommand : Command {
 
 class RandCommand : Command {
     override val name = "rand"
-    override val summary = "Random number, dice roll or coin flip"
-    override val usage = "rand [max] | rand <min> <max> | rand NdM | rand coin"
+    override val summary = "Número al azar, dados o cara o cruz"
+    override val usage = "rand [máx] | rand <mín> <máx> | rand NdM | rand coin"
     override val manual = """
-        |rand — random numbers (see also: dice, coin)
+        |rand — números al azar (mira también: dice, coin)
         |
         |  rand          1-100
         |  rand 6        1-6
         |  rand 10 20    10-20
-        |  rand 2d6      roll two six-sided dice (up to 20d1000)
-        |  rand coin     heads or tails (also: coin)
-        |  dice          roll 1d6
+        |  rand 2d6      tira dos dados de seis caras (hasta 20d1000)
+        |  rand coin     cara o cruz (también: coin)
+        |  dice          tira 1d6
     """.trimMargin()
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult =
         roll(args, java.util.Random(rng.nextLong()))?.let { CommandResult.ok(it) }
-            ?: CommandResult.error("rand: usage: $usage")
+            ?: CommandResult.error("rand: uso: $usage")
 
     companion object {
         private val rng = SecureRandom()
@@ -348,7 +348,7 @@ class RandCommand : Command {
             val a = args.map { it.lowercase() }
             return when {
                 a.isEmpty() -> (1 + r.nextInt(100)).toString()
-                a == listOf("coin") -> if (r.nextBoolean()) "heads" else "tails"
+                a == listOf("coin") -> if (r.nextBoolean()) "cara" else "cruz"
                 a.size == 1 && DICE.matches(a[0]) -> {
                     val m = DICE.matchEntire(a[0])!!
                     val n = m.groupValues[1].ifEmpty { "1" }.toInt(); val f = m.groupValues[2].toInt()
@@ -370,44 +370,44 @@ class RandCommand : Command {
 
 class DiceCommand : Command {
     override val name = "dice"
-    override val summary = "Roll dice (default 1d6)"
+    override val summary = "Tira dados (por defecto 1d6)"
     override val usage = "dice [NdM]"
-    override val manual = "dice — roll dice. dice = 1d6, dice 2d20 = two 20-sided dice. Same as rand NdM."
+    override val manual = "dice — tira dados. dice = 1d6, dice 2d20 = dos dados de 20 caras. Igual que rand NdM."
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult =
         RandCommand().execute(if (args.isEmpty()) listOf("1d6") else args, ctx)
 }
 
 class CoinCommand : Command {
     override val name = "coin"
-    override val summary = "Flip a coin"
-    override val manual = "coin — flip a coin: heads or tails."
+    override val summary = "Lanza una moneda"
+    override val manual = "coin — lanza una moneda: cara o cruz."
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult = RandCommand().execute(listOf("coin"), ctx)
 }
 
 class UuidgenCommand : Command {
     override val name = "uuidgen"
-    override val summary = "Random UUID (v4)"
-    override val manual = "uuidgen — print a random version 4 UUID."
+    override val summary = "UUID al azar (v4)"
+    override val manual = "uuidgen — muestra un UUID al azar de la versión 4."
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult = CommandResult.ok(UUID.randomUUID().toString())
 }
 
 class Base64Command : Command {
     override val name = "base64"
-    override val summary = "Encode or decode Base64 text"
-    override val usage = "base64 [-d] <text>"
+    override val summary = "Codifica o descodifica texto en Base64"
+    override val usage = "base64 [-d] <texto>"
     override val manual = """
-        |base64 — Base64 text (UTF-8)
+        |base64 — texto en Base64 (UTF-8)
         |
-        |  base64 <text>      encode
-        |  base64 -d <data>   decode
+        |  base64 <texto>      codifica
+        |  base64 -d <datos>   descodifica
     """.trimMargin()
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
         val decode = args.firstOrNull() == "-d" || args.firstOrNull() == "--decode"
         val text = (if (decode) args.drop(1) else args).joinToString(" ")
-        if (text.isEmpty()) return CommandResult.error("base64: usage: $usage")
+        if (text.isEmpty()) return CommandResult.error("base64: uso: $usage")
         return transform(text.take(4096), decode)?.let { CommandResult.ok(*TextLayout.wrap(it, ctx.columns).toTypedArray()) }
-            ?: CommandResult.error("base64: invalid input")
+            ?: CommandResult.error("base64: datos no válidos")
     }
 
     companion object {

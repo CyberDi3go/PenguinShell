@@ -7,8 +7,8 @@ plugins {
     alias(libs.plugins.paparazzi)
 }
 
-// Stable update channel for private previews. The .experimental suffix is an
-// installed application ID, not a version. Never derive it from versionName.
+// Stable update channel for private previews. The .beta suffix is part of
+// the installed application ID, not a version. Never derive it from versionName.
 val isolatedPreview = providers.gradleProperty("isolatedPreview").orNull == "true"
 
 android {
@@ -23,8 +23,8 @@ android {
         applicationId = "org.nivoshell.penguinshell.xfce"
         minSdk = 29
         targetSdk = 36
-        versionCode = 50
-        versionName = "2.0.2-beta"
+        versionCode = 51
+        versionName = "2.1.0-beta"
     }
 
  // PLAN-2.0.md §6/§7.1: variantes FULL (GitHub, Linux con proot) y PLAY (sin red ni Linux).
@@ -32,11 +32,11 @@ android {
     productFlavors {
         create("full") {
             // Keep this ID across updates. Increment versionCode instead.
-            applicationIdSuffix = if (isolatedPreview) ".experimental" else ".lab"
+            applicationIdSuffix = if (isolatedPreview) ".beta" else ".lab"
             manifestPlaceholders["mobileLabel"] = "@string/app_name"
             dimension = "distribucion"
-            versionCode = 50
-            versionName = "2.0.2-beta"
+            versionCode = 51
+            versionName = "2.1.0-beta"
  // proot, talloc y tlpty solo se compilan para arm64-v8a.
             ndk {
                 abiFilters += "arm64-v8a"

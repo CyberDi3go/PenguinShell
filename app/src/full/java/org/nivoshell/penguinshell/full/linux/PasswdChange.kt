@@ -35,7 +35,7 @@ import java.util.concurrent.TimeUnit
 object PasswdChange {
     const val TIMEOUT_MS = 60_000L
     const val SHADOW_MAX = 1L shl 20
-    const val DONE_TEXT = "Password changed."
+    const val DONE_TEXT = "Contraseña cambiada."
 
     sealed interface Outcome {
         data object Ok : Outcome
@@ -64,25 +64,25 @@ object PasswdChange {
 
  /** Comprobaciones previas (sin ejecutar nada): error en una línea o null. */
     fun preflight(rootfs: File, user: String): String? {
-        if (!LinuxUser.isValid(user)) return "invalid user name."
-        if (!realDir(File(rootfs, "etc"))) return "the rootfs has no /etc."
+        if (!LinuxUser.isValid(user)) return "nombre de usuario no válido."
+        if (!realDir(File(rootfs, "etc"))) return "falta /etc en el sistema."
         val passwd = PrivateFile.read(File(rootfs, "etc/passwd"), SHADOW_MAX)
-            ?: return "cannot read /etc/passwd safely."
+            ?: return "no se puede leer /etc/passwd de forma segura."
         val known = lines(passwd).any { field(it, 0) == user && field(it, 2) == LinuxUser.UID.toString() }
-        if (!known) return "user '$user' does not exist in this Linux. Type 'linux' to create it."
-        val shadow = readShadow(rootfs) ?: return "cannot read /etc/shadow safely."
-        if (lines(shadow).none { field(it, 0) == user }) return "user '$user' has no entry in /etc/shadow."
+        if (!known) return "el usuario '$user' no existe en este Linux. Escribe 'linux' para crearlo."
+        val shadow = readShadow(rootfs) ?: return "no se puede leer /etc/shadow de forma segura."
+        if (lines(shadow).none { field(it, 0) == user }) return "el usuario '$user' no aparece en /etc/shadow."
         if (!hasChpasswd(rootfs)) {
-            return "this Linux has no 'chpasswd' (shadow-utils). Use 'passwd' inside Linux if you know your password."
+            return "este Linux no tiene 'chpasswd' (shadow-utils). Usa 'passwd' dentro de Linux si sabes tu contraseña."
         }
         return null
     }
 
     private fun codeMessage(code: Int): String = when (code) {
-        -1 -> "timed out after ${TIMEOUT_MS / 1000} s; the password was not changed."
-        1 -> "this Linux's chpasswd does not accept '-c SHA512'; the password was not changed."
-        10 -> "chpasswd could not update the password file; the password was not changed."
-        else -> "chpasswd failed (exit code $code); the password was not changed. Type 'linux log' for details."
+        -1 -> "se agotó el tiempo tras ${TIMEOUT_MS / 1000} s; la contraseña no ha cambiado."
+        1 -> "el chpasswd de este Linux no admite '-c SHA512'; la contraseña no ha cambiado."
+        10 -> "chpasswd no pudo actualizar el fichero de contraseñas; la contraseña no ha cambiado."
+        else -> "chpasswd falló (código de salida $code); la contraseña no ha cambiado. Escribe 'linux log' para ver los detalles."
     }
 
  /**
@@ -99,7 +99,7 @@ object PasswdChange {
         log: (String) -> Unit = {},
     ): Outcome {
         preflight(rootfs, user)?.let { return fail(it) }
-        val before = readShadow(rootfs) ?: return fail("cannot read /etc/shadow safely.")
+        val before = readShadow(rootfs) ?: return fail("no se puede leer /etc/shadow de forma segura.")
         val beforeLines = lines(before)
         val etc = File(rootfs, "etc")
  // Repara restos (enlaces huérfanos que bloquearían a chpasswd) y cierres viejos: sin proot.
@@ -128,7 +128,7 @@ object PasswdChange {
         if (!verified) {
             val restored = restoreIfChanged(rootfs, before)
             log("chpasswd exit code: 0\nresult: not verified" + (if (restored) " (shadow restored)" else "") + "\n")
-            return fail("the new password could not be verified, so the previous one was kept.")
+            return fail("no se pudo comprobar la contraseña nueva, así que se conserva la anterior.")
         }
         log("chpasswd exit code: 0\nresult: verified\n")
         return Outcome.Ok
@@ -200,13 +200,13 @@ class PasswdService(
  /** Empieza. null = arrancado (paso [PasswdFlow.ConfirmDeviceLock]); si no, el motivo en una línea. */
     @Synchronized
     fun start(t: Target): String? {
-        if (isActive) return "linux passwd: already in progress. Finish it first."
+        if (isActive) return "linux passwd: ya hay un cambio en marcha. Termínalo antes."
         val user = t.user
-        if (user == null || !LinuxUser.isValid(user)) return "linux passwd: Linux has no user yet. Type 'linux' to create it first."
-        if (!t.linuxStopped()) return "linux passwd: Linux is running. Type 'exit' to stop it first, then 'linux passwd'."
+        if (user == null || !LinuxUser.isValid(user)) return "linux passwd: Linux todavía no tiene usuario. Escribe 'linux' para crearlo."
+        if (!t.linuxStopped()) return "linux passwd: Linux está en marcha. Escribe 'exit' para pararlo y después 'linux passwd'."
         val token = Any()
-        if (!ProotGate.tryAcquire(t.rootfs, token)) return "linux passwd: Linux is still stopping. Try again in a moment."
-        val err = try { PasswdChange.preflight(t.rootfs, user) } catch (e: Throwable) { "cannot check the rootfs." }
+        if (!ProotGate.tryAcquire(t.rootfs, token)) return "linux passwd: Linux todavía se está cerrando. Prueba otra vez en un momento."
+        val err = try { PasswdChange.preflight(t.rootfs, user) } catch (e: Throwable) { "no se puede comprobar el sistema de ficheros." }
         if (err != null) {
             ProotGate.release(t.rootfs, token)
             return "linux passwd: $err"
@@ -223,9 +223,9 @@ class PasswdService(
         if (_flow.value !is PasswdFlow.ConfirmDeviceLock) return
         when (result) {
             DeviceLockResult.CONFIRMED -> { _flow.value = PasswdFlow.AskNewPassword; arm() }
-            DeviceLockResult.CANCELLED -> finish(PasswdFlow.Failed("linux passwd: cancelled; nothing changed."))
+            DeviceLockResult.CANCELLED -> finish(PasswdFlow.Failed("linux passwd: cancelado; no ha cambiado nada."))
             DeviceLockResult.NO_SECURE_LOCK -> finish(PasswdFlow.Failed(
-                "linux passwd: set a screen lock (PIN, pattern or password) in Android first; nothing changed."))
+                "linux passwd: pon antes un bloqueo de pantalla en Android (PIN, patrón o contraseña); no ha cambiado nada."))
         }
     }
 
@@ -234,10 +234,10 @@ class PasswdService(
         var bytes: ByteArray? = null
         try {
             synchronized(this) {
-                if (_flow.value !is PasswdFlow.AskNewPassword) return "linux passwd: not waiting for a password."
+                if (_flow.value !is PasswdFlow.AskNewPassword) return "linux passwd: no se esperaba una contraseña."
             }
             PasswordRules.reject(password)?.let { return "linux passwd: $it." }
-            if (!PasswordRules.sameChars(password, confirmation)) return "linux passwd: the passwords do not match."
+            if (!PasswordRules.sameChars(password, confirmation)) return "linux passwd: las contraseñas no coinciden."
             bytes = PasswordRules.utf8(password)
         } finally {
             password.fill('\u0000')
@@ -247,7 +247,7 @@ class PasswdService(
         val t: Target
         val token: Any
         synchronized(this) {
-            if (_flow.value !is PasswdFlow.AskNewPassword) { pw.fill(0); return "linux passwd: timed out; nothing changed." }
+            if (_flow.value !is PasswdFlow.AskNewPassword) { pw.fill(0); return "linux passwd: se agotó el tiempo; no ha cambiado nada." }
             t = target!!
             token = owner!!
             _flow.value = PasswdFlow.Running
@@ -262,7 +262,7 @@ class PasswdService(
         try {
             outcome = applier?.invoke(t, pw) ?: PasswdChange.apply(t.rootfs, t.user!!, pw, t.specFor, workTimeoutMs, t.log)
         } catch (e: Throwable) {
-            outcome = PasswdChange.Outcome.Fail("linux passwd: something went wrong; the password was not changed.")
+            outcome = PasswdChange.Outcome.Fail("linux passwd: algo ha fallado; la contraseña no ha cambiado.")
         } finally {
             pw.fill(0)
             ProotGate.release(t.rootfs, token)
@@ -288,7 +288,7 @@ class PasswdService(
     fun cancel() {
         when (_flow.value) {
             is PasswdFlow.ConfirmDeviceLock, is PasswdFlow.AskNewPassword ->
-                finish(PasswdFlow.Failed("linux passwd: cancelled; nothing changed."))
+                finish(PasswdFlow.Failed("linux passwd: cancelado; no ha cambiado nada."))
             is PasswdFlow.Done, is PasswdFlow.Failed -> _flow.value = PasswdFlow.Idle
             else -> Unit
         }
@@ -315,7 +315,7 @@ class PasswdService(
     private fun timedOut() {
         val s = _flow.value
         if (s is PasswdFlow.ConfirmDeviceLock || s is PasswdFlow.AskNewPassword) {
-            finish(PasswdFlow.Failed("linux passwd: timed out waiting for the screen lock or the password; nothing changed."))
+            finish(PasswdFlow.Failed("linux passwd: se agotó el tiempo esperando el bloqueo de pantalla o la contraseña; no ha cambiado nada."))
         }
     }
 

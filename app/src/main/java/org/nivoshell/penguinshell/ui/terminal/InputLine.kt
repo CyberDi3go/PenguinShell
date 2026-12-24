@@ -687,7 +687,7 @@ private fun unwrapSentinel(raw: TextFieldValue, previousLocal: String): Sentinel
 }
 
 /** Lo único que anuncia TalkBack mientras se escribe una contraseña. */
-const val PASSWORD_INPUT_LABEL = "Password input"
+const val PASSWORD_INPUT_LABEL = "Contraseña"
 
 /** Oculta el centinela de la sesión y aplica [inner] al texto visible. */
 private class SentinelTransformation(private val inner: VisualTransformation) : VisualTransformation {
@@ -766,7 +766,7 @@ private fun SearchLine(
         // Un solo editor conserva foco y composición al girar o cambiar el zoom.
         Column(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                BasicText(if (compact) "^R " else "(reverse-i-search)'", style = dimStyle, maxLines = 1)
+                BasicText(if (compact) "^R " else "(buscar)'", style = dimStyle, maxLines = 1)
                 BasicTextField(
                     value = st.query,
                     onValueChange = { q -> a.onSearchQuery(PromptInput.singleLine(q)) },

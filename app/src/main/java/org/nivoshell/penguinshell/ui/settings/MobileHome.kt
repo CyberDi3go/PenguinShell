@@ -22,6 +22,8 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import org.nivoshell.penguinshell.core.AppMatcher
+import org.nivoshell.penguinshell.core.HomeAction
+import org.nivoshell.penguinshell.core.HomeGesture
 import org.nivoshell.penguinshell.ui.terminal.powerSaver
 import android.graphics.drawable.Drawable
 import android.os.Handler
@@ -52,6 +54,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.nivoshell.penguinshell.core.AppMatcher.App
 import org.nivoshell.penguinshell.data.LocalStore
+import org.nivoshell.penguinshell.system.LaunchOrigin
 import org.nivoshell.penguinshell.ui.LocalAnimationsEnabled
 import org.nivoshell.penguinshell.ui.Screen
 import org.nivoshell.penguinshell.ui.TerminalViewModel
@@ -124,7 +127,8 @@ internal fun MobileHome(
         // Refresh icons on actual package/profile changes, not on every Home press.
         val manager = context.getSystemService(LauncherApps::class.java)
         fun invalidate(changed: Collection<String>?) {
-            iconCache.invalidate(changed)
+            // Updating or removing the icon pack changes the icons of every app.
+            iconCache.invalidate(changed?.takeUnless { vm.settings.value.mobileIconPack in it })
             revision++
         }
         val listener = object : LauncherApps.Callback() {
@@ -164,7 +168,8 @@ internal fun MobileHome(
     val live = active && resumed && selected == null && !removing && !quick
     // The drawer, menu and search observe only the icons they actually display.
     val catalog = rememberMobileIcons(index, revision, iconCache, active && resumed,
-        favorites, settings.mobileMinimalIcons)
+        favorites, settings.mobileMinimalIcons,
+        tint = if (settings.mobileTintIcons) studio.accentColor.toArgb() else null, pack = settings.mobileIconPack)
     val accent = studio.accentColor
     val density = androidx.compose.ui.platform.LocalDensity.current.density
     val marks = remember(context, density, accent) { mobileMarks(context.resources, accent.toArgb()) }
@@ -187,14 +192,20 @@ internal fun MobileHome(
         if (searching) searching = false else drawer = false
     }
     LauncherBackHandler(enabled = active && drawer && selected == null) { back() }
-    val tap by rememberUpdatedState<(String) -> Unit> { id ->
-        if (live) when (id) {
+    fun go(place: String) {
+        when (place) {
             "terminal" -> vm.openTerminal()
             "debian" -> vm.openDesktop()
             "wrench" -> vm.screen = Screen.Settings
             "drawer" -> drawer = true
+        }
+    }
+    val tap by rememberUpdatedState<(String) -> Unit> { id ->
+        if (live) when (id) {
+            "terminal", "debian", "wrench", "drawer" -> go(id)
             "back" -> drawer = false
             "find" -> if (drawer) searching = true else quick = true
+            "notifications" -> showNotifications(context)
             else -> if (id.startsWith(FloatingHome.WIDGET_PREFIX)) {
                 if (!drawer) balls.firstOrNull { it.id == id }?.onTap?.invoke()
             } else {
@@ -202,11 +213,32 @@ internal fun MobileHome(
             }
         }
     }
+    fun perform(action: HomeAction) {
+        when (action) {
+            HomeAction.Drawer -> drawer = true
+            HomeAction.Search -> quick = true
+            HomeAction.Notifications -> showNotifications(context)
+            HomeAction.Terminal -> vm.openTerminal()
+            HomeAction.Desktop -> vm.openDesktop()
+            HomeAction.Settings -> vm.screen = Screen.Settings
+            HomeAction.Monitor -> studio.showPerformanceMonitor(!studio.performanceMonitor)
+            HomeAction.Profile -> scope.launch {
+                val name = LauncherSetup(context, vm, studio).next()
+                Toast.makeText(context, if (name != null) "Perfil $name" else "Guarda un perfil en Ajustes para usar este gesto.",
+                    Toast.LENGTH_SHORT).show()
+            }
+            // The view plays the magnet by itself while the finger is down.
+            HomeAction.Magnet, HomeAction.None -> Unit
+        }
+    }
     val swipe by rememberUpdatedState<(BackgroundSwipe) -> Unit> { action ->
         if (live) when (action) {
-            BackgroundSwipe.OPEN_DRAWER -> drawer = true
-            BackgroundSwipe.NOTIFICATIONS -> showNotifications(context)
-            BackgroundSwipe.QUICK_SEARCH -> quick = true
+            BackgroundSwipe.UP -> perform(HomeGesture.Up.action(settings))
+            BackgroundSwipe.DOWN -> perform(HomeGesture.Down.action(settings))
+            BackgroundSwipe.LEFT -> perform(HomeGesture.Left.action(settings))
+            BackgroundSwipe.RIGHT -> perform(HomeGesture.Right.action(settings))
+            BackgroundSwipe.DOUBLE_TAP -> perform(HomeGesture.DoubleTap.action(settings))
+            BackgroundSwipe.HOLD -> perform(HomeGesture.Hold.action(settings))
             BackgroundSwipe.FILTER_DRAWER -> searching = true
             BackgroundSwipe.BACK -> back()
         }
@@ -278,11 +310,16 @@ internal fun MobileHome(
                 )
                 AndroidView(
                     factory = { host ->
+                        var opened: FloatingHome? = null
                         FloatingHome(host, object : FloatingHome.Listener {
-                            override fun onTap(id: String) = tap(id)
+                            override fun onTap(id: String) {
+                                opened?.let { if (id !in mobileDestinations) LaunchOrigin.set(id, it, it.iconBounds(id)) }
+                                tap(id)
+                            }
                             override fun onBackgroundSwipe(action: BackgroundSwipe) = swipe(action)
                             override fun onHold(id: String, xPx: Float, yPx: Float) = hold(id)
                         }).apply {
+                            opened = this
                             addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyEdge(this) }
                         }
                     },
@@ -297,7 +334,15 @@ internal fun MobileHome(
                         view.configure(settings.mobileIconSize, settings.mobileGravity, animate,
                             economy && settings.mobileReduceFps, accent.toArgb(), settings.mobileShakeSensitivity)
                         view.setInteraction(settings.mobileIntensity, settings.haptic)
+                        val held = HomeGesture.Hold.action(settings)
+                        view.setMagnet(held == HomeAction.Magnet)
+                        view.setBackgroundHold(held != HomeAction.None && held != HomeAction.Magnet)
                         view.setCollisionFeedback(settings.mobileCollisionHaptics)
+                        view.setElasticity(settings.mobileElasticity)
+                        view.setFormation(mobileFormation(settings.mobileLayout))
+                        view.setTapWave(settings.mobileFieldGestures)
+                        view.setLinks(settings.mobileLinks)
+                        view.setSmooth(settings.mobileSmooth)
                         view.setMotionLight(settings.mobileMotionLight && !economy)
                         applyEdge(view)
                         content.bind(view)
@@ -332,6 +377,17 @@ internal fun MobileHome(
                         selection = app
                     }
                 },
+                onPlace = { place ->
+                    if (quick && active && resumed) {
+                        quick = false
+                        val intent = place.intent()
+                        if (intent == null) go(place.id)
+                        else if (runCatching { context.startActivity(intent) }.isFailure) {
+                            Toast.makeText(context, "Este móvil no tiene esa pantalla de ajustes.",
+                                Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                },
                 onClose = { quick = false }
             )
         }
@@ -344,7 +400,7 @@ internal fun MobileHome(
                         selection = null
                         if (index.toggleMobile(selected, settings.favorites) == settings.favorites) {
                             val message = if (settings.favorites.size >= FavoriteValidator.MAX_COUNT)
-                                "Ya tienes 12 favoritas. Quita una para añadir otra."
+                                "Ya tienes ${FavoriteValidator.MAX_COUNT} favoritas. Quita una para añadir otra."
                             else "La app no tiene un identificador de favorita compatible."
                             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                         } else {

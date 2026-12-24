@@ -66,15 +66,15 @@ class R28CoreTest {
 
     @Test fun ayudaDeGestosHablaDeLaPaletaConDosDedosYDelBackDeEmergencia() {
         val t = GestureHelp.text()
-        assertTrue(t, "hold 2 fingers: settings and palette" in t)
-        assertTrue("copy it" in t)
-        assertTrue("paste" in t)
-        assertTrue("jump to the end" in t)
+        assertTrue(t, "mantén 2 dedos: ajustes y paleta" in t)
+        assertTrue("copiarla" in t)
+        assertTrue("pegar" in t)
+        assertTrue("ir al final" in t)
         assertTrue("SIGKILL" in t)
-        assertTrue("2-finger hold: palette and settings" in GestureMap.LEGEND[0])
-        assertTrue("clear the command line" in t)
-        assertTrue("clear the line" in GestureMap.LEGEND[0])
-        assertTrue("clears the command line" in GestureHelp.start().joinToString("\n"))
+        assertTrue("2 dedos quietos: paleta y ajustes" in GestureMap.LEGEND[0])
+        assertTrue("borrar la línea" in t)
+        assertTrue("borrar la línea" in GestureMap.LEGEND[0])
+        assertTrue("borra la línea" in GestureHelp.start().joinToString("\n"))
     }
 
     @Test fun gestoYOrdenUsanElMismoPanelDeAjustes() {

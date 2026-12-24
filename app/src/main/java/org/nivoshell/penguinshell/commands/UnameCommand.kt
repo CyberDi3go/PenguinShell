@@ -12,7 +12,7 @@ import org.nivoshell.penguinshell.core.CommandResult
 
 class UnameCommand : Command {
     override val name = "uname"
-    override val summary = "Print system information"
+    override val summary = "Muestra la información del sistema"
     override val usage = "uname [-a]"
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {

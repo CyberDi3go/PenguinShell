@@ -24,7 +24,7 @@ object ConfigIo {
     fun write(context: Context, uri: Uri, text: String) {
         context.applicationContext.contentResolver.openOutputStream(uri, "wt")?.use {
             it.write(text.toByteArray(Charsets.UTF_8))
-        } ?: error("could not open file")
+        } ?: error("no se pudo abrir el fichero")
     }
 
     fun exportToDownloads(context: Context, text: String): String {
@@ -37,10 +37,10 @@ object ConfigIo {
         }
         val cr = context.applicationContext.contentResolver
         val uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-            ?: error("could not create file")
+            ?: error("no se pudo crear el fichero")
         try {
             cr.openOutputStream(uri)?.use { it.write(text.toByteArray(Charsets.UTF_8)) }
-                ?: error("could not write file")
+                ?: error("no se pudo escribir el fichero")
             cr.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
         } catch (e: Exception) {
             cr.delete(uri, null, null)
@@ -61,6 +61,6 @@ object ConfigIo {
                 out.write(buf, 0, r)
             }
             out.toByteArray()
-        } ?: error("could not open file")
+        } ?: error("no se pudo abrir el fichero")
     }
 }

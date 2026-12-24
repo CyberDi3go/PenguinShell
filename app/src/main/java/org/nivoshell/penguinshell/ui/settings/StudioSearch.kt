@@ -12,7 +12,8 @@ internal enum class StudioSection(val page: StudioPage) {
     Menus(StudioPage.Wall), Crt(StudioPage.Wall), Background(StudioPage.Wall),
     Session(StudioPage.Linux), Files(StudioPage.Linux), Backup(StudioPage.Linux),
     Favorites(StudioPage.Apps), Order(StudioPage.Apps), Hidden(StudioPage.Apps),
-    Exchange(StudioPage.Documents), Verify(StudioPage.Documents)
+    Exchange(StudioPage.Documents), Verify(StudioPage.Documents),
+    Profiles(StudioPage.Profiles), SettingsFile(StudioPage.Profiles), Reset(StudioPage.Profiles)
 }
 
 /** Search within one control at a time, showing at most one result per page. */
@@ -32,12 +33,14 @@ internal object StudioSearch {
     private val controls = mapOf(
         StudioSection.Icons to listOf(
             Label("Tamaño de los iconos", "móvil flotantes diámetro cajón"),
-            Label("Simplificar iconos", "móvil redondos círculos minimalistas símbolo original")
+            Label("Estilo de los iconos", "móvil simplificar redondos círculos minimalistas símbolo original un solo color monocromo tematizados"),
+            Label("Paquete de iconos", "móvil pack tema icon")
         ),
         StudioSection.Gestures to listOf(
             Label("Botón del cajón de apps", "gestos accesos móvil deslizar arriba aplicaciones"),
             Label("Botón de búsqueda", "gestos accesos móvil deslizar izquierda derecha lateral horizontal buscar lupa"),
-            Label("Centro de notificaciones", "gestos móvil deslizar abajo Android")
+            Label("Centro de notificaciones", "gestos móvil deslizar abajo Android"),
+            Label("Gestos de Móvil", "deslizar tocar dos veces doble toque mantener pulsado acción asignar cambiar imán juntar atraer")
         ),
         StudioSection.Widgets to listOf(
             Label("Widgets", "móvil música reproductor tiempo clima reloj memoria RAM CPU temperatura batería")
@@ -46,7 +49,11 @@ internal object StudioSearch {
             Label("Fondo de Móvil", "temas paletas ambiente foto imagen galería wallpaper inicio táctil pantalla cajón desenfoque blur oscuridad niebla dunas órbita aurora luces dinámico animado")
         ),
         StudioSection.Motion to listOf(
-            Label("Gravedad", "móvil iconos movimiento física inercia inclinación rebote acelerómetro"),
+            Label("Cómo se mueven", "móvil iconos bolitas flotar gravedad orden cuadrícula órbita movimiento física inercia inclinación rebote acelerómetro"),
+            Label("Elasticidad", "móvil iconos bolitas goma aplastar gelatina rebote estirar"),
+            Label("Onda al tocar el fondo", "móvil iconos bolitas empujar toque gestos"),
+            Label("Líneas entre iconos", "móvil bolitas conexiones red nodos enlaces"),
+            Label("Máxima fluidez", "móvil 120 Hz 90 FPS fotogramas suave rendimiento"),
             Label("Intensidad del movimiento", "móvil iconos fuerza impulso velocidad"),
             Label("Sensibilidad al agitar", "móvil iconos acelerómetro agitación sacudida impulso golpe vibrar caminar"),
             Label("Luz en movimiento", "móvil iconos estela reflejo destello iluminación"),
@@ -75,7 +82,7 @@ internal object StudioSearch {
             Label("Mis temas", "editor"), Label("Personalizar colores")
         ),
         StudioSection.Menus to listOf(
-            Label("Color de acento", "menús"), Label("Animaciones")
+            Label("Color de acento", "menús propio sistema material you tono"), Label("Animaciones")
         ),
         StudioSection.Crt to listOf(
             Label("Líneas CRT", "monitor velocidad intensidad barrido")
@@ -100,6 +107,11 @@ internal object StudioSearch {
         StudioSection.Verify to listOf(
             Label("Verificar SHA-256", "verificación comprobar comparar hash huella integridad checksum sha256 suma archivo archivos")
         ),
+        StudioSection.Profiles to listOf(Label("Perfiles", "perfil cambiar trabajo guardia")),
+        StudioSection.SettingsFile to listOf(
+            Label("Exportar ajustes", "exportar importar guardar restaurar configuración preferencias")
+        ),
+        StudioSection.Reset to listOf(Label("Restablecer ajustes", "fábrica deshacer valores iniciales")),
         StudioSection.Hidden to listOf(Label("Aplicaciones ocultas", "mostrar recuperar apps ocultar")),
         StudioSection.Favorites to listOf(Label("Ordenar favoritas", "orden fijar aplicaciones apps")),
         StudioSection.Order to listOf(

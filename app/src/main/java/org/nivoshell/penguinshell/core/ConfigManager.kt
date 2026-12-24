@@ -47,12 +47,12 @@ class ConfigManager(
         pending = null
         return when (r) {
             is ConfigParser.Result.Fail -> CommandResult(
-                lines = listOf(OutputLine("config import: $source is invalid; no changes were made.", OutputLine.Kind.STDERR)) +
+                lines = listOf(OutputLine("config import: $source no es válido; no ha cambiado nada.", OutputLine.Kind.STDERR)) +
                     r.errors.map { OutputLine("  $it", OutputLine.Kind.STDERR) },
                 exitCode = 1,
             )
             is ConfigParser.Result.Ok -> offer(
-                "Import $source",
+                "Importar $source",
                 ConfigDiff.plan(settings.settings.value, safeAliases(), r.parsed, safeTags()),
             )
         }
@@ -62,32 +62,32 @@ class ConfigManager(
     fun stageReset(): CommandResult {
         val cur = settings.settings.value
         val target = TerminalSettings(favorites = cur.favorites)
-        return offer("Reset to defaults", ConfigDiff.plan(cur, target))
+        return offer("Volver a los valores iniciales", ConfigDiff.plan(cur, target))
     }
 
     private fun offer(title: String, plan: ConfigDiff.Plan): CommandResult {
         if (plan.isEmpty) {
             pending = null
-            return CommandResult.info("config: no changes.")
+            return CommandResult.info("config: sin cambios.")
         }
         pending = Pending(title, plan)
         val out = ArrayList<OutputLine>()
-        out += OutputLine("$title: ${plan.lines.size} change(s):", OutputLine.Kind.INFO)
+        out += OutputLine("$title: ${plan.lines.size} cambios:", OutputLine.Kind.INFO)
         plan.lines.take(MAX_SHOWN).forEach { out += OutputLine("  $it") }
-        if (plan.lines.size > MAX_SHOWN) out += OutputLine("  ... and ${plan.lines.size - MAX_SHOWN} more")
+        if (plan.lines.size > MAX_SHOWN) out += OutputLine("  ... y ${plan.lines.size - MAX_SHOWN} más")
         out += OutputLine(CONFIRM_HINT, OutputLine.Kind.INFO)
         return CommandResult(out)
     }
 
     /** Aplica lo pendiente. Devuelve SET_THEME si cambia el tema, para que la UI lo pinte. */
     fun apply(): CommandResult {
-        val p = pending ?: return CommandResult.error("config apply: nothing pending")
+        val p = pending ?: return CommandResult.error("config apply: no hay nada pendiente")
         pending = null
         val before = settings.settings.value
         settings.update { p.plan.target }
         p.plan.aliases.forEach { (k, v) -> setAlias(k, v) }
         p.plan.tags.forEach { (k, v) -> setTag(k, v) }
-        val lines = listOf(OutputLine("Applied: ${p.plan.lines.size} change(s).", OutputLine.Kind.INFO))
+        val lines = listOf(OutputLine("Aplicado: ${p.plan.lines.size} cambios.", OutputLine.Kind.INFO))
         val theme = settings.settings.value.themeId
         return if (theme != before.themeId) {
             CommandResult(lines, action = CommandResult.Action.SET_THEME, actionArg = theme)
@@ -105,7 +105,7 @@ class ConfigManager(
 
     companion object {
         const val MAX_SHOWN = 40
-        const val CONFIRM_HINT = "Press Enter on an empty line (or type 'config apply') to apply; any other command cancels."
-        const val CANCELLED = "config: pending changes cancelled."
+        const val CONFIRM_HINT = "Pulsa Intro en una línea vacía (o escribe 'config apply') para aplicar; cualquier otra orden cancela."
+        const val CANCELLED = "config: cambios pendientes cancelados."
     }
 }

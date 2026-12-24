@@ -144,15 +144,15 @@ object BackupRules {
             val l = line.trim()
             if (l.isEmpty() || l.startsWith("#")) continue
             val eq = l.indexOf('=')
-            if (eq <= 0) throw Violation("bad manifest")
+            if (eq <= 0) throw Violation("el índice de la copia no es válido")
             map[l.substring(0, eq).trim()] = l.substring(eq + 1).trim()
         }
-        val format = map["format"]?.toIntOrNull() ?: throw Violation("manifest without format version")
-        if (format !in SUPPORTED_FORMATS) throw Violation("unsupported backup format $format")
-        val distro = map["distro"] ?: throw Violation("manifest without distro")
-        if (distro !in ALLOWED_DISTROS || distro !in supportedDistros) throw Violation("unsupported distro '$distro'")
+        val format = map["format"]?.toIntOrNull() ?: throw Violation("la copia no indica su versión")
+        if (format !in SUPPORTED_FORMATS) throw Violation("formato de copia no compatible: $format")
+        val distro = map["distro"] ?: throw Violation("la copia no indica la distribución")
+        if (distro !in ALLOWED_DISTROS || distro !in supportedDistros) throw Violation("distribución no compatible: '$distro'")
         val user = map["user"]?.takeIf { it.isNotEmpty() }
-        if (user != null && !validUserName(user)) throw Violation("invalid Linux user in backup")
+        if (user != null && !validUserName(user)) throw Violation("el usuario de Linux de la copia no es válido")
         return Manifest(format, distro, user)
     }
 

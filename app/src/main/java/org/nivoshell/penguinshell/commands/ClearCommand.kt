@@ -12,7 +12,7 @@ import org.nivoshell.penguinshell.core.CommandResult
 class ClearCommand : Command {
     override val name = "clear"
     override val aliases = listOf("cls")
-    override val summary = "Clear the terminal screen"
+    override val summary = "Limpia la pantalla de la terminal"
     override val usage = "clear"
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult =

@@ -18,8 +18,8 @@ class LinuxStatusLineTest {
     @Test fun freeShowsNothing() = assertNull(LinuxStatusLine.text(LinuxShellState(phase = LinuxPhase.FREE)))
 
     @Test fun startingAndQueued() {
-        assertEquals("starting…", LinuxStatusLine.text(LinuxShellState(phase = LinuxPhase.STARTING)))
-        assertEquals("starting… (2 queued)", LinuxStatusLine.text(LinuxShellState(phase = LinuxPhase.STARTING, queued = 2)))
+        assertEquals("arrancando…", LinuxStatusLine.text(LinuxShellState(phase = LinuxPhase.STARTING)))
+        assertEquals("arrancando… (2 en cola)", LinuxStatusLine.text(LinuxShellState(phase = LinuxPhase.STARTING, queued = 2)))
     }
 
     @Test fun installStates() {
@@ -35,7 +35,7 @@ class LinuxStatusLineTest {
     }
 
     @Test fun offerSaysNextStart() {
-        assertTrue(LinuxHelpTexts.OFFER_BODY.contains("next time Linux starts"))
-        assertFalse(LinuxHelpTexts.OFFER_BODY.contains("password"))
+        assertTrue(LinuxHelpTexts.OFFER_BODY.contains("próxima vez que arranque Linux"))
+        assertFalse(LinuxHelpTexts.OFFER_BODY.contains("contraseña"))
     }
 }

@@ -13,7 +13,7 @@ object MutatingCommands {
     /** Siempre cambian algo si llevan argumentos (o siempre, si están en [ALWAYS]). */
     private val WITH_ARGS = setOf(
         "set", "export", "alias", "theme", "font", "username", "user", "hostname",
-        "volume", "vol", "brightness", "notify", "remind",
+        "volume", "vol", "brightness",
         // 1.2.13: ocultar y mostrar apps.
         "hide", "unhide",
         // El portapapeles: con texto lo cambia (salvo «clip get»).

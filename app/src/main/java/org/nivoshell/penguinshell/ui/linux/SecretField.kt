@@ -196,7 +196,7 @@ fun SecretField(
     }
 }
 
-const val PASSWORD_DESCRIPTION = "Password input"
+const val PASSWORD_DESCRIPTION = "Contraseña"
 
 /**
  * tipo de entrada único de los campos de contraseña (sudo/su/read -s y asistente):

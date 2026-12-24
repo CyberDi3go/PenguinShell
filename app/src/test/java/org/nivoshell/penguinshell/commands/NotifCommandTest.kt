@@ -39,7 +39,7 @@ class NotifCommandTest {
         }
         assertEquals(0, res.exitCode)
         assertEquals(listOf(NotifCommand.ACTION_NOTIFICATION_HISTORY), tried)
-        assertTrue(res.lines.single().text.contains("history", ignoreCase = true))
+        assertTrue(res.lines.single().text.contains("historial", ignoreCase = true))
     }
 
     @Test fun notifUsaRespaldosSegurosSiNoExisteHistorial() {
@@ -79,14 +79,14 @@ class NotifCommandTest {
         }
     }
 
-    @Test fun ayudaYManualDeNotifEnInglesLimpio() {
+    @Test fun ayudaYManualDeNotifEnEspanolLimpio() {
         val reg = CommandRegistry().apply { register(NotifCommand()) }
         val cmd = reg.find("notif")!!
         assertEquals("notif", cmd.usage)
-        assertTrue(cmd.summary.contains("notification", ignoreCase = true))
+        assertTrue(cmd.summary.contains("notificaciones", ignoreCase = true))
         for (topic in listOf("notif", "notifs")) {
             val man = ManualTexts.render(reg, topic)
-            assertTrue(topic, man.contains("Notification History"))
+            assertTrue(topic, man.contains("historial de notificaciones"))
             assertFalse(topic, man.contains("notif clear"))
             assertFalse(topic, man.contains("notif settings"))
         }

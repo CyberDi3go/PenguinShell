@@ -84,7 +84,7 @@ class R5SetupTest {
         val r = rootfs(passwd = ROOT_PW + "pepe:x:1000:1000::/home/pepe:/bin/bash\n")
         val hash = Sha512Crypt.hash("secreto".toByteArray(), "abcdefgh")
         try { GuestAccounts.create(r, "ana", hash); fail() } catch (e: GuestAccounts.SetupException) {
-            assertTrue(e.message!!.contains("uid 1000 already belongs to 'pepe'"))
+            assertTrue(e.message!!.contains("uid 1000 ya es de 'pepe'"))
             assertFalse(e.message!!.contains(hash))
         }
  // solo Debian; el renombrado del usuario «ubuntu» de la imagen de Ubuntu ya no aplica.
@@ -112,7 +112,7 @@ class R5SetupTest {
         val s = AppDependencies.linuxProvider.runInShell("apt update")
         assertNull(s) // no instalado: sin sesión, pero tampoco excepción
         val msg = LinuxErrors.noSession(null, AppDependencies.linuxProvider.available(), false)
-        assertFalse(msg.contains("not available"))
+        assertFalse(msg.contains("no disponible"))
         assertTrue(msg.contains("linux install debian"))
     }
 
@@ -150,9 +150,9 @@ class R5SetupTest {
     }
 
     @Test fun pasadaDePaquetesConCualquierCodigoEnPantalla() {
-        assertTrue(LinuxDiagnostics.packagesMessage("ana", "Debian", 0, 1, "").contains("ready"))
+        assertTrue(LinuxDiagnostics.packagesMessage("ana", "Debian", 0, 1, "").contains("listo"))
         val m = LinuxDiagnostics.packagesMessage("ana", "Debian", 100, 120_000, "E: Sub-process /usr/bin/dpkg returned an error code (1)\n")
-        assertTrue(m.contains("exit code 100") && m.contains("dpkg returned") && m.contains("was created"))
+        assertTrue(m.contains("código de salida 100") && m.contains("dpkg returned") && m.contains("se ha creado"))
     }
 
     companion object {

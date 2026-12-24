@@ -18,5 +18,5 @@ object StartupTrace {
         if (firstFrameMs == null && sinceProcessStartMs in 0..120_000) firstFrameMs = sinceProcessStartMs
     }
 
-    fun line(): String = firstFrameMs?.let { "Cold start: $it ms (process → first frame)" } ?: "Cold start: not measured (warm start)"
+    fun line(): String = firstFrameMs?.let { "Arranque en frío: $it ms (del proceso a la primera imagen)" } ?: "Arranque en frío: sin medir (ya estaba en marcha)"
 }

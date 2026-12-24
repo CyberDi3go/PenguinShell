@@ -18,10 +18,10 @@ object PasswordRules {
     const val MAX_CHARS = 256
 
     enum class Problem(val message: String) {
-        EMPTY("the password is empty"),
-        TOO_LONG("the password is too long (max $MAX_CHARS characters)"),
-        CONTROL("the password cannot contain line breaks or other control characters"),
-        INVALID_TEXT("the password contains an invalid character"),
+        EMPTY("la contraseña está vacía"),
+        TOO_LONG("la contraseña es demasiado larga (máximo $MAX_CHARS caracteres)"),
+        CONTROL("la contraseña no puede llevar saltos de línea ni otros caracteres de control"),
+        INVALID_TEXT("la contraseña tiene un carácter no válido"),
     }
 
  /** null si vale. */
@@ -60,7 +60,7 @@ object PasswordRules {
 
  /** UTF-8 sin pasar por `String`; [pw] debe ser válida. El llamante borra el resultado. */
     fun utf8(pw: CharArray): ByteArray {
-        require(isValid(pw)) { "invalid password" }
+        require(isValid(pw)) { "contraseña no válida" }
         val bb = Charsets.UTF_8.newEncoder().encode(java.nio.CharBuffer.wrap(pw))
         val out = ByteArray(bb.remaining())
         bb.get(out)

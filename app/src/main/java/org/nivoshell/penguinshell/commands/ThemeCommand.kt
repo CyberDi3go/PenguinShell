@@ -12,16 +12,16 @@ import org.nivoshell.penguinshell.ui.theme.ThemePreview
 
 class ThemeCommand : Command {
     override val name = "theme"
-    override val summary = "Switch terminal color theme"
-    override val usage = "theme [list|name]"
+    override val summary = "Cambia el tema de color de la terminal"
+    override val usage = "theme [list|nombre]"
     override val manual = """
-        |theme — switch color theme
+        |theme — cambia el tema de color
         |
-        |No arguments or "list": preview every theme in its own colors (* = current).
-        |With a theme id: apply it. Tab completes the names.
-        |Classics: carbon (default), amber-crt and green-crt. Pure-black one-color OLED themes: crimson, electric, matrix, ice, blaze, toxic and silver.
-        |Old theme names still work: renamed ones map to their new name, retired ones to carbon.
-        |Themes: ${org.nivoshell.penguinshell.data.SettingsStoreImpl.THEMES.joinToString(", ")}.
+        |Sin nada detrás o con "list": enseña cada tema con sus colores (* = actual).
+        |Con el nombre de un tema: lo aplica. Tab completa los nombres.
+        |Clásicos: carbon (el inicial), amber-crt y green-crt. OLED de negro puro y un color: crimson, electric, matrix, ice, blaze, toxic y silver.
+        |Los nombres antiguos siguen valiendo: los que cambiaron llevan al nuevo y los retirados, a carbon.
+        |Temas: ${org.nivoshell.penguinshell.data.SettingsStoreImpl.THEMES.joinToString(", ")}.
     """.trimMargin()
 
     private val known = org.nivoshell.penguinshell.data.SettingsStoreImpl.THEMES.toList()
@@ -32,11 +32,11 @@ class ThemeCommand : Command {
             return CommandResult.ok(*ThemePreview.lines(current).toTypedArray())
         }
         val id = org.nivoshell.penguinshell.data.SettingsStoreImpl.normalizeTheme(args[0])
-            ?: return CommandResult.error("theme: unknown theme '${args[0].lowercase().take(40)}'. Themes: ${known.joinToString(", ")}")
+            ?: return CommandResult.error("theme: tema desconocido '${args[0].lowercase().take(40)}'. Temas: ${known.joinToString(", ")}")
         return CommandResult(
             lines = listOf(
                 org.nivoshell.penguinshell.core.OutputLine(
-                    "Theme → $id",
+                    "Tema → $id",
                     org.nivoshell.penguinshell.core.OutputLine.Kind.INFO,
                 ),
             ),

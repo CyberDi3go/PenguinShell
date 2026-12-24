@@ -28,7 +28,7 @@ class LineParserTest {
 
     @Test fun comillasSinCerrar() {
         val r = parse("echo \"hola") as LineParser.Result.Fail
-        assertEquals("unclosed quotes", r.message)
+        assertEquals("comillas sin cerrar", r.message)
     }
 
     @Test fun comillasYEspacios() {
@@ -39,7 +39,7 @@ class LineParserTest {
 
     @Test fun lineaDemasiadoLarga() {
         val r = parse("x".repeat(LineParser.MAX_LINE + 1)) as LineParser.Result.Fail
-        assertEquals("line is too long", r.message)
+        assertEquals("la línea es demasiado larga", r.message)
     }
 
     @Test fun aliasSimple() {
@@ -50,12 +50,12 @@ class LineParserTest {
 
     @Test fun aliasVacio() {
         val r = parse("z", mapOf("z" to "   ")) as LineParser.Result.Fail
-        assertEquals("z: empty alias", r.message)
+        assertEquals("z: alias vacío", r.message)
     }
 
     @Test fun bucleDeAlias() {
         val r = parse("a", mapOf("a" to "b", "b" to "a")) as LineParser.Result.Fail
-        assertTrue(r.message.contains("loop"))
+        assertTrue(r.message.contains("se llama a sí mismo"))
     }
 
     @Test fun profundidadExactaCinco() {
@@ -70,7 +70,7 @@ class LineParserTest {
             "a0" to "a1", "a1" to "a2", "a2" to "a3", "a3" to "a4", "a4" to "a5", "a5" to "echo",
         )
         val fail = parse("a0", tooLong) as LineParser.Result.Fail
-        assertTrue(fail.message.contains("alias chain"))
+        assertTrue(fail.message.contains("cadena de alias"))
     }
 
     @Test fun noTapaComandoInterno() {

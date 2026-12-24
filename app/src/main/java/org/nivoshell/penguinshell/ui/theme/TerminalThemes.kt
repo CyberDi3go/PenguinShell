@@ -90,7 +90,7 @@ object TerminalThemes {
  /** Ámbar retro (monitor de fósforo P3) sobre negro. */
     val Ambar = TerminalTheme(
         id = "amber-crt",
-        displayName = "Amber CRT",
+        displayName = "Ámbar CRT",
         background = Color(0xFF000000),
         foreground = Color(0xFFFFB000),
         prompt = Color(0xFFFFCC33),
@@ -111,7 +111,7 @@ object TerminalThemes {
  /** Verde fósforo P1 monocromo (todo en tonos de verde, como un VT100 verde). fondo OLED #000000. */
     val Phosphor = TerminalTheme(
         id = "green-crt",
-        displayName = "Green CRT",
+        displayName = "Verde CRT",
         background = Color(0xFF000000),
         foreground = Color(0xFF33FF33),
         prompt = Color(0xFF66FF66),

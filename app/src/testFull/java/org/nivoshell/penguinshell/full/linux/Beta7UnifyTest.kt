@@ -239,7 +239,7 @@ class R7UnifyTest {
         c2.submit("ls")
         c2.startFailed("linux: cannot start Debian (repair failed: exit 3). Type 'linux log' for details.")
         val t = out.joinToString("")
-        assertTrue(t, t.contains("cannot start Debian") && t.contains("1 queued command(s) discarded"))
+        assertTrue(t, t.contains("cannot start Debian") && t.contains("órdenes en cola descartadas: 1."))
         assertEquals(LinuxStopReason.CRASHED, events.filterIsInstance<LinuxEvent.Stopped>().single().reason)
     }
 
@@ -315,7 +315,7 @@ class R7UnifyTest {
         c2.prestart()
         repeat(ShellController.MAX_QUEUE + 3) { c2.submit("echo $it") }
         assertEquals(ShellController.MAX_QUEUE, c2.state.queued)
-        assertTrue(out.joinToString("").contains("too many commands while starting"))
+        assertTrue(out.joinToString("").contains("demasiadas órdenes mientras arranca"))
     }
 
  // ------------------------------------------------------------ eco efectivo (§24.4.3)
@@ -426,7 +426,7 @@ class R7UnifyTest {
             c.prestart()
             sequence(rootfs, m, c, mutableListOf(), code, installed).run()
             val st = c.state.packageInstall
-            assertTrue("$code: $st", st is PackageInstall.Failed && st.message.contains("exit code $code") && st.message.contains("linux log"))
+            assertTrue("$code: $st", st is PackageInstall.Failed && st.message.contains("código $code") && st.message.contains("linux log"))
             assertEquals(LinuxPrefs.Offer.NONE, m.prefs.offer)
             assertTrue("se vuelve a ofrecer", ManagedLinux(dir).maybeOffer(rootfs, false))
             ProotGate.resetForTest()

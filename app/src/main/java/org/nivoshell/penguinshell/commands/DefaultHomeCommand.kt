@@ -13,18 +13,18 @@ import org.nivoshell.penguinshell.system.AndroidController
 class DefaultHomeCommand : Command {
     override val name = "setdefault"
     override val aliases = listOf("set-home", "sethome")
-    override val summary = "Request default home launcher role (or open chooser)"
+    override val summary = "Pide ser el launcher predeterminado (o abre el selector)"
     override val usage = "setdefault"
     override val manual = """
-        |setdefault — set this app as the default launcher
+        |setdefault — usa esta app como launcher predeterminado
         |
-        |On Android 10+, opens the HOME role request dialog.
-        |If already default, reports it. To switch away, run: home
+        |En Android 10 o posterior abre la petición de pantalla de inicio.
+        |Si ya lo es, lo dice. Para cambiar a otro, escribe: home
     """.trimMargin()
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
         if (ctx.android.isDefaultHome()) {
-            return CommandResult.info("Already set as the default launcher.")
+            return CommandResult.info("Ya es el launcher predeterminado.")
         }
         return when (val r = ctx.android.openDefaultHomeRole()) {
             is AndroidController.Result.Ok -> CommandResult.info(r.message)

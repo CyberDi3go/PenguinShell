@@ -50,7 +50,7 @@ class SettingsStoreImpl(context: Context) : SettingsStore {
                     val why = org.nivoshell.penguinshell.core.HostnameRule.reject(
                         proposed.host.trim().lowercase(java.util.Locale.ROOT),
                     ) ?: "rejected"
-                    warnings += "config: host: invalid name ($why; RFC 1123, 1-63). Keeping '${prev.host}'."
+                    warnings += "config: host: nombre no válido ($why; RFC 1123, 1-63). Se queda '${prev.host}'."
                 }
                 next = next.copy(host = prev.host)
             }
@@ -88,12 +88,12 @@ class SettingsStoreImpl(context: Context) : SettingsStore {
         }
         val result = try {
             if (base.length() > ConfigParser.MAX_BYTES) {
-                ConfigParser.Result.Fail(listOf("file is too large"))
+                ConfigParser.Result.Fail(listOf("el fichero es demasiado grande"))
             } else {
                 ConfigParser.parse(file.readFully())
             }
         } catch (e: Exception) {
-            ConfigParser.Result.Fail(listOf("could not read (${e.javaClass.simpleName})"))
+            ConfigParser.Result.Fail(listOf("no se pudo leer (${e.javaClass.simpleName})"))
         }
         return when (result) {
  // El archivo guardado no trae alias (viven en LocalStore); si los trajera, se ignoran aquí.
@@ -156,10 +156,10 @@ class SettingsStoreImpl(context: Context) : SettingsStore {
         const val MAX_FAVS = 50
 
         fun brokenWarning(firstError: String?, kept: Boolean): String =
-            "config: configuration file is corrupted" +
+            "config: el fichero de configuración está dañado" +
                 (firstError?.let { " ($it)" } ?: "") +
-                ". Starting with defaults" +
-                (if (kept) "; original kept as $BROKEN_FILE." else ".")
+                ". Se empieza con los valores iniciales" +
+                (if (kept) "; el original queda en $BROKEN_FILE." else ".")
 
         fun parseFavs(json: String?): List<String> = try {
             if (json == null) emptyList() else {
@@ -200,10 +200,13 @@ class SettingsStoreImpl(context: Context) : SettingsStore {
             scrollback = s.scrollback.coerceIn(ConfigSchema.MIN_SCROLLBACK, ConfigSchema.MAX_SCROLLBACK),
             mobileIntensity = s.mobileIntensity.coerceIn(ConfigSchema.MOBILE_INTENSITIES),
             mobileShakeSensitivity = s.mobileShakeSensitivity.coerceIn(ConfigSchema.SHAKE_SENSITIVITY),
+            mobileElasticity = s.mobileElasticity.coerceIn(ConfigSchema.MOBILE_ELASTICITY),
+            mobileLayout = s.mobileLayout.takeIf { it in ConfigSchema.MOBILE_LAYOUTS } ?: "free",
             mobileIconSize = s.mobileIconSize.coerceIn(ConfigSchema.MOBILE_ICON_SIZES),
             gestureDoubleTap = "none",
             gestureLongPress = s.gestureLongPress.let { if (it == "palette") "copy" else it }.takeIf { it in ConfigSchema.GESTURE_ACTIONS } ?: "copy",
             appSort = s.appSort.takeIf { it in org.nivoshell.penguinshell.core.AppPrefs.SORT_MODES } ?: "name",
-        )
+            mobileIconPack = org.nivoshell.penguinshell.core.IconPackKey.parse(s.mobileIconPack).orEmpty(),
+        ).let(org.nivoshell.penguinshell.core.HomeGesture::sanitize)
     }
 }

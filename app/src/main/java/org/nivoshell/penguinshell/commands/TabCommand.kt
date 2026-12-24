@@ -16,21 +16,21 @@ import org.nivoshell.penguinshell.core.TabRules
  */
 class TabCommand : Command {
     override val name = "tab"
-    override val summary = "Extra Debian terminals (tabs)"
+    override val summary = "Más terminales de Debian (pestañas)"
     override val usage = TabRules.USAGE
     override val manual = """
-        tab new        open another Debian terminal (up to ${TabRules.MAX})
-        tab list       list the open tabs (also plain 'tab')
-        tab <n>        switch to tab n (tab 1 is this terminal)
-        tab next       switch to the next tab
-        tab close [n]  close tab n (default: the current one)
+        tab new        abre otra terminal de Debian (hasta ${TabRules.MAX})
+        tab list       lista las pestañas abiertas (también 'tab' a secas)
+        tab <n>        va a la pestaña n (la 1 es esta terminal)
+        tab next       va a la siguiente
+        tab close [n]  cierra la pestaña n (por defecto, la actual)
 
-        Each tab has its own shell, scrollback and history (~/.bash_history_tab<n>).
-        Tap + / n/N / × at the right end of the extra-keys row.
-        While other tabs are open, 'linux install/reset/remove' and backup import wait.
+        Cada pestaña tiene su shell, su texto y su historial (~/.bash_history_tab<n>).
+        Toca + / n/N / × a la derecha de la fila de teclas.
+        Con otras pestañas abiertas, 'linux install/reset/remove' e importar una copia esperan.
     """.trimIndent()
 
  /** Sin Linux (o si llega por otro camino que la pantalla), solo explica por qué no hay pestañas. */
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult =
-        CommandResult.error(org.nivoshell.penguinshell.api.NoLinuxProvider.tabUnavailableReason() ?: "usage: ${TabRules.USAGE}")
+        CommandResult.error(org.nivoshell.penguinshell.api.NoLinuxProvider.tabUnavailableReason() ?: "uso: ${TabRules.USAGE}")
 }

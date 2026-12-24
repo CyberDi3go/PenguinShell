@@ -247,7 +247,7 @@ interface LinuxProvider {
  */
     fun onNewPassword(password: CharArray, confirmation: CharArray): String? {
         password.fill('\u0000'); confirmation.fill('\u0000')
-        return "linux passwd: not available"
+        return "linux passwd: no disponible"
     }
 
  /** Cancela `linux passwd` en cualquier paso salvo [PasswdFlow.Running]. No cambia nada. */
@@ -257,13 +257,20 @@ interface LinuxProvider {
  * pestañas. null si se puede abrir una terminal Debian más; si no, el motivo en una línea.
  * Por defecto (play / sin Linux) no hay pestañas.
  */
-    fun tabUnavailableReason(): String? = "tab: Debian tabs need Linux (full version)"
+    fun tabUnavailableReason(): String? = "tab: las pestañas de Debian necesitan Linux (versión completa)"
 
  /**
  * abre una terminal Debian independiente (su propio proot, pty y bash con su historial
  * `~/.bash_history_tab<index>`). Fuera del hilo principal. null si no se pudo.
  */
     fun openTab(index: Int, cols: Int, rows: Int): ShellSession? = null
+
+    /** Como [openTab], pero ejecuta [script] con `/bin/sh -c` en lugar de abrir una terminal vacía. */
+    fun openTab(index: Int, cols: Int, rows: Int, script: String?): ShellSession? =
+        if (script == null) openTab(index, cols, rows) else null
+
+    /** Deja los servidores guardados en `~/.ssh` de Debian. null = hecho; si no, el motivo. Fuera del hilo principal. */
+    fun writeSshConfig(text: String): String? = "Debian no está disponible"
 
  /** la pestaña [slot] se ha tocado o mirado: no cuenta como ociosa (reposo de pestañas). */
     fun touchTab(slot: Int) = Unit

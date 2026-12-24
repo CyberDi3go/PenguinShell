@@ -30,16 +30,16 @@ class FunCommandsTest {
         assertTrue(multi.all { it.length <= 40 })
     }
 
-    @Test fun fortuneIsEnglish() {
-        val es = Regex("[áéíóúñÁÉÍÓÚÑ¿¡]")
-        assertTrue(FortuneCommand.SAYINGS.none { es.containsMatchIn(it) })
+    @Test fun fortuneIsSpanish() {
+        val en = Regex("\\b(the|and|with|your|you)\\b", RegexOption.IGNORE_CASE)
+        assertTrue(FortuneCommand.SAYINGS.none { en.containsMatchIn(it) })
         assertTrue(FortuneCommand.pick() in FortuneCommand.SAYINGS)
     }
 
     @Test fun calendarLayout() {
         val nov = CalCommand.render(YearMonth.of(2026, 11), LocalDate.of(2026, 11, 24))
-        assertEquals("       November 2026", nov[0])
-        assertEquals(" Mo  Tu  We  Th  Fr  Sa  Su", nov[1])
+        assertEquals("       noviembre 2026", nov[0])
+        assertEquals(" lu  ma  mi  ju  vi  sá  do", nov[1])
         assertEquals("                          1", nov[2]) // 1-nov-2026 es domingo
         assertTrue(nov.any { it.contains("[24]") })
         val today = LocalDate.of(2026, 11, 24)
@@ -55,7 +55,7 @@ class FunCommandsTest {
         s = StopwatchCommand.step(s, "start", 1_000)!!.first
         assertEquals("00:00:05.0", StopwatchCommand.step(s, null, 6_000)!!.second)
         s = StopwatchCommand.step(s, "stop", 11_500)!!.first
-        assertEquals("00:00:10.5 (stopped)", StopwatchCommand.step(s, null, 99_999)!!.second)
+        assertEquals("00:00:10.5 (parado)", StopwatchCommand.step(s, null, 99_999)!!.second)
         s = StopwatchCommand.step(s, "start", 20_000)!!.first
         assertEquals("00:00:12.5", StopwatchCommand.step(s, "lap", 22_000)!!.second)
         assertEquals("00:00:00 reset", StopwatchCommand.step(s, "reset", 0)!!.second)
@@ -71,7 +71,7 @@ class FunCommandsTest {
             assertTrue(RandCommand.roll(listOf("-3", "3"), r)!!.toInt() in -3..3)
             assertTrue(RandCommand.roll(emptyList(), r)!!.toInt() in 1..100)
         }
-        assertTrue(RandCommand.roll(listOf("coin"), r) in setOf("heads", "tails"))
+        assertTrue(RandCommand.roll(listOf("coin"), r) in setOf("cara", "cruz"))
         assertTrue(RandCommand.roll(listOf("3d6"), r)!!.contains(" = "))
         assertEquals("1", RandCommand.roll(listOf("1"), r))
         for (bad in listOf(listOf("0"), listOf("x"), listOf("5", "1"), listOf("99d6"), listOf("2d1"), listOf("a", "b", "c")))
@@ -84,13 +84,13 @@ class FunCommandsTest {
         assertNull(Base64Command.transform("@@@", true))
     }
 
-    @Test fun everyCommandHasEnglishManualAndNoSpanish() {
-        val es = Regex("[áéíóúñÁÉÍÓÚÑ¿¡«»]")
+    @Test fun everyCommandHasSpanishManual() {
+        val en = Regex("\\b(the|and|with|your|you)\\b", RegexOption.IGNORE_CASE)
         val reg = CommandsBootstrap.buildRegistry()
         for (n in listOf("cal", "stopwatch", "sw", "rand", "dice", "coin", "figlet", "banner", "cowsay", "fortune", "sl", "uuidgen", "base64")) {
             val c = assertNotNullCmd(reg.find(n), n)
             assertTrue(n, c.manual.isNotBlank())
-            assertTrue(n, !es.containsMatchIn(c.manual + c.summary + c.usage))
+            assertTrue(n, !en.containsMatchIn(c.manual + c.summary + c.usage))
         }
         assertTrue(ManualTexts.render(reg, "pipe").contains("grep"))
     }

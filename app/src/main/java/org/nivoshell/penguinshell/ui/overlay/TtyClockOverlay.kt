@@ -188,7 +188,7 @@ object TtyClockFormatter {
         SimpleDateFormat("HH:mm:ss", Locale.US).format(Date(millis))
 
     fun formatDate(millis: Long): String =
-        SimpleDateFormat("yyyy-MM-dd · EEE", Locale.US).format(Date(millis))
+        SimpleDateFormat("yyyy-MM-dd · EEE", Locale.forLanguageTag("es")).format(Date(millis))
 }
 
 /**
@@ -319,7 +319,7 @@ fun TtyClockOverlay(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BasicText(
-                text = "[tap/c] ${clockColor.id}",
+                text = "[toque/c] ${clockColor.id}",
                 style = hudStyle.copy(color = clockColor.color),
                 modifier = Modifier
                     .heightIn(min = 38.dp)

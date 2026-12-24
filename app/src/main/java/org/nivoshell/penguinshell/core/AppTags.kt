@@ -21,13 +21,13 @@ object AppTags {
 
     /** Añade; null si va bien, o el error. */
     fun add(tags: MutableMap<String, MutableList<String>>, group: String, pkg: String): String? {
-        val g = normName(group) ?: return "tag: invalid group name (1-24 of a-z 0-9 _ -)"
-        if (!validPackage(pkg)) return "tag: invalid app"
+        val g = normName(group) ?: return "tag: nombre de grupo no válido (1-24 de a-z 0-9 _ -)"
+        if (!validPackage(pkg)) return "tag: app no válida"
         val list = tags[g]
-        if (list == null && tags.size >= MAX_GROUPS) return "tag: too many groups (max $MAX_GROUPS)"
+        if (list == null && tags.size >= MAX_GROUPS) return "tag: demasiados grupos (máximo $MAX_GROUPS)"
         val l = list ?: mutableListOf<String>().also { tags[g] = it }
         if (pkg in l) return null
-        if (l.size >= MAX_APPS) return "tag: group is full (max $MAX_APPS)"
+        if (l.size >= MAX_APPS) return "tag: el grupo está lleno (máximo $MAX_APPS)"
         l += pkg
         return null
     }

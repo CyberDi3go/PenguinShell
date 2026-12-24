@@ -11,8 +11,8 @@ import org.nivoshell.penguinshell.core.CommandResult
 
 class EchoCommand : Command {
     override val name = "echo"
-    override val summary = "Print text"
-    override val usage = "echo [text...]"
+    override val summary = "Escribe un texto"
+    override val usage = "echo [texto...]"
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult =
         CommandResult.ok(args.joinToString(" "))

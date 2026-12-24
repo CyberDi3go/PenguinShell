@@ -16,32 +16,32 @@ import org.nivoshell.penguinshell.core.CommandResult
 class HomeCommand : Command {
     override val name = "home"
     override val aliases = listOf("exit", "android", "launcher", "exitlauncher")
-    override val summary = "Open Android home launcher chooser (emergency exit)"
+    override val summary = "Abre el selector de launcher de Android (salida de emergencia)"
     override val usage = "home"
     override val manual = """
-        |home — emergency exit to Android launcher
+        |home — salida de emergencia al launcher de Android
         |
-        |Opens the system chooser to switch to another launcher (or the stock one).
-        |Use it if the terminal fails, hangs, or you want to return to normal Android.
+        |Abre el selector del sistema para cambiar a otro launcher (o al de fábrica).
+        |Úsalo si la terminal falla, se cuelga o quieres volver al Android normal.
         |
-        |Aliases: exit, android, launcher, exitlauncher
+        |También: exit, android, launcher, exitlauncher
         |
-        |Needs no root or special permissions. Does not uninstall this app.
-        |The UI panic gesture triggers the same exit without going through the engine.
+        |No necesita root ni permisos especiales. No desinstala esta app.
+        |El gesto de emergencia hace lo mismo sin pasar por el motor.
     """.trimMargin()
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult =
         invokeExit { ctx.emergencyExit.openHomeChooser(ctx.appContext) }
 
     companion object {
-        const val MESSAGE = "Opening Android home launcher chooser..."
+        const val MESSAGE = "Abriendo el selector de launcher de Android..."
 
         /** Invoca la salida de emergencia y devuelve el mensaje. Testeable sin Android. */
         fun invokeExit(open: () -> Unit): CommandResult = try {
             open()
             CommandResult.info(MESSAGE)
         } catch (t: Throwable) {
-            CommandResult.error("Could not open launcher chooser (${t.javaClass.simpleName})")
+            CommandResult.error("No se pudo abrir el selector de launcher (${t.javaClass.simpleName})")
         }
     }
 }

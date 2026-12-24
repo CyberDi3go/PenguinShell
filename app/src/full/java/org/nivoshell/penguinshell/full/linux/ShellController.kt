@@ -169,7 +169,7 @@ class ShellController(
             val n = queue.size
             queue.clear()
             put(message.trimEnd('\n') + "\n")
-            if (n > 0) put("linux: $n queued command(s) discarded.\n")
+            if (n > 0) put("linux: órdenes en cola descartadas: $n.\n")
         }
         onExit(-1, null)
     }
@@ -202,7 +202,7 @@ class ShellController(
         synchronized(lock) {
             if (ended) return
             val now = clock()
-            if (hidden && now - hiddenSince > HIDDEN_TIMEOUT_MS) {
+            if (hidden && now - hiddenSince > (if (phase == LinuxPhase.STARTING) START_TIMEOUT_MS else HIDDEN_TIMEOUT_MS)) {
  // parando, la salida sigue oculta (eco del exit, «logout») hasta el final.
                 hidden = stopReason != null
                 hiddenSince = now
@@ -284,7 +284,7 @@ class ShellController(
             val rest = filter.flush()
             if (!hidden && rest.isNotEmpty()) put(rest)
             if (message != null && stopReason == null && !cleanExit) put(message)
-            if (dropped > 0) put("linux: $dropped queued command(s) discarded.\n")
+            if (dropped > 0) put("linux: órdenes en cola descartadas: $dropped.\n")
             phase = LinuxPhase.STOPPED; root = false; cwd = null
             publish()
         }
@@ -296,6 +296,10 @@ class ShellController(
 
  // ------------------------------------------------------------ salida
 
+    /**
+     * Bash puede escribir su prompt (`bash-5.2$ `) antes de que [start] mande la línea oculta.
+     * Esa salida no es de ninguna orden: se descarta igual que la que llega hasta la primera marca.
+     */
     fun onRaw(text: String) {
         val events = ArrayList<() -> Unit>()
         synchronized(lock) {
@@ -308,7 +312,7 @@ class ShellController(
                 }
             }
             for (p in pieces) when (p) {
-                is MarkFilter.Piece.Text -> { noteTail(p.text); if (!hidden) put(filterEcho(p.text)) }
+                is MarkFilter.Piece.Text -> { noteTail(p.text); if (started && !hidden) put(filterEcho(p.text)) }
                 is MarkFilter.Piece.Prompt -> onPrompt(p.who as Who, p.exitCode, p.cwd, events)
                 is MarkFilter.Piece.Exit -> if (p.who == Who.USER && !root) {
                     cleanExit = true
@@ -372,7 +376,7 @@ class ShellController(
             when {
                 phase == LinuxPhase.STARTING || hidden || !started -> {
  // cola con tope; sin eco en ningún sitio hasta la marca válida.
-                    if (queue.size >= MAX_QUEUE || command.length > MAX_QUEUED_CHARS) put("linux: too many commands while starting; '${command.take(40).filter { it >= ' ' }}' dropped.\n")
+                    if (queue.size >= MAX_QUEUE || command.length > MAX_QUEUED_CHARS) put("linux: demasiadas órdenes mientras arranca; se descarta '${command.take(40).filter { it >= ' ' }}'.\n")
                     else queue.addLast(Triple(command, rootSwitch, phase == LinuxPhase.STARTING || !started))
                     publish()
                 }
@@ -699,6 +703,8 @@ class ShellController(
         private val PASSWORD_TAIL = Regex("(?i)(password|passphrase|contrase\u00f1a|clave)[^\\n]*:\\s*$")
         const val ROOT_WINDOW_MS = 30_000L
         const val HIDDEN_TIMEOUT_MS = 5_000L
+ /** El primer arranque en frío de proot puede pasar de 5 s: antes de tiempo se vería el prompt propio de bash. */
+        const val START_TIMEOUT_MS = 20_000L
         const val STOP_GRACE_MS = 3_000L
         const val IDLE_CHECK_MS = 5_000L
         const val COMPLETION_TIMEOUT_MS = 2_000L

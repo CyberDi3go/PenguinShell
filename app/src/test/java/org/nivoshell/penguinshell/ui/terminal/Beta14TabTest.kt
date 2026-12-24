@@ -10,7 +10,7 @@ class R14TabTest {
     @Test fun listsAbove100AreCappedWithCount() {
         val items = (1..1234).map { "pkg%04d".format(it) }
         val rows = CompletionColumns.layout(items, 80)
-        assertEquals("… 1134 more", rows.last())
+        assertEquals("… 1134 más", rows.last())
         assertTrue(rows.dropLast(1).joinToString(" ").split(Regex("\\s+")).size == 100)
         assertEquals(emptyList<String>(), CompletionColumns.layout(emptyList(), 80))
         assertTrue(CompletionColumns.layout((1..100).map { "a$it" }, 80).none { it.contains("more") })

@@ -43,7 +43,7 @@ class DistroStore(val linuxDir: File) {
 
  /** Escritura atómica (temporal + rename). */
     fun setActive(id: String) {
-        require(RootfsSpec.byId(id) != null) { "unknown distro" }
+        require(RootfsSpec.byId(id) != null) { "distribución desconocida" }
         linuxDir.mkdirs()
         val tmp = File(linuxDir, ".active.tmp")
         Files.deleteIfExists(tmp.toPath())

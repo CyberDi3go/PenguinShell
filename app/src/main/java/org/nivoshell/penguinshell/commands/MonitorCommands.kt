@@ -12,67 +12,67 @@ import org.nivoshell.penguinshell.core.CommandResult
 /** `btop`: monitor moderno en vivo a pantalla completa (estética btop++, métricas reales, 0 permisos). */
 class BtopCommand : Command {
     override val name = "btop"
-    override val summary = "Modern live system monitor (CPU, RAM, battery, storage)"
+    override val summary = "Monitor moderno en directo (CPU, RAM, batería y almacenamiento)"
     override val usage = "btop"
     override val manual = """
-        |btop — modern live system monitor
+        |btop — monitor moderno del sistema en directo
         |
-        |Usage
+        |Uso
         |  btop
         |
-        |Opens a full-screen btop++-style monitor with Braille graphs, per-core
-        |bars, memory breakdown, storage, battery telemetry, and this app's live
-        |threads. Only real device metrics are displayed (no root, no network).
+        |Abre un monitor a pantalla completa como btop++, con gráficas Braille, barras
+        |por núcleo, desglose de memoria, almacenamiento, batería y los hilos de esta
+        |app. Solo enseña datos reales del dispositivo (sin root y sin red).
         |
-        |Controls: [+/-] refresh interval, [p] pause, [q] or Back to quit.
+        |Teclas: [+/-] intervalo, [p] pausa, [q] o Atrás para salir.
     """.trimMargin()
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult =
-        if (args.isNotEmpty()) CommandResult.error("Usage: $usage")
+        if (args.isNotEmpty()) CommandResult.error("Uso: $usage")
         else CommandResult(action = CommandResult.Action.OPEN_BTOP)
 }
 
 /** `htop`: monitor clásico interactivo estilo Linux `htop` (métricas reales, 0 permisos). */
 class HtopCommand : Command {
     override val name = "htop"
-    override val summary = "Classic interactive Linux-style system and thread monitor"
+    override val summary = "Monitor clásico de sistema e hilos, al estilo de Linux"
     override val usage = "htop"
     override val manual = """
-        |htop — classic interactive system monitor
+        |htop — monitor clásico e interactivo del sistema
         |
-        |Usage
+        |Uso
         |  htop
         |
-        |Opens a classic Linux htop-style screen with 2-column ASCII core meters,
-        |Mem/Swp bars, load average, uptime, battery, and a sortable/filterable
-        |table of this launcher's real live threads (other apps are hidden by
-        |Android without root).
+        |Abre una pantalla como el htop de Linux, con los núcleos en 2 columnas,
+        |barras Mem/Swp, carga media, tiempo encendido, batería y una tabla que se puede
+        |ordenar y filtrar con los hilos reales de este launcher (Android oculta
+        |las demás apps sin root).
         |
-        |Controls: F1 Help, F2 Sort, F3 Filter, F5 Refresh, F10/q/Back Quit.
+        |Teclas: F1 ayuda, F2 ordenar, F3 filtrar, F5 actualizar, F10/q/Atrás salir.
     """.trimMargin()
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult =
-        if (args.isNotEmpty()) CommandResult.error("Usage: $usage")
+        if (args.isNotEmpty()) CommandResult.error("Uso: $usage")
         else CommandResult(action = CommandResult.Action.OPEN_HTOP)
 }
 
 /** `cmatrix`: abre la animación de lluvia verde estilo Matrix a pantalla completa. */
 class CmatrixCommand : Command {
     override val name = "cmatrix"
-    override val summary = "Full-screen Matrix rain animation"
+    override val summary = "Lluvia de Matrix a pantalla completa"
     override val usage = "cmatrix"
     override val manual = """
-        |cmatrix — Matrix rain animation
+        |cmatrix — lluvia de Matrix
         |
-        |Usage
+        |Uso
         |  cmatrix
         |
-        |Starts a full-screen green Matrix rain animation inside the terminal.
-        |Press q, Back, or tap the screen to exit back to the prompt.
+        |Llena la pantalla de la terminal con la lluvia verde de Matrix.
+        |Pulsa q, Atrás o toca la pantalla para volver al prompt.
     """.trimMargin()
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult =
-        if (args.isNotEmpty()) CommandResult.error("Usage: $usage")
+        if (args.isNotEmpty()) CommandResult.error("Uso: $usage")
         else CommandResult(action = CommandResult.Action.OPEN_CMATRIX)
 }
 
@@ -80,25 +80,25 @@ class CmatrixCommand : Command {
 class PipesCommand : Command {
     override val name = "pipes"
     override val aliases = listOf("pipes.sh")
-    override val summary = "Animated Unicode terminal pipes screensaver"
+    override val summary = "Salvapantallas de tuberías animadas"
     override val usage = "pipes [-p 1..8] [-t 0..2]"
     override val manual = """
-        |pipes — animated terminal pipes (pipes.sh)
+        |pipes — tuberías animadas (pipes.sh)
         |
-        |Aliases: pipes.sh
+        |También: pipes.sh
         |
-        |Usage
+        |Uso
         |  pipes [-p 1..8] [-t 0..2]
         |
-        |Options
-        |  -p <1..8>   number of simultaneous pipes (default: 5)
-        |  -t <0..2>   pipe charset: 0 heavy (┃━), 1 double (║═), 2 rounded (│─)
+        |Opciones
+        |  -p <1..8>   cuántas tuberías a la vez (por defecto, 5)
+        |  -t <0..2>   dibujo: 0 grueso (┃━), 1 doble (║═), 2 redondeado (│─)
         |
-        |Controls: [s] style, [c] clear, [p] pause, [q] or Back to quit.
+        |Teclas: [s] dibujo, [c] limpiar, [p] pausa, [q] o Atrás para salir.
     """.trimMargin()
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
-        val parsed = parseArgs(args) ?: return CommandResult.error("Usage: $usage")
+        val parsed = parseArgs(args) ?: return CommandResult.error("Uso: $usage")
         return CommandResult(
             action = CommandResult.Action.OPEN_PIPES,
             actionArg = "${parsed.pipes},${parsed.style}",
@@ -151,26 +151,26 @@ class PipesCommand : Command {
 class CbonsaiCommand : Command {
     override val name = "cbonsai"
     override val aliases = listOf("bonsai")
-    override val summary = "Procedural ASCII bonsai tree generator"
+    override val summary = "Bonsáis ASCII que crecen al azar"
     override val usage = "cbonsai [-l] [-i] [-b]"
     override val manual = """
-        |cbonsai — procedural ASCII bonsai tree
+        |cbonsai — un bonsái ASCII al azar
         |
-        |Aliases: bonsai
+        |También: bonsai
         |
-        |Usage
+        |Uso
         |  cbonsai [-l] [-i] [-b]
         |
-        |Options
-        |  -l    live growth animation (branch by branch)
-        |  -i    infinite mode (grows a new bonsai automatically)
-        |  -b    cherry blossom mode (pink petals)
+        |Opciones
+        |  -l    lo ves crecer (rama a rama)
+        |  -i    sin fin (hace crecer otro automáticamente)
+        |  -b    cerezo en flor (pétalos rosas)
         |
-        |Tap the screen to grow a new tree; press q or Back to quit.
+        |Toca la pantalla para otro árbol; pulsa q o Atrás para salir.
     """.trimMargin()
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
-        val parsed = parseArgs(args) ?: return CommandResult.error("Usage: $usage")
+        val parsed = parseArgs(args) ?: return CommandResult.error("Uso: $usage")
         return CommandResult(
             action = CommandResult.Action.OPEN_BONSAI,
             actionArg = "${parsed.live},${parsed.infinite},${parsed.blossom}",
@@ -211,25 +211,25 @@ class CbonsaiCommand : Command {
 class TtyClockCommand : Command {
     override val name = "tty-clock"
     override val aliases = listOf("clock")
-    override val summary = "Full-screen digital block clock"
+    override val summary = "Reloj digital de bloques a pantalla completa"
     override val usage = "tty-clock [-C color]"
     override val manual = """
-        |tty-clock — full-screen digital terminal clock
+        |tty-clock — reloj digital a pantalla completa
         |
-        |Aliases: clock
+        |También: clock
         |
-        |Usage
+        |Uso
         |  tty-clock [-C color]
         |
-        |Options
-        |  -C <color>   green, amber, cyan, red, white, magenta, blue (or ANSI 1..7)
+        |Opciones
+        |  -C <color>   green, amber, cyan, red, white, magenta, blue (o ANSI 1..7)
         |
-        |Tap or press c to cycle colors; press q or Back to quit.
+        |Toca o pulsa c para cambiar el color; pulsa q o Atrás para salir.
     """.trimMargin()
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
         val color = parseColor(args) ?: return CommandResult.error(
-            "Usage: $usage (colors: ${COLORS.joinToString(", ")})",
+            "Uso: $usage (colores: ${COLORS.joinToString(", ")})",
         )
         return CommandResult(
             action = CommandResult.Action.OPEN_TTY_CLOCK,
@@ -266,15 +266,15 @@ class TtyClockCommand : Command {
 /** `font`: atajo Linux directo a `set font [10-28|default]`. */
 class FontCommand : Command {
     override val name = "font"
-    override val summary = "Show or change terminal font size (10-28 sp)"
+    override val summary = "Muestra o cambia el tamaño de letra de la terminal (10-28 sp)"
     override val usage = "font [10-28|default]"
     override val manual = """
-        |font — terminal font size
+        |font — tamaño de letra de la terminal
         |
-        |Usage
-        |  font              show current size
-        |  font 16           set font size to 16 sp (range 10-28)
-        |  font default      reset to default (15 sp)
+        |Uso
+        |  font              muestra el tamaño actual
+        |  font 16           pone la letra a 16 sp (de 10 a 28)
+        |  font default      vuelve al inicial (15 sp)
     """.trimMargin()
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {

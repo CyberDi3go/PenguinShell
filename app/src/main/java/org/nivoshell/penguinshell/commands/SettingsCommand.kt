@@ -12,14 +12,14 @@ import org.nivoshell.penguinshell.system.AndroidController
 
 class SettingsCommand : Command {
     override val name = "settings"
-    override val summary = "Open app settings or an Android settings panel"
+    override val summary = "Abre los ajustes de la app o un panel de ajustes de Android"
     override val usage = "settings [panel]"
     override val manual = """
-        |settings — settings
+        |settings — ajustes
         |
-        |No arguments: open Penguin Shell settings.
-        |With a panel: open the Android system settings panel.
-        |Panels: wifi, bluetooth, display, sound, apps, battery, home,
+        |Sin nada detrás: abre los ajustes de Penguin Shell.
+        |Con un panel: abre ese panel de ajustes de Android.
+        |Paneles: wifi, bluetooth, display, sound, apps, battery, home,
         |about, date, security, storage, locale, nfc, airplane, appinfo.
     """.trimMargin()
 
@@ -28,7 +28,7 @@ class SettingsCommand : Command {
             return CommandResult(
                 lines = listOf(
                     org.nivoshell.penguinshell.core.OutputLine(
-                        "Opening settings...",
+                        "Abriendo ajustes...",
                         org.nivoshell.penguinshell.core.OutputLine.Kind.INFO,
                     ),
                 ),

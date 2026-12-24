@@ -32,7 +32,7 @@ class ConfigManagerTest {
         assertTrue(cfg.hasPending)
         val text = r.lines.joinToString("\n") { it.text }
         assertTrue(text, text.contains("header: off → on"))
-        assertTrue(text.contains("Enter"))
+        assertTrue(text.contains("Intro"))
         // Nada aplicado todavía.
         assertFalse(store.settings.value.showHeader)
         assertTrue(aliases.isEmpty())

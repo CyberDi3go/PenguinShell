@@ -66,6 +66,8 @@ sealed interface EngineEvent {
     ) : EngineEvent
  /** `tty-clock` / `clock`: reloj digital gigante de bloques Unicode (`-C color`). */
     data class OpenTtyClock(val color: String = "green") : EngineEvent
+    /** `servidores`, `ordenes`: panel de administración o una acción sobre un servidor (ver CommandResult). */
+    data class OpenAdmin(val target: String) : EngineEvent
  /**
  * 2.0.0-alpha1: `linux`: la UI pide la sesión a `AppDependencies.linuxProvider.open()` (fuera del
  * hilo principal) y la muestra en la terminal. Si no hay Linux o devuelve null, avisa en pantalla.
@@ -143,7 +145,7 @@ interface TerminalEngine {
     ): org.nivoshell.penguinshell.core.AppGhost.Ghost? = null
 
  /** abre la app con esa clave; null si se abrió, o el mensaje de error. */
-    fun launchApp(key: String): String? = "Apps are not available."
+    fun launchApp(key: String): String? = "Las aplicaciones no están disponibles."
 }
 
 /** Ajustes persistentes. LOGICA (módulo data) lo implementa. */
@@ -212,6 +214,27 @@ data class TerminalSettings(
     val mobileReduceFps: Boolean = false,
     /** 0 suppresses sensor impulses without changing gravity or touch. */
     val mobileShakeSensitivity: Int = 100,
+    /** Icon arrangement while gravity is off: free|order|orbit (`set icon-layout`). */
+    val mobileLayout: String = "free",
+    /** How much an icon flattens and wobbles. 0 keeps every icon rigid. */
+    val mobileElasticity: Int = 80,
+    /** Up to 120 fps during gestures and fast motion on screens that support it. */
+    val mobileSmooth: Boolean = true,
+    /** Tap the background to push nearby icons with a wave. */
+    val mobileFieldGestures: Boolean = true,
+    /** Lines between nearby icons on Home. */
+    val mobileLinks: Boolean = true,
+    /** Actions for gestures on the empty mobile background. See HomeAction for the tokens. */
+    val mobileSwipeUp: String = "drawer",
+    val mobileSwipeDown: String = "notifications",
+    val mobileSwipeLeft: String = "search",
+    val mobileSwipeRight: String = "search",
+    val mobileDoubleTap: String = "none",
+    val mobileHold: String = "magnet",
+    /** Draw every icon with the accent color. Takes precedence over simplified artwork. */
+    val mobileTintIcons: Boolean = false,
+    /** Package name of an installed icon pack, or empty for the original icons. */
+    val mobileIconPack: String = "",
 )
 
 /** Copia de seguridad e importación de la configuración (fichero local). LOGICA (data) lo implementa. */

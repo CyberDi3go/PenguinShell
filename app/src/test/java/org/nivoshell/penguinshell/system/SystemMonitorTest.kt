@@ -89,11 +89,11 @@ class SystemMonitorTest {
     }
 
     @Test fun mapBatteryStatusVoltajeCorrientePotenciaYFuente() {
-        assertEquals("Charging" to true, SystemMonitor.mapBatteryStatus(BatteryManager.BATTERY_STATUS_CHARGING))
-        assertEquals("Full" to true, SystemMonitor.mapBatteryStatus(BatteryManager.BATTERY_STATUS_FULL))
-        assertEquals("Discharging" to false, SystemMonitor.mapBatteryStatus(BatteryManager.BATTERY_STATUS_DISCHARGING))
-        assertEquals("Not charging" to false, SystemMonitor.mapBatteryStatus(BatteryManager.BATTERY_STATUS_NOT_CHARGING))
-        assertEquals("Unknown" to false, SystemMonitor.mapBatteryStatus(BatteryManager.BATTERY_STATUS_UNKNOWN))
+        assertEquals("Cargando" to true, SystemMonitor.mapBatteryStatus(BatteryManager.BATTERY_STATUS_CHARGING))
+        assertEquals("Completa" to true, SystemMonitor.mapBatteryStatus(BatteryManager.BATTERY_STATUS_FULL))
+        assertEquals("En uso" to false, SystemMonitor.mapBatteryStatus(BatteryManager.BATTERY_STATUS_DISCHARGING))
+        assertEquals("Sin cargar" to false, SystemMonitor.mapBatteryStatus(BatteryManager.BATTERY_STATUS_NOT_CHARGING))
+        assertEquals("Desconocida" to false, SystemMonitor.mapBatteryStatus(BatteryManager.BATTERY_STATUS_UNKNOWN))
 
         assertEquals(4180, SystemMonitor.normalizeVoltageMv(4180))
         assertEquals(4180, SystemMonitor.normalizeVoltageMv(4_180_000))
@@ -112,7 +112,7 @@ class SystemMonitorTest {
 
         assertEquals("AC", SystemMonitor.mapBatteryPlugged(BatteryManager.BATTERY_PLUGGED_AC))
         assertEquals("USB", SystemMonitor.mapBatteryPlugged(BatteryManager.BATTERY_PLUGGED_USB))
-        assertEquals("Wireless", SystemMonitor.mapBatteryPlugged(BatteryManager.BATTERY_PLUGGED_WIRELESS))
+        assertEquals("Inalámbrica", SystemMonitor.mapBatteryPlugged(BatteryManager.BATTERY_PLUGGED_WIRELESS))
         assertEquals("Battery", SystemMonitor.mapBatteryPlugged(0))
         assertNull(SystemMonitor.mapBatteryPlugged(-1))
     }

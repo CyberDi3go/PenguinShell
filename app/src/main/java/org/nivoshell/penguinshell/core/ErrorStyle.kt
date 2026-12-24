@@ -13,15 +13,15 @@ object ErrorStyle {
     /** Ya tiene forma «algo: …» o «algo sub: …» (p. ej. «config import: …»). */
     private val PREFIXED = Regex("^[A-Za-z0-9_.?=-]{1,24}( [a-z-]{1,12})?: ")
     /** Palabras que no se pasan a minúscula al ir tras «cmd: ». */
-    private val PROPER = setOf("Android", "Wi-Fi", "Bluetooth", "NFC", "Google", "HOME", "UTC", "ISO", "QR", "URL")
+    private val PROPER = setOf("Android", "Linux", "Debian", "Wi-Fi", "Bluetooth", "NFC", "Google", "HOME", "UTC", "ISO", "QR", "URL")
 
     fun format(cmd: String, text: String): String {
         val name = cmd.lowercase().take(24)
         val first = text.substringBefore('\n')
         val rest = if (text.contains('\n')) "\n" + text.substringAfter('\n') else ""
         val head = when {
-            first.startsWith("Usage: ") -> "$name: usage: ${first.removePrefix("Usage: ")}"
-            first.startsWith("usage: ") -> "$name: $first"
+            first.startsWith("Uso: ") -> "$name: uso: ${first.removePrefix("Uso: ")}"
+            first.startsWith("uso: ") -> "$name: $first"
             PREFIXED.containsMatchIn(first) -> first
             else -> "$name: ${lowerFirst(first)}"
         }

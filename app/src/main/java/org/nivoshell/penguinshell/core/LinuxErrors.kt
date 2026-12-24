@@ -32,9 +32,9 @@ object LinuxErrors {
  /** Aviso cuando runInShell no da sesión. [error] = excepción real si la hubo. */
     fun noSession(error: Throwable?, available: Boolean, installed: Boolean, setupError: String? = null): String = when {
         error != null -> "linux: " + describe(error)
-        installed -> "Linux is busy. Wait for the current operation and try again."
-        available -> "Linux is not installed. Type 'linux install debian'."
+        installed -> "Linux está ocupado. Espera a que termine la operación y prueba otra vez."
+        available -> "Linux no está instalado. Escribe 'linux install debian'."
         setupError != null -> "linux: $setupError"
-        else -> "Linux is not available in this version."
+        else -> "Linux no está disponible en esta versión."
     }
 }

@@ -118,7 +118,7 @@ object FastfetchFormatter {
         "Terminal" to info.launcherVersion?.let { "Penguin Shell $it" },
         "CPU" to info.cpu,
         "Memory" to usage(info.ramUsedBytes, info.ramTotalBytes),
-        "Disk (/data)" to usage(info.storageUsedBytes, info.storageTotalBytes),
+        "Disco (/data)" to usage(info.storageUsedBytes, info.storageTotalBytes),
         "Battery" to battery(info),
     )
 

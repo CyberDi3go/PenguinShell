@@ -30,7 +30,7 @@ class AliasRulesTest {
     }
 
     @Test fun recursivoYCiclos() {
-        assertTrue(AliasRules.reject("yo", "yo --x", isBuiltin, emptyMap())!!.contains("cannot call itself"))
+        assertTrue(AliasRules.reject("yo", "yo --x", isBuiltin, emptyMap())!!.contains("no puede llamarse a sí mismo"))
         assertNotNull(AliasRules.reject("a", "b", isBuiltin, mapOf("b" to "a")))
         assertNotNull(AliasRules.reject("a", "b", isBuiltin, mapOf("b" to "c", "c" to "a")))
         val deep = (1..10).associate { "x$it" to "x${it + 1}" }

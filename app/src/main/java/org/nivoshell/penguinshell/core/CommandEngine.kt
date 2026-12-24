@@ -38,11 +38,11 @@ class CommandEngine(
 
  /** Texto de la confirmación pendiente, o null. */
     fun pendingConfirmation(): String? =
-        config?.pending?.let { "${it.title}: ${it.plan.lines.size} change(s). Press Enter to apply." }
+        config?.pending?.let { "${it.title}: ${it.plan.lines.size} cambios. Pulsa Intro para aplicarlos." }
 
  /** Valida un archivo de configuración elegido con SAF y deja el diff pendiente de Intro. */
     fun stageConfig(bytes: ByteArray): CommandResult =
-        config?.stage(bytes, "the file") ?: CommandResult.error("config: settings unavailable")
+        config?.stage(bytes, "el fichero") ?: CommandResult.error("config: los ajustes no están disponibles")
  /** historial persistente privado (sin espacio inicial, sin eco apagado; ver [HistoryRules]). */
     private val history = store.historyStore
     private val env = linkedMapOf(
@@ -76,7 +76,7 @@ class CommandEngine(
         } catch (t: Throwable) {
  // Relanzar fallos intencionados de crash-test; el resto se encapsula.
             if (t is IllegalStateException && t.message == "simulated engine failure") throw t
-            CommandResult.error("Something went wrong. Try again; if it repeats, run doctor.")
+            CommandResult.error("Algo ha fallado. Prueba otra vez; si se repite, escribe doctor.")
         }
     }
 
@@ -97,7 +97,7 @@ class CommandEngine(
             is HistoryExpansion.Result.Fail -> CommandResult.error(h.message)
             is HistoryExpansion.Result.Expanded -> {
                 if (HistoryGuard.runsConfigApply(h.line) { store.alias(it) }) {
-                    CommandResult.error("config apply: type it directly to confirm (cannot run via history)")
+                    CommandResult.error("config apply: escríbelo a mano para confirmar (no vale desde el historial)")
                 } else {
                     val r = executeLine(if (raw.startsWith(" ")) " " + h.line else h.line, h.line)
                     r.copy(lines = listOf(OutputLine(h.line, OutputLine.Kind.INFO)) + r.lines)
@@ -117,8 +117,8 @@ class CommandEngine(
     fun clearAllHistory(): CommandResult {
         try { history.clear() } catch (_: Exception) { }
         val failed = HistoryClear.clearAll()
-        return if (failed.isEmpty() && history.lastWriteOk) CommandResult.info("History cleared (launcher, Linux predictor, saved session).")
-        else CommandResult.error("history: could not clear everything" + (if (failed.isEmpty()) "" else " (${failed.joinToString()})"))
+        return if (failed.isEmpty() && history.lastWriteOk) CommandResult.info("Historial borrado (launcher, predictor de Linux y sesión guardada).")
+        else CommandResult.error("history: no se pudo borrar todo" + (if (failed.isEmpty()) "" else " (${failed.joinToString()})"))
     }
 
     private fun isTypedConfigApply(line: String): Boolean {
@@ -139,7 +139,7 @@ class CommandEngine(
             is Chain.Result.Many -> {
                 val aliasOf: (String) -> String? = { try { store.alias(it) } catch (_: Exception) { null } }
                 if (ch.segments.size > 1 && ch.segments.any { HistoryGuard.runsConfigApply(it.text, aliasOf) }) {
-                    return CommandResult.error("config apply: type it on its own line to confirm")
+                    return CommandResult.error("config apply: escríbelo en su propia línea para confirmar")
                 }
                 return Chain.run(ch.segments) { runSegment(it) }
             }
@@ -156,7 +156,7 @@ class CommandEngine(
             is VarExpansion.Result.Ok -> v.line
         }
         if (line != raw && HistoryGuard.runsConfigApply(line) && !HistoryGuard.runsConfigApply(raw)) {
-            return CommandResult.error("config apply: type it directly to confirm").also { lastExit = it.exitCode }
+            return CommandResult.error("config apply: escríbelo a mano para confirmar").also { lastExit = it.exitCode }
         }
         return runSegmentInner(line).also { lastExit = it.exitCode }
     }
@@ -177,8 +177,8 @@ class CommandEngine(
  // 1.2.7: «cmd | grep x | head 5». A la derecha solo filtros internos de texto.
         val stages = Pipeline.split(piped)
         if (stages.size > 1) {
-            if (stages.size > Pipeline.MAX_STAGES) return CommandResult.error("pipe: too many stages")
-            if (stages[0].isEmpty()) return CommandResult.error("pipe: missing command before '|'")
+            if (stages.size > Pipeline.MAX_STAGES) return CommandResult.error("pipe: demasiadas etapas")
+            if (stages[0].isEmpty()) return CommandResult.error("pipe: falta la orden antes de '|'")
             val filters = stages.drop(1).map {
                 when (val p = Pipeline.parseFilter(it)) {
                     is Pipeline.Parsed.Fail -> return CommandResult.error(p.message)
@@ -205,7 +205,7 @@ class CommandEngine(
         val args = ok.args
  // «config apply» solo vale escrito a mano, nunca a través de un alias.
         if (name.equals("config", true) && args.firstOrNull().equals("apply", true) && !isTypedConfigApply(fullLine)) {
-            return CommandResult.error("config apply: type it directly to confirm (cannot run via alias)")
+            return CommandResult.error("config apply: escríbelo a mano para confirmar (no vale con un alias)")
         }
  // set hostname / set linux idle / which (LÓGICA, core).
         LinuxLauncherHooks.intercept(name, args, settingsStore, env, { registry.find(it) != null }, ::exactApp)
@@ -236,7 +236,7 @@ class CommandEngine(
             ErrorStyle.normalize(name, command.execute(args, ctx))
         } catch (t: Throwable) {
             if (t is IllegalStateException && t.message == "simulated engine failure") throw t
-            CommandResult.error("$name: something went wrong. Try again; if it repeats, run doctor.")
+            CommandResult.error("$name: algo ha fallado. Prueba otra vez; si se repite, escribe doctor.")
         }
     }
 
@@ -324,7 +324,7 @@ class CommandEngine(
             is AndroidController.Result.Err -> r.message
         }
     } catch (_: Throwable) {
-        "Could not open app."
+        "No se pudo abrir la app."
     }
 
  /** etiquetas de las apps (TAB sin Linux). */
@@ -418,9 +418,9 @@ class CommandEngine(
             }
             is AppMatcher.Match.Many -> {
                 val shown = m.apps.take(MAX_LISTED)
-                val lines = mutableListOf("Multiple apps match '$line'. Type one:")
+                val lines = mutableListOf("Varias apps coinciden con '$line'. Escribe una:")
                 shown.forEach { lines += "  ${it.label}" }
-                if (m.apps.size > MAX_LISTED) lines += "  ... and ${m.apps.size - MAX_LISTED} more"
+                if (m.apps.size > MAX_LISTED) lines += "  ... y ${m.apps.size - MAX_LISTED} más"
                 CommandResult.info(*lines.toTypedArray())
             }
         }

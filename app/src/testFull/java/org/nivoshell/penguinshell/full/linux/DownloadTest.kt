@@ -103,7 +103,7 @@ class DownloadTest {
         val dl = SecureDownloader(policy) { u -> FakeConn(u, 302, ByteArray(0), "https://evil.example/x") }
         val dest = File(tmp.root, "r")
         try { dl.download(RootfsSpec.URL, 1, "00", dest); throw AssertionError() } catch (e: java.io.IOException) {
-            assertEquals("redirect outside allowed hosts", e.message)
+            assertEquals("redirección a un servidor no permitido", e.message)
         }
         assertFalse(dest.exists())
     }

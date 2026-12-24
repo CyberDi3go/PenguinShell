@@ -44,20 +44,20 @@ class AndroidController(private val context: Context) {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         if (tryStart(settings)) {
-            return Result.Ok("Launcher chooser opened (settings).")
+            return Result.Ok("Selector de launcher abierto (ajustes).")
         }
  // 2) Fallback: chooser de HOME para que el usuario elija otro launcher.
         val home = Intent(Intent.ACTION_MAIN).apply {
             addCategory(Intent.CATEGORY_HOME)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        val chooser = Intent.createChooser(home, "Choose Android launcher").apply {
+        val chooser = Intent.createChooser(home, "Elige el launcher de Android").apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         return if (tryStart(chooser)) {
-            Result.Ok("Launcher chooser opened.")
+            Result.Ok("Selector de launcher abierto.")
         } else {
-            Result.Err("Could not open launcher chooser.")
+            Result.Err("No se pudo abrir el selector de launcher.")
         }
     }
 
@@ -72,7 +72,7 @@ class AndroidController(private val context: Context) {
             val intent = rm.createRequestRoleIntent(RoleManager.ROLE_HOME)
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(intent)
-            Result.Ok("HOME role request sent.")
+            Result.Ok("Petición de pantalla de inicio enviada.")
         } catch (_: ActivityNotFoundException) {
             openHomeChooser()
         } catch (_: SecurityException) {
@@ -81,20 +81,21 @@ class AndroidController(private val context: Context) {
     }
 
     fun openAppByPackage(pkg: String): Result {
-        if (pkg.isBlank()) return Result.Err("App not found: $pkg")
-        val parts = AppKey.parse(pkg) ?: return Result.Err("App not found: $pkg")
+        if (pkg.isBlank()) return Result.Err("No se encuentra la app: $pkg")
+        val origin = LaunchOrigin.take(pkg)
+        val parts = AppKey.parse(pkg) ?: return Result.Err("No se encuentra la app: $pkg")
  // 1.2.13: perfil de trabajo; también un icono concreto de un paquete con varios.
-        if (parts.serial != null || parts.activity != null) return openInProfile(parts.pkg, parts.serial, parts.activity)
+        if (parts.serial != null || parts.activity != null) return openInProfile(parts.pkg, parts.serial, parts.activity, origin)
  // como un launcher: la actividad LAUNCHER real por LauncherApps; si falla, el intent del paquete.
-        if (openInProfile(parts.pkg, null, null) is Result.Ok) return Result.Ok("")
+        if (openInProfile(parts.pkg, null, null, origin) is Result.Ok) return Result.Ok("")
         val launch = try {
             context.packageManager.getLaunchIntentForPackage(parts.pkg)
         } catch (_: Exception) {
             null
-        } ?: return Result.Err("App not found: ${parts.pkg}")
+        } ?: return Result.Err("No se encuentra la app: ${parts.pkg}")
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
         return if (tryStart(launch)) Result.Ok("")
-        else Result.Err("Could not open ${parts.pkg}")
+        else Result.Err("No se pudo abrir ${parts.pkg}")
     }
 
  /** avisa (LauncherApps, sin permisos) cuando se instala, quita o cambia una app. */
@@ -121,14 +122,14 @@ class AndroidController(private val context: Context) {
     fun openAppByLabel(query: String): Result {
         val matches = installedLaunchable().matching(query)
         return when {
-            matches.isEmpty() -> Result.Err("No app matches '$query'.")
+            matches.isEmpty() -> Result.Err("Ninguna app coincide con '$query'.")
             matches.size == 1 -> openAppByPackage(matches[0].packageName)
             else -> {
                 val list = matches.take(20).joinToString("\n") {
                     "  ${it.label}  (${it.packageName})"
                 }
-                val more = if (matches.size > 20) "\n  ... and ${matches.size - 20} more" else ""
-                Result.Err("Multiple matches; be more specific:\n$list$more")
+                val more = if (matches.size > 20) "\n  ... y ${matches.size - 20} más" else ""
+                Result.Err("Coinciden varias; escribe algo más:\n$list$more")
             }
         }
     }
@@ -157,39 +158,39 @@ class AndroidController(private val context: Context) {
                     data = Uri.fromParts("package", context.packageName, null)
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
-                return if (tryStart(intent)) Result.Ok("App info opened.")
-                else Result.Err("Could not open app info.")
+                return if (tryStart(intent)) Result.Ok("Ficha de la app abierta.")
+                else Result.Err("No se pudo abrir la ficha de la app.")
             }
             else -> return Result.Err(
-                "Unknown panel: $panel. Try: wifi, bluetooth, display, sound, apps, battery, home, about...",
+                "Panel desconocido: $panel. Prueba: wifi, bluetooth, display, sound, apps, battery, home, about...",
             )
         }
         val intent = Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        return if (tryStart(intent)) Result.Ok("Opening settings...")
-        else Result.Err("Could not open that settings panel.")
+        return if (tryStart(intent)) Result.Ok("Abriendo ajustes...")
+        else Result.Err("No se pudo abrir ese panel de ajustes.")
     }
 
     fun batteryInfo(): String = try {
         val bm = context.getSystemService(BatteryManager::class.java)
         val level = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
         val charging = bm?.isCharging == true
-        val status = if (charging) "charging" else "on battery"
-        if (level in 0..100) "Battery: $level% ($status)" else "Battery: unknown"
+        val status = if (charging) "cargando" else "con batería"
+        if (level in 0..100) "Batería: $level% ($status)" else "Batería: desconocida"
     } catch (_: Exception) {
-        "Battery: unknown"
+        "Batería: desconocida"
     }
 
     fun deviceInfo(): List<String> = try {
         listOf(
-            "Manufacturer: ${Build.MANUFACTURER ?: "?"}",
-            "Model: ${Build.MODEL ?: "?"}",
-            "Device: ${Build.DEVICE ?: "?"}",
+            "Fabricante: ${Build.MANUFACTURER ?: "?"}",
+            "Modelo: ${Build.MODEL ?: "?"}",
+            "Dispositivo: ${Build.DEVICE ?: "?"}",
             "Android: ${Build.VERSION.RELEASE ?: "?"} (API ${Build.VERSION.SDK_INT})",
             "ABI: ${Build.SUPPORTED_ABIS?.firstOrNull() ?: "?"}",
-            "Package: ${context.packageName}",
+            "Paquete: ${context.packageName}",
         )
     } catch (_: Exception) {
-        listOf("Could not read device information.")
+        listOf("No se pudo leer la información del dispositivo.")
     }
 
     fun clipboardGet(): String {
@@ -206,11 +207,11 @@ class AndroidController(private val context: Context) {
     fun clipboardSet(text: String): Result {
         return try {
             val cm = context.getSystemService(ClipboardManager::class.java)
-                ?: return Result.Err("Clipboard unavailable.")
+                ?: return Result.Err("El portapapeles no está disponible.")
             cm.setPrimaryClip(ClipData.newPlainText("terminal", text))
-            Result.Ok("Copied to clipboard.")
+            Result.Ok("Copiado al portapapeles.")
         } catch (_: Exception) {
-            Result.Err("Could not write to clipboard.")
+            Result.Err("No se pudo escribir en el portapapeles.")
         }
     }
 
@@ -227,22 +228,22 @@ class AndroidController(private val context: Context) {
         val chooser = Intent.createChooser(intent, "Share").apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        return if (tryStart(chooser)) Result.Ok("Share sheet opened.")
-        else Result.Err("Could not share.")
+        return if (tryStart(chooser)) Result.Ok("Menú de compartir abierto.")
+        else Result.Err("No se pudo compartir.")
     }
 
     fun openUrl(url: String): Result {
  // solo http/https (nada de intent:, file:, content:, javascript:…).
-        val web = org.nivoshell.penguinshell.core.UrlSpans.webUrl(url) ?: return Result.Err("Only http and https links can be opened.")
+        val web = org.nivoshell.penguinshell.core.UrlSpans.webUrl(url) ?: return Result.Err("Solo se pueden abrir enlaces http y https.")
         val uri = try {
             web.toUri()
         } catch (_: Exception) {
-            return Result.Err("Invalid URL.")
+            return Result.Err("Dirección no válida.")
         }
-        if (uri.scheme?.lowercase() !in setOf("http", "https")) return Result.Err("Only http and https links can be opened.")
+        if (uri.scheme?.lowercase() !in setOf("http", "https")) return Result.Err("Solo se pueden abrir enlaces http y https.")
         val intent = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        return if (tryStart(intent)) Result.Ok("Opening $uri...")
-        else Result.Err("No app available to open that URL.")
+        return if (tryStart(intent)) Result.Ok("Abriendo $uri...")
+        else Result.Err("No hay ninguna app para abrir esa dirección.")
     }
 
     fun isDefaultHome(): Boolean {
@@ -272,8 +273,8 @@ class AndroidController(private val context: Context) {
  /** Linterna. setTorchMode no necesita permiso de cámara. [on] null = alternar. */
     fun setTorch(on: Boolean?): Result {
         val cm = context.getSystemService(CameraManager::class.java)
-            ?: return Result.Err("Camera unavailable.")
-        val id = torchCameraId(cm) ?: return Result.Err("This device has no flash.")
+            ?: return Result.Err("La cámara no está disponible.")
+        val id = torchCameraId(cm) ?: return Result.Err("Este dispositivo no tiene flash.")
         if (!torchCallbackRegistered) {
             try {
                 cm.registerTorchCallback(object : CameraManager.TorchCallback() {
@@ -288,16 +289,16 @@ class AndroidController(private val context: Context) {
         return try {
             cm.setTorchMode(id, target)
             torchOn = target
-            Result.Ok(if (target) "Torch on." else "Torch off.")
+            Result.Ok(if (target) "Linterna encendida." else "Linterna apagada.")
         } catch (_: Exception) {
-            Result.Err("Could not toggle torch (camera in use?).")
+            Result.Err("No se pudo cambiar la linterna (¿cámara en uso?).")
         }
     }
 
  /** Volumen multimedia: "up", "down", "mute" o 0-100. Sin permisos. */
     fun volume(arg: String?): Result {
         val am = context.getSystemService(AudioManager::class.java)
-            ?: return Result.Err("Audio unavailable.")
+            ?: return Result.Err("El sonido no está disponible.")
         val stream = AudioManager.STREAM_MUSIC
         val max = am.getStreamMaxVolume(stream).coerceAtLeast(1)
         return try {
@@ -308,16 +309,16 @@ class AndroidController(private val context: Context) {
                 "mute" -> am.adjustStreamVolume(stream, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_SHOW_UI)
                 else -> {
                     val pct = arg.trimEnd('%').toIntOrNull()?.takeIf { it in 0..100 }
-                        ?: return Result.Err("Usage: volume [up|down|mute|0-100]")
+                        ?: return Result.Err("Uso: volume [up|down|mute|0-100]")
                     am.setStreamVolume(stream, (pct * max + 50) / 100, AudioManager.FLAG_SHOW_UI)
                 }
             }
             val cur = am.getStreamVolume(stream)
-            Result.Ok("Media volume: ${cur * 100 / max}%")
+            Result.Ok("Volumen multimedia: ${cur * 100 / max}%")
         } catch (_: SecurityException) {
-            Result.Err("System blocked volume change (Do Not Disturb active?).")
+            Result.Err("El sistema no dejó cambiar el volumen (¿No molestar activado?).")
         } catch (_: Exception) {
-            Result.Err("Could not change volume.")
+            Result.Err("No se pudo cambiar el volumen.")
         }
     }
 
@@ -328,21 +329,21 @@ class AndroidController(private val context: Context) {
             "internet" -> Settings.Panel.ACTION_INTERNET_CONNECTIVITY
             "nfc" -> Settings.Panel.ACTION_NFC
             "volume" -> Settings.Panel.ACTION_VOLUME
-            else -> return Result.Err("Unknown panel: $panel")
+            else -> return Result.Err("Panel desconocido: $panel")
         }
         val intent = Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        return if (tryStart(intent)) Result.Ok("Opened $panel panel.")
+        return if (tryStart(intent)) Result.Ok("Panel de $panel abierto.")
         else openSettings(if (panel == "internet") "wifi" else panel)
     }
 
  /** Abre el marcador con el número escrito. ACTION_DIAL: sin permiso CALL_PHONE. */
     fun dial(number: String): Result {
         val clean = number.filter { it.isDigit() || it in "+*#" }
-        if (clean.isEmpty() || clean.length > 32) return Result.Err("Invalid phone number.")
+        if (clean.isEmpty() || clean.length > 32) return Result.Err("Número de teléfono no válido.")
         val intent = Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", clean, null))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        return if (tryStart(intent)) Result.Ok("Dialer opened with $clean (tap Call to dial).")
-        else Result.Err("No phone app installed.")
+        return if (tryStart(intent)) Result.Ok("Teléfono abierto con $clean (toca Llamar para marcar).")
+        else Result.Err("No hay ninguna app de teléfono instalada.")
     }
 
  /** Búsqueda web con la app que elija el sistema. */
@@ -351,8 +352,8 @@ class AndroidController(private val context: Context) {
             putExtra(SearchManager.QUERY, query)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        return if (tryStart(intent)) Result.Ok("Searching '$query'...")
-        else Result.Err("No search app installed.")
+        return if (tryStart(intent)) Result.Ok("Buscando '$query'...")
+        else Result.Err("No hay ninguna app de búsqueda instalada.")
     }
 
  /** Abre la ficha de la app en Ajustes para desinstalarla (sin REQUEST_DELETE_PACKAGES). */
@@ -361,26 +362,26 @@ class AndroidController(private val context: Context) {
         val m = apps.filter { it.packageName == query }.ifEmpty {
             apps.matching(query)
         }
-        if (m.isEmpty()) return Result.Err("No app matches '$query'.")
-        if (m.size > 1) return Result.Err("Multiple matches:\n" + m.take(20).joinToString("\n") { "  ${it.label}  (${it.packageName})" })
-        if (m[0].packageName == context.packageName) return Result.Err("To uninstall this launcher, run 'home' first and pick another one.")
+        if (m.isEmpty()) return Result.Err("Ninguna app coincide con '$query'.")
+        if (m.size > 1) return Result.Err("Coinciden varias:\n" + m.take(20).joinToString("\n") { "  ${it.label}  (${it.packageName})" })
+        if (m[0].packageName == context.packageName) return Result.Err("Para desinstalar este launcher, escribe antes 'home' y elige otro.")
  // 1.2.13: app del perfil de trabajo: su ficha la abre LauncherApps en ese perfil.
         AppKey.parse(m[0].packageName)?.takeIf { it.serial != null }?.let { p ->
             return try {
-                val user = userFor(p.serial) ?: return Result.Err("Work profile not available.")
-                val act = launcherApps?.getActivityList(p.pkg, user)?.firstOrNull() ?: return Result.Err("App not found: ${p.pkg}")
+                val user = userFor(p.serial) ?: return Result.Err("El perfil de trabajo no está disponible.")
+                val act = launcherApps?.getActivityList(p.pkg, user)?.firstOrNull() ?: return Result.Err("No se encuentra la app: ${p.pkg}")
                 launcherApps?.startAppDetailsActivity(act.componentName, user, null, null)
-                Result.Ok("Opened ${m[0].label} app info: tap Uninstall.")
+                Result.Ok("Ficha de ${m[0].label} abierta: toca Desinstalar.")
             } catch (_: Exception) {
-                Result.Err("Could not open app info.")
+                Result.Err("No se pudo abrir la ficha de la app.")
             }
         }
         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
             data = Uri.fromParts("package", AppKey.parse(m[0].packageName)?.pkg ?: m[0].packageName, null)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        return if (tryStart(intent)) Result.Ok("Opened ${m[0].label} app info: tap Uninstall.")
-        else Result.Err("Could not open app info.")
+        return if (tryStart(intent)) Result.Ok("Ficha de ${m[0].label} abierta: toca Desinstalar.")
+        else Result.Err("No se pudo abrir la ficha de la app.")
     }
 
     fun openFav(query: String): Result =
@@ -421,18 +422,18 @@ class AndroidController(private val context: Context) {
         null
     }
 
-    private fun openInProfile(pkg: String, serial: Long?, activity: String?): Result {
-        val la = launcherApps ?: return Result.Err("App not found: $pkg")
-        val user = userFor(serial) ?: return Result.Err("Work profile not available.")
+    private fun openInProfile(pkg: String, serial: Long?, activity: String?, origin: LaunchOrigin?): Result {
+        val la = launcherApps ?: return Result.Err("No se encuentra la app: $pkg")
+        val user = userFor(serial) ?: return Result.Err("El perfil de trabajo no está disponible.")
         return try {
-            if (serial != null && userManager?.isQuietModeEnabled(user) == true) return Result.Err("Work profile is paused. Turn it on first.")
+            if (serial != null && userManager?.isQuietModeEnabled(user) == true) return Result.Err("El perfil de trabajo está en pausa. Actívalo antes.")
             val list = la.getActivityList(pkg, user)
             val act = (if (activity != null) list.firstOrNull { it.componentName.className == activity } else null)
-                ?: list.firstOrNull() ?: return Result.Err("App not found: $pkg")
-            la.startMainActivity(act.componentName, user, null, null)
+                ?: list.firstOrNull() ?: return Result.Err("No se encuentra la app: $pkg")
+            la.startMainActivity(act.componentName, user, origin?.bounds, origin?.options)
             Result.Ok("")
         } catch (_: Exception) {
-            Result.Err("Could not open $pkg")
+            Result.Err("No se pudo abrir $pkg")
         }
     }
 
@@ -440,11 +441,11 @@ class AndroidController(private val context: Context) {
 
  /** Atajos (estáticos, dinámicos y fijados) de una app. Solo si somos el launcher por defecto. */
     fun shortcuts(key: String): Pair<List<Shortcut>?, String?> {
-        val parts = AppKey.parse(key) ?: return null to "App not found."
-        val la = launcherApps ?: return null to "Shortcuts are not available."
+        val parts = AppKey.parse(key) ?: return null to "No se encuentra la app."
+        val la = launcherApps ?: return null to "Los accesos directos no están disponibles."
         return try {
-            if (!la.hasShortcutHostPermission()) return null to "Shortcuts need Penguin Shell as the default launcher (type 'setdefault')."
-            val user = userFor(parts.serial) ?: return null to "Work profile not available."
+            if (!la.hasShortcutHostPermission()) return null to "Los accesos directos necesitan Penguin Shell como launcher predeterminado (escribe 'setdefault')."
+            val user = userFor(parts.serial) ?: return null to "El perfil de trabajo no está disponible."
             val q = LauncherApps.ShortcutQuery()
                 .setPackage(parts.pkg)
                 .setQueryFlags(
@@ -460,21 +461,21 @@ class AndroidController(private val context: Context) {
                 .map { Shortcut(it.id, (it.shortLabel ?: it.longLabel ?: it.id).toString().replace('\n', ' ').take(80)) }
             list to null
         } catch (_: SecurityException) {
-            null to "Shortcuts need Penguin Shell as the default launcher (type 'setdefault')."
+            null to "Los accesos directos necesitan Penguin Shell como launcher predeterminado (escribe 'setdefault')."
         } catch (_: Exception) {
-            null to "Could not read shortcuts."
+            null to "No se pudieron leer los accesos directos."
         }
     }
 
     fun startShortcut(key: String, id: String): Result {
-        val parts = AppKey.parse(key) ?: return Result.Err("App not found.")
-        val la = launcherApps ?: return Result.Err("Shortcuts are not available.")
+        val parts = AppKey.parse(key) ?: return Result.Err("No se encuentra la app.")
+        val la = launcherApps ?: return Result.Err("Los accesos directos no están disponibles.")
         return try {
-            val user = userFor(parts.serial) ?: return Result.Err("Work profile not available.")
+            val user = userFor(parts.serial) ?: return Result.Err("El perfil de trabajo no está disponible.")
             la.startShortcut(parts.pkg, id, null, null, user)
             Result.Ok("")
         } catch (_: Exception) {
-            Result.Err("Could not open that shortcut.")
+            Result.Err("No se pudo abrir ese acceso directo.")
         }
     }
 

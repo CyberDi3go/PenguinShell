@@ -34,7 +34,7 @@ object ConfigDiff {
             val old = currentTags[g]
             if (old == l) continue
             changed[g] = l
-            extra += "tag $g: ${if (old == null) "(new)" else "${old.size} app(s)"} → ${l.size} app(s)"
+            extra += "tag $g: ${if (old == null) "(nuevo)" else "${old.size} app(s)"} → ${l.size} app(s)"
         }
         return base.copy(lines = base.lines + extra, tags = changed)
     }
@@ -59,10 +59,10 @@ object ConfigDiff {
             val old = currentAliases[k]
             if (old == v) continue
             changed[k] = v
-            lines += if (old == null) "alias $k: (new) → $v" else "alias $k: $old → $v"
+            lines += if (old == null) "alias $k: (nuevo) → $v" else "alias $k: $old → $v"
         }
         return Plan(target, changed, lines)
     }
 
-    private fun fmt(l: List<String>) = if (l.isEmpty()) "(none)" else l.joinToString(", ", "[", "]")
+    private fun fmt(l: List<String>) = if (l.isEmpty()) "(nada)" else l.joinToString(", ", "[", "]")
 }

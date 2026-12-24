@@ -58,6 +58,6 @@ class HomeCommandTest {
     @Test fun executeSiFallaNoRevienta() {
         val result = HomeCommand.invokeExit { error("fallo del selector") }
         assertEquals(1, result.exitCode)
-        assertTrue(result.lines.single().text.contains("Could not open launcher chooser"))
+        assertTrue(result.lines.single().text.contains("No se pudo abrir el selector de launcher"))
     }
 }

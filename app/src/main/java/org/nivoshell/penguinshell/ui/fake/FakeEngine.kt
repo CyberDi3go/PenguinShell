@@ -116,7 +116,7 @@ class FakeEngine(
             }
             "home", "exit", "android", "exitlauncher" -> {
                 emergencyExit.openHomeChooser(appContext)
-                emit(EngineEvent.Output("Opening Android home launcher chooser..."))
+                emit(EngineEvent.Output("Abriendo el selector de launcher de Android..."))
             }
             "fastfetch", "neofetch" -> {
                 val st = settingsStore.settings.value
