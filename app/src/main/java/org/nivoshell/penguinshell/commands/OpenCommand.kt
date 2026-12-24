@@ -25,7 +25,7 @@ class OpenCommand : Command {
         |  open Chrome
         |  open com.android.settings
         |
-        |Ver todas las apps: apps
+        |Ver todas las apps: lsapps
     """.trimMargin()
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {

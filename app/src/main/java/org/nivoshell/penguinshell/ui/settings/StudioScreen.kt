@@ -302,8 +302,13 @@ private fun Index(
             else if (startup && q.isNotEmpty()) item(key = "startup") { StartupCard(vm, desktop, null) }
             else if (desktop == DesktopShortcut.Open) item(key = "desktop") { OpenDesktop(vm, primary = true) }
             if (home && q.isEmpty() && vm.paletteLine != null) item(key = "copy") {
-                Chip("Copiar línea seleccionada", modifier = Modifier.fillMaxWidth()) {
-                    vm.onPalettePick(PaletteEntry("copy", "", kind = PaletteKind.CopyLine))
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Chip("Copiar línea seleccionada", modifier = Modifier.fillMaxWidth()) {
+                        vm.onPalettePick(PaletteEntry("copy", "", kind = PaletteKind.CopyLine))
+                    }
+                    Chip("Copiar toda la salida de esa orden", modifier = Modifier.fillMaxWidth()) {
+                        vm.onPalettePick(PaletteEntry("copy-all", "", kind = PaletteKind.CopyLine))
+                    }
                 }
             }
             if (!sideBySide && categories.isNotEmpty()) item(key = "categories") {

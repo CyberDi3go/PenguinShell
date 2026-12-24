@@ -31,7 +31,7 @@ class BackupServiceImpl(
     private val store: LocalStore = LocalStore.get(context),
 ) : BackupService {
     private val app = context.applicationContext
-    private val builtins by lazy { org.nivoshell.penguinshell.core.CommandsBootstrap.buildRegistry() }
+    private val builtins by lazy { org.nivoshell.penguinshell.core.CommandsBootstrap.appRegistry() }
 
     override suspend fun export(): Result<String> = withContext(Dispatchers.IO) {
         runCatching {

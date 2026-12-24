@@ -38,7 +38,7 @@ class TerminalEngineImpl(
 
     private val appContext = context.applicationContext
     private val android = AndroidController(appContext)
-    private val registry = CommandsBootstrap.buildRegistry()
+    private val registry = CommandsBootstrap.appRegistry()
     private val engine = CommandEngine(registry, android, appContext, emergencyExit, settingsStore)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -52,6 +52,7 @@ class TerminalEngineImpl(
     override val prompt: StateFlow<PromptInfo> = _prompt.asStateFlow()
 
     init {
+        if (RealLinux.ACTIVE) org.nivoshell.penguinshell.ui.AppDependencies.androidCommands = engine::runBridged
         engine.setEnv("USER", settingsStore.settings.value.user)
         engine.setEnv("HOSTNAME", settingsStore.settings.value.host)
  // 1.2.12: precarga en segundo plano (lista de apps e historial) para que la primera
@@ -148,6 +149,8 @@ class TerminalEngineImpl(
                 emit(EngineEvent.OpenTtyClock(color = result.actionArg?.ifBlank { "green" } ?: "green"))
             }
             CommandResult.Action.OPEN_ADMIN -> emit(EngineEvent.OpenAdmin(result.actionArg.orEmpty()))
+            CommandResult.Action.FIND_OUTPUT -> emit(EngineEvent.FindOutput(result.actionArg.orEmpty()))
+            CommandResult.Action.COPY_OUTPUT -> emit(EngineEvent.CopyOutput(result.actionArg ?: "1"))
             CommandResult.Action.OPEN_LINUX -> emit(EngineEvent.OpenLinux)
             CommandResult.Action.NONE -> Unit
         }
@@ -180,6 +183,8 @@ class TerminalEngineImpl(
     override fun setColumns(columns: Int) { engine.columns = columns }
 
     override fun history(): List<String> = engine.historySnapshot()
+
+    override fun alias(name: String): String? = engine.alias(name)
 
     fun manualText(topic: String?): String = ManualTexts.render(registry, topic)
 

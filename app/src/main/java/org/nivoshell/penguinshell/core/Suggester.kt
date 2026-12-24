@@ -18,6 +18,7 @@ object Suggester {
         apps: Collection<AppMatcher.App>,
         limit: Int = 8,
         appOrder: Boolean = false,
+        programs: Collection<String> = emptyList(),
     ): List<String> {
         if (partial.isBlank() || limit <= 0) return emptyList()
         val text = partial.trimStart()
@@ -42,6 +43,8 @@ object Suggester {
         AppMatcher.EMERGENCY.filter { it.startsWith(q) }.forEach { out += it }
         val cmds = (commandNames + aliasNames).map { it.lowercase() }.distinct()
             .filter { it.startsWith(q) }.sorted()
+            // Los programas de Debian van detrás de lo propio y con dos letras: con una serían decenas.
+            .let { own -> if (q.length < 2) own else (own + programs.filter { it.startsWith(q) }.sorted()).distinct() }
  // las apps van como «open <nombre>» y siempre les quedan huecos (hasta 3).
         val ranked = if (AppMatcher.isPlainName(text)) AppMatcher.rank(q, apps, appOrder) else emptyList()
         val room = minOf(3, ranked.size, limit)
@@ -66,6 +69,7 @@ object Suggester {
         aliasNames: Collection<String>,
         apps: Collection<AppMatcher.App>,
         appOrder: Boolean = false,
+        programs: Collection<String> = emptyList(),
     ): String? {
         if (partial.isBlank() || partial.endsWith('\n')) return null
         val typed = partial.trimStart().lowercase()
@@ -75,7 +79,7 @@ object Suggester {
         if (emergency != null) return partial + emergency.substring(typed.length)
  // solo comandos y alias; los nombres de apps ya no se predicen en gris.
  // no predecir `fastfetch-android` por encima de `fastfetch` (Linux).
-        val s = suggest(partial, commandNames, aliasNames, emptyList(), 32, appOrder)
+        val s = suggest(partial, commandNames, aliasNames, emptyList(), 32, appOrder, programs)
             .firstOrNull {
                 it.length > partial.length && it.startsWith(partial, ignoreCase = true) &&
                     (LineRouter.androidBase(it) == null || partial.contains('-'))

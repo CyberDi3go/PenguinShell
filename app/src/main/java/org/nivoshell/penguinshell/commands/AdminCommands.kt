@@ -7,9 +7,8 @@ import org.nivoshell.penguinshell.core.CommandContext
 import org.nivoshell.penguinshell.core.CommandResult
 import org.nivoshell.penguinshell.core.OutputLine
 import org.nivoshell.penguinshell.sysadmin.AdminStore
-import org.nivoshell.penguinshell.sysadmin.AndroidDns
+import org.nivoshell.penguinshell.sysadmin.NetHelp
 import org.nivoshell.penguinshell.sysadmin.NetProbe
-import org.nivoshell.penguinshell.sysadmin.NetTools
 import org.nivoshell.penguinshell.sysadmin.Server
 import org.nivoshell.penguinshell.sysadmin.ServerAction
 import org.nivoshell.penguinshell.sysadmin.ServerBook
@@ -108,7 +107,10 @@ class ServersCommand(private val book: (CommandContext) -> AdminStore = { AdminS
         val verb = rest.firstOrNull()?.lowercase() ?: return start(s, ServerAction.CONNECT)
         if (verb == "encender" || verb == "wol") {
             if (s.mac.isEmpty()) return CommandResult.error("${s.name} no tiene guardada su dirección física. Añádela en el panel.")
-            return NetCommand.run(listOf("encender", s.mac))
+            return try {
+                NetProbe.wake(s.mac)
+                CommandResult.ok("Señal de encendido enviada a ${s.name}. Puede tardar un minuto en contestar.")
+            } catch (e: Exception) { CommandResult.error("No se ha podido enviar: ${NetProbe.problem(e)}.") }
         }
         val action = ServerAction.of(verb) ?: return CommandResult.error("no conozco '${verb.take(20)}'. Prueba: resumen, registros, archivos, clave, encender o ejecutar")
         if (action == ServerAction.RUN) {
@@ -161,19 +163,22 @@ class NetCommand : Command {
     override val name = "red"
     override val aliases = listOf("net")
     override val summary = "Herramientas de red: ping, DNS, puertos, certificados y web"
-    override val usage = NetTools.USAGE
-    override val manual = "red — herramientas de red\n\n" + tools.help().joinToString("\n") { "  $it" } +
-        "\n\nFunciona aunque Debian esté apagado. Cada consulta va directa al equipo que escribas.\n" +
+    override val usage = NetHelp.USAGE
+    override val manual = "red — herramientas de red\n\n" + NetHelp.LINES.joinToString("\n") { "  $it" } +
+        "\n\nCada consulta la hace el programa de Debian que se indica; en gris sale la orden exacta.\n" +
         "Mira solo equipos tuyos o para los que tengas permiso."
 
-    override fun execute(args: List<String>, ctx: CommandContext): CommandResult = if (!full()) onlyFull(name) else run(args)
+    /** Las consultas las reparte LineRouter a Debian; aquí solo queda lo que Linux no puede ver en Android. */
+    override fun execute(args: List<String>, ctx: CommandContext): CommandResult = when {
+        !full() -> onlyFull(name)
+        args.firstOrNull()?.lowercase() == "ip" -> addresses()
+        args.isEmpty() || args[0].lowercase() in setOf("ayuda", "help") -> CommandResult.ok(*NetHelp.LINES.toTypedArray())
+        else -> CommandResult.error("red: esto lo hace Debian. Escribe: linux red ${args.joinToString(" ").take(80)}")
+    }
 
-    companion object {
-        val tools = NetTools(AndroidDns::query)
-        fun run(args: List<String>): CommandResult {
-            val r = tools.run(args)
-            val kind = if (r.ok || r.lines.size > 1) OutputLine.Kind.STDOUT else OutputLine.Kind.STDERR
-            return CommandResult(r.lines.flatMap { it.split('\n') }.map { OutputLine(it, kind) }, if (r.ok) 0 else 1)
-        }
+    private fun addresses(): CommandResult {
+        val all = NetProbe.localAddresses()
+        if (all.isEmpty()) return CommandResult.error("red: este móvil no está conectado a ninguna red")
+        return CommandResult.ok(*all.map { "${it.card.padEnd(10)}${it.address}/${it.prefix}" }.toTypedArray())
     }
 }

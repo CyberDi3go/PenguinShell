@@ -56,6 +56,10 @@ object AppDependencies {
     @Volatile
     var linuxProvider: LinuxProvider = NoLinuxProvider
 
+    /** Órdenes de Android pedidas desde Debian (nombre y argumentos). null = el motor no está listo. */
+    @Volatile
+    var androidCommands: ((List<String>) -> org.nivoshell.penguinshell.core.CommandResult)? = null
+
  /**
  * candidatos de completado (consulta oculta a bash con nonce, órdenes del
  * launcher, caché del PATH y apps). Lo asigna LÓGICA; null = TAB 

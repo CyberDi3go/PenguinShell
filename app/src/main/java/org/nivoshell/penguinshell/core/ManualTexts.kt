@@ -33,7 +33,7 @@ object ManualTexts {
         if (topic.lowercase() in TOPICS) return GestureHelp.text()
         val cmd = registry.find(topic)
             ?: return "man: no hay manual para '$topic'"
-        return CommandDocs.page(cmd)
+        return CommandDocs.page(cmd, registry.aliasesOf(cmd))
     }
 
     /** 1.2.7: tuberías de texto. */
@@ -62,5 +62,5 @@ object ManualTexts {
     """.trimMargin()
 
     /** Para AppDependencies sin Context: registro fresco (solo lectura). */
-    fun render(topic: String?): String = render(CommandsBootstrap.buildRegistry(), topic)
+    fun render(topic: String?): String = render(CommandsBootstrap.appRegistry(), topic)
 }

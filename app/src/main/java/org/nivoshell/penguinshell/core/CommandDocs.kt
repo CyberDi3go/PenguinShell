@@ -14,7 +14,7 @@ object CommandDocs {
 
     /** Categorías en el orden de `help`. */
     val CATEGORIES: List<Pair<String, List<String>>> = listOf(
-        "Apps" to listOf("apps", "open", "fav", "tag", "hide", "unhide", "shortcuts", "uninstall"),
+        "Apps" to listOf("lsapps", "open", "fav", "tag", "hide", "unhide", "shortcuts", "uninstall"),
         "Móvil" to listOf(
             "wifi", "bluetooth", "nfc", "volume", "brightness", "torch", "settings", "setdefault", "home",
             "call", "search", "browse", "share", "notif", "screenshot",
@@ -24,7 +24,7 @@ object CommandDocs {
         "Texto" to listOf("echo", "base64", "rev", "seq", "uuidgen", "rand", "coin", "dice"),
         "Shell" to listOf(
             "set", "config", "theme", "font", "username", "hostname", "whoami", "alias", "unalias",
-            "export", "unset", "env", "history", "palette", "clear", "type", "which", "linux", "tab",
+            "export", "unset", "env", "history", "palette", "clear", "buscar", "copiar", "type", "which", "linux", "tab",
         ),
         "Servidores" to listOf("servidores", "ordenes", "red"),
         "Ocio" to listOf("cowsay", "figlet", "fortune", "sl", "cmatrix", "pipes", "cbonsai", "tty-clock"),
@@ -47,7 +47,7 @@ object CommandDocs {
 
     /** Ejemplos: orden escrita tal cual y qué hace. */
     val EXAMPLES: Map<String, List<Pair<String, String>>> = mapOf(
-        "apps" to listOf("apps" to "lista todas las apps", "apps cam" to "apps con 'cam' en el nombre", "apps @games" to "apps del grupo games"),
+        "lsapps" to listOf("lsapps" to "lista todas las apps", "lsapps cam" to "apps con 'cam' en el nombre", "lsapps @games" to "apps del grupo games"),
         "open" to listOf("open maps" to "abre Maps", "open com.android.settings" to "abre por paquete"),
         "fav" to listOf("fav" to "lista las favoritas", "fav add Maps" to "añade una favorita", "fav 1" to "abre la favorita 1"),
         "tag" to listOf("tag" to "lista los grupos", "tag games add steam" to "añade Steam a games", "tag games del" to "borra el grupo"),
@@ -112,6 +112,8 @@ object CommandDocs {
         "env" to listOf("env" to "lista las variables de la sesión"),
         "history" to listOf("history" to "historial de órdenes", "history 20" to "las 20 últimas líneas", "history clear" to "borra el historial y la sesión guardados"),
         "palette" to listOf("palette" to "abre la paleta de órdenes"),
+        "buscar" to listOf("buscar error" to "resalta «error» en la pantalla y salta entre coincidencias"),
+        "copiar" to listOf("copiar" to "copia la salida de la última orden", "copiar 2" to "la de la penúltima", "copiar todo" to "toda la pantalla"),
         "clear" to listOf("clear" to "limpia la pantalla"),
         "crashlog" to listOf("crashlog" to "muestra el último fallo registrado", "crashlog clear" to "borra el registro de fallos"),
         "type" to listOf("type maps" to "¿orden, alias o app?"),
@@ -160,14 +162,13 @@ object CommandDocs {
     )
 
     /** Página de manual con el mismo formato para todos: NAME, SYNOPSIS, ALIASES, DESCRIPTION, EXAMPLES. */
-    fun page(cmd: Command): String {
+    fun page(cmd: Command, aliases: List<String> = LineRouter.displayAliases(cmd.name, cmd.aliases)): String {
         val out = ArrayList<String>()
         out += "NOMBRE"
         out += "    ${cmd.name} - ${cmd.summary}"
         out += ""
         out += "USO"
         out += "    ${cmd.usage}"
-        val aliases = LineRouter.displayAliases(cmd.name, cmd.aliases)
         if (aliases.isNotEmpty()) {
             out += ""
             out += "TAMBIÉN"

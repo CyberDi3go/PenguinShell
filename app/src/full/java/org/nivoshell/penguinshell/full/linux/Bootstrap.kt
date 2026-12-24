@@ -58,33 +58,10 @@ object Bootstrap {
 
  /**
  * programa conocido que no está instalado → qué paquete lo trae, en vez de un seco
- * «command not found». Solo escribe un mensaje (nunca instala ni ejecuta nada). Para cualquier
- * otra orden, el mensaje de siempre de bash.
+ * «command not found», y la propuesta de instalarlo (ver [MissingPrograms]).
  */
     const val NOTFOUND_NAME = "tl-notfound.sh"
-    val NOTFOUND_PROFILE: String = (
-        "# PenguinShell: sugiere el paquete de apt de los programas habituales. Solo muestra un mensaje.\n" +
-        "if [ -n \"¤BASH_VERSION\" ]; then\n" +
-        "  command_not_found_handle() {\n" +
-        "    local p=\"\"\n" +
-        "    case \"¤1\" in\n" +
-        "      nano) p=nano;; vim|vi) p=vim;; less) p=less;; git) p=git;; python3|python) p=python3;;\n" +
-        "      htop) p=htop;; man) p=man-db;; ssh|scp|sftp|ssh-keygen) p=openssh-client;; curl) p=curl;;\n" +
-        "      wget) p=wget;; tmux) p=tmux;; top|ps|free|pgrep|pkill|watch) p=procps;;\n" +
-        "      rsync) p=rsync;; jq) p=jq;; screen) p=screen;; dig|nslookup|host) p=dnsutils;; ping) p=iputils-ping;;\n" +
-        "      traceroute) p=traceroute;; nmap) p=nmap;; nc|netcat) p=netcat-openbsd;; whois) p=whois;; tree) p=tree;;\n" +
-        "      ip|ss) p=iproute2;; unzip) p=unzip;; zip) p=zip;; file) p=file;; lsof) p=lsof;; mtr) p=mtr-tiny;;\n" +
-        "      systemctl|service|journalctl|reboot|shutdown)\n" +
-        "        printf '%s: aquí no hay systemd. Arranca los programas directamente; mira: tl-limits\\n' \"¤1\" >&2; return 127;;\n" +
-        "    esac\n" +
-        "    if [ -n \"¤p\" ]; then\n" +
-        "      printf '%s: no está instalado. Instálalo con: sudo apt install %s (o con un perfil: tl-setup list)\\n' \"¤1\" \"¤p\" >&2\n" +
-        "    else\n" +
-        "      printf 'bash: %s: orden no encontrada\\n' \"¤1\" >&2\n" +
-        "    fi\n" +
-        "    return 127\n" +
-        "  }\n" +
-        "fi\n").replace('¤', '$')
+    val NOTFOUND_PROFILE: String get() = MissingPrograms.HANDLER
 
  /** Debian: apt.conf, fuentes https y `policy-rc.d`. */
     fun apply(rootfs: File, caDirs: List<File> = ANDROID_CA_DIRS, family: RootfsSpec.Family = RootfsSpec.Family.APT,
@@ -97,6 +74,10 @@ object Bootstrap {
  // herramientas reales en /usr/local/bin (perfiles de apt y límites de proot).
         val bin = realDir(rootfs, "usr/local/bin")
         MobilePackages.install(bin)
+        writeExecutable(File(bin, MissingPrograms.SCRIPT_NAME), MissingPrograms.SCRIPT)
+        writeExecutable(File(bin, "red"), RedScript.SCRIPT)
+        writeExecutable(File(bin, AndroidBridge.SCRIPT_NAME), AndroidBridge.SCRIPT)
+        for (name in org.nivoshell.penguinshell.core.RealLinux.BRIDGED) linkCommand(bin, name)
         writeExecutable(File(bin, "tl-setup"), org.nivoshell.penguinshell.core.LinuxProfiles.script())
         writeExecutable(File(bin, "tl-limits"), org.nivoshell.penguinshell.core.LinuxLimits.script())
         realDir(rootfs, "root")
@@ -168,6 +149,14 @@ object Bootstrap {
 
  /** Carpeta real dentro del rootfs; falla si algún tramo es un symlink. */
  /** Carpeta del rootfs creada sin seguir enlaces (para [LinuxMigration]). */
+    internal fun privateDir(d: File) {
+        val p = d.toPath()
+        if (Files.isSymbolicLink(p)) throw IOException("enlace inesperado: ${d.name}")
+        if (!Files.isDirectory(p, LinkOption.NOFOLLOW_LINKS)) Files.createDirectory(p)
+        try { Files.setPosixFilePermissions(p, java.nio.file.attribute.PosixFilePermissions.fromString("rwx------")) }
+        catch (_: UnsupportedOperationException) { }
+    }
+
     internal fun dir(rootfs: File, rel: String): File = realDir(rootfs, rel)
 
     private fun realDir(rootfs: File, rel: String): File {
@@ -187,6 +176,13 @@ object Bootstrap {
         writeReplacing(f, text)
         try { Files.setPosixFilePermissions(f.toPath(), java.nio.file.attribute.PosixFilePermissions.fromString("rwx------")) }
         catch (_: UnsupportedOperationException) { f.setExecutable(true, true) }
+    }
+
+    /** `open` → `tl-android`. Un programa que la persona haya puesto con ese nombre no se toca. */
+    private fun linkCommand(bin: File, name: String) {
+        val p = File(bin, name).toPath()
+        if (Files.exists(p, LinkOption.NOFOLLOW_LINKS)) return
+        runCatching { Files.createSymbolicLink(p, java.nio.file.Paths.get(AndroidBridge.SCRIPT_NAME)) }
     }
 
     private fun writeReplacing(f: File, text: String) {
