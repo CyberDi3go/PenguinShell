@@ -59,6 +59,7 @@ import org.nivoshell.penguinshell.ui.terminal.powerSaver
 internal fun MobilePreview(
     saved: Int, gravity: Boolean, draft: Int?,
     intensity: Int = 100, pauseOnSaver: Boolean = false, reduceFps: Boolean = false, elasticity: Int = 0,
+    lively: Boolean = false,
 ) {
     val accent = LocalTint.current
     val resources = LocalContext.current.resources
@@ -110,7 +111,7 @@ internal fun MobilePreview(
         ) {
             // Only drawing observes frame updates. The slider and settings stay out of the frame loop.
             val softness = elasticity * .01f
-            sample.layout(size.width / density, size.height / density, diameter.value, intensity, softness)
+            sample.layout(size.width / density, size.height / density, diameter.value, intensity, softness, !lively)
             drawIntoCanvas { canvas ->
                 val native = canvas.nativeCanvas
                 for (i in marks.indices) {
@@ -131,7 +132,7 @@ internal fun MobilePreview(
                         native.scale(item.squashAlong(softness), item.squashAcross(softness))
                         native.rotate(-axis)
                     }
-                    if (motion && item.a != 0f) native.rotate(item.a * 57.29578f)
+                    if (motion && (lively || gravity) && item.a != 0f) native.rotate(item.a * 57.29578f)
                     mark.setBounds(-radius, -radius, radius, radius)
                     mark.draw(native)
                     native.restore()
@@ -207,9 +208,10 @@ internal class MotionSample(private val gravity: Boolean) {
     var playing by mutableStateOf(false)
         private set
 
-    fun layout(w: Float, h: Float, d: Float, intensity: Int, softness: Float = 0f) {
+    fun layout(w: Float, h: Float, d: Float, intensity: Int, softness: Float = 0f, calm: Boolean = false) {
         frame // Register the draw phase as the sole observer.
         world.setSoftness(softness)
+        world.setCalm(calm)
         if (this.intensity != intensity) {
             this.intensity = intensity
             world.setIntensity(intensity * .01f)

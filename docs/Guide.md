@@ -58,15 +58,15 @@ Search suggests up to five local matches. Try initials, omit accents or use the 
 
 **Groups.** Choose **Poner en un grupo** in the menu of an app and type a name. Home gets one ball with its apps inside. Tap it to open them. Hold it or press **Editar** to change the name or the apps. These are the same groups as the `tag` command, with room for 12 on Home.
 
-**Drawer with names.** In **Ajustes → Móvil → Cajón**, swap the floating drawer for a sorted grid with app names and your groups on top. Pull it down to close it. In both drawers, slide along the **letters** at the right edge to reach an app. From the terminal, use `set drawer-style names` and `set letter-rail off`.
+**Drawer.** It is a roomy grid with app names and your groups on top. Pull it down to close it. In **Ajustes → Móvil → Cajón** you can switch to loose balls, spread over pages that turn with a sideways swipe. In both, slide along the **letters** at the right edge to reach an app. From the terminal, use `set drawer-style balls` and `set letter-rail off`.
 
-**Large clock and flashlight.** `set home-clock on` puts a large clock on Home and the icons bounce off it. Pick **Linterna** as a gesture or search for it. It needs no permission and never opens the camera. `set icon-shadow off` removes the shadow under the icons.
+**Large clock and flashlight.** `set home-clock on` puts a large clock on Home and the icons stay below it. Pick **Linterna** as a gesture or search for it. It needs no permission and never opens the camera.
 
 ### Rubber icons
 
-Corner an icon against an edge and it flattens under your finger. A whole row shares the squeeze until one icon slips out. Icons also stretch when thrown and wobble when they collide. Tap an empty spot to push nearby icons with a wave. Hold it to gather them under your finger, then let go to scatter them.
+Corner an icon against an edge and it flattens under your finger. A whole row shares the squeeze until one icon slips out. Motion is short and soft. Hold an empty spot to gather the icons under your finger, then let go and they drift apart.
 
-In **Ajustes → Móvil → Movimiento**, choose **Flotar** (float), **Gravedad** (gravity), **Orden** (a grid) or **Órbita** (slowly turning rings). The same screen has the elasticity slider, switches for the tap wave and the lines between icons, and **Máxima fluidez** for up to 120 FPS.
+In **Ajustes → Móvil → Movimiento**, choose **Flotar** (float), **Gravedad** (gravity), **Orden** (a grid) or **Órbita** (slowly turning rings). The same screen has the elasticity slider, an optional sound on impact (`set collision-sound on`) and **Máxima fluidez** for up to 120 FPS. **Efectos** holds the livelier style, with bounce and wobble, the tap wave, the lines, the light and the shadow. All of it is off until you turn it on.
 
 ### Answers in quick search
 
@@ -82,7 +82,7 @@ Hold the phone still at an angle and let the pile settle. Small sensor fluctuati
 |---|---|
 | Tamaño · Intensidad | Choose 28–80 dp and 60–140%. Drag the preview to test for four seconds without sensor input. |
 | Estilo de los iconos | **Original** keeps each app's artwork, **Simple** isolates the symbol and **Un color** draws icons in your accent. Compatible icon packs that you have installed appear here too. Apps missing from a pack keep their own icon. |
-| Luz en movimiento | Trails and impact flashes. `set icon-light off` disables lighting. |
+| Luz en movimiento | Trails and impact flashes, off by default. `set icon-light on` enables them. |
 | Sensibilidad al agitar | Start at 100%. Try `set shake-sensitivity 70` when walking. Zero disables shakes while keeping throws and gravity. The maximum is 150%. Use `set shake-sensitivity default` to reset. |
 | Vibración al chocar | Optional haptics for distinct impacts, subject to Android settings. |
 | **Aspecto → Pantalla** | Toggle status and navigation bars independently. Edge gestures can reveal them temporarily. The navigation setting covers Terminal too. |

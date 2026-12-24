@@ -55,7 +55,11 @@ final class Squash {
         goalLeanY = end * radius * Math.min(down, MAX);
     }
 
-    void advance(float dt) {
+    void advance(float dt) { advance(dt, false); }
+
+    /** When calm, the shape settles once, with no overshoot. */
+    void advance(float dt, boolean calm) {
+        float damping = calm ? 62 : DAMPING, stiffness = calm ? 900 : STIFFNESS;
         if (goalX == 0 && goalY == 0 && goalSqueeze == 0 && isRound()) {
             x = y = vx = vy = squeeze = leanX = leanY = 0;
             return;
@@ -63,8 +67,8 @@ final class Squash {
         int steps = Math.max(1, (int) Math.ceil(dt * 120 - .12f));
         float h = dt / steps;
         for (int i = 0; i < steps; i++) {
-            vx += h * (STIFFNESS * (goalX - x) - DAMPING * vx);
-            vy += h * (STIFFNESS * (goalY - y) - DAMPING * vy);
+            vx += h * (stiffness * (goalX - x) - damping * vx);
+            vy += h * (stiffness * (goalY - y) - damping * vy);
             x += h * vx;
             y += h * vy;
         }

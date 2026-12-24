@@ -236,7 +236,7 @@ internal fun MobileQuickSearch(
                     }
                     itemsIndexed(rows, key = { _, app -> app.packageName }) { i, app ->
                         val item = if (animated) Modifier.animateItem(
-                            fadeInSpec = tween(110), placementSpec = spring(.87f, 680f), fadeOutSpec = null
+                            fadeInSpec = tween(110), placementSpec = null, fadeOutSpec = null
                         ) else Modifier
                         QuickChoice(app, artwork(app), index.duplicate(app), accent,
                             i == cursor, app in favorites, compact, large, animated, item,
@@ -311,7 +311,7 @@ private fun QuickChoice(
     val hovered by interaction.collectIsHoveredAsState()
     val down = animateFloatAsState(
         if (pressed) 1f else 0f, label = "Pulsación de resultado",
-        animationSpec = if (!animated) snap() else if (pressed) tween(65) else spring(.78f, 760f)
+        animationSpec = if (!animated) snap() else if (pressed) tween(65) else tween(140)
     )
     val selection = animateFloatAsState(if (current) 1f else 0f, label = "Selección de resultado",
         animationSpec = if (animated) tween(125) else snap())
@@ -325,7 +325,7 @@ private fun QuickChoice(
             onClickLabel = "Abrir", onClick = launch,
             onLongClickLabel = "Opciones de la aplicación", onLongClick = options)
         .drawWithCache {
-            val glow = Brush.horizontalGradient(listOf(accent.copy(.16f), accent.copy(.055f)))
+            val glow = Brush.horizontalGradient(listOf(Color.White.copy(.09f), Color.White.copy(.09f)))
             onDrawBehind {
                 if (selection.value > 0f) drawRect(glow, alpha = selection.value)
                 if (pressed || hovered || down.value > 0f) {
@@ -338,10 +338,7 @@ private fun QuickChoice(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(if (large) 9.dp else 12.dp)) {
         val bitmap = (icon as? BitmapDrawable)?.bitmap
-        val disc = Modifier.size(if (large && compact) 30.dp else 36.dp).graphicsLayer {
-            scaleX = 1f - .105f * down.value
-            scaleY = scaleX
-        }
+        val disc = Modifier.size(if (large && compact) 30.dp else 36.dp)
         if (bitmap != null) {
             Image(remember(bitmap) { bitmap.asImageBitmap() }, null, disc)
         } else {

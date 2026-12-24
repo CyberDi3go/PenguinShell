@@ -61,8 +61,10 @@ public final class Flow {
             pulse = strength;
             pulseX = nx;
             pulseY = ny;
-            skin.hit(strength, nx, ny);
+            if (!still) skin.hit(strength, nx, ny);
         }
+
+        private boolean still;
 
         private final float dx, dy, pace;
         private float vx, vy, startX, startY, oldX, oldY, gridX, gridY, sleepX, sleepY;
@@ -96,11 +98,13 @@ public final class Flow {
 
     /** Free motion, a tidy grid held by springs, or lanes that circle the screen. */
     public static final int FREE = 0, ORDER = 1, ORBIT = 2;
-    private int formation;
+    private int formation, shelf;
     // Orbiting falls back to the grid when the tracks have no room for every disc.
     private boolean arranged, orbiting;
     // Share of the diameter that a cornered disc gives up under the finger.
     private float softness;
+    // Quiet motion: soft impacts, no wobble and a slower drift.
+    private boolean calm;
     private float overX, overY;
     private float peakX, peakY;
     // The held background finger pulls every disc. Waves travel outwards from a tap.
@@ -144,6 +148,7 @@ public final class Flow {
             Item item = byId.get(id);
             if (item == null) {
                 item = new Item(id, i);
+                item.still = calm;
                 added++;
             }
             updated[i] = item;
@@ -245,8 +250,24 @@ public final class Flow {
     public void setIntensity(float multiplier) {
         if (!Float.isFinite(multiplier)) return;
         intensity = clamp(multiplier, .6f, 1.4f);
-        bounce = .86f + (intensity - 1) * .17f;
-        contactBounce = .88f + (intensity - 1) * .15f;
+        setBounce();
+    }
+
+    private void setBounce() {
+        float soft = calm ? .5f : 1;
+        bounce = (.86f + (intensity - 1) * .17f) * soft;
+        contactBounce = (.88f + (intensity - 1) * .15f) * soft;
+    }
+
+    /** Soft impacts, no wobble or stretching, and a slower drift. */
+    public void setCalm(boolean enabled) {
+        if (calm == enabled) return;
+        calm = enabled;
+        for (Item p : items) {
+            p.still = enabled;
+            p.skin.clear();
+        }
+        setBounce();
     }
 
     public void setGravity(boolean enabled) {
@@ -263,6 +284,21 @@ public final class Flow {
         if (softness == amount) return;
         softness = amount;
         for (Item p : items) p.skin.clear();
+    }
+
+    /** Room for this many discs in fixed rows and columns, filled from the top left.
+     * A page with a few apps then keeps the places of a full one. 0 centers a compact grid. */
+    public void setShelf(int capacity) {
+        if (shelf == capacity) return;
+        shelf = capacity;
+        arrange();
+        if (arranged) settleInPlace();
+        wake();
+    }
+
+    /** Skip the way home, for a new page. */
+    public void settle() {
+        if (arranged) settleInPlace();
     }
 
     public void setFormation(int next) {
@@ -329,7 +365,7 @@ public final class Flow {
                 p.vx += push * dx / d;
                 p.vy += push * dy / d;
                 limitSpeed(p, maxSpeed);
-                p.skin.hit(Math.min(1, push / 700), dx / d, dy / d);
+                if (!calm) p.skin.hit(Math.min(1, push / 700), dx / d, dy / d);
             }
             if (after >= WAVE_REACH) continue;
             waveX[keep] = waveX[i];
@@ -343,7 +379,7 @@ public final class Flow {
     /** A cosmetic wobble, for example on the icon the user has just come back to. */
     void wobble(String id, float strength) {
         Item p = byId.get(id);
-        if (p == null || frozen) return;
+        if (p == null || frozen || calm) return;
         p.skin.hit(clamp(strength, 0, 1), 0, 1);
         wake();
     }
@@ -370,6 +406,20 @@ public final class Flow {
         }
         float pad = margin - items[0].size * .5f;
         float w = width - 2 * pad, h = Math.max(1, floor - roof);
+        if (formation == ORDER && shelf >= n) {
+            int across = Math.max(1, Math.min((int) (w / (spacing * 1.04f)), (int) Math.ceil(Math.sqrt(shelf * w / h) - .15)));
+            int down = (shelf + across - 1) / across;
+            if (down == 1 || h / (down - 1) >= spacing * 1.02f) {
+                float stepX = w / across, stepY = down == 1 ? 0 : Math.min(h / (down - 1), stepX * 1.5f);
+                for (int i = 0; i < n; i++) {
+                    items[i].homeX = pad + (i % across + .5f) * stepX;
+                    items[i].homeY = roof + i / across * stepY;
+                    items[i].homeVx = items[i].homeVy = 0;
+                }
+                arranged = true;
+                return;
+            }
+        }
         // A compact block of roughly square proportions for a few favourites.
         // Add columns until every row fits, up to the full width of a drawer.
         int widest = Math.max(1, (int) (w / (spacing * 1.06f)));
@@ -946,18 +996,19 @@ public final class Flow {
         float dx = magnetX - p.x, dy = magnetY - p.y;
         float d = (float) Math.sqrt(dx*dx + dy*dy);
         if (d < 1) return;
-        float force = 2300f * intensity * Math.min(1, d / 90) / d;
-        float keep = (float) Math.exp(-2.6f * h);
-        p.vx = p.vx * keep + (dx - .34f * dy) * force * h;
-        p.vy = p.vy * keep + (dy + .34f * dx) * force * h;
+        float force = (calm ? 1300f : 2300f) * intensity * Math.min(1, d / 90) / d;
+        float keep = (float) Math.exp((calm ? -4.2f : -2.6f) * h);
+        float swirl = calm ? .06f : .34f;
+        p.vx = p.vx * keep + (dx - swirl * dy) * force * h;
+        p.vy = p.vy * keep + (dy + swirl * dx) * force * h;
     }
 
     /** Shape every disc after its final position is known. */
     private void deform(float dt) {
         if (held != null) squeeze();
         for (Item p : items) {
-            if (p != held && !p.contact) p.skin.fly(p.vx, p.vy, softness);
-            p.skin.advance(dt);
+            if (!calm && p != held && !p.contact) p.skin.fly(p.vx, p.vy, softness);
+            p.skin.advance(dt, calm);
         }
     }
 
@@ -1102,6 +1153,7 @@ public final class Flow {
             speed = 1;
         }
         float pace = intensity * p.pace * (1 + .11f * tide) * Math.min(1, .50f + p.size / 80);
+        if (calm) pace *= .55f;
         float speedRatio = pace / speed;
         float drag = retain + (1 - retain) * speedRatio;
         float turn = h * .31f * wave * Math.min(1, 2 * speedRatio);

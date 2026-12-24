@@ -25,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
@@ -54,8 +53,8 @@ import org.nivoshell.penguinshell.core.AppMatcher.App
 import org.nivoshell.penguinshell.core.HomeGroups
 import org.nivoshell.penguinshell.ui.LauncherBackHandler
 
-internal val PanelInk = Color(0xfff3f5ff)
-internal val PanelQuiet = Color(0xffbbc7dc)
+internal val PanelInk = Color(0xfff1f3f8)
+internal val PanelQuiet = Color(0xffa9b1c0)
 
 /** Rounded tabs that scroll sideways when they do not fit. */
 @Composable
@@ -65,8 +64,7 @@ internal fun PillTabs(labels: List<String>, selected: Int, accent: Color, modifi
         labels.forEachIndexed { i, label ->
             val on = i == selected
             Box(Modifier.studioFocus(CircleShape, accent).clip(CircleShape)
-                .background(if (on) accent.copy(.24f) else Color(0x9e1a2536))
-                .border(1.dp, if (on) accent.copy(.6f) else Color.White.copy(.12f), CircleShape)
+                .background(if (on) Color.White.copy(.14f) else Color.Transparent)
                 .pointerHoverIcon(PointerIcon.Hand)
                 .clickable(role = Role.Tab) { pick(i) }
                 .semantics { this.selected = on }
@@ -90,7 +88,7 @@ internal fun AppTile(
     val pressed by interaction.collectIsPressedAsState()
     val hovered by interaction.collectIsHoveredAsState()
     val press = animateFloatAsState(if (pressed) 1f else 0f, label = "Pulsación",
-        animationSpec = if (!animated) snap() else if (pressed) tween(70) else spring(.5f, 480f))
+        animationSpec = if (!animated) snap() else if (pressed) tween(70) else tween(160))
     val fade = animateFloatAsState(if (dimmed) .22f else 1f, label = "Letra",
         animationSpec = if (animated) tween(140) else snap())
     val shape = RoundedCornerShape(20.dp)
@@ -106,18 +104,10 @@ internal fun AppTile(
         }
         .semantics { if (checked != null) toggleableState = androidx.compose.ui.state.ToggleableState(checked) }
         .drawBehind { if (hovered) drawRect(accent.copy(.08f)) }
-        .padding(vertical = 9.dp, horizontal = 3.dp),
+        .padding(vertical = 13.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(56.dp).onGloballyPositioned { place[0] = it }.graphicsLayer {
-            val t = press.value
-            scaleX = 1f - .11f * t
-            scaleY = scaleX
-        }.drawWithCache {
-            val middle = Offset(size.width * .5f, size.height * .56f)
-            val radius = size.width * .61f
-            val shade = Brush.radialGradient(0f to Color.Black.copy(.5f), .74f to Color.Black.copy(.46f),
-                1f to Color.Transparent, center = middle, radius = radius)
-            onDrawBehind { drawCircle(shade, radius, middle) }
+        Box(Modifier.size(60.dp).onGloballyPositioned { place[0] = it }.graphicsLayer {
+            alpha = 1f - .3f * press.value
         }) {
             val bitmap = (icon as? BitmapDrawable)?.bitmap
             if (bitmap != null) Image(remember(bitmap) { bitmap.asImageBitmap() }, null, Modifier.matchParentSize())
@@ -126,8 +116,7 @@ internal fun AppTile(
         Spacer(Modifier.height(7.dp))
         BasicText(app.label, maxLines = 2, overflow = TextOverflow.Ellipsis,
             style = TextStyle(color = PanelInk, fontSize = 12.5.sp, lineHeight = 15.5.sp,
-                textAlign = TextAlign.Center, fontWeight = FontWeight.Medium,
-                shadow = Shadow(Color.Black.copy(.55f), Offset(0f, 1f), 4f)))
+                textAlign = TextAlign.Center, fontWeight = FontWeight.Medium))
     }
 }
 
@@ -202,7 +191,7 @@ internal fun MobileNamedDrawer(
                 if (pull.value > limit || pull.value > limit * .2f && available.y > 1400f) {
                     keyboard?.hide()
                     close()
-                } else pull.animateTo(0f, spring(.86f, 520f))
+                } else pull.animateTo(0f, tween(180))
                 return available
             }
         }
@@ -213,7 +202,7 @@ internal fun MobileNamedDrawer(
         val at = lit?.let { letter -> rows.indexOfFirst { AppLetters.of(it) == letter } } ?: -1
         if (at >= 0) state.scrollToItem(at)
     }
-    Box(Modifier.fillMaxSize().background(if (LocalFrost.current) Color(0xb8080e19) else Color(0xf7080e19))
+    Box(Modifier.fillMaxSize().background(if (LocalFrost.current) Color(0xd10a0c11) else Color(0xff0a0c11))
         .clickable(interactionSource = null, indication = null) { keyboard?.hide() }
         .onPreviewKeyEvent { e ->
             if (e.key != Key.Escape) false else {
@@ -248,7 +237,7 @@ internal fun MobileNamedDrawer(
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 if (rows.isEmpty()) BasicText("Ninguna aplicación coincide", Modifier.align(Alignment.TopCenter).padding(28.dp)
                     .semantics { liveRegion = LiveRegionMode.Polite }, style = TextStyle(color = PanelQuiet, fontSize = 15.sp))
-                val cell = 84.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
+                val cell = 82.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
                 val strip = rail && query.isBlank() && letters.all.size >= 4
                 LazyVerticalGrid(GridCells.Adaptive(cell), Modifier.fillMaxSize(), state,
                     contentPadding = PaddingValues(start = 12.dp, end = if (strip) RAIL_WIDTH + 6.dp else 12.dp, top = 4.dp, bottom = 28.dp)) {

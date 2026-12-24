@@ -27,10 +27,14 @@ class MobileSettingsTest {
         assertFalse(settings.mobileReduceFps)
         assertEquals(100, settings.mobileIntensity)
         assertEquals(100, settings.mobileShakeSensitivity)
-        assertTrue(settings.mobileMinimalIcons)
+        assertFalse(settings.mobileMinimalIcons)
         assertTrue(settings.mobileStatusBar)
         assertFalse(settings.mobileCollisionHaptics)
-        assertTrue(settings.mobileMotionLight)
+        assertFalse(settings.mobileCollisionSound)
+        // Quiet from the start. Decoration is a choice.
+        assertFalse(settings.mobileMotionLight || settings.mobileLively || settings.mobileLinks ||
+            settings.mobileFieldGestures || settings.mobileShadow)
+        assertEquals("magnet", settings.mobileHold)
         assertFalse(settings.mobileGravity)
         assertFalse(settings.mobileAutoRotate)
         assertFalse(settings.mobilePauseOnSaver)
@@ -41,11 +45,11 @@ class MobileSettingsTest {
             mobileDrawerButton = true, mobileSearchButton = true, mobileReduceFps = true,
             mobileShakeSensitivity = 68,
             mobileIconSize = 53, mobileIntensity = 128, mobileGravity = true, mobileAutoRotate = true,
-            mobilePauseOnSaver = true, mobileMinimalIcons = false, mobileStatusBar = false,
-            mobileCollisionHaptics = true, mobileMotionLight = false,
-            mobileLayout = "orbit", mobileElasticity = 35, mobileSmooth = false,
-            mobileFieldGestures = false, mobileLinks = false,
-            mobileDrawerStyle = "names", mobileLetterRail = false, mobileShadow = false,
+            mobilePauseOnSaver = true, mobileMinimalIcons = true, mobileStatusBar = false,
+            mobileCollisionHaptics = true, mobileCollisionSound = true, mobileMotionLight = true, mobileLively = true,
+            mobileLayout = "orbit", mobileElasticity = 55, mobileSmooth = false,
+            mobileFieldGestures = true, mobileLinks = true,
+            mobileDrawerStyle = "balls", mobileLetterRail = false, mobileShadow = true,
             mobileClock = true, mobileGroups = "red,mi-trabajo",
             favorites = listOf("app.music", "app.photos")
         )
@@ -81,12 +85,22 @@ class MobileSettingsTest {
         assertEquals(base, reset.next)
     }
 
-    @Test fun lightCanBeTurnedOffWithoutLosingHapticsOrMotion() {
+    @Test fun lightIsIndependentOfHapticsOrMotion() {
         val base = TerminalSettings(mobileCollisionHaptics = true, mobileGravity = true)
-        val plain = load("icon-light = off", base)
-        assertEquals(base.copy(mobileMotionLight = false), plain)
-        val reset = SetCommand.change(plain, "icon-light", "default") as SetCommand.Outcome.Changed
+        val lit = load("icon-light = on", base)
+        assertEquals(base.copy(mobileMotionLight = true), lit)
+        val reset = SetCommand.change(lit, "icon-light", "default") as SetCommand.Outcome.Changed
         assertEquals(base, reset.next)
+    }
+
+    @Test fun theFirstBuildTurnsQuietButKeepsWhatTheUserChose() {
+        val first = TerminalSettings(mobileElasticity = 80, mobileLinks = true, mobileFieldGestures = true,
+            mobileMotionLight = true, mobileMinimalIcons = true, favorites = listOf("app.music"))
+        assertEquals(TerminalSettings(favorites = listOf("app.music")), SettingsStoreImpl.quiet(first))
+        val chosen = first.copy(mobileElasticity = 60, mobileHold = "terminal", mobileIconSize = 52, mobileGravity = true)
+        val quiet = SettingsStoreImpl.quiet(chosen)
+        assertEquals(listOf(60, "terminal", 52, true),
+            listOf(quiet.mobileElasticity, quiet.mobileHold, quiet.mobileIconSize, quiet.mobileGravity))
     }
 
     @Test fun ballStylesAreIndependentAndOldBackupsKeepGravity() {
@@ -105,7 +119,7 @@ class MobileSettingsTest {
         assertEquals("free", raw.mobileLayout)
         assertEquals(100, raw.mobileElasticity)
         val base = TerminalSettings(mobileIconSize = 60)
-        assertEquals(base, base.copy(mobileLayout = "order", mobileElasticity = 0, mobileLinks = false).withDefaultBalls())
+        assertEquals(base, base.copy(mobileLayout = "order", mobileElasticity = 0, mobileLinks = true).withDefaultBalls())
     }
 
     @Test fun shakeSensitivityCanBeMutedAndRestoredIndependently() {

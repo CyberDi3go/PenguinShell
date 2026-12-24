@@ -46,15 +46,16 @@ Con un lector de pantalla, la acción **Abrir notificaciones de Android** tambi�
 
 ### Iconos de goma
 
-Acorrala un icono contra un borde y se aplastará bajo el dedo. Si hay varios en fila, se reparten el espacio hasta que uno se escapa. También se estiran al lanzarlos y tiemblan al chocar.
+Acorrala un icono contra un borde y se aplastará bajo el dedo. Si hay varios en fila, se reparten el espacio hasta que uno se escapa. El movimiento es corto y suave.
 
 | En un hueco del inicio | Qué ocurre |
 |---|---|
-| Toque corto | Una onda empuja los iconos cercanos |
 | Mantener pulsado | Un imán los junta bajo el dedo |
-| Soltar | Salen lanzados en todas direcciones |
+| Soltar | Se separan con suavidad |
 
-En **Ajustes → Móvil → Movimiento**, elige cómo se mueven: **Flotar**, **Gravedad**, **Orden** (cuadrícula fija) u **Órbita** (anillos que giran despacio). En Orden y Órbita puedes lanzar un icono y volverá a su sitio. Desde ahí también se ajusta la **Elasticidad**, se apagan la onda y las líneas entre iconos, y se activa la **Máxima fluidez** de hasta 120 FPS.
+En **Ajustes → Móvil → Movimiento**, elige cómo se mueven: **Flotar**, **Gravedad**, **Orden** (cuadrícula fija) u **Órbita** (anillos que giran despacio). En Orden y Órbita puedes lanzar un icono y volverá a su sitio. Desde ahí también se ajusta la **Elasticidad**, se activa el sonido al chocar (`set collision-sound on`) y la **Máxima fluidez** de hasta 120 FPS.
+
+Si prefieres más espectáculo, **Efectos** reúne el movimiento vistoso, con rebotes, temblor y giro, la onda al tocar el fondo, las líneas entre iconos, la luz y la sombra. Todo viene apagado. Desde el terminal, `set icon-lively on`.
 
 ### Respuestas en la búsqueda
 
@@ -84,7 +85,7 @@ La hora, la batería y las notificaciones de Android se ven por defecto. Para oc
 
 En la misma pantalla, **Barra de navegación de Android** controla la barra inferior. Vale para el inicio táctil y para la terminal. Las cuatro combinaciones de visibilidad son independientes. Al volver con Atrás, cerrar el teclado o regresar de un menú, el launcher recupera el estado elegido. Un [gesto del sistema desde el borde](https://developer.android.com/develop/ui/views/layout/immersive) puede mostrar brevemente las barras encima de la pantalla.
 
-Las apps llevan el mismo reflejo, sombra interior y borde fino que las acciones del launcher. El efecto se calcula al preparar la imagen y se conserva en memoria. Los iconos adaptativos usan un único recorte circular en los dos estilos. Si una aplicación ya incluye un fondo cuadrado redondeado con margen transparente, el launcher ajusta ese fondo al disco cuando detecta una zona central rellena. Protege las siluetas, las letras y las insignias del perfil de trabajo. El aro al arrastrar y el progreso de pulsación larga recorren el borde del propio icono.
+En **Original**, el dibujo de cada app queda tal como lo publica. **Simple** y **Un color** añaden un reflejo, sombra interior y borde fino. El efecto se calcula al preparar la imagen y se conserva en memoria. Los iconos adaptativos usan un único recorte circular en los dos estilos. Si una aplicación ya incluye un fondo cuadrado redondeado con margen transparente, el launcher ajusta ese fondo al disco cuando detecta una zona central rellena. Protege las siluetas, las letras y las insignias del perfil de trabajo. El aro al arrastrar y el progreso de pulsación larga recorren el borde del propio icono.
 
 Al entrar en Móvil se preparan primero las favoritas y después el resto del catálogo, por lotes en segundo plano. El inicio, el cajón y la búsqueda reutilizan las mismas imágenes. Si abres el cajón inmediatamente después de arrancar, las apps pendientes se distinguen por su inicial y un color. Cada imagen ocupa su lugar cuando Android la entrega. La carga se suspende al dejar Móvil y se conservan las imágenes válidas mientras vive esa pantalla. El presupuesto de píxeles de las apps es de 12 MiB, o 5 MiB en equipos de poca memoria. Las iniciales temporales usan hasta 512 KiB.
 
@@ -98,12 +99,12 @@ Android da acceso a la foto elegida. Penguin Shell guarda una copia privada opti
 - Dentro del cajón, los gestos laterales no abren la búsqueda rápida. Desliza hacia arriba otra vez o usa **Ctrl + F** para filtrar los iconos flotantes. Desliza hacia abajo en un hueco o pulsa Atrás para cerrar el filtro. Repite el gesto para volver a las favoritas.
 - La **espiral** abre Debian con Xfce. **Terminal** vuelve al indicador de órdenes. La **llave inglesa** abre los ajustes. En el inicio pueden flotar hasta 50 favoritas junto a estos accesos. Si no caben a su tamaño, todos los iconos se reducen por igual.
 - Toca una aplicación para abrirla. **Arrastra y suelta** con impulso para lanzarla. Todos los iconos pueden chocar entre sí y rebotar en los bordes. Un segundo dedo cancela el gesto. Un lanzamiento descentrado añade giro. Los roces transfieren parte del impulso a los otros iconos.
-- En **Ajustes → Móvil → Movimiento**, arrastra un icono de la vista previa para probar la intensidad. La muestra se detiene a los cuatro segundos y no utiliza el acelerómetro. **Luz en movimiento** añade una estela de color al lanzar un icono y un destello en el punto de contacto. Puedes desactivarla con `set icon-light off`. El ahorro de batería prescinde de estos efectos.
+- En **Ajustes → Móvil → Movimiento**, arrastra un icono de la vista previa para probar la intensidad. La muestra se detiene a los cuatro segundos y no utiliza el acelerómetro. **Luz en movimiento** añade una estela de color al lanzar un icono y un destello en el punto de contacto. Viene apagada. Se activa con `set icon-light on`. El ahorro de batería prescinde de estos efectos.
 - **Mantén pulsada** una aplicación hasta completar el anillo para añadirla a favoritas, ocultarla, abrir su información o consultar la tienda de origen. Si la app es desinstalable, **Desinstalar** abre directamente la confirmación de Android. Puedes cancelar sin perder la posición en el cajón. La tienda solo se abre si Android identifica un instalador compatible del perfil personal.
 - El mismo menú enseña hasta cuatro **accesos rápidos** de la app, como «Escribir» en el correo. Android solo los entrega a la pantalla de inicio predeterminada.
 - **Grupos.** En el menú de una app, elige **Poner en un grupo** y escribe un nombre. En el inicio aparece una bolita con sus apps. Tócala para abrirlas y mantenla pulsada o pulsa **Editar** para cambiar el nombre o las apps. **Quitar del inicio** conserva el grupo en el cajón con nombres. Son los mismos grupos que usa la orden `tag` del terminal. Caben hasta 12 en el inicio.
-- **Cajón con nombres.** En **Ajustes → Móvil → Cajón** cambia el cajón de bolitas por una cuadrícula ordenada con el nombre de cada app y tus grupos arriba. Tira de ella hacia abajo para cerrarla. En los dos cajones, desliza el dedo por las **letras** del borde derecho para llegar a una app. Desde el terminal, `set drawer-style names` y `set letter-rail off`.
-- **Reloj grande.** Actívalo en **Ajustes → Móvil → Fondo** o con `set home-clock on`. Los iconos quedan debajo y rebotan en él. La sombra de los iconos se quita con `set icon-shadow off`.
+- **Cajón.** De serie es una cuadrícula amplia con el nombre de cada app y tus grupos arriba. Tira de ella hacia abajo para cerrarla. En **Ajustes → Móvil → Cajón** puedes cambiarla por bolitas sueltas, repartidas en páginas que se pasan deslizando a los lados. En los dos casos, desliza el dedo por las **letras** del borde derecho para llegar a una app. Desde el terminal, `set drawer-style balls` y `set letter-rail off`.
+- **Reloj grande.** Actívalo en **Ajustes → Móvil → Fondo** o con `set home-clock on`. Los iconos quedan siempre debajo.
 - **Linterna.** Elígela como acción de un gesto en **Ajustes → Móvil → Gestos** o búscala por su nombre. No necesita permisos ni abre la cámara.
 - En **Ajustes → Móvil → Iconos**, prueba el tamaño entre 28 y 80 dp (80 dp de fábrica, se conserva tu elección al actualizar). En **Movimiento** se ajusta la intensidad entre el 60 y el 140 %. Todos los iconos tienen fondo circular. En **Estilo**, **Original** conserva el dibujo de cada app, **Simple** separa el símbolo cuando es legible y elige un fondo a juego, y **Un color** dibuja los iconos con tu acento. Si tienes instalado un paquete de iconos compatible, puedes elegirlo ahí mismo. Las apps que el paquete no incluye conservan su icono. En **Aplicaciones → Ocultas** puedes volver a mostrar las aplicaciones.
 - El inicio táctil se abre en vertical. Con **Rotación automática** sigue la orientación permitida por Android. En ventanas múltiples y pantallas grandes el sistema puede decidir la orientación. Al pasar al escritorio o a la terminal se restaura la orientación anterior.
