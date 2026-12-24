@@ -1,6 +1,6 @@
 # Penguin Shell 2.1.0 Beta
 
-**Android 10+ · ARM64 · Full · 54**
+**Android 10+ · ARM64 · Full · 55**
 
 [Verificación de la APK / Verify the APK](../RELEASE.md) · [SHA-256](../Penguin-Shell-2.1.0-beta-arm64.apk.sha256)
 
@@ -23,7 +23,7 @@ Esta versión renueva Penguin Shell de arriba abajo: iconos con físicas elásti
 - Herramientas de red (ping, DNS, puertos, certificados y encendido por red) y lista de órdenes favoritas.
 - Modo PC con copiar y pegar entre Android y Debian, gestos de tres dedos, S Pen, menú de servidores SSH, tres escritorios y sonido opcional.
 - Modo PC más sencillo: ventanas en mosaico, estilos para Xfce, textos rápidos, capturas y hasta los hercios de tu pantalla. El teclado ya no tapa lo que escribes.
-- Juegos en el modo PC con mando: DualSense, DualShock, Xbox y otros, y un menú para instalar emuladores y juegos libres desde Debian. Los Steam Controller por USB son experimentales.
+- Mandos en el modo PC: DualSense, DualShock, Xbox y otros, junto con teclado, ratón y pantalla táctil. Los Steam Controller por USB son experimentales.
 - Ajustes rediseñados, con todo el aspecto en un solo sitio, y el fondo de pantalla de Android detrás de los iconos.
 - Gestos configurables, estilos y paquetes de iconos, más colores y hasta ocho perfiles con copia de los ajustes.
 - Mensajes, ayuda y manuales de la terminal en español.
@@ -53,7 +53,7 @@ This release overhauls Penguin Shell: elastic icon physics, server administratio
 - Network tools (ping, DNS, ports, certificates and Wake-on-LAN) and a list of favorite commands.
 - PC mode with copy and paste between Android and Debian, three-finger gestures, S Pen support, an SSH server menu, three workspaces and optional sound.
 - Simpler PC mode: tiled windows, Xfce styles, saved texts, screenshots and up to your screen's refresh rate. The keyboard no longer covers what you type.
-- Games in PC mode with a controller: DualSense, DualShock, Xbox and others, plus a menu to install emulators and free games from Debian. Steam Controllers over USB are experimental.
+- Controllers in PC mode: DualSense, DualShock, Xbox and others, alongside keyboard, mouse and touch. Steam Controllers over USB are experimental.
 - Redesigned settings, with every appearance option in one place, and your Android wallpaper behind the icons.
 - Configurable gestures, icon styles and icon packs, more colors and up to eight profiles with settings backup.
 - Terminal messages, help and manuals are now in Spanish.

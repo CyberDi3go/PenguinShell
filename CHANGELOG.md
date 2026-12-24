@@ -1,8 +1,12 @@
 # Cambios
 
-## Penguin Shell 2.1.0 Beta · Compilación 54
+## Penguin Shell 2.1.0 Beta · Compilación 55
 
 [Notas de la versión](docs/Release-2.1.0-beta.md) · [Verificación](RELEASE.md) · [Compilación](BUILD.md)
+
+Se instala encima de las compilaciones 52, 53 y 54 y conserva los datos.
+
+## Penguin Shell 2.1.0 Beta · Compilación 54
 
 Se instala encima de las compilaciones 52 y 53 y conserva los datos.
 
