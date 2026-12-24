@@ -13,18 +13,9 @@ private val mist = GlassInk.soft
 
 @Composable
 internal fun MobilePage(
-    vm: TerminalViewModel, s: TerminalSettings, studio: Studio, theme: TerminalTheme, image: ImageBitmap?, tab: StudioTab
+    vm: TerminalViewModel, s: TerminalSettings, tab: StudioTab
 ) {
     when (tab) {
-        StudioTab.Icons -> Glass(StudioSection.Icons) {
-            var sizing by remember(s.mobileIconSize) { mutableStateOf<Int?>(null) }
-            Sample(s, sizing)
-            ValueSlider("Tamaño", s.mobileIconSize, " dp", ConfigSchema.MOBILE_ICON_SIZES, sizing, { sizing = it },
-                hint = "Si falta espacio, se reducen todos por igual.") { size ->
-                vm.updateSettings { it.copy(mobileIconSize = size) }
-            }
-            IconStyleOptions(s) { change -> vm.updateSettings(change) }
-        }
         StudioTab.Motion -> MotionCards(vm, s)
         StudioTab.Gestures -> Glass(StudioSection.Gestures) {
             SectionTitle("Gestos y accesos")
@@ -37,12 +28,24 @@ internal fun MobilePage(
             MobileDrawerOptions(vm, s)
             Type("Para crear un grupo, mantén pulsada una app y elige «Poner en un grupo».", 13, mist)
         }
-        StudioTab.Scene -> {
-            Glass(StudioSection.Wallpaper) { MobileWallpaper(studio, theme, image) }
+        StudioTab.Widgets -> {
             Glass(StudioSection.HomeScene) { MobileSceneOptions(vm, s) }
+            Glass(StudioSection.Widgets) { MobileWidgetOptions() }
         }
-        StudioTab.Widgets -> Glass(StudioSection.Widgets) { MobileWidgetOptions() }
         else -> Unit
+    }
+}
+
+@Composable
+internal fun MobileIcons(vm: TerminalViewModel, s: TerminalSettings) {
+    Glass(StudioSection.Icons) {
+        var sizing by remember(s.mobileIconSize) { mutableStateOf<Int?>(null) }
+        Sample(s, sizing)
+        ValueSlider("Tamaño", s.mobileIconSize, " dp", ConfigSchema.MOBILE_ICON_SIZES, sizing, { sizing = it },
+            hint = "Si falta espacio, se reducen todos por igual.") { size ->
+            vm.updateSettings { it.copy(mobileIconSize = size) }
+        }
+        IconStyleOptions(s) { change -> vm.updateSettings(change) }
     }
 }
 

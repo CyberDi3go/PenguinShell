@@ -29,7 +29,7 @@ class MobileStartTest {
             assertFalse(s, StudioStart.matches(s))
             val result = StudioSearch.results(s, true, null).single()
             if (s == "aplicaciones ocultas") assertEquals(StudioSection.Hidden, result.section)
-            else assertEquals(s, StudioPage.Mobile, result.page)
+            else assertEquals(s, if (s == "OLED" || s == "iconos flotantes") StudioPage.Look else StudioPage.Mobile, result.page)
         }
         assertTrue(StudioStart.matches("abrir movil"))
     }

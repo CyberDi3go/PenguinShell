@@ -251,18 +251,13 @@ private fun Index(
     val themeName = studio.resolve(s.themeId).displayName
     fun summary(target: StudioPage) = StudioSummary.of(target, s, themeName, studio.accentLabel, studio.profiles.active)
     fun open(result: StudioSearch.Result) {
-        if (result.page != StudioPage.Documents) {
+        if (result.section?.panel != true) {
             go(result.page, result.section)
             return
         }
         focus.clearFocus()
         keyboard?.hide()
-        if (vm.canOpenWork()) {
-            vm.openWork(if (result.section == StudioSection.Verify) WorkPage.Verify else WorkPage.Files)
-        } else {
-            android.widget.Toast.makeText(context, "Termina la operación en curso para abrir Archivos.",
-                android.widget.Toast.LENGTH_SHORT).show()
-        }
+        openFiles(context, vm, verify = result.section == StudioSection.Verify)
     }
     // A text input connection can outlive several queries. Read the currently
     // displayed result on Enter, and ignore an edit still awaiting composition.
@@ -461,7 +456,7 @@ internal fun StudioScreen(vm: TerminalViewModel, settings: TerminalSettings, stu
     }
     LaunchedEffect(Unit) { vm.requestApps = false }
     LauncherBackHandler(enabled = page != StudioPage.Home) { go(StudioPage.Home) }
-    val options = StudioTab.on(page)
+    val options = StudioTab.on(page, BuildConfig.FLAVOR == "full")
     val tab = tabs[page] ?: options.firstOrNull()
     val scroll = tab?.let { scrolls.getOrPut(it) { ScrollState(0) } }
     val tone = if (opaque) GlassTone.Dense else studio.glassTone
@@ -512,7 +507,7 @@ internal fun StudioScreen(vm: TerminalViewModel, settings: TerminalSettings, stu
                             Index(vm, settings, studio, page, compact, chrome, index, wide, width, title, ::go, exit)
                         else GlassFrame(chrome.frosted, { scroll.value }, bar = { chrome.Bar {
                             title()
-                            TabPills(options, tab) { next ->
+                            if (options.size > 1) TabPills(options, tab) { next ->
                                 focus.clearFocus()
                                 section = null
                                 tabs[page] = next
@@ -532,7 +527,6 @@ private fun Page(
     vm: TerminalViewModel, s: TerminalSettings, studio: Studio, theme: TerminalTheme, image: ImageBitmap?,
     tab: StudioTab, section: StudioSection?, scroll: ScrollState, top: Dp, chrome: Chrome
 ) {
-    val focus = LocalFocusManager.current
     val jump = remember(tab, section) { section?.takeIf { it in tab.sections && tab.sections.size > 1 }?.let { StudioJump(it, scroll) } }
     // The first tab appears with the page itself. The others fade in.
     val first = remember { tab }
@@ -545,12 +539,10 @@ private fun Page(
                 Spacer(Modifier.height(top + 8.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     when (tab.page) {
-                        StudioPage.Mobile -> MobilePage(vm, s, studio, theme, image, tab)
-                        StudioPage.Look -> LookPage(vm, s, studio, tab)
-                        StudioPage.Type -> TerminalPage(vm, s, studio, theme, image, tab) { next ->
-                            vm.updateSettings { it.copy(themeId = next.id) }
-                            focus.clearFocus()
-                        }
+                        StudioPage.Look -> LookPage(vm, s, studio, theme, image, tab)
+                        StudioPage.Mobile -> MobilePage(vm, s, tab)
+                        StudioPage.General -> GeneralPage(vm, s, studio)
+                        StudioPage.Type -> TerminalPage(vm, s, studio, theme, image, tab)
                         StudioPage.Linux -> LinuxOptions(vm, tab)
                         StudioPage.Profiles -> ProfilesPage(vm, s, studio, tab)
                         else -> Unit

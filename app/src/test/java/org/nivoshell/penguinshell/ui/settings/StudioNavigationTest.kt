@@ -11,17 +11,16 @@ class StudioNavigationTest {
 
     @Test fun fullShowsMobileFirstAndPlayOnlyShowsAvailableCategories() {
         assertEquals(
-            listOf(StudioPage.Mobile, StudioPage.Look, StudioPage.Type, StudioPage.Apps,
-                StudioPage.Linux, StudioPage.Documents, StudioPage.Profiles),
+            listOf(StudioPage.Look, StudioPage.Mobile, StudioPage.Type, StudioPage.Apps,
+                StudioPage.Linux, StudioPage.General, StudioPage.Profiles),
             find("")
         )
-        assertEquals(listOf(StudioPage.Look, StudioPage.Type, StudioPage.Apps, StudioPage.Profiles),
+        assertEquals(listOf(StudioPage.Look, StudioPage.Type, StudioPage.Apps, StudioPage.General, StudioPage.Profiles),
             find("", false))
         // Every control lives in exactly one tab, except on the pages that are a list.
         for (section in StudioSection.entries) {
             val tabs = StudioTab.entries.filter { section in it.sections }
-            val listed = section.page.hasSearch || section.page == StudioPage.Documents
-            assertEquals(section.name, if (listed) 0 else 1, tabs.size)
+            assertEquals(section.name, if (section.page.hasSearch) 0 else 1, tabs.size)
             tabs.forEach { assertEquals(section.page, it.page) }
         }
         assertEquals(listOf(StudioPage.Home, StudioPage.Apps), StudioPage.entries.filter { it.hasSearch })
@@ -65,7 +64,7 @@ class StudioNavigationTest {
             "sombra" to StudioSection.Motion
         )) {
             val result = StudioSearch.results(query, full = true, desktop = null).single()
-            assertEquals(query, StudioPage.Mobile, result.page)
+            assertEquals(query, section.page, result.page)
             assertEquals(query, section, result.section)
             assertTrue(query, StudioSearch.results(query, full = false, desktop = null).isEmpty())
         }
@@ -116,7 +115,7 @@ class StudioNavigationTest {
         for (q in listOf("hash", "sha256", "sha-256", "verificar", "integridad", "comparar archivos")) {
             val rows = StudioSearch.results(q, true, null)
             assertEquals(q, StudioSection.Verify, rows.single().section)
-            assertEquals(q, StudioPage.Documents, StudioSearch.forEnter(q, rows, true, false)?.page)
+            assertEquals(q, StudioSection.Verify, StudioSearch.forEnter(q, rows, true, false)?.section)
             assertTrue(q, StudioSearch.results(q, false, null).isEmpty())
         }
         for (q in listOf("intercambio", "importar archivo", "exportar a android", "recibir archivos")) {
@@ -137,12 +136,11 @@ class StudioNavigationTest {
     }
 
     @Test fun eachCustomizationHasASingleDestination() {
-        for (q in listOf("  Animaciones ", "blur", "transparencia", "acento", "estilos")) {
-            assertEquals(q, listOf(StudioPage.Look), find(q))
-        }
-        for (q in listOf("tamano", "identidad", "prompt", "teclado", "LÍNEAS CRT", "Foto", "Aurora", "paleta")) {
-            assertEquals(q, listOf(StudioPage.Type), find(q))
-        }
+        // Everything about looks is on one page, whatever the mode.
+        for (q in listOf("blur", "transparencia", "acento", "estilos", "aspecto", "temas", "fondos",
+            "LÍNEAS CRT", "Foto", "Aurora", "paleta")) assertEquals(q, listOf(StudioPage.Look), find(q))
+        for (q in listOf("tamano", "identidad", "prompt", "teclado")) assertEquals(q, listOf(StudioPage.Type), find(q))
+        for (q in listOf("  Animaciones ", "rotación", "barras")) assertEquals(q, listOf(StudioPage.General), find(q))
         assertEquals(listOf(StudioPage.Apps), find("favoritas"))
     }
 }
