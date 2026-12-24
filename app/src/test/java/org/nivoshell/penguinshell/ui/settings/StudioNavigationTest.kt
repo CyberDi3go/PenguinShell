@@ -11,14 +11,19 @@ class StudioNavigationTest {
 
     @Test fun fullShowsMobileFirstAndPlayOnlyShowsAvailableCategories() {
         assertEquals(
-            listOf(StudioPage.Mobile, StudioPage.Apps, StudioPage.Documents, StudioPage.Type,
-                StudioPage.Look, StudioPage.Wall, StudioPage.Linux, StudioPage.Profiles),
+            listOf(StudioPage.Mobile, StudioPage.Look, StudioPage.Type, StudioPage.Apps,
+                StudioPage.Linux, StudioPage.Documents, StudioPage.Profiles),
             find("")
         )
-        assertEquals(listOf(StudioPage.Apps, StudioPage.Type, StudioPage.Look, StudioPage.Wall, StudioPage.Profiles),
+        assertEquals(listOf(StudioPage.Look, StudioPage.Type, StudioPage.Apps, StudioPage.Profiles),
             find("", false))
-        // Every destination belongs to exactly one group on the landing page.
-        assertEquals(find("").sorted(), StudioPage.groups.flatMap { it.second }.sorted())
+        // Every control lives in exactly one tab, except on the pages that are a list.
+        for (section in StudioSection.entries) {
+            val tabs = StudioTab.entries.filter { section in it.sections }
+            val listed = section.page.hasSearch || section.page == StudioPage.Documents
+            assertEquals(section.name, if (listed) 0 else 1, tabs.size)
+            tabs.forEach { assertEquals(section.page, it.page) }
+        }
         assertEquals(listOf(StudioPage.Home, StudioPage.Apps), StudioPage.entries.filter { it.hasSearch })
     }
 
@@ -50,14 +55,6 @@ class StudioNavigationTest {
             "háptica" to StudioSection.Motion,
             "choques" to StudioSection.Motion,
             "bordes" to StudioSection.Motion,
-            "rotacion automatica" to StudioSection.Display,
-            "GIRO" to StudioSection.Display,
-            "barra de estado de Android" to StudioSection.Display,
-            "barra superior" to StudioSection.Display,
-            "barra inferior" to StudioSection.Display,
-            "barra de navegación de Android" to StudioSection.Display,
-            "barra de notificaciones" to StudioSection.Display,
-            "status bar" to StudioSection.Display,
             "bajo consumo" to StudioSection.Motion,
             "ahorro de bateria" to StudioSection.Motion
         )) {
@@ -68,9 +65,19 @@ class StudioNavigationTest {
         }
     }
 
+    @Test fun screenOptionsShareOneTabAndPlayOnlySeesItsOwn() {
+        fun section(q: String, full: Boolean) = StudioSearch.results(q, full, null).singleOrNull()?.section
+        for (q in listOf("barra inferior", "barra de navegación de Android", "ocultar navegación"))
+            for (full in listOf(true, false)) assertEquals(q, StudioSection.Display, section(q, full))
+        for (q in listOf("rotacion automatica", "GIRO", "barra de estado de Android", "barra superior", "barra de notificaciones", "status bar")) {
+            assertEquals(q, StudioSection.Display, section(q, true))
+            assertTrue(q, section(q, false) != StudioSection.Display)
+        }
+    }
+
     @Test fun profilesAndTheSettingsFileAreFoundWithoutHidingTheDebianBackup() {
         for ((query, section) in listOf(
-            "cambiar perfil" to StudioSection.Profiles, "exportar ajustes" to StudioSection.SettingsFile,
+            "cambiar perfil" to StudioSection.Profiles, "horario" to StudioSection.Schedule, "turno" to StudioSection.Schedule, "exportar ajustes" to StudioSection.SettingsFile,
             "importar configuracion" to StudioSection.SettingsFile, "restablecer" to StudioSection.Reset,
             "valores de fabrica" to StudioSection.Reset
         )) for (full in listOf(true, false)) {
@@ -124,13 +131,12 @@ class StudioNavigationTest {
     }
 
     @Test fun eachCustomizationHasASingleDestination() {
-        for (q in listOf("  Animaciones ", "LÍNEAS CRT", "blur", "Foto", "Aurora")) {
-            assertEquals(q, listOf(StudioPage.Wall), find(q))
+        for (q in listOf("  Animaciones ", "blur", "transparencia", "acento", "estilos")) {
+            assertEquals(q, listOf(StudioPage.Look), find(q))
         }
-        for (q in listOf("tamano", "identidad", "prompt", "gestos", "teclado")) {
+        for (q in listOf("tamano", "identidad", "prompt", "teclado", "LÍNEAS CRT", "Foto", "Aurora", "paleta")) {
             assertEquals(q, listOf(StudioPage.Type), find(q))
         }
         assertEquals(listOf(StudioPage.Apps), find("favoritas"))
-        assertEquals(listOf(StudioPage.Look), find("paleta"))
     }
 }

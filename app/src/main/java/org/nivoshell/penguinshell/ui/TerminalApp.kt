@@ -16,6 +16,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.WindowInsets
@@ -43,6 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -211,6 +213,21 @@ fun TerminalApp(vm: TerminalViewModel) {
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
+    // A scheduled profile waits while you are in a panel or in the desktop. Without turns there is no clock.
+    if (studio.profiles.shifts.isNotEmpty() && screen == Screen.Terminal && !vm.desktopVisible && status == EngineStatus.Ready) {
+        androidx.compose.runtime.LaunchedEffect(lifecycleOwner, settings, studio.profiles.shifts) {
+            val setup = org.nivoshell.penguinshell.ui.settings.LauncherSetup(context, vm, studio)
+            lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                while (true) {
+                    setup.followShift()?.let { name ->
+                        android.widget.Toast.makeText(context, "Perfil $name", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    val now = java.time.LocalTime.now()
+                    kotlinx.coroutines.delay((3_600 - now.minute * 60 - now.second) * 1_000L + 1_000L)
+                }
+            }
+        }
+    }
     val animations = rememberAnimationsEnabled(settings.anim)
     val crt = if (screen == Screen.Terminal && !mobile && !preparingMobile && !vm.desktopVisible && !vm.linuxPassword &&
         vm.linuxSetupUser == null && !vm.installingDesktop && studio.crtEnabled(theme.id)
@@ -333,8 +350,11 @@ fun TerminalApp(vm: TerminalViewModel) {
                         CrtOverlay(theme, Modifier.matchParentSize().padding(bottom = bottom), crt)
                     }
                 }
-                Panel(visible = inStudio, background = androidx.compose.ui.graphics.Color.Transparent, modifier = panelModifier) {
-                    StudioScreen(vm,settings,studio,theme,wallpaper,screen,exitToAndroid)
+                // The glass reaches the edges. Only its content keeps clear of the bars.
+                Panel(visible = inStudio, background = androidx.compose.ui.graphics.Color.Transparent, modifier = Modifier) {
+                    val bars = if (mobile) rootInsets.union(WindowInsets.statusBars).asPaddingValues()
+                        else androidx.compose.foundation.layout.PaddingValues()
+                    StudioScreen(vm, settings, studio, theme, wallpaper, screen, bars, exit = exitToAndroid)
                 }
                 vm.workPage?.let { initial ->
                     if (vm.canOpenWork()) {

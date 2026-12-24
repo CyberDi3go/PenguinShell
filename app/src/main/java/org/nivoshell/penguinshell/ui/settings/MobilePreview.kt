@@ -43,6 +43,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -59,7 +60,7 @@ import org.nivoshell.penguinshell.ui.terminal.powerSaver
 /** A short, local experiment. No launcher actions, background sensors or permanent clock. */
 @Composable
 internal fun MobilePreview(
-    saved: Int, gravity: Boolean, draft: Int?, preview: (Int?) -> Unit, save: (Int) -> Unit,
+    saved: Int, gravity: Boolean, draft: Int?,
     intensity: Int = 100, pauseOnSaver: Boolean = false, reduceFps: Boolean = false, elasticity: Int = 0,
 ) {
     val accent = LocalTint.current
@@ -94,8 +95,8 @@ internal fun MobilePreview(
         }
     }
 
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xff080e19))) {
-        Canvas(Modifier.fillMaxWidth().height(248.dp)
+    Box(Modifier.fillMaxWidth()) {
+        Canvas(Modifier.fillMaxWidth().height(232.dp)
             .onGloballyPositioned { visible = it.boundsInWindow().height > 0f }
             .clip(RoundedCornerShape(18.dp))
             .drawWithCache {
@@ -140,9 +141,7 @@ internal fun MobilePreview(
                 }
             }
         }
-        Row(Modifier.fillMaxWidth()) {
-            MobileSlider("Tamaño de los iconos", value, " dp", ConfigSchema.MOBILE_ICON_SIZES,
-                draft, preview, Modifier.weight(1f), save)
+        Box(Modifier.align(androidx.compose.ui.Alignment.BottomEnd).padding(6.dp)) {
             if (motion && !(saving && pauseOnSaver)) {
                 val label = if (sample.playing) "Pausar vista previa" else "Probar movimiento"
                 Canvas(Modifier.size(48.dp).clip(CircleShape).studioFocus(CircleShape)
@@ -377,11 +376,11 @@ private fun Modifier.flickPreview(scene: MotionSample): Modifier = pointerInput(
 @Composable
 internal fun MobileMotionControls(vm: TerminalViewModel, s: TerminalSettings) {
     MotionSlider("Intensidad del movimiento", s.mobileIntensity, ConfigSchema.MOBILE_INTENSITIES,
-        "Ajusta la velocidad al flotar y la fuerza de los impulsos.") { speed ->
+        "Velocidad al flotar y fuerza de los impulsos.") { speed ->
         vm.updateSettings { it.copy(mobileIntensity = speed) }
     }
     MotionSlider("Sensibilidad al agitar", s.mobileShakeSensitivity, ConfigSchema.SHAKE_SENSITIVITY,
-        "Bájala si los iconos saltan al caminar. Al 0 % se desactivan las sacudidas y los golpes. La inclinación y el arrastre siguen funcionando.") { sensitivity ->
+        "Bájala si saltan al caminar. Al 0 % no responden a sacudidas.") { sensitivity ->
         vm.updateSettings { it.copy(mobileShakeSensitivity = sensitivity) }
     }
 }
@@ -389,24 +388,26 @@ internal fun MobileMotionControls(vm: TerminalViewModel, s: TerminalSettings) {
 @Composable
 internal fun MotionSlider(title: String, saved: Int, range: IntRange, hint: String, save: (Int) -> Unit) {
     var draft by remember(saved) { mutableStateOf<Int?>(null) }
+    ValueSlider(title, saved, " %", range, draft, { draft = it }, hint, save)
+}
+
+/** Title, value, slider and an optional note. Every slider in the settings has this shape. */
+@Composable
+internal fun ValueSlider(
+    title: String, saved: Int, unit: String, range: IntRange, draft: Int?, preview: (Int?) -> Unit,
+    hint: String? = null, save: (Int) -> Unit
+) {
     val value = draft ?: saved
-    val accent = LocalTint.current
     Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            BasicText(title, Modifier.weight(1f), style = TextStyle(
-                color = Color(0xffeff5ff), fontSize = 15.sp, lineHeight = 20.sp
-            ))
-            BasicText("$value %", Modifier.padding(start = 12.dp), style = TextStyle(
-                color = accent, fontSize = 15.sp
-            ))
+        Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Type(title, 15, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            Type("$value$unit", 14, LocalTint.current, FontWeight.SemiBold, Modifier.padding(start = 12.dp))
         }
-        MobileSlider(title, value, " %", range, draft, { draft = it }) { next ->
-            draft = null
+        MobileSlider(title, value, unit, range, draft, preview) { next ->
+            preview(null)
             if (next != saved) save(next)
         }
-        BasicText(hint, style = TextStyle(
-            color = Color(0xffbbc7dc), fontSize = 13.sp, lineHeight = 18.sp
-        ))
+        if (hint != null) Type(hint, 13, GlassInk.soft)
     }
 }
 
@@ -418,7 +419,7 @@ internal fun MobileSlider(
     // A drag previews in memory. Persist once on release, never on a cancelled scroll.
     val accent = LocalTint.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val inset = with(LocalDensity.current) { 24.dp.toPx() }
+    val inset = with(LocalDensity.current) { 12.dp.toPx() }
     val onPreview by rememberUpdatedState(preview)
     val onSave by rememberUpdatedState(save)
     fun at(x: Float, width: Int): Int {
@@ -467,9 +468,10 @@ internal fun MobileSlider(
         val first = Offset(if (rtl) size.width - pad else pad, center.y)
         val last = Offset(size.width - first.x, center.y)
         val thumb = first + (last - first) * progress
-        drawLine(Color.White.copy(alpha = .2f), first, last, 4.dp.toPx(), StrokeCap.Round)
-        drawLine(accent, first, thumb, 4.dp.toPx(), StrokeCap.Round)
+        drawLine(Color.White.copy(alpha = .16f), first, last, 6.dp.toPx(), StrokeCap.Round)
+        drawLine(accent, first, thumb, 6.dp.toPx(), StrokeCap.Round)
         if (draft != null) drawCircle(accent.copy(alpha = .22f), 18.dp.toPx(), thumb)
-        drawCircle(accent, 9.dp.toPx(), thumb)
+        drawCircle(Color.White, 11.dp.toPx(), thumb)
+        drawCircle(accent, 7.5.dp.toPx(), thumb)
     }
 }

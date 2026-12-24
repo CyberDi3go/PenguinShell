@@ -16,8 +16,12 @@
 - Hasta 120 FPS si la pantalla lo permite. Baja a 60 cuando el móvil no llega.
 - La búsqueda rápida responde sin conexión a cálculos, subredes, puertos, códigos y permisos. También abre pantallas de Ajustes de Android.
 
-**Personalización**
+**Ajustes y personalización**
 
+- Pantalla de Ajustes rediseñada, con paneles de cristal sobre el fondo desenfocado y una barra superior que difumina lo que pasa por debajo. Una portada con el resumen de cada sección y pestañas dentro de cada una sustituyen a las páginas largas.
+- Se reúnen las opciones repetidas. Las barras de Android, la vibración, la rotación y las animaciones están en **Aspecto → Pantalla**, y todo lo de la terminal en **Terminal**.
+- Ocho estilos listos que cambian con un toque el tema, el acento, el cristal, los fondos y los iconos. Se pueden deshacer.
+- Transparencia de los paneles en tres niveles y perfiles con horario por días y horas.
 - Seis gestos configurables, estilos de icono Original, Simple y Un color, y paquetes de iconos instalados.
 - Más colores de acento, tono propio y, desde Android 12, el color del sistema.
 - Hasta ocho perfiles. Los ajustes se pueden exportar, importar, deshacer y restablecer.

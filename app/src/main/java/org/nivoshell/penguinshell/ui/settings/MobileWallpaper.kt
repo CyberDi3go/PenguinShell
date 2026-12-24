@@ -85,22 +85,6 @@ internal fun MobileWallpaper(studio: Studio, theme: TerminalTheme, image: ImageB
         studio.mobileWallpaper(scene.source)
     }
     WallpaperSample(studio, theme, image, hasCopy == true)
-    MobileScene.from(source)?.let { scene ->
-        val (accent, glass) = when (scene) {
-            MobileScene.Mist -> StudioAccent.Mint to 2
-            MobileScene.Dunes -> StudioAccent.Peach to 1
-            MobileScene.Orbit -> StudioAccent.Ice to 0
-            MobileScene.Aurora -> StudioAccent.Lavender to 2
-        }
-        val matches = studio.accentMode == AccentMode.Preset && studio.accent == accent && studio.glassLevel == glass
-        Type("Tema opcional para los menús · ${accent.label} · " +
-            if (glass == 0) "sin desenfoque" else "desenfoque $glass de 3", 13, hint)
-        Chip(if (matches) "Tema ${scene.title} activo" else "Aplicar tema ${scene.title}",
-            enabled = !matches && pending == null, modifier = Modifier.fillMaxWidth()) {
-            studio.selectAccent(accent)
-            studio.glass(glass)
-        }
-    }
     (error ?: pending)?.let { message ->
         Type(message, 13, if (error == null) hint else Color(0xffffb3ac),
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -152,7 +136,7 @@ private fun SceneChoices(source: Int, enabled: Boolean, choose: (MobileScene) ->
                     for (scene in group) {
                         val selected = source == scene.source
                         Column(
-                            Modifier.weight(1f).clip(shape).background(Color(0xff080e19))
+                            Modifier.weight(1f).clip(shape).background(GlassInk.well)
                                 .border(if (selected) 2.dp else 1.dp,
                                     if (selected) accent else Color.White.copy(alpha = .14f), shape)
                                 .studioFocus(shape)
@@ -198,8 +182,8 @@ private fun WallpaperSample(studio: Studio, theme: TerminalTheme, image: ImageBi
         }
         @Composable fun Options() {
             if (source == MobilePhoto.OWN) {
-                WallpaperSlider("Desenfoque", "", 0..32, studio.mobileBlur, blur, { blur = it }, studio::mobileSoftness)
-                WallpaperSlider("Oscuridad", " %", 0..90, studio.mobileShade, shade, { shade = it }, studio::mobileDim)
+                ValueSlider("Desenfoque", studio.mobileBlur, "", 0..32, blur, { blur = it }, save = studio::mobileSoftness)
+                ValueSlider("Oscuridad", studio.mobileShade, " %", 0..90, shade, { shade = it }, save = studio::mobileDim)
             } else {
                 Type(when {
                     scene != null -> scene.detail
@@ -221,23 +205,6 @@ private fun WallpaperSample(studio: Studio, theme: TerminalTheme, image: ImageBi
                 Column(Modifier.weight(1f)) { Options() }
             }
         }
-    }
-}
-
-/** A drag only changes the thumbnail. On release the launcher receives one update. */
-@Composable
-private fun WallpaperSlider(
-    label: String, unit: String, range: IntRange, saved: Int, draft: Int?, preview: (Int?) -> Unit,
-    save: (Int) -> Unit
-) {
-    val value = draft ?: saved
-    Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, verticalAlignment = Alignment.CenterVertically) {
-        Type(label, 14, modifier = Modifier.weight(1f))
-        Type("$value$unit", 14, LocalTint.current, FontWeight.SemiBold, Modifier.padding(start = 6.dp))
-    }
-    MobileSlider(label, value, unit, range, draft, preview) {
-        preview(null)
-        if (it != saved) save(it)
     }
 }
 

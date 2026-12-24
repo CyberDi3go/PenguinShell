@@ -172,6 +172,12 @@ internal class Studio(private val context: Context) {
         private set
     var pinned by mutableStateOf(prefs.getStringSet("pinned", emptySet()).orEmpty().toSet())
         private set
+    var glassTone by mutableStateOf(GlassTone.of(prefs.getInt("glassTone", GlassTone.Medium.ordinal)))
+        private set
+    fun tone(value: GlassTone) {
+        glassTone = value
+        prefs.edit { putInt("glassTone", value.ordinal) }
+    }
     fun glass(v:Int) { glassLevel=v.coerceIn(0,3); prefs.edit { putInt("glassLevel",glassLevel) } }
     fun selectAccent(value:StudioAccent) {
         accent=value
@@ -458,4 +464,4 @@ internal fun StudioBackground(studio:Studio, theme:TerminalTheme, image:ImageBit
 // clipboard, photos or screens. The opaque material also works before API 31.
 internal fun Modifier.frost(level:Int):Modifier =
     if(level<=0 || android.os.Build.VERSION.SDK_INT<31) this
-    else blur((level.coerceAtMost(3)*8).dp)
+    else blur(when (level) { 1 -> 10; 2 -> 20; else -> 32 }.dp)
