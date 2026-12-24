@@ -228,6 +228,53 @@ fi
 rm "$bin/ssh"
 echo 'Server list, saved names and rejected destinations passed'
 
+# Sound and browser. Every package exists in Debian and nothing else is accepted.
+if bash "$DESK/programs-xfce" 'sound;id' 2>/dev/null; then exit 1; else [[ $? == 2 ]]; fi
+names=$(sed -nE 's/^ *(sound|browser)\) names=\((.*)\) ;;/\2/p' "$DESK/programs-xfce" | tr ' ' '\n')
+(( $(wc -l <<<"$names") == 10 ))
+for package in $names; do grep -P "^\Q$package\E\t" packaging/programs.tsv >/dev/null; done
+grep -E '^ +programs\) ' "$DESK/start-xfce" >/dev/null
+# They appear once on the panel, next to the other launchers and to the clock.
+dress=$tmp/dress
+mkdir -p "$dress/xfce4/panel/plugins" "$dress/config/xfce4" "$dress/run" "$dress/bin"
+sed "s@/usr/bin/@$dress/@g; s@'/usr/lib/\*/xfce4@'$dress/xfce4@" "$DESK/dress-xfce" >"$dress/script"
+touch "$dress/xfce4/panel/plugins/libpulseaudio-plugin.so"
+cat >"$dress/bin/xfconf-query" <<'STUB'
+#!/bin/bash
+[[ $1 == -c && $2 == xfce4-panel ]] || exit 9
+shift 2
+case "$1 ${2-}" in
+  '-lv ') cat "$PANEL.all" ;;
+  '-n -p') printf '%s %s\n' "$3" "${!#}" >>"$PANEL.all" ;;
+  '-p /panels/panel-1/plugin-ids')
+    if (( $# == 2 )); then echo 'The value is an array:'; cat "$PANEL.ids"; exit; fi
+    shift 3
+    while (( $# )); do echo "$4"; shift 4; done >"$PANEL.ids" ;;
+  *) exit 9 ;;
+esac
+STUB
+printf '#!/bin/bash\necho "$1" >>"$PANEL.restarts"\n' >"$dress/bin/xfce4-panel"
+chmod +x "$dress/bin/"*
+export PANEL=$dress/panel
+dress_up() { XDG_CONFIG_HOME="$dress/config" XDG_RUNTIME_DIR="$dress/run" PATH="$dress/bin:$PATH" bash "$dress/script"; }
+printf '%s\n' 1 2 3 5 8 9 >"$PANEL.ids"
+printf '/plugins/plugin-%s\n' '1       applicationsmenu' '2  launcher' '2/items  <<UNSUPPORTED>>' \
+    '3  launcher' '5  tasklist' '8  clock' '9  windowmenu' >"$PANEL.all"
+dress_up
+[[ ! -e $PANEL.restarts ]]
+touch "$dress/firefox-esr" "$dress/pulseaudio"
+chmod +x "$dress/firefox-esr" "$dress/pulseaudio"
+python3 -c 'import socket,sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' "$dress/run/pulse.sock"
+dress_up
+[[ $(paste -sd' ' "$PANEL.ids") == '1 2 3 10 5 11 8 9' ]]
+grep -Fx '/plugins/plugin-10/items firefox-esr.desktop' "$PANEL.all" >/dev/null
+grep -Fx '/plugins/plugin-11 pulseaudio' "$PANEL.all" >/dev/null
+# Removed by the user: it does not come back.
+printf '%s\n' 1 2 3 5 8 9 >"$PANEL.ids"
+dress_up
+[[ $(paste -sd' ' "$PANEL.ids") == '1 2 3 5 8 9' && $(wc -l <"$PANEL.restarts") == 1 ]]
+echo 'Sound, browser and their place on the panel passed'
+
 # Games. The first configuration of RetroArch appears once and is then the user's.
 mkdir "$tmp/games"
 sed "s@/usr/bin/@$tmp/games/@g; s@/etc/retroarch.cfg@$tmp/games/base.cfg@g" "$DESK/game-xfce" >"$tmp/games/juego"

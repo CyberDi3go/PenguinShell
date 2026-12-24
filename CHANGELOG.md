@@ -6,6 +6,13 @@
 
 Se instala encima de las compilaciones 52, 53 y 54 y conserva los datos.
 
+**Modo PC**
+
+- El sonido funciona solo. Se inicia con el escritorio, sale por el altavoz o los auriculares del móvil y tiene su control de volumen en el panel. Antes faltaba el programa de sonido en Debian y, aunque se instalara, se cerraba al arrancar. En silencio no gasta batería.
+- Firefox viene incluido, en español, con el bloqueador uBlock Origin y su botón en el panel. Es la versión de Debian, porque LibreWolf no está en sus repositorios.
+- El sonido y Firefox llegan también a quien ya tenía Debian. Se añaden una vez, sin conexión, la primera vez que se abre el modo PC. Se puede seguir usando el escritorio mientras tanto. Hacen falta unos 800 MB libres.
+- Los programas abiertos desde una terminal de Xfce reciben el sonido y el mando igual que los del menú.
+
 ## Penguin Shell 2.1.0 Beta · Compilación 54
 
 Se instala encima de las compilaciones 52 y 53 y conserva los datos.

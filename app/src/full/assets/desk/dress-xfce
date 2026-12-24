@@ -1,0 +1,71 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Show the browser and the volume on the panel as soon as Debian has them.
+# Each one is added a single time, so whoever removes it never sees it again.
+set -eu
+umask 077
+done=$XDG_CONFIG_HOME/xfce4
+new=()
+if [[ -x /usr/bin/firefox-esr && ! -e $done/.penguin-browser-v1 ]]; then new+=(browser); fi
+if [[ -x /usr/bin/pulseaudio && ! -e $done/.penguin-volume-v1 ]] &&
+   compgen -G '/usr/lib/*/xfce4/panel/plugins/libpulseaudio-plugin.so' >/dev/null; then new+=(volume); fi
+(( ${#new[@]} )) || exit 0
+panel() { xfconf-query -c xfce4-panel "$@"; }
+mapfile -t ids < <(panel -p /panels/panel-1/plugin-ids | grep -xE '[0-9]{1,6}')
+# Without a first panel there is nothing to add to. The user has another layout.
+(( ${#ids[@]} )) || exit 0
+all=$(panel -lv)
+free=1
+while read -r number; do
+    if (( number >= free )); then free=$((number + 1)); fi
+done < <(sed -nE 's@^/plugins/plugin-([0-9]{1,6})[ /].*@\1@p' <<<"$all")
+kind() { sed -nE "s@^/plugins/plugin-$1 +([a-z0-9-]+)\$@\1@p" <<<"$all"; }
+# Put one more plug-in behind the last of the first group of the given kinds, or
+# in front of the first one.
+place() {
+    local id=$1 side=$2 kinds=$3 at=-1 i
+    for i in "${!ids[@]}"; do
+        if [[ " $kinds " == *" $(kind "${ids[i]}") "* ]]; then
+            at=$i
+            [[ $side != before ]] || break
+        fi
+    done
+    if (( at < 0 )); then at=${#ids[@]}; elif [[ $side == after ]]; then at=$((at + 1)); fi
+    ids=("${ids[@]:0:at}" "$id" "${ids[@]:at}")
+}
+changed=
+for item in "${new[@]}"; do
+    if [[ $item == browser ]]; then
+        # A launcher of the user counts too, whatever copy of the file it uses.
+        if ! grep -qrsE '^Exec=[^ ]*firefox' "$done/panel" && [[ $all != *firefox* ]]; then
+            panel -n -p "/plugins/plugin-$free" -t string -s launcher
+            panel -n -p "/plugins/plugin-$free/items" -a -t string -s firefox-esr.desktop
+            place "$free" after launcher
+            free=$((free + 1)) changed=1
+        fi
+        : >"$done/.penguin-browser-v1"
+    else
+        if ! grep -qE '^/plugins/plugin-[0-9]+ +pulseaudio$' <<<"$all"; then
+            panel -n -p "/plugins/plugin-$free" -t string -s pulseaudio
+            # The phone has its own volume keys, and the button already shows a change.
+            panel -n -p "/plugins/plugin-$free/enable-keyboard-shortcuts" -t bool -s false
+            panel -n -p "/plugins/plugin-$free/show-notifications" -t int -s 0
+            place "$free" before 'clock showdesktop windowmenu actions'
+            free=$((free + 1)) changed=1
+        fi
+        : >"$done/.penguin-volume-v1"
+    fi
+done
+[[ -n $changed ]] || exit 0
+list=()
+for id in "${ids[@]}"; do list+=(-t int -s "$id"); done
+panel -p /panels/panel-1/plugin-ids -a "${list[@]}"
+# The volume button does not wait for the sound.
+if [[ " ${new[*]} " == *' volume '* ]]; then
+    for i in {1..60}; do
+        if [[ -S $XDG_RUNTIME_DIR/pulse.sock ]]; then break; fi
+        sleep .1
+    done
+fi
+# The panel only reads its layout when it starts.
+xfce4-panel --restart

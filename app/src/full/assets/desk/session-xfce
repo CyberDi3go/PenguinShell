@@ -76,6 +76,13 @@ fi
 xfwm4 --compositor=off --replace &
 wm=$!
 service[$wm]=wm
+if [[ -x /usr/bin/pulseaudio ]]; then
+    # The volume button does not wait for the sound. Never hold the desktop for it.
+    for i in {1..60}; do
+        if [[ -S $XDG_RUNTIME_DIR/pulse.sock ]]; then break; fi
+        nap .05
+    done
+fi
 xfce4-panel --disable-wm-check &
 panel=$!
 service[$panel]=panel

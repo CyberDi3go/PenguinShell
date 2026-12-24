@@ -28,3 +28,4 @@ app/src/full/assets/debian.tgz*
 /packages-built.tsv
 /app/src/full/assets/packages-arm64.txt
 /native/sources/
+app/src/full/assets/programs.tar*

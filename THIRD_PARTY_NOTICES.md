@@ -120,7 +120,8 @@ SDL under the zlib license (<https://github.com/libsdl-org/SDL>). No SDL code is
 Debian main is distributed as a separate user space alongside the Android app.
 Package versions and source package names are listed in packaging/packages.tsv
 and in /usr/share/penguinshell/packages.tsv. Individual copyright and licence
-files are under /usr/share/doc/*/copyright. See [the Debian source index](packaging/SOURCES.md) and its [file hashes](packaging/source-files.tsv). Source is available via
+files are under /usr/share/doc/*/copyright. See [the Debian source index](packaging/SOURCES.md) and its [file hashes](packaging/source-files.tsv). Sound and Firefox add the unmodified packages in
+[programs.tsv](packaging/programs.tsv), with [their source files](packaging/program-sources.tsv). Source is available via
 https://sources.debian.org/ and https://snapshot.debian.org/package/ by source
 package name and exact source version. The unmodified packages are assembled
 by packaging/Dockerfile. The two compatibility libraries are built from

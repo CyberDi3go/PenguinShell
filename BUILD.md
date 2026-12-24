@@ -12,9 +12,9 @@ Consulta también la [guía del código](docs/Arquitectura.md) y las [mediciones
 
 Las cuatro bibliotecas ARM64 ya están en el árbol. Compruébalas con `sha256sum --check packaging/native.sha256`. Para reconstruirlas, [el script nativo](native/build-native.sh) obtiene PRoot 5.5.0 y talloc 2.5.0 de sus proyectos originales y verifica sus sumas SHA-256 antes de aplicar los parches. Si hay GPG, comprueba también la firma de talloc. Las pruebas de PRoot descargan el mismo archivo oficial en `native/sources/` en la primera ejecución. Esta caché se genera localmente. Consulta las [fuentes y licencias](THIRD_PARTY_NOTICES.md).
 
-## Mandos del modo PC
+## Mandos y sonido del modo PC
 
-`app/src/full/assets/desk/ps-pad.so` se compila de [pad.c](packaging/pad.c). Durante el escritorio ocupa el lugar de `ps-accept.so`, cuyo trabajo también hace. Con GCC 13.3 para ARM64:
+`app/src/full/assets/desk/ps-pad.so` se compila de [pad.c](packaging/pad.c). Durante el escritorio ocupa el lugar de `ps-accept.so`, cuyo trabajo también hace, y deja que PulseAudio y sus programas se identifiquen entre sí bajo PRoot. Con GCC 13.3 para ARM64:
 
 ```sh
 aarch64-linux-gnu-gcc -shared -fPIC -O2 -Wall -Wextra -Werror -D_FORTIFY_SOURCE=2 -fstack-protector-strong \
@@ -22,13 +22,15 @@ aarch64-linux-gnu-gcc -shared -fPIC -O2 -Wall -Wextra -Werror -D_FORTIFY_SOURCE=
     -o app/src/full/assets/desk/ps-pad.so packaging/pad.c
 ```
 
-SHA-256: `1407402c8dcd466c1b762dd27c1182505fcafdf8a29ba7a8b438b3f5fe6b1d6f`
+SHA-256: `361b5f03596fe83dfd11025d664bb68a97281d14f7e8f1a73f94c1e2776089c6`
 
 ## Imagen de Debian
 
-Git contiene la receta de la imagen, el [inventario de paquetes](packaging/packages.tsv) y el [índice de fuentes de Debian](packaging/SOURCES.md). La compilación Full necesita tres recursos en `app/src/full/assets/` que se preparan localmente.
+Git contiene la receta de la imagen, el [inventario de paquetes](packaging/packages.tsv) y el [índice de fuentes de Debian](packaging/SOURCES.md). La compilación Full necesita cinco recursos en `app/src/full/assets/` que se preparan localmente.
 
-Si tu copia del código ya incluye los tres recursos, puedes comprobarlos directamente. Si coinciden con la beta, continúa con [Android](#android). En una copia de Git sin estos archivos, elige una de las opciones siguientes.
+`programs.tar` y su suma contienen el sonido y Firefox para el modo PC. Son 80 paquetes de Debian sin modificar, con su [inventario](packaging/programs.tsv) y sus [fuentes](packaging/program-sources.tsv). Van aparte de la imagen para que lleguen también a quien ya tiene Debian instalado: la app los añade sin conexión la primera vez que se abre el modo PC.
+
+Si tu copia del código ya incluye los cinco recursos, puedes comprobarlos directamente. Si coinciden con la beta, continúa con [Android](#android). En una copia de Git sin estos archivos, elige una de las opciones siguientes.
 
 ```bash
 set -euo pipefail
@@ -37,6 +39,8 @@ sha=9b22902b0e29ab9d6ca1d749fce38344650e53bca1693c01a6458a5f3b7ccd40
 test "$(cat "$A/debian.tgz.sha256")" = "$sha"
 echo "$sha  $A/debian.tgz" | sha256sum --check
 echo "077dd8a80a0f59000ec3a90d626aaae92560eb6943bca5366aa4ebc7de75f4ee  $A/packages-arm64.txt" | sha256sum --check
+echo "a2a8c360137ecc9b3dac6c65bb0f8706cd9fb270999c1e31a2f60311e8dcf6af  $A/programs.tar" | sha256sum --check
+test "$(cat "$A/programs.tar.sha256")" = a2a8c360137ecc9b3dac6c65bb0f8706cd9fb270999c1e31a2f60311e8dcf6af
 tar -xzOf "$A/debian.tgz" usr/share/penguinshell/packages.tsv | cmp - packaging/packages.tsv
 ```
 
@@ -51,7 +55,7 @@ sha256sum --check "$APK.sha256"
 "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK"
 ```
 
-Una vez verificada, extrae el catálogo, la imagen y la suma de la imagen.
+Una vez verificada, extrae el catálogo, la imagen, los programas y sus sumas. `programs.tar` está en las APK desde la compilación 55. Con una anterior, créalo como se explica en [Sonido y navegador](#sonido-y-navegador).
 
 ```bash
 set -euo pipefail
@@ -60,7 +64,10 @@ A=app/src/full/assets
 unzip -p "$APK" assets/packages-arm64.txt > "$A/packages-arm64.txt"
 unzip -p "$APK" assets/debian.tgz > "$A/debian.tgz"
 unzip -p "$APK" assets/debian.tgz.sha256 > "$A/debian.tgz.sha256"
+unzip -p "$APK" assets/programs.tar > "$A/programs.tar"
+unzip -p "$APK" assets/programs.tar.sha256 > "$A/programs.tar.sha256"
 echo "9b22902b0e29ab9d6ca1d749fce38344650e53bca1693c01a6458a5f3b7ccd40  $A/debian.tgz" | sha256sum --check
+echo "a2a8c360137ecc9b3dac6c65bb0f8706cd9fb270999c1e31a2f60311e8dcf6af  $A/programs.tar" | sha256sum --check
 tar -xzOf "$A/debian.tgz" usr/share/penguinshell/packages.tsv | cmp - packaging/packages.tsv
 ```
 
@@ -76,9 +83,10 @@ bash packaging/image.sh
 tar -xzOf app/src/full/assets/debian.tgz usr/share/penguinshell/packages.tsv | cmp - packages.tsv
 cp packages.tsv packages-built.tsv
 bash packaging/catalog.sh
+bash packaging/programs.sh
 ```
 
-`packaging/verify.py` usa `packages-built.tsv` para comprobar una imagen recién generada. Si compilas Android en otro equipo, copia allí este inventario y los tres archivos generados en `app/src/full/assets/` manteniendo sus rutas. Para las pruebas adicionales en ARM64 ejecuta lo siguiente.
+`packaging/verify.py` usa `packages-built.tsv` para comprobar una imagen recién generada. Si compilas Android en otro equipo, copia allí este inventario y los cinco archivos generados en `app/src/full/assets/` manteniendo sus rutas. Para las pruebas adicionales en ARM64 ejecuta lo siguiente.
 
 ```bash
 set -euo pipefail
@@ -89,6 +97,12 @@ bash packaging/proot-smoke.sh
 ```
 
 La imagen base está fijada por SHA-256 en [Dockerfile](packaging/Dockerfile). Los paquetes se obtienen mediante APT y la cadena de confianza de Debian. El inventario creado en la raíz y el del interior de la imagen deben coincidir. Las versiones de los paquetes y las fechas de los archivos varían al reconstruir con los repositorios activos. Revisa los cambios respecto al [inventario distribuido](packaging/packages.tsv).
+
+### Sonido y navegador
+
+`bash packaging/programs.sh` crea `programs.tar` y su suma a partir de `debian.tgz`, también en un PC x86-64. Necesita una distribución con APT, `apt-utils` y Python 3. Calcula qué paquetes le faltan a la imagen, los descarga de Debian con el llavero de la propia imagen y vuelve a escribir los dos inventarios. Con las mismas versiones, el archivo sale idéntico byte a byte. Cuando Debian publique otras versiones, la suma cambiará: actualízala en este documento. `packaging/verify.py` comprueba que la APK lleva exactamente los paquetes del inventario.
+
+Los nombres de los paquetes están en `app/src/full/assets/desk/programs-xfce`. Si cambias la lista, sube también el número de su marca en ese archivo y en `DesktopPrograms.kt` para que llegue a las instalaciones existentes.
 
 ## Android
 
@@ -103,6 +117,7 @@ A=app/src/full/assets
 echo "077dd8a80a0f59000ec3a90d626aaae92560eb6943bca5366aa4ebc7de75f4ee  $A/packages-arm64.txt" | sha256sum --check
 export PENGUIN_IMAGE="$PWD/$A/debian.tgz"
 echo "$(cat "$PENGUIN_IMAGE.sha256")  $PENGUIN_IMAGE" | sha256sum --check
+echo "$(cat "$A/programs.tar.sha256")  $A/programs.tar" | sha256sum --check
 ./gradlew -PisolatedPreview=true --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process :app:testFullReleaseUnitTest :app:assembleFullRelease
 BT="$ANDROID_HOME/build-tools/36.0.0"
 "$BT/zipalign" -f -P 16 4 app/build/outputs/apk/full/release/app-full-release-unsigned.apk unsigned.apk
@@ -157,6 +172,8 @@ Para desarrollo local, usa un almacén PKCS12 y un archivo de contraseña propio
 ## Validación física pendiente
 
 En un teléfono ARM64 con la versión anterior crea documentos de prueba con la terminal y con Mousepad. Guarda sus sumas SHA-256, cierra las sesiones y exporta la copia completa. Si vienes de otra edición, [conserva tus documentos](docs/Guia.md#si-ya-usas-penguin-shell) antes de cambiar. Para versiones del mismo canal comprueba la actualización directa. Comprueba las sumas, el usuario, los programas instalados y los ajustes. Exporta el ZIP a una ubicación privada, ábrelo en otro equipo y comprueba las dos sumas. Repite con una carpeta vacía, nombres con acentos y cancelación del selector.
+
+Para el sonido y el navegador, actualiza un teléfono con la compilación 54 y Debian ya creado. En modo avión, abre el modo PC y espera al aviso final. Comprueba que tus archivos siguen igual, que Firefox y el volumen aparecen en el panel, que un vídeo web se oye con los botones de volumen del móvil y que al quitar Firefox no vuelve solo.
 
 En una instalación independiente de pruebas, comprueba el arranque en modo avión. Abre Thunar y Mousepad, guarda un archivo en tu carpeta personal y comprueba que existe desde `linux`. Con un documento abierto, alterna el teclado en vertical y horizontal, rota varias veces, cambia a la terminal y recupera las ventanas. Prueba las teclas con acentos, Ctrl, la rueda y el menú contextual con periféricos. Comprueba el cierre después de guardar y vuelve a arrancar. Para medir consumo usa el mismo brillo, red y carga de trabajo en la terminal, Xfce visible, Xfce oculto y Xfce cerrado.
 

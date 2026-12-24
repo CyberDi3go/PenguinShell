@@ -114,7 +114,7 @@ Un escritorio con ventanas, gestor de archivos, editor y terminal. Si conectas t
 - **Copia y pega** entre Android y Debian. En **Mis textos** guardas las órdenes que más repites, y nunca se ejecutan solas.
 - **Administra servidores.** `xfce administrar` abre un menú para conectarte por SSH e instalar herramientas por grupos: redes, escritorio remoto, Ansible y más.
 - **Juega con tu mando.** Vale casi cualquiera que conectes a Android: DualSense, DualShock, Xbox y otros. `xfce juegos` instala emuladores, clásicos y juegos libres desde Debian. Fuera de un juego, el mando mueve el puntero.
-- **Instala programas** con `apt` desde los repositorios de Debian. También puedes activar el sonido con `xfce sonido`.
+- **Instala programas** con `apt` desde los repositorios de Debian. Firefox ya viene instalado y el sonido funciona solo.
 - **Pasa archivos** entre Android y Debian en **Ajustes → Linux → Archivos**. Puedes comprobar que la copia es idéntica con SHA-256.
 - **Organiza tu trabajo** con Penguin Proyectos y Penguin Archivos. Guardan versiones, comparan textos y encuentran duplicados.
 - **Vuelve cuando quieras.** El escritorio sigue abierto mientras usas el móvil.
@@ -177,7 +177,7 @@ Debian funciona dentro de la app y con sus mismos permisos. Instala solo program
 
 ## Lo que todavía no hace
 
-Es una beta. El escritorio no usa la tarjeta gráfica y Debian no arranca servicios con systemd. El sonido necesita una instalación aparte y no hay micrófono. Los juegos de Steam, los de Windows y el 3D moderno no funcionan dentro de Debian. Guarda tus documentos antes de cerrar una sesión.
+Es una beta. El escritorio no usa la tarjeta gráfica y Debian no arranca servicios con systemd. No hay micrófono y Firefox funciona sin su aislamiento interno. Los juegos de Steam, los de Windows y el 3D moderno no funcionan dentro de Debian. Guarda tus documentos antes de cerrar una sesión.
 
 ## Para quien quiera mirar dentro
 

@@ -244,3 +244,35 @@ EXPORT int ioctl(int fd, unsigned long request, ...) {
     if (_IOC_TYPE(request) == 'E' && pad(fd) >= 0) return question(fd, request, arg);
     return (int)syscall(SYS_ioctl, fd, request, arg);
 }
+
+// The sound server and its programs introduce themselves with a user number.
+// Inside PRoot that number is not the one of the app, so the kernel refuses the
+// message and the connection ends. Send the real one instead. Only after such a
+// refusal, and only for that part of the message.
+EXPORT ssize_t sendmsg(int fd, const struct msghdr *message, int flags) {
+    NEXT(sendmsg);
+    if (!next) { errno = ENOSYS; return -1; }
+    ssize_t n = next(fd, message, flags);
+    if (n >= 0 || errno != EPERM || !message->msg_control) return n;
+    _Alignas(struct cmsghdr) char control[256];
+    struct msghdr copy = *message;
+    if (copy.msg_controllen > sizeof control) { errno = EPERM; return -1; }
+    memcpy(control, message->msg_control, copy.msg_controllen);
+    copy.msg_control = control;
+    for (struct cmsghdr *part = CMSG_FIRSTHDR(&copy); part; part = CMSG_NXTHDR(&copy, part)) {
+        if (part->cmsg_level != SOL_SOCKET || part->cmsg_type != SCM_CREDENTIALS ||
+            part->cmsg_len < CMSG_LEN(sizeof(struct ucred))) continue;
+        int pair[2];
+        struct ucred mine;
+        socklen_t size = sizeof mine;
+        if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, pair)) break;
+        int known = !getsockopt(pair[0], SOL_SOCKET, SO_PEERCRED, &mine, &size);
+        close(pair[0]);
+        close(pair[1]);
+        if (!known) break;
+        memcpy(CMSG_DATA(part), &mine, sizeof mine);
+        return next(fd, &copy, flags);
+    }
+    errno = EPERM;
+    return -1;
+}

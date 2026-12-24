@@ -15,7 +15,7 @@ android {
     namespace = "org.nivoshell.penguinshell"
     compileSdk = 36
     buildToolsVersion = "36.0.0"
-    androidResources { noCompress += "tgz" }
+    androidResources { noCompress += listOf("tgz", "tar") }
  // NDK oficial r29 (sdkmanager), para la receta nativa de la FULL (native/build-native.sh).
     ndkVersion = "29.0.14206865"
 

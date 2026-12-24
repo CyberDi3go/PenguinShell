@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Optional sound. PulseAudio writes to a private FIFO that only this app
-# reads. No network module and no microphone.
+# Sound. PulseAudio writes to a private FIFO that only this app reads. No
+# network module and no microphone.
 set -euo pipefail
 umask 077
 [[ -x /usr/bin/pulseaudio ]] || exit 0
@@ -13,10 +13,15 @@ if [[ ! -p $fifo || -L $fifo ]]; then
     mkfifo "$fifo"
 fi
 printf '%s\n' "$$" >"$XDG_RUNTIME_DIR/sound.pid"
-# Keep an old kernel's accept() working, as the display and the bus do.
-if [[ -f /usr/local/lib/ps-accept.so && ${LD_PRELOAD-} != *ps-accept.so* ]]; then
-    export LD_PRELOAD="${LD_PRELOAD:+$LD_PRELOAD:}/usr/local/lib/ps-accept.so"
-fi
+# PulseAudio stops at once if it cannot become the user that it reads, and the
+# programs of the session read the real number of Android, which D-Bus needs.
+# Give it the plain user of Debian. The library left keeps an old kernel's
+# accept() working and corrects the number where the kernel does check it.
+unset LD_PRELOAD NSS_WRAPPER_PASSWD NSS_WRAPPER_GROUP
+if [[ -f /usr/local/lib/ps-accept.so ]]; then export LD_PRELOAD=/usr/local/lib/ps-accept.so; fi
+# The rate of the output below, so that nothing is converted twice.
+export PULSE_CONFIG=$XDG_RUNTIME_DIR/pulse.conf
+printf 'default-sample-rate = 48000\n' >"$PULSE_CONFIG"
 # The runtime directory is only reachable by this user. An idle output is
 # suspended, so silence does not keep the phone awake.
 exec /usr/bin/pulseaudio -n --daemonize=no --use-pid-file=no --exit-idle-time=-1 \

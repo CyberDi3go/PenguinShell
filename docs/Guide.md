@@ -217,7 +217,7 @@ Type `xfce` at the launcher or select **Ajustes → Linux → Abrir Xfce**. Open
 | `buscar` · `ajustes` · `procesos` · `calculadora` | Finder, settings, task manager or calculator |
 | `mosaico` · `terminales` | Tile the open windows, or open four terminals in a grid |
 | `juegos` | Install games and emulators from Debian, and test the controller |
-| `ssh` · `administrar` · `sonido` | Connect to a server, administration tools or sound setup |
+| `ssh` · `administrar` · `sonido` | Connect to a server, administration tools or volume |
 | `status` · `stop` · `help` | Session status, confirmed shutdown or help |
 
 **Panel táctil** starts in trackpad mode. Slide one finger to move the pointer, tap to click and tap with two fingers for a secondary click. To resize, park the pointer on a corner, hold still, drag and release. Alternatively double-tap and drag on the second tap. **Más → Ventanas → Cambiar tamaño** or Alt + F8 helps with thin borders. For direct taps choose **Más → Control → Toque directo**.
@@ -237,13 +237,17 @@ The viewer stops requesting frames in the background. Linux programs can continu
 
 **Clipboard.** By default text crosses only when you press **Copiar** or **Pegar**. **Más → Control → Portapapeles automático** shares it both ways while the desktop is visible, except for text that its source app marks as sensitive. Any Debian program can then read what you copy in Android.
 
-**Saved texts and links.** **Mis textos** keeps up to 30 one-line commands. Tap one to type it at the cursor. It never presses Enter, and it is not meant for passwords. When a Debian program opens a web address and no browser is installed in Debian, Penguin Shell shows the address and asks before opening it in Android.
+**Saved texts and links.** **Mis textos** keeps up to 30 one-line commands. Tap one to type it at the cursor. It never presses Enter, and it is not meant for passwords. Web links open in Debian's Firefox. If you remove it and there is no other browser, Penguin Shell shows the address and asks before opening it in Android.
 
 **Servers.** **Más → Sesión → Servidores SSH** lists the hosts in `~/.ssh/config` or accepts `user@server:port`. The same menu copies your key to a server and installs optional tool sets such as Remmina, nmap, FileZilla and Ansible. APT shows the size and asks first. Android does not grant raw network access, so some nmap and mtr modes can fail.
 
 **Games and controllers.** Connect a controller to Android by Bluetooth or cable. DualSense, DualShock 4, Xbox 360 (cable), Xbox One, Xbox Series and almost any other that Android recognizes work, up to four at once. Games see an Xbox 360 controller, so they show its buttons. Outside a game the left stick moves the pointer, the right one scrolls, A clicks, B right-clicks, X opens the keyboard and Y the Xfce menu. Change this in **Más → Control → Mando**. **Más → Sesión → Juegos y mando**, or `xfce juegos`, installs groups of games from the official Debian repositories after you confirm: RetroArch, ares and PCSX-R, ScummVM and DOSBox, Freedoom, platformers, strategy and SuperTuxKart. From a terminal, start games with `juego program`. Debian draws with the processor, so classic consoles, 2D, adventures and strategy fit best and simple 3D is slow. Steam, Windows games and modern 3D are not viable: stream those from a PC with Steam Link or Moonlight for Android. Steam Controllers work over a cable or their USB receiver after Android asks for permission. That part is experimental and has not been tested with a real one. Over Bluetooth they act as a mouse and keyboard.
 
-**Sound.** It is optional. **Más → Control → Volumen y sonido** installs PulseAudio in Debian. There is no microphone access.
+**Sound.** It starts with the desktop and plays wherever your phone plays. Use the phone's volume keys or the control on the Xfce panel. **Más → Control → Volumen y sonido** opens the volume of each program. There is no microphone access.
+
+**Browser.** Firefox is included with the uBlock Origin blocker and a button on the panel. It is Debian's own version, so `sudo apt update` and `sudo apt upgrade` keep it current. It uses fewer processes and draws without the GPU, so 480p or 720p video works best. Firefox warns that its inner sandbox is off, because it cannot work inside Debian on Android. Android still isolates the app from the rest of the phone, but a malicious site that exploited a Firefox bug could read what you keep in Debian. Keep it updated and use your phone's browser for banking and other sensitive accounts.
+
+**First time.** Sound and Firefox travel inside the app. The first time you open PC mode they are added to your Debian without a connection, whether it is new or you already had it. It takes a few minutes, leaves your files alone and needs about 800 MB free. You can use the desktop meanwhile. If it is interrupted it resumes the next time you open PC mode. If you remove Firefox later, it stays removed.
 
 ### Install Debian applications
 
@@ -286,6 +290,6 @@ Choose **Editar** to confirm a verified local copy before editing the original i
 
 **Already on 2.1.0 or later?** Back up your work, open the new APK and choose **Update**. If Android asks you to uninstall or reports a signature conflict, cancel and [check the package and certificate](../RELEASE.md).
 
-Debian uses Android's kernel through PRoot. It runs with software rendering, without a separate systemd boot or direct GPU access. Sound is optional. The app includes Bash, APT, Python 3, Git, curl, Nano, Vim and Xfce tools. Android can reclaim background processes. Save open documents regularly.
+Debian uses Android's kernel through PRoot. It runs with software rendering, without a separate systemd boot or direct GPU access. The app includes Bash, APT, Python 3, Git, curl, Nano, Vim and Xfce tools. Android can reclaim background processes. Save open documents regularly.
 
 [Verification and test limits](../RELEASE.md) · [Guía en español](Guia.md)

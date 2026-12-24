@@ -24,6 +24,12 @@ dpkg-source -x ./*.dsc
 
 El [Dockerfile](Dockerfile) prepara el entorno. Las bibliotecas específicas de integración se compilan desde [session.c](session.c) y [accept.c](accept.c). Las fuentes, parches y scripts de los componentes nativos de Android están en [native](../native/). Consulta los [avisos de terceros](../THIRD_PARTY_NOTICES.md) para el resto de dependencias.
 
+## Sonido y navegador
+
+Desde la compilación 55, la app lleva además los 80 paquetes de [programs.tsv](programs.tsv), que se añaden a Debian al abrir el modo PC. Cada fila contiene paquete, versión, paquete fuente, versión de la fuente y SHA-256. Sus fuentes están en [program-sources.tsv](program-sources.tsv), con el mismo formato que el manifiesto anterior. Para obtener una, usa el mismo ejemplo con `lista="$PWD/packaging/program-sources.tsv"` y la suma `76dee2ad3528bb9ac770894f9b32443232ad25fb9423d8fa2076641ac89e6df0`.
+
+## Paquetes de la imagen
+
 | Paquete fuente | Versión en Debian Snapshot | Paquetes binarios |
 | --- | --- | --- |
 | acl | [2.3.2-2](https://snapshot.debian.org/package/acl/2.3.2-2/) | libacl1:arm64 |

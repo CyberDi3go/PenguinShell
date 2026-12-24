@@ -1,0 +1,36 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Sound and browser for the desktop, from the Debian packages that travel in the
+# app. The app runs it as the root of Debian, once, without network. It only
+# adds: apt refuses here to remove or to downgrade anything.
+set -euo pipefail
+umask 022
+part=${1-}
+from=${2:-/mnt/desk/programs}
+state=${PENGUIN_STATE:-/var/lib/penguinshell}
+case "$part" in
+  sound) names=(pulseaudio pulseaudio-utils pavucontrol libasound2-plugins xfce4-pulseaudio-plugin) ;;
+  browser) names=(firefox-esr firefox-esr-l10n-es-es hunspell-es webext-ublock-origin-firefox libavcodec61) ;;
+  *) exit 2 ;;
+esac
+export DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8
+rm -rf /tmp/programs.??????
+work=$(mktemp -d /tmp/programs.XXXXXX)
+trap 'rm -rf -- "$work"' EXIT
+mkdir -p "$work/lists/partial"
+printf 'deb [trusted=yes] file:%s ./\n' "$from" >"$work/sources.list"
+# The catalog and the sources of the user are neither read nor changed.
+offline=(-o "Dir::Etc::sourcelist=$work/sources.list" -o Dir::Etc::sourceparts=/dev/null
+    -o "Dir::State::lists=$work/lists" -o "Dir::Cache::pkgcache=" -o "Dir::Cache::srcpkgcache="
+    -o APT::Sandbox::User=root -o Acquire::Languages=none -o Acquire::GzipIndexes=false
+    -o DPkg::Lock::Timeout=600 -o Dpkg::Use-Pty=0
+    -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)
+# Android can close the app at any point of an earlier attempt.
+dpkg --configure -a || :
+apt-get "${offline[@]}" -q update
+apt-get "${offline[@]}" -q -y --no-remove --no-install-recommends install "${names[@]}"
+if [[ $part == browser ]]; then
+    install -m 644 /mnt/desk/firefox.js /etc/firefox-esr/penguinshell.js
+fi
+mkdir -p "$state"
+: >"$state/$part-1"

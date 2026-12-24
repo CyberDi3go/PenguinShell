@@ -49,12 +49,18 @@ interface ShellSession {
     fun signalForeground(sig: Int): Boolean = false
 }
 
+/** Sound and Firefox are added once to a Debian without them. See DesktopPrograms. */
+enum class DesktopSetup { Adding, Added, Failed, NoRoom }
+private val NoDesktopSetup: StateFlow<DesktopSetup?> = kotlinx.coroutines.flow.MutableStateFlow(null)
+
 /** Inyectado por flavor: en `play` (y por defecto en `main`) es [NoLinuxProvider]; en `full`, el real. */
 interface LinuxProvider {
     /** A dedicated PRoot process with no connection to the terminal input stream. */
     fun openDesktop(): ShellSession? = null
     fun currentDesktop(): ShellSession? = null
     fun desktopInstalled(): Boolean = false
+    /** What happens to the programs that Debian lacks, or null when there is nothing to say. */
+    val desktopSetup: StateFlow<DesktopSetup?> get() = NoDesktopSetup
     fun available(): Boolean
     fun open(): ShellSession?
 

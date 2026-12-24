@@ -39,7 +39,7 @@ with zipfile.ZipFile(apk) as z:
     for symbol in [b'Lorg/nivoshell/penguinshell/full/pty/TlPty;',b'Lorg/nivoshell/penguinshell/flavor/FullExtension;',b'debian-ui',b'display.sock']:
         assert symbol in dex,symbol
     for name in names:
-        if name.startswith('assets/debian.tgz') or name.startswith('lib/'): continue
+        if name.startswith(('assets/debian.tgz','assets/programs.tar','lib/')): continue
         data=z.read(name).lower()
         assert all(m not in data for m in (b'begin private key',b'begin rsa private key',b'/home/runner/',b'gradle_user_home',b'nivo-gnome',b'google-analytics.com',b'crashlytics.com')),name
     libs=home/'app/src/full/jniLibs/arm64-v8a'
@@ -66,6 +66,16 @@ with zipfile.ZipFile(apk) as z:
     with z.open(item) as f: sha=hashlib.file_digest(f,'sha256').hexdigest()
     assert sha==z.read('assets/debian.tgz.sha256').decode().strip()
     assert sha==digest(home/'app/src/full/assets/debian.tgz')
+    # Sound and browser: exactly the packages of the inventory, as Debian signed them.
+    item=z.getinfo('assets/programs.tar')
+    assert item.compress_type==zipfile.ZIP_STORED
+    programs={}
+    with z.open(item) as stream,tarfile.open(fileobj=stream,mode='r|') as pack:
+        for member in pack:
+            assert member.isfile() and re.fullmatch(r'Packages|[a-z0-9][a-z0-9.+-]*[.]deb',member.name),member.name
+            data=pack.extractfile(member).read()
+            if member.name!='Packages': programs[member.name[:-4]]=hashlib.sha256(data).hexdigest()
+    assert programs=={l.split('\t')[0]:l.split('\t')[4] for l in (home/'packaging/programs.tsv').read_text().splitlines()}
     # Check the image inside the actual APK, without unpacking it to the host.
     inventory=home/'packages-built.tsv'
     if not inventory.exists(): inventory=home/'packaging/packages.tsv'

@@ -342,7 +342,7 @@ Mira puertos solo en equipos tuyos o para los que tengas permiso.
 | `xfce buscar`, `xfce ajustes`, `xfce procesos`, `xfce calculadora` | Abre una utilidad del escritorio. |
 | `xfce mosaico` o `xfce terminales` | Reparte las ventanas abiertas o abre cuatro terminales en cuadrícula. |
 | `xfce juegos` | Instala juegos y emuladores de Debian y prueba el mando. |
-| `xfce ssh`, `xfce administrar`, `xfce sonido` | Conecta a un servidor, abre las herramientas de administración o activa el sonido. |
+| `xfce ssh`, `xfce administrar`, `xfce sonido` | Conecta a un servidor, abre las herramientas de administración o abre el volumen. |
 | `xfce status` | Consulta si la sesión sigue viva. |
 | `xfce stop` | Pide confirmación para cerrar Xfce. Guarda primero los documentos. |
 | `xfce help` | Muestra la ayuda. |
@@ -497,7 +497,7 @@ Con la opción inicial, el texto solo pasa de un lado a otro cuando pulsas uno d
 
 ### Enlaces web
 
-Si un programa de Debian abre una dirección web y no has instalado un navegador en Debian, Penguin Shell te enseña la dirección y pregunta si quieres abrirla en Android. Nada se abre sin tu respuesta. Puedes quitar la pregunta en **Más → Control → Ofrecer enlaces**.
+Los enlaces de Debian se abren en su Firefox. Si lo quitas y no hay otro navegador, Penguin Shell te enseña la dirección y pregunta si quieres abrirla en Android. Nada se abre sin tu respuesta. Puedes quitar la pregunta en **Más → Control → Ofrecer enlaces**.
 
 ### Administrar servidores
 
@@ -534,12 +534,22 @@ Debian dibuja con el procesador, sin el chip gráfico. Las consolas clásicas, l
 
 ### Sonido
 
-El sonido es opcional. Pulsa **Más → Control → Volumen y sonido** o escribe `xfce sonido` para instalar PulseAudio en Debian. Después se inicia con el escritorio. Vuelve a abrir los programas que ya estuvieran en marcha. Puedes silenciarlo en **Más → Control**. No hay acceso al micrófono.
+El sonido se inicia con el escritorio y sale por donde suene tu móvil. Usa los botones de volumen del teléfono o el control del panel de Xfce. **Más → Control → Volumen y sonido** o `xfce sonido` abren el volumen de cada programa. Puedes silenciarlo todo en **Más → Control**. No hay acceso al micrófono.
+
+### Navegador
+
+Firefox viene en español, con el bloqueador uBlock Origin y un botón en el panel. Es la versión que mantiene Debian, así que se actualiza con `sudo apt update` y `sudo apt upgrade`. Está ajustado para el móvil: usa menos procesos y dibuja sin tarjeta gráfica. Los vídeos a 480p o 720p van mejor que a más resolución.
+
+Firefox avisa de que su aislamiento interno está desactivado. Esa protección no puede funcionar dentro de Debian en Android. Sigue protegiéndote el aislamiento de Android, que separa la app del resto del teléfono, pero una web maliciosa que aprovechase un fallo de Firefox podría leer lo que tengas en Debian. Mantenlo al día y, para el banco o cuentas delicadas, usa el navegador del móvil.
+
+### La primera vez
+
+El sonido y Firefox vienen dentro de la app. La primera vez que abres el modo PC se añaden a tu Debian sin conexión, tanto si es nuevo como si ya lo tenías. Tarda unos minutos, no cambia tus archivos y puedes usar el escritorio mientras tanto. Un aviso te dice cuándo está listo. Hacen falta unos 800 MB libres. Si se interrumpe, continúa la próxima vez que abras el modo PC. Si después quitas Firefox, no se vuelve a instalar.
 
 ## Qué incluye
 
-Xfce con Xfwm, panel, escritorio, ajustes, Thunar, Mousepad, Xfce Terminal, Ristretto, Zathura para PDF, Xarchiver, calculadora y gestor de tareas. Bash, APT, Python 3, Git, curl, Nano y Vim básico. Aplicaciones y componentes de Debian `main`. El escritorio se inicia en español. Parte de la terminal original conserva sus textos en inglés.
+Xfce con Xfwm, panel, escritorio, ajustes, Thunar, Mousepad, Xfce Terminal, Ristretto, Zathura para PDF, Firefox, Xarchiver, calculadora y gestor de tareas. Bash, APT, Python 3, Git, curl, Nano y Vim básico. Aplicaciones y componentes de Debian `main`. El escritorio se inicia en español. Parte de la terminal original conserva sus textos en inglés.
 
 El escritorio usa renderizado por software, sin compositor, dos hilos de renderizado para Mesa, actualizaciones incrementales con un límite inicial de 30 imágenes por segundo y un tamaño de imagen adaptado al área visible. El diseño prioriza el consumo en reposo. Las cifras de autonomía dependen del teléfono y de las aplicaciones abiertas.
 
-Debian comparte el kernel de Android mediante PRoot. No hay arranque propio de systemd ni acceso directo a la GPU. El [sonido](#sonido) es opcional. Los atajos genéricos de Xfce de navegador y correo necesitan que instales aplicaciones compatibles. Evita programas que exijan desactivar medidas de aislamiento. El gestor de energía de Android puede cerrar procesos en segundo plano.
+Debian comparte el kernel de Android mediante PRoot. No hay arranque propio de systemd ni acceso directo a la GPU. El atajo genérico de correo de Xfce necesita que instales una aplicación compatible. Evita programas que exijan desactivar medidas de aislamiento. El gestor de energía de Android puede cerrar procesos en segundo plano.

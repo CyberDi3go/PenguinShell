@@ -321,7 +321,7 @@ private fun ControlPage(options: DesktopOptions, act: PanelActions) {
     Section("Entre Debian y Android") {
         Toggle("Portapapeles automático", if (options.clipboard) "Lo copiado en un lado se pega en el otro. No copies contraseñas."
             else "El texto solo pasa cuando pulsas Copiar o Pegar.", options.clipboard) { options.clipboard = it }
-        Toggle("Ofrecer enlaces", "Si un programa de Debian abre una web, te pregunta antes.", options.links) { options.links = it }
+        Toggle("Ofrecer enlaces", "Si Debian no tiene navegador, te pregunta antes de abrir la web aquí.", options.links) { options.links = it }
         Toggle("Sonido de Debian", "Se oye en el móvil. Nunca usa el micrófono.", options.sound) { options.sound = it }
         Action("Volumen y sonido", modifier = Modifier.fillMaxWidth()) { act.guest("sound") }
     }

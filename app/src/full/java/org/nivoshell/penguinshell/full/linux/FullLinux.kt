@@ -1,6 +1,7 @@
 package org.nivoshell.penguinshell.full.linux
 
 import android.content.Context
+import org.nivoshell.penguinshell.api.DesktopSetup
 import org.nivoshell.penguinshell.api.LinuxProvider
 import org.nivoshell.penguinshell.api.LinuxStatus
 import org.nivoshell.penguinshell.api.SessionPredictor
@@ -91,7 +92,7 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
     override val isBusy: Boolean get() = active?.isRunning?.value == true || backupRunning || passwd.isActive
 
  /** algo vivo que el servicio en primer plano debe proteger (sesión, copia, passwd o PESTAÑAS). */
-    val alive: Boolean get() = isBusy || tabInfo.isNotEmpty()
+    val alive: Boolean get() = isBusy || tabInfo.isNotEmpty() || addingPrograms
 
  // ---------------------------------------------------------------- `linux passwd`
 
@@ -134,7 +135,7 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
                         netOffFile = netOffFile(inst))
                 }
             },
-            linuxStopped = { active?.isRunning?.value != true && managed?.shell?.isRunning?.value != true && !backupRunning && tabInfo.isEmpty() },
+            linuxStopped = { active?.isRunning?.value != true && managed?.shell?.isRunning?.value != true && !backupRunning && tabInfo.isEmpty() && !addingPrograms },
             log = { text: String -> runCatching { log.append("=== linux passwd ${now()} ===\n$text") } },
         ))
     }
@@ -146,7 +147,7 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
     }
 
     override fun remove() {
-        check(!isBusy && tabInfo.isEmpty()) { "busy" }
+        check(!isBusy && tabInfo.isEmpty() && !addingPrograms) { "busy" }
         installer?.remove()
     }
 
@@ -386,6 +387,9 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
     fun tabCount(): Int = tabInfo.size
     fun mainRunning(): Boolean = active?.isRunning?.value == true
 
+    /** Whatever uses Debian now. The recovery of a closed app must wait for all of it. */
+    private fun anyLive(): Boolean = mainRunning() || tabInfo.isNotEmpty() || addingPrograms
+
     override fun tabUnavailableReason(): String? {
         val inst = installer ?: return "tab: Linux no está disponible"
         if (!inst.isInstalled) return "tab: instala Debian primero ('linux install')"
@@ -418,7 +422,7 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
         }
         tabInfo.remove(s)
         runCatching { LinuxRecovery.cleanTmp(ProotCommand.tabTmpDir(c.cacheDir, slot), c.cacheDir) }
-        val live = mainRunning() || tabInfo.isNotEmpty()
+        val live = anyLive()
         runCatching { sessionLife(c, inst).end(live) }
         if (tabInfo.isEmpty()) stopTabTicker()
         if (!live) runCatching { LinuxService.stop() } else runCatching { LinuxService.start(c) }
@@ -433,7 +437,59 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
     @Synchronized
     override fun openDesktop(): ShellSession? {
         currentDesktop()?.let { return it }
-        return startTab(DESKTOP, 80, 24)
+        return startTab(DESKTOP, 80, 24)?.also { addPrograms(it) }
+    }
+
+    @Volatile private var addingPrograms = false
+    private val setup = kotlinx.coroutines.flow.MutableStateFlow<DesktopSetup?>(null)
+    override val desktopSetup: kotlinx.coroutines.flow.StateFlow<DesktopSetup?> get() = setup
+
+    /** Sound and Firefox, beside the desktop that has just opened and only while they are missing. */
+    private fun addPrograms(session: ShellSession) {
+        val c = app ?: return
+        val inst = installer ?: return
+        if (addingPrograms || DesktopPrograms.missing(inst.rootfs).isEmpty()) return
+        if (c.assets.list("")?.contains(DesktopPrograms.ARCHIVE) != true) return
+        addingPrograms = true
+        setup.value = null
+        Thread({
+            val desk = File(c.filesDir, "desk")
+            val token = Any()
+            var held = false
+            try {
+                // The desktop opens first, with the whole phone for itself.
+                val limit = System.currentTimeMillis() + 120_000
+                while (session.isRunning.value && !File(desk, "ready").exists() && System.currentTimeMillis() < limit) Thread.sleep(500)
+                if (!session.isRunning.value) return@Thread
+                Thread.sleep(2_000)
+                held = ProotGate.tryAcquireTab(inst.rootfs, token)
+                if (!held) return@Thread
+                val tmp = File(c.cacheDir, ProotCommand.TAB_TMP_PREFIX + "-programs")
+                tmp.mkdirs(); ownerOnly(tmp)
+                val log = linuxLog(inst)
+                DesktopPrograms.install(inst.rootfs, c.filesDir.usableSpace,
+                    unpack = { c.assets.open(DesktopPrograms.ARCHIVE, android.content.res.AssetManager.ACCESS_STREAMING)
+                        .use { DesktopPrograms.unpack(it, desk) } },
+                    run = { part ->
+                        val spec = ProotCommand.build(File(c.applicationInfo.nativeLibraryDir), inst.rootfs, tmp, user = null,
+                            script = DesktopPrograms.script(part), desktopDir = desk, host = currentHost())
+                        ExtrasProcess.run(spec, log = { text -> log.append("=== Desktop programs, $part ${now()} ===\n$text") })
+                    },
+                    added = { currentDesktop()?.write("programs\n") },
+                    tell = { setup.value = it })
+            } catch (e: Exception) {
+                runCatching { linuxLog(inst).append("=== Desktop programs ${now()} ===\n" + LinuxUser.describe(e) + "\n") }
+            } finally {
+                runCatching { DesktopPrograms.clean(desk) }
+                if (held) ProotGate.releaseTab(inst.rootfs, token)
+                addingPrograms = false
+                // The desktop may have been closed before the end.
+                if (!anyLive()) {
+                    runCatching { sessionLife(c, inst).end(false) }
+                    runCatching { LinuxService.stop() }
+                }
+            }
+        }, "desktop-programs").apply { isDaemon = true }.start()
     }
 
     private fun desktopDirectory(c: Context): File {
@@ -451,6 +507,7 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
         for (name in listOf("start-xfce", "session-xfce", "actions-xfce", "icons-xfce", "office-xfce",
             "backdrop-xfce", "panel-xfce", "admin-xfce", "sound-xfce", "browse-xfce", "style-xfce",
             "games-xfce", "game-xfce", "pad-test.py", "ps-pad.so",
+            "programs-xfce", "dress-xfce", "firefox.js",
             "arrange.py", "penguin.css", "terminal.xml",
             "dusk.svg", "tide.svg", "aurora.svg", "eclipse.svg", "panel.xml", "xsettings.xml", "wallpaper.svg", "xfwm4.xml")) {
             val tmp = File.createTempFile("prepare", ".part", dir)
@@ -546,7 +603,7 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
             val log = linuxLog(inst)
             return try {
  // primera sesión viva (ni principal ni pestañas) tras un cierre sucio: limpieza; si no, solo la marca.
-                val live = mainRunning() || tabInfo.isNotEmpty()
+                val live = anyLive()
                 runCatching { sessionLife(c, inst).begin(live) }
                 if (!live) managed?.let { prepareRootfs(inst, it.prefs, user, currentHost(), log) }
                 tmp.mkdirs(); ownerOnly(tmp)
@@ -567,7 +624,7 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
             } catch (e: Throwable) {
                 ProotGate.releaseTab(inst.rootfs, token)
                 tabInfo.entries.removeIf { it.value.slot == slot }
-                if (tabInfo.isEmpty() && !mainRunning()) runCatching { sessionLife(c, inst).end(false) }
+                if (!anyLive()) runCatching { sessionLife(c, inst).end(false) }
                 runCatching { log.append("=== Linux tab start failed ${now()} ===\n" + LinuxUser.describe(e) + "\n") }
                 null
             }
@@ -714,6 +771,7 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
             if (cur !is ProotShellSession && cur !is ShellController) throw java.io.IOException("Hay una instalación de Linux en marcha. Prueba otra vez cuando termine.")
             if (importing) throw java.io.IOException("Cierra antes la sesión de Linux ('exit').")
         }
+        if (!documentsOnly && addingPrograms) throw java.io.IOException("Debian está añadiendo programas. Prueba otra vez en unos minutos.")
         if (!documentsOnly && currentDesktop() != null) throw java.io.IOException("Cierra el escritorio antes de copiar Debian.")
         if (importing && tabInfo.isNotEmpty()) throw java.io.IOException("Cierra antes las otras pestañas ('tab close').")
         if (!importing && !inst.isInstalled) throw java.io.IOException("Linux no está instalado.")
@@ -779,7 +837,7 @@ object FullLinux : LinuxProvider, LinuxCommand.Backend {
         if (active === session) active = null
         installer?.let { ProotGate.release(it.rootfs, session) }
  // la marca de «en marcha» y el servicio siguen mientras quede la principal o alguna pestaña.
-        val live = mainRunning() || tabInfo.isNotEmpty()
+        val live = anyLive()
         val c = app
         val inst = installer
         if (c != null && inst != null) runCatching { sessionLife(c, inst).end(live) }

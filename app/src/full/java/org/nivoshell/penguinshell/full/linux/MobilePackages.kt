@@ -12,7 +12,9 @@ internal object MobilePackages {
     val terminal = """
 # PenguinShell Xfce. Only drop the exact desktop compatibility environment.
 if [ "¤{LD_PRELOAD-}" = /usr/local/lib/ps-session.so:/usr/lib/aarch64-linux-gnu/libnss_wrapper.so:/usr/local/lib/ps-accept.so ]; then
-    unset LD_PRELOAD NSS_WRAPPER_PASSWD NSS_WRAPPER_GROUP
+    unset NSS_WRAPPER_PASSWD NSS_WRAPPER_GROUP
+    # Sound and controllers also work for what is opened from here.
+    export LD_PRELOAD=/usr/local/lib/ps-accept.so
     if [ -z "¤{BASH_EXECUTION_STRING+x}" ] && [ -t 0 ] && [ -t 1 ] && [ "¤#" -eq 0 ]; then
         if shopt -q login_shell; then exec /bin/bash -il; else exec /bin/bash -i; fi
     fi

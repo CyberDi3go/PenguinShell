@@ -47,6 +47,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.*
+import org.nivoshell.penguinshell.api.DesktopSetup
+import org.nivoshell.penguinshell.ui.AppDependencies
 import org.nivoshell.penguinshell.ui.TerminalViewModel
 import java.io.File
 import java.nio.file.Files
@@ -394,6 +396,9 @@ private fun PocketBar(view:DesktopSurface?, touch:WindowInsets, level:Int, settl
     }
 }
 
+/** Said once, also when the user comes back to the desktop later. */
+private var toldSetup: DesktopSetup? = null
+
 @Composable
 internal fun DesktopHost(vm: TerminalViewModel, ime:Boolean, level:Int, accent:Color) {
     CompositionLocalProvider(LocalInk provides remember(accent) { inkOf(accent) },
@@ -486,7 +491,19 @@ private fun Desktop(vm: TerminalViewModel, ime:Boolean, level:Int, accent:Color)
     LaunchedEffect(session,stage) { if(session==null || stage==4) DesktopPads.update(context,session,dir) }
     LaunchedEffect(view,options.gamepad,connected) { if(connected) view?.let { DesktopPads.attach(it,options.gamepad) } }
     var notice by remember(session) { mutableStateOf<String?>(null) }
-    LaunchedEffect(notice) { if(notice!=null) { delay(1900); notice=null } }
+    LaunchedEffect(notice) { notice?.let { delay(maxOf(1900L,it.length*65L)); notice=null } }
+    val setup by AppDependencies.linuxProvider.desktopSetup.collectAsState()
+    LaunchedEffect(setup,connected,active) {
+        if(!connected || !active || setup==toldSetup) return@LaunchedEffect
+        toldSetup=setup
+        notice=when(setup) {
+            DesktopSetup.Adding -> "Añadiendo sonido y Firefox. Tarda unos minutos y solo pasa esta vez"
+            DesktopSetup.Added -> "Listo. El sonido funciona y Firefox está en la barra de Debian"
+            DesktopSetup.NoRoom -> "Faltan unos 800 MB libres para añadir el sonido y Firefox"
+            DesktopSetup.Failed -> "No se pudo añadir todo. Se intentará otra vez al abrir el modo PC"
+            null -> null
+        }
+    }
     val clip = Clip(
         // Android 13 and later already confirm every copy by themselves.
         copy={ view?.copyToAndroid { if(android.os.Build.VERSION.SDK_INT<33) notice="Copiado en Android" } },

@@ -118,7 +118,7 @@ share_key() {
 }
 sound() {
     if [[ ! -x /usr/bin/pulseaudio ]]; then
-        install_kit 'Sonido del escritorio' pulseaudio pulseaudio-utils pavucontrol libasound2-plugins ||
+        install_kit 'Sonido del escritorio' pulseaudio pulseaudio-utils pavucontrol libasound2-plugins xfce4-pulseaudio-plugin ||
             { pause; return; }
     fi
     setsid /bin/bash "$DESK/sound-xfce" >/dev/null 2>&1 &
@@ -146,7 +146,8 @@ MENU
           2) install_kit 'Redes' bind9-dnsutils mtr-tiny nmap traceroute whois iperf3 ;;
           3) install_kit 'Escritorio remoto' remmina remmina-plugin-rdp remmina-plugin-vnc ;;
           4) install_kit 'Archivos remotos' filezilla meld ;;
-          5) install_kit 'Navegador' firefox-esr firefox-esr-l10n-es-es ;;
+          5) install_kit 'Navegador' firefox-esr firefox-esr-l10n-es-es hunspell-es webext-ublock-origin-firefox libavcodec61 &&
+                 sudo install -m 644 "$DESK/firefox.js" /etc/firefox-esr/penguinshell.js ;;
           6) install_kit 'Datos y registros' sqlitebrowser lnav ;;
           7) install_kit 'Automatización' ansible-core ;;
           0|'') return 0 ;;

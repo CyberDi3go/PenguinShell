@@ -114,7 +114,7 @@ A desktop with windows, a file manager, an editor and a terminal. Connect a keyb
 - **Copy and paste** between Android and Debian. **Mis textos** (My texts) keeps the commands you repeat most, and they never run on their own.
 - **Manage servers.** `xfce administrar` opens a menu to connect over SSH and install tools in groups: networking, remote desktop, Ansible and more.
 - **Play with your controller.** Almost any model that connects to Android works: DualSense, DualShock, Xbox and others. `xfce juegos` installs emulators, classics and free games from Debian. Outside a game, the controller moves the pointer.
-- **Install programs** with `apt` from the Debian repositories. You can also turn on sound with `xfce sonido`.
+- **Install programs** with `apt` from the Debian repositories. Firefox is already installed and sound just works.
 - **Move files** between Android and Debian in **Ajustes → Linux → Archivos** (Settings → Linux → Files). SHA-256 lets you check that the copy is identical.
 - **Organize your work** with Penguin Proyectos and Penguin Archivos. They save versions, compare text and find duplicates.
 - **Come back any time.** The desktop stays open while you use the phone.
@@ -177,7 +177,7 @@ Debian runs inside the app with the same permissions. Install only programs you 
 
 ## What it does not do yet
 
-This is a beta. The desktop has no graphics acceleration and Debian does not start services with systemd. Sound needs a separate install and there is no microphone. The app is in Spanish. Save your documents before closing a session.
+This is a beta. The desktop has no graphics acceleration and Debian does not start services with systemd. There is no microphone, and Firefox runs without its inner sandbox. The app is in Spanish. Save your documents before closing a session.
 
 ## Look inside
 
