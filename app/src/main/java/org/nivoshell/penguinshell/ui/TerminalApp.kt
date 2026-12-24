@@ -168,6 +168,8 @@ fun TerminalApp(vm: TerminalViewModel) {
             },
             onScreenSize = vm::onScreenSize,
             onOpenLinuxStatus = vm::openLinuxStatus,
+            onFind = vm::findInOutput,
+            onFindStep = vm::findStep,
             onSubmit = { vm.onEnter() },
             onAccept = vm::acceptSuggestion,
             onDeleteWord = vm::deleteWord,
@@ -246,7 +248,7 @@ fun TerminalApp(vm: TerminalViewModel) {
     val themeAnim = animations
     val themeBg = androidx.compose.animation.animateColorAsState(
         theme.background,
-        androidx.compose.animation.core.tween(org.nivoshell.penguinshell.core.LineFx.themeFadeMs(themeAnim), easing = org.nivoshell.penguinshell.core.ThemeFx.EASING),
+        androidx.compose.animation.core.tween(if (themeAnim) org.nivoshell.penguinshell.core.ThemeFx.FADE_MS else 0, easing = org.nivoshell.penguinshell.core.ThemeFx.EASING),
         label = "themeBg",
     )
     val themeVeil = remember { androidx.compose.animation.core.Animatable(0f) }
@@ -379,7 +381,7 @@ fun TerminalApp(vm: TerminalViewModel) {
                     val calls = remember(vm) {
                         org.nivoshell.penguinshell.ui.sysadmin.AdminCalls(
                             run = vm::runOnServer, insert = vm::insertCommand, copy = vm::copyPrivately, close = vm::closePanels,
-                            net = { org.nivoshell.penguinshell.commands.NetCommand.tools.run(it) },
+                            net = vm::runNetTool,
                         )
                     }
                     val ink = remember(theme, studio.accentColor) { org.nivoshell.penguinshell.ui.sysadmin.AdminInk(theme, studio.accentColor) }

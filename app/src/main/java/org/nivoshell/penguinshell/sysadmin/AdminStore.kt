@@ -2,12 +2,8 @@
 package org.nivoshell.penguinshell.sysadmin
 
 import android.content.Context
-import android.net.DnsResolver
-import android.os.CancellationSignal
 import org.nivoshell.penguinshell.core.PrivateFile
 import java.io.File
-import java.util.concurrent.CompletableFuture
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -69,25 +65,6 @@ class AdminStore(private val dir: File) {
         /** Lee del disco la primera vez: llamar fuera del hilo principal. */
         fun get(context: Context): AdminStore = instance ?: synchronized(this) {
             instance ?: AdminStore(File(context.applicationContext.noBackupFilesDir, "sysadmin")).also { instance = it }
-        }
-    }
-}
-
-/** Pregunta al DNS que use el móvil en este momento (Wi-Fi, datos, VPN o DNS privado). */
-object AndroidDns {
-    fun query(name: String, type: DnsWire.Type): ByteArray? {
-        val done = CompletableFuture<ByteArray?>()
-        val cancel = CancellationSignal()
-        return try {
-            DnsResolver.getInstance().rawQuery(null, name, DnsResolver.CLASS_IN, type.code, DnsResolver.FLAG_EMPTY,
-                { it.run() }, cancel, object : DnsResolver.Callback<ByteArray> {
-                    override fun onAnswer(answer: ByteArray, rcode: Int) { done.complete(answer) }
-                    override fun onError(error: DnsResolver.DnsException) { done.complete(null) }
-                })
-            done.get(6, TimeUnit.SECONDS)
-        } catch (_: Exception) {
-            cancel.cancel()
-            null
         }
     }
 }

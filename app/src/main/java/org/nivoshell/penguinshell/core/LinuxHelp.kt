@@ -14,7 +14,8 @@ object LinuxHelp {
             "debian-ui      Abre o recupera Xfce. En el primer inicio prepara Debian sin conexión.",
             "debian-ui status   Estado del escritorio.   debian-ui stop   Cerrar con confirmación.",
             "Reparto: '!orden' siempre va a Linux; 'open <app>' o '@app' siempre abre la app.",
-            "Orden: primero el launcher, después Linux (PATH) y al final las apps. 'which <nombre>' dice adónde va.",
+            "Reparto por defecto: las órdenes del móvil y del launcher (están en 'help'), después los programas de Debian y al final las apps por su nombre.",
+            "Si un programa de Debian no está instalado, te propone instalarlo con apt antes de abrirlo.",
             "Linux arranca con la primera orden de Linux y se para tras un rato sin uso; escribir el nombre de una app nunca lo arranca.",
         )
 

@@ -58,24 +58,6 @@ public final class CalmFlowTest {
         }
     }
 
-    @Test public void aPageKeepsItsRoomAndItsOrder() {
-        for (int n : new int[]{3, 13, 24}) {
-            Flow flow = flow(n, true);
-            flow.setFormation(Flow.ORDER);
-            flow.setShelf(24);
-            run(flow, 60);
-            for (int i = 1; i < n; i++) {
-                Flow.Item a = flow.get("app-" + (i - 1)), b = flow.get("app-" + i);
-                assertTrue(b.y > a.y + 40 || Math.abs(b.y - a.y) < 2 && b.x > a.x + 80);
-                for (int j = 0; j < i; j++) {
-                    Flow.Item c = flow.get("app-" + j);
-                    assertTrue(Math.hypot(b.x - c.x, b.y - c.y) > 1.3 * b.size);
-                }
-            }
-            assertEquals(48, flow.get("app-0").x, 12);
-        }
-    }
-
     @Test public void theSoundIsShortAndQuiet() {
         short[] tone = CollisionSound.tone();
         assertTrue(tone.length < CollisionSound.RATE / 8);

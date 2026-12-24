@@ -31,12 +31,13 @@ class StudioPolishTest {
     }
 
     @Test fun generalSearchDoesNotJumpAndLiteOmitsLinuxCards() {
-        for (q in listOf("Linux", "Xfce", "Terminal", "Aspecto", "Aplicaciones")) {
+        for (q in listOf("Linux", "Xfce", "Terminal", "Apariencia", "Aplicaciones")) {
             assertNull(q, search(q).single().section)
         }
-        // Themes became a tab, and there is one background for each home.
+        // Both backgrounds share one tab, so the first match already shows the two.
         assertEquals(listOf(StudioSection.Themes), search("Temas").map { it.section })
-        assertEquals(listOf(StudioSection.Wallpaper, StudioSection.Background), search("Fondo").map { it.section })
+        assertEquals(StudioSection.Wallpaper, search("Fondo").first { it.page == StudioPage.Look }.section)
+        assertEquals(listOf(StudioSection.Background), search("Fondo", full = false).map { it.section })
         for (q in listOf("ZIP exportar", "tar.gz", "carpeta personal", "reposo", "backup"))
             assertTrue(q, search(q, full = false).isEmpty())
     }

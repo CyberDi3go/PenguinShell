@@ -12,8 +12,9 @@ object LinuxLimits {
         "Sin systemd: systemctl, service y journalctl no funcionan. Arranca los programas directamente (por ejemplo 'tmux' o 'python3 -m http.server 8080').",
         "Sin puertos por debajo de 1024: los servidores tienen que escuchar en el 1024 o más (por ejemplo 8080 o 2222).",
         "sudo da root solo dentro de Debian (ficheros, apt), no el root real del núcleo: ni mount, ni iptables, ni sockets en bruto.",
-        "ping y traceroute pueden fallar si Android no deja usar ICMP a las apps; usa la orden 'red' del launcher, 'curl -I' o 'nc -vz equipo puerto'.",
+        "ping y traceroute pueden fallar si Android no deja usar ICMP a las apps; prueba 'red web equipo', 'curl -I' o 'nc -vz equipo puerto'.",
         "nmap funciona con conexiones TCP ('nmap -sT'); los análisis SYN y de sistema necesitan sockets en bruto y fallan.",
+        "Android no deja ver los procesos de otras apps ni el uso total del procesador: htop, btop y top son los de Debian, ven tus programas de Linux y miden el procesador por el tiempo que descansa cada núcleo; si el móvil no lo enseña, solo cuentan lo que gastan PenguinShell y Debian.",
         "Las sesiones siguen mientras usas otras apps (servicio en primer plano); aun así, Android puede pararlas en reposo profundo.",
         "Carpeta compartida: /mnt/shared es la carpeta de la app Android/data/<app>/files/shared (por USB o con la app Archivos); sin permiso de almacenamiento.",
     )

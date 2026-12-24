@@ -41,9 +41,12 @@ class MobileSceneryTest {
     }
 
     @Test fun searchForAnAnimatedWallpaperSelectsMobileSettings() {
-        for (query in listOf("luces", "fondo dinámico", "niebla", "dunas", "órbita", "aurora móvil")) {
+        for (query in listOf("luces", "fondo dinámico", "niebla", "dunas", "aurora móvil")) {
             assertEquals(query, StudioSection.Wallpaper,
                 StudioSearch.results(query, full = true, desktop = null).single().section)
         }
+        // It is also one of the ways of moving.
+        assertEquals(listOf(StudioSection.Wallpaper, StudioSection.Motion),
+            StudioSearch.results("órbita", full = true, desktop = null).map { it.section })
     }
 }

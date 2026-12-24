@@ -53,14 +53,6 @@ class R31CoreTest {
         assertTrue(g.pass(Kind.Execute))
     }
 
-    @Test fun microanimacionesRespetanAnimOff() {
-        assertEquals(0f, LineFx.bounceDp(up = true, anim = false), 0f)
-        assertTrue(LineFx.bounceDp(up = true, anim = true) < 0f)
-        assertTrue(LineFx.bounceDp(up = false, anim = true) > 0f)
-        assertEquals(0, LineFx.themeFadeMs(anim = false))
-        assertTrue(LineFx.themeFadeMs(anim = true) in 150..400)
-    }
-
     @Test fun laAyudaDeGestosExplicaMantenerParaLimpiar() {
         val help = GestureHelp.text()
         assertTrue(help.contains("Un dedo quieto unos 3 s"))

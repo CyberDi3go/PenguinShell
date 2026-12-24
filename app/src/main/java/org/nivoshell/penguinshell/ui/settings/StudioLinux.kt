@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package org.nivoshell.penguinshell.ui.settings
 
+import android.content.Context
+import android.widget.Toast
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -12,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.*
@@ -109,8 +112,18 @@ internal fun LinuxOptions(vm: TerminalViewModel, tab: StudioTab) {
             }
         }
     }
+    if (tab == StudioTab.Files) {
+        val context = LocalContext.current
+        Glass(StudioSection.Exchange) {
+            SectionTitle("Android y Debian")
+            Column {
+                LinkRow("Pasar archivos de un lado a otro") { openFiles(context, vm, verify = false) }
+                LinkRow("Comprobar un archivo con SHA-256") { openFiles(context, vm, verify = true) }
+            }
+        }
+    }
     if (tab == StudioTab.Files) Glass(StudioSection.Files) {
-        ArchiveHeading("Carpeta personal", "ZIP")
+        ArchiveHeading("Exportar la carpeta personal", "ZIP")
         Type("Los archivos visibles que comparten la terminal y Xfce, sin elementos ocultos ni enlaces. Guarda antes tus cambios.", 14, mist)
         CautionNotice("El ZIP se guarda sin cifrar. Elige un destino privado.")
         if (exporting) TransferProgress(vm, "Exportando archivos…")
@@ -137,6 +150,12 @@ internal fun LinuxOptions(vm: TerminalViewModel, tab: StudioTab) {
         }
         vm.fullBackupMessage?.let {Type(it,14,mist,modifier=announcement)}
     }
+}
+
+/** The file panel is private and opens over the settings. It never opens in the middle of another operation. */
+internal fun openFiles(context: Context, vm: TerminalViewModel, verify: Boolean) {
+    if (vm.canOpenWork()) vm.openWork(if (verify) WorkPage.Verify else WorkPage.Files)
+    else Toast.makeText(context, "Termina la operación en curso para abrir Archivos.", Toast.LENGTH_SHORT).show()
 }
 
 @Composable

@@ -42,11 +42,6 @@ private fun DrawScope.glyph(section: StudioPage) {
             drawCircle(ink, 3.5f*u, Offset(17f*u, 6f*u), style = pen)
             drawCircle(ink, 2.8f*u, Offset(19f*u, 18*u))
         }
-        StudioPage.Documents -> {
-            rect(2, 7, 20, 13)
-            line(3, 7, 3, 4); line(3, 4, 10, 4); line(10, 4, 13, 7)
-            line(8, 14, 11, 17); line(11, 17, 16, 11)
-        }
         StudioPage.Apps -> for (y in listOf(2, 14)) for (x in listOf(2, 14)) rect(x, y, 8, 8)
         StudioPage.Look -> {
             drawCircle(ink, 6*u, Offset(8*u, 9*u), style = pen)
@@ -59,6 +54,10 @@ private fun DrawScope.glyph(section: StudioPage) {
             rect(2, 7, 15, 14)
             line(7, 3, 20, 3); line(22, 5, 22, 16)
             line(6, 14, 9, 17); line(9, 17, 13, 11)
+        }
+        StudioPage.General -> for ((y, x) in listOf(5 to 16, 12 to 8, 19 to 14)) {
+            line(2, y, x - 3, y); line(x + 3, y, 22, y)
+            drawCircle(ink, 2.6f*u, Offset(u*x, u*y), style = pen)
         }
         StudioPage.Home -> { line(15, 4, 7, 12); line(7, 12, 15, 20) }
     }

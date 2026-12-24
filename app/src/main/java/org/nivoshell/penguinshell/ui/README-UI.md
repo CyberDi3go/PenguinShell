@@ -243,9 +243,9 @@ la línea de órdenes, sobre fondo liso. Capturas del diseño en `disenio-1.1.0/
 - **Arranque mínimo**: pantalla vacía. Solo lo que dé `engine.startupMessages()` (leyenda de
   gestos del primer arranque y aviso de configuración rota), como líneas tenues, una vez.
 - **Paneles** (paleta, ajustes, manual): mismo fondo, texto plano, fundido de 150 ms al
-  abrir y al cerrar, sin rebote. La salida nueva se funde 150 ms por bloque (no por línea;
-  se omite si el bloque tiene más de 200 líneas). `set anim off` y «Quitar animaciones»
-  del sistema (`ANIMATOR_DURATION_SCALE == 0`) apagan cursor, paneles y fundido; nunca
+  abrir y al cerrar, sin rebote. La terminal no anima nada: ni la salida nueva, ni `clear`,
+  ni las pestañas. `set anim off` y «Quitar animaciones»
+  del sistema (`ANIMATOR_DURATION_SCALE == 0`) apagan el parpadeo y los paneles; nunca
   retrasan la escritura ni el pánico. El campo es `TerminalSettings.anim`.
 - **Ajustes**: filas de texto con el valor y su orden (`set …`, `config …`). Tocar una fila
   escribe la orden en la línea; se aplica con Intro. Excepción: «Salida de emergencia» actúa ya.

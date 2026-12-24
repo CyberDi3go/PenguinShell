@@ -68,7 +68,7 @@ De aquí viene el «Shell» del nombre. Escribe el nombre de una app y se abre. 
 
 | Para… | Órdenes |
 | --- | --- |
-| Aplicaciones | `apps` `open` `fav` `tag` `hide` `shortcuts` |
+| Aplicaciones | `lsapps` `open` `fav` `tag` `hide` `shortcuts` |
 | El teléfono | `wifi` `bluetooth` `volume` `torch` `call` `search` |
 | Ver cómo va el sistema | `btop` `htop` `fastfetch` `battery` `df` `free` `doctor` |
 | El día a día | `notes` `todo` `timer` `calc` `cal` `qr` `clip` |
@@ -88,7 +88,7 @@ Escribe `srv` y verás qué servidores contestan. Con un toque entras por SSH, a
 
 - **`srv web resumen`** enseña su memoria, disco, servicios con fallos y actualizaciones pendientes.
 - **`ordenes`** guarda las que más repites. Se escriben en la línea para que las revises, o las mandas a un servidor.
-- **`red ejemplo.com`** comprueba de una vez el nombre, el ping, la web y el certificado. Funciona aunque Debian esté apagado.
+- **`red ejemplo.com`** comprueba de una vez el nombre, el ping, la web y el certificado. Usa los programas de Debian y enseña la orden que ejecuta.
 
 Penguin Shell no guarda contraseñas. Tu clave de SSH se queda en Debian.
 
@@ -103,7 +103,7 @@ Un escritorio con ventanas, gestor de archivos, editor y terminal. Si conectas t
 - **Administra servidores.** `xfce administrar` abre un menú para conectarte por SSH e instalar herramientas por grupos: redes, escritorio remoto, Ansible y más.
 - **Activa el sonido** si lo necesitas, con `xfce sonido`.
 - **Instala programas** con `apt` desde los repositorios de Debian.
-- **Pasa archivos** entre Android y Debian en **Ajustes → Archivos**. Puedes comprobar que la copia es idéntica con SHA-256.
+- **Pasa archivos** entre Android y Debian en **Ajustes → Linux → Archivos**. Puedes comprobar que la copia es idéntica con SHA-256.
 - **Organiza tu trabajo** con Penguin Proyectos y Penguin Archivos. Guardan versiones, comparan textos y encuentran duplicados.
 - **Vuelve cuando quieras.** El escritorio sigue abierto mientras usas el móvil.
 

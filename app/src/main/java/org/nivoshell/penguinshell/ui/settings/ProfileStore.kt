@@ -190,7 +190,7 @@ internal class LauncherSetup(context: Context, private val vm: TerminalViewModel
     suspend fun read(bytes: ByteArray): SettingsFile.Result {
         val aliases = store().aliases()
         return withContext(Dispatchers.Default) {
-            val commands = CommandsBootstrap.buildRegistry()
+            val commands = CommandsBootstrap.appRegistry()
             SettingsFile.parse(bytes, { commands.find(it) != null }, aliases)
         }
     }

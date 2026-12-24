@@ -12,17 +12,17 @@ import org.nivoshell.penguinshell.core.CommandResult
 import org.nivoshell.penguinshell.core.TextLayout
 
 class AppsCommand : Command {
-    override val name = "apps"
-    override val aliases = listOf("lsapps")
+    override val name = "lsapps"
+    override val aliases = listOf("apps")
     override val summary = "Lista las apps instaladas"
-    override val usage = "apps [filtro|@grupo]"
+    override val usage = "lsapps [filtro|@grupo]"
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
         val filter = args.joinToString(" ").trim()
  // 1.2.10: `apps @games` = apps del grupo.
         if (filter.startsWith("@") && filter.length > 1) {
             val g = org.nivoshell.penguinshell.core.AppTags.normName(filter.substring(1))
-                ?: return CommandResult.error("apps: nombre de grupo no válido")
+                ?: return CommandResult.error("lsapps: nombre de grupo no válido")
             return TagCommand.list(g, ctx.store.tags()[g], ctx)
         }
  // 1.2.13: lista del motor (sin ocultas y en el orden de `set app-sort`).

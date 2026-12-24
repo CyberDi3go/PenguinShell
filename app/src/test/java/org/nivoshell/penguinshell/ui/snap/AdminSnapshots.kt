@@ -46,7 +46,7 @@ class AdminSnapshots {
             "pi" to NetProbe.Health(down("no contesta a tiempo"), emptyMap(), 0), "base" to NetProbe.Health(down("no contesta a tiempo"), emptyMap(), 0),
         )
         val theme = TerminalThemes.byId(themeId)
-        val calls = AdminCalls({ _, _, _ -> }, {}, {}, {}, { health.getValue(it.name) }, { NetTools.Out(emptyList()) })
+        val calls = AdminCalls({ _, _, _ -> }, {}, {}, {}, { health.getValue(it.name) }, { })
         paparazzi.snapshot(name) {
             Box(Modifier.fillMaxSize().background(theme.background).padding(top = 24.dp)) {
                 AdminPanel(AdminInk(theme, Color(0xff79e2f2)), tab, store, health, calls)

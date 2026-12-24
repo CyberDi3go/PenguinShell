@@ -66,30 +66,22 @@ class LinuxRecoveryTest {
     }
 }
 
-/** el aviso «no instalado» de los programas habituales (solo un mensaje; nunca instala ni ejecuta). */
+/** Lo que hace bash con una orden que no existe: preguntar solo si hay una persona delante. */
 class NotFoundProfileTest {
     private val txt = Bootstrap.NOTFOUND_PROFILE
 
-    @Test fun textoSinMarcadoresYSoloMensajes() {
+    @Test fun elPerfilNoInstalaNadaPorSuCuenta() {
         assertFalse(txt.contains('¤'))
         assertTrue(txt.contains("command_not_found_handle()"))
-        assertTrue(txt.contains("sudo apt install"))
-        for (n in listOf("nano", "vim", "less", "git", "python3", "htop", "man-db", "openssh-client")) assertTrue(n, txt.contains(n))
- // Nada que ejecute apt ni descargue por su cuenta.
-        assertFalse(txt.contains("apt-get"))
-        assertFalse(Regex("(?m)^\\s*(sudo|apt)\\b").containsMatchIn(txt))
+        assertFalse(txt.contains("apt"))
     }
 
-    @Test fun bashLoAceptaYMuestraElPaquete() {
+    @Test fun sinElGuionQuedaElMensajeDeSiempre() {
         val bash = File("/bin/bash").takeIf { it.exists() } ?: File("/usr/bin/bash").takeIf { it.exists() }
-        org.junit.Assume.assumeTrue(bash != null)
+        org.junit.Assume.assumeTrue(bash != null && !File("/usr/local/bin/tl-need").exists())
         val f = Files.createTempFile("nf", ".sh").toFile().apply { writeText(txt); deleteOnExit() }
-        fun run(cmd: String): Pair<Int, String> {
-            val p = ProcessBuilder(bash!!.path, "-c", "source ${f.path}; PATH=/nonexistent; $cmd").redirectErrorStream(true).start()
-            val out = p.inputStream.bufferedReader().readText(); return p.waitFor() to out.trim()
-        }
-        assertEquals(127 to "nano: no está instalado. Instálalo con: sudo apt install nano (o con un perfil: tl-setup list)", run("nano"))
-        assertEquals(127 to "vi: no está instalado. Instálalo con: sudo apt install vim (o con un perfil: tl-setup list)", run("vi"))
-        assertEquals(127 to "bash: zzz-no: orden no encontrada", run("zzz-no"))
+        val p = ProcessBuilder(bash!!.path, "-c", "source ${f.path}; PATH=/nonexistent; zzz-no").redirectErrorStream(true).start()
+        val out = p.inputStream.bufferedReader().readText()
+        assertEquals(127 to "bash: zzz-no: orden no encontrada", p.waitFor() to out.trim())
     }
 }

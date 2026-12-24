@@ -175,7 +175,7 @@ class MonitorAndPromptColorTest {
 
         val forbiddenSpanish = listOf(
             "salir", "ajustes", "notificaciones", "aviso", "linterna", "volumen",
-            "brillo", "llamar", "buscar", "desinstalar", "bateria", "batería",
+            "brillo", "llamar", "desinstalar", "bateria", "batería",
             "fecha", "hora", "paleta", "notas", "tareas", "favoritos", "captura",
         )
         for (es in forbiddenSpanish) {

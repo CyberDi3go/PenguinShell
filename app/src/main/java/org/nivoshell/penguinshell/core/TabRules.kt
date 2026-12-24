@@ -15,7 +15,6 @@ object TabRules {
     const val CLOSE_CONFIRM_MS = 3_000L
  /** Líneas de scrollback por pestaña. */
     const val SCROLLBACK = 3_000
-    const val ANIM_MS = 180
 
     sealed interface Cmd {
         data object New : Cmd

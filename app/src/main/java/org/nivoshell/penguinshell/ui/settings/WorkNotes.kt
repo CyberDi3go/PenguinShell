@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package org.nivoshell.penguinshell.ui.settings
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
+import org.nivoshell.penguinshell.ui.components.clearOfKeyboard
 import android.app.Application
 import org.nivoshell.penguinshell.ui.LauncherBackHandler
 import androidx.compose.foundation.*
@@ -484,10 +487,12 @@ private fun NotebookEditor(
         if (changed) save(text, false)
     }
     Dialog(onDismissRequest = dismiss, properties = DialogProperties(
-        dismissOnClickOutside = false, securePolicy = SecureFlagPolicy.SecureOn
+        dismissOnClickOutside = false, securePolicy = SecureFlagPolicy.SecureOn,
+        usePlatformDefaultWidth = false, decorFitsSystemWindows = false,
     )) {
         org.nivoshell.penguinshell.LauncherDialogBars()
-        Column(Modifier.fillMaxWidth().background(surface, tile).verticalScroll(rememberScrollState())
+        Box(Modifier.fillMaxSize().clearOfKeyboard().padding(16.dp), contentAlignment = Alignment.Center) {
+        Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().background(surface, tile)
             .onPreviewKeyEvent { event ->
                 when {
                     event.key == Key.Escape -> if (event.type == KeyEventType.KeyUp) dismiss()
@@ -497,6 +502,7 @@ private fun NotebookEditor(
                 }
                 true
             }.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Label(target.row.editTitle, ink, Modifier.weight(1.6f).semantics { heading() })
                 Label("${text.length} / ${LocalStore.MAX_TEXT}", muted, Modifier.weight(1f, fill = false))
@@ -515,16 +521,18 @@ private fun NotebookEditor(
                 Label(if (tooLong) "Máximo ${LocalStore.MAX_TEXT} caracteres." else error.orEmpty(),
                     warning, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                NotebookButton("Cancelar", muted, enabled = !writing, modifier = Modifier.weight(1f), action = dismiss)
-                NotebookButton("Guardar cambios", accent, enabled = changed,
-                    modifier = Modifier.weight(1.5f).background(accent.copy(alpha = .14f), tile), action = ::submit)
-            }
             Column(Modifier.fillMaxWidth().background(accent.copy(alpha = .08f), tile).padding(8.dp)) {
                 Label("La copia usa este texto y conserva el original.", muted)
                 NotebookButton(if (target.isNote) "Copiar como tarea" else "Copiar como nota", accent,
                     enabled = valid) { save(text, true) }
             }
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                NotebookButton("Cancelar", muted, enabled = !writing, modifier = Modifier.weight(1f), action = dismiss)
+                NotebookButton("Guardar cambios", accent, enabled = changed,
+                    modifier = Modifier.weight(1.5f).background(accent.copy(alpha = .14f), tile), action = ::submit)
+            }
+        }
         }
     }
 }

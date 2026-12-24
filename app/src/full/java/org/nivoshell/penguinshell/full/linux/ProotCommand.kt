@@ -6,7 +6,7 @@ import java.io.File
 object ProotCommand {
     data class Spec(val path: String, val argv: List<String>, val env: List<String>, val cwd: String)
 
-    const val GUEST_PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+    const val GUEST_PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/games:/usr/games"
  // rseq=0: glibc 2.41 no llama a rseq, que el seccomp de zygote castiga con SIGSYS.
     val GUEST_ENV = listOf("HOME=/root", "TERM=xterm-256color", "LANG=C.UTF-8", "PATH=$GUEST_PATH", "GLIBC_TUNABLES=glibc.pthread.rseq=0")
 
@@ -84,7 +84,7 @@ object ProotCommand {
 
     fun build(nativeLibDir: File, rootfs: File, tmpDir: File, user: String? = null, script: String? = null,
               extraGuestEnv: List<String> = emptyList(), netOffFile: File? = null, host: String? = null,
-              shared: File? = null, desktopDir: File? = null): Spec {
+              shared: File? = null, desktopDir: File? = null, procBinds: List<String> = emptyList()): Spec {
         require(user == null || LinuxUser.isValid(user))
         val home = if (user == null) "/root" else LinuxUser.home(user)
         val guestEnv = GUEST_ENV.map { if (it.startsWith("HOME=")) "HOME=$home" else it } +
@@ -98,7 +98,7 @@ object ProotCommand {
             "-b", "/dev",
         ) + devBinds() + listOf(
             "-b", "/proc", "-b", "/sys",
-        ) + sharedBind(shared) + (desktopDir?.let {
+        ) + procBinds + sharedBind(shared) + (desktopDir?.let {
             desktopBinds(it, runCatching { File("/proc/version").inputStream().use { f -> f.read() >= 0 } }.getOrDefault(false))
         } ?: emptyList()) + listOf(
             "-w", home,
