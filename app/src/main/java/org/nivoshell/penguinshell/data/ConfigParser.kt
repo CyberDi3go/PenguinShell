@@ -23,7 +23,8 @@ import java.nio.charset.CodingErrorAction
  *
  * Parser estricto y puro: límite de tamaño y de líneas, claves desconocidas y valores
  * inválidos se rechazan con su número de línea, y NUNCA ejecuta nada. Si hay un solo
- * error, no se aplica nada.
+ * error, no se aplica nada. Solo [parseStored], para lo que escribió la propia app, se
+ * salta las líneas que no entiende y conserva el resto.
  */
 object ConfigParser {
     const val MAX_BYTES = 64 * 1024
@@ -57,20 +58,37 @@ object ConfigParser {
         data class Fail(val errors: List<String>) : Result()
     }
 
+    /** What the app saved itself. [skipped] says which lines this version does not understand. */
+    data class Stored(val parsed: Parsed, val skipped: List<String>)
+
+    /**
+     * Reads what the app wrote, perhaps in another version. One line that is no longer valid
+     * must not cost the user every other setting. Null when nothing at all can be read.
+     */
+    fun parseStored(text: String): Stored? {
+        if (reject(text) != null) return null
+        val (parsed, errors) = read(text, { false }, emptyMap())
+        return if (parsed.isEmpty && errors.isNotEmpty()) null else Stored(parsed, errors)
+    }
+
+    fun parseStored(bytes: ByteArray): Stored? = if (bytes.size > MAX_BYTES) null else decode(bytes)?.let(::parseStored)
+
+    private fun decode(bytes: ByteArray): String? = try {
+        Charsets.UTF_8.newDecoder()
+            .onMalformedInput(CodingErrorAction.REPORT)
+            .onUnmappableCharacter(CodingErrorAction.REPORT)
+            .decode(ByteBuffer.wrap(bytes)).toString()
+    } catch (_: CharacterCodingException) {
+        null
+    }
+
     fun parse(
         bytes: ByteArray,
         isBuiltin: (String) -> Boolean = { false },
         existingAliases: Map<String, String> = emptyMap(),
     ): Result {
         if (bytes.size > MAX_BYTES) return Result.Fail(listOf("el fichero es demasiado grande (máximo ${MAX_BYTES / 1024} KB)"))
-        val text = try {
-            Charsets.UTF_8.newDecoder()
-                .onMalformedInput(CodingErrorAction.REPORT)
-                .onUnmappableCharacter(CodingErrorAction.REPORT)
-                .decode(ByteBuffer.wrap(bytes)).toString()
-        } catch (_: CharacterCodingException) {
-            return Result.Fail(listOf("no es un fichero de texto UTF-8 válido"))
-        }
+        val text = decode(bytes) ?: return Result.Fail(listOf("no es un fichero de texto UTF-8 válido"))
         return parse(text, isBuiltin, existingAliases)
     }
 
@@ -79,15 +97,30 @@ object ConfigParser {
         isBuiltin: (String) -> Boolean = { false },
         existingAliases: Map<String, String> = emptyMap(),
     ): Result {
+        reject(text)?.let { return Result.Fail(listOf(it)) }
+        val (parsed, errors) = read(text, isBuiltin, existingAliases)
+        return if (errors.isNotEmpty()) Result.Fail(errors) else Result.Ok(parsed)
+    }
+
+    private fun linesOf(text: String) = text.removePrefix("\uFEFF").split("\r\n", "\n", "\r")
+
+    /** Why the whole text is refused, before looking at any line. */
+    private fun reject(text: String): String? {
         if (text.length > MAX_BYTES || text.toByteArray(Charsets.UTF_8).size > MAX_BYTES) {
-            return Result.Fail(listOf("el fichero es demasiado grande (máximo ${MAX_BYTES / 1024} KB)"))
+            return "el fichero es demasiado grande (máximo ${MAX_BYTES / 1024} KB)"
         }
-        val body = text.removePrefix("\uFEFF")
-        val lines = body.split("\r\n", "\n", "\r")
+        val lines = linesOf(text)
         // Un salto final no cuenta como línea.
         val count = if (lines.lastOrNull()?.isEmpty() == true) lines.size - 1 else lines.size
-        if (count > MAX_LINES) return Result.Fail(listOf("demasiadas líneas ($count; máximo $MAX_LINES)"))
+        return if (count > MAX_LINES) "demasiadas líneas ($count; máximo $MAX_LINES)" else null
+    }
 
+    private fun read(
+        text: String,
+        isBuiltin: (String) -> Boolean,
+        existingAliases: Map<String, String>,
+    ): Pair<Parsed, List<String>> {
+        val lines = linesOf(text)
         val errors = ArrayList<String>()
         val settings = LinkedHashMap<String, String>()
         var favorites: MutableList<String>? = null
@@ -140,6 +173,7 @@ object ConfigParser {
                 else -> {
                     val k = ConfigSchema.find(key)
                     when {
+                        k == null && ConfigSchema.retired(key) -> Unit
                         k == null -> err(n, "clave desconocida '$key'")
                         k.name in settings -> err(n, "clave repetida '${k.name}'")
                         else -> {
@@ -156,8 +190,7 @@ object ConfigParser {
         for ((name, v) in aliases) {
             AliasRules.reject(name, v, isBuiltin, combined)?.let { err(aliasLine[name] ?: 0, it) }
         }
-        return if (errors.isNotEmpty()) Result.Fail(errors)
-        else Result.Ok(Parsed(settings, favorites, aliases, tags))
+        return Parsed(settings, favorites, aliases, tags) to errors
     }
 
     private fun unquote(v: String): String =

@@ -26,7 +26,6 @@ class ThemeIdMigrationTest {
         for ((old, new) in legacy) {
             assertEquals(old, new, SettingsStoreImpl.sanitize(TerminalSettings(themeId = old)).themeId)
             assertEquals(old, new, SettingsStoreImpl.normalizeTheme(old.uppercase()))
-            assertEquals(old, new, BackupValidator.sanitizeTheme(old, "toxic"))
             assertEquals(old, new, TerminalThemes.byId(old).id)
         }
         assertNull(SettingsStoreImpl.normalizeTheme("nope"))

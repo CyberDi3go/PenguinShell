@@ -40,11 +40,11 @@ sealed interface EngineEvent {
  * [retryLine], la UI la vuelve a ejecutar UNA sola vez.
  */
     data class RequestPermission(val permission: String, val retryLine: String? = null) : EngineEvent
- /** `screenshot`: no disponible ; la UI responde que no está disponible. */
+ /** `screenshot`: la UI copia la ventana y la guarda en Imágenes. */
     data object CaptureTerminal : EngineEvent
  /** `palette`: la UI abre la paleta (igual que la pulsación larga en el fondo). */
     data object OpenPalette : EngineEvent
- /** `config import`: no disponible ; los ajustes van dentro de `backup export/import`. */
+ /** `config import`: la UI abre el selector del sistema y llama a [TerminalEngine.importConfig]. */
     data object PickConfigFile : EngineEvent
  /** `btop`: monitor moderno en vivo a pantalla completa (estética btop++). */
     data object OpenBtop : EngineEvent
@@ -54,7 +54,7 @@ sealed interface EngineEvent {
     data object OpenCmatrix : EngineEvent
  /** 1.2.9: `sl` animado (SlFrames). La salida estática del comando queda como respaldo. */
     data object OpenSl : EngineEvent
- /** `config export file`: no disponible ; los ajustes van dentro de `backup export/import`. */
+ /** `config export file`: la UI abre el selector del sistema y guarda [text]. */
     data class ExportConfigFile(val name: String, val text: String) : EngineEvent
  /** `pipes`: salvapantallas animado de tuberías Unicode (1..8 tuberías, estilo 0..2). */
     data class OpenPipes(val pipes: Int = 5, val style: Int = 0) : EngineEvent
@@ -267,15 +267,6 @@ data class TerminalSettings(
     /** App groups (see AppTags) with their own ball on Home, separated by commas. */
     val mobileGroups: String = "",
 )
-
-/** Copia de seguridad e importación de la configuración (fichero local). LOGICA (data) lo implementa. */
-interface BackupService {
- /** Exporta la configuración; devuelve un texto para el usuario (p. ej. dónde quedó la copia). */
-    suspend fun export(): Result<String>
-
- /** Importa desde un documento elegido con el selector del sistema (sin permisos de almacenamiento). */
-    suspend fun import(uri: android.net.Uri): Result<Unit>
-}
 
 /**
  * Salida de emergencia. Debe funcionar SIEMPRE, sin depender del motor ni de proot.
