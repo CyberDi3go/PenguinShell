@@ -65,7 +65,7 @@ internal object StudioSearch {
             Label("Sensibilidad al agitar", "móvil iconos acelerómetro agitación sacudida impulso golpe vibrar caminar"),
             Label("Luz en movimiento", "móvil iconos estela reflejo destello iluminación"),
             Label("Sombra bajo los iconos", "móvil bolitas relieve"),
-            Label("Sonidos de las bolitas", "móvil iconos sonido al chocar tocar golpe golpearse ruido choques suenen efectos"),
+            Label("Físicas", "móvil iconos bolitas quitar poner activar desactivar quietos ordenados movimiento choques inercia agitar"),
             Label("Movimiento vistoso", "móvil iconos bolitas efectos rebotes temblor"),
             Label("Vibración al chocar", "móvil iconos choques colisiones bordes impactos háptica háptico vibrar"),
             Label("Con ahorro de batería", "móvil iconos modo bajo consumo energía reducir fps pausar frecuencia fluidez")

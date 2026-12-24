@@ -59,7 +59,7 @@ import org.nivoshell.penguinshell.ui.terminal.powerSaver
 internal fun MobilePreview(
     saved: Int, gravity: Boolean, draft: Int?,
     intensity: Int = 100, pauseOnSaver: Boolean = false, reduceFps: Boolean = false, elasticity: Int = 0,
-    lively: Boolean = false,
+    lively: Boolean = false, physics: Boolean = true,
 ) {
     val accent = LocalTint.current
     val resources = LocalContext.current.resources
@@ -71,8 +71,8 @@ internal fun MobilePreview(
     var visible by remember { mutableStateOf(false) }
     val active = motion && visible && LocalWindowInfo.current.isWindowFocused && resumedPreview()
     val saving = motion && powerSaver()
-    val enabled = active && !(saving && pauseOnSaver)
-    val sample = remember(gravity) { MotionSample(gravity) }
+    val enabled = active && physics && !(saving && pauseOnSaver)
+    val sample = remember(gravity, physics) { MotionSample(gravity && physics, physics) }
     val value = draft ?: saved
     val diameter = animateFloatAsState(value.toFloat(),
         if (enabled && draft == null) tween(145) else snap(), label = "Diámetro")
@@ -140,7 +140,7 @@ internal fun MobilePreview(
             }
         }
         Box(Modifier.align(androidx.compose.ui.Alignment.BottomEnd).padding(6.dp)) {
-            if (motion && !(saving && pauseOnSaver)) {
+            if (motion && physics && !(saving && pauseOnSaver)) {
                 val label = if (sample.playing) "Pausar vista previa" else "Probar movimiento"
                 Canvas(Modifier.size(48.dp).clip(CircleShape).studioFocus(CircleShape)
                     .semantics { contentDescription = label }
@@ -190,8 +190,9 @@ private fun touchExploration(): Boolean {
 private val sampleIds = listOf("terminal", "debian", "drawer", "wrench")
 
 /** All coordinates, dimensions and velocities use the same dp units as FloatingHome. */
-internal class MotionSample(private val gravity: Boolean) {
+internal class MotionSample(private val gravity: Boolean, physics: Boolean = true) {
     private val world = Flow().apply {
+        setPhysics(physics)
         setGravity(gravity)
         sync(sampleIds)
     }

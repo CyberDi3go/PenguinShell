@@ -808,6 +808,7 @@ public final class FloatingHome extends View implements SensorEventListener {
         } else {
             lastFrame = 0;
             sparks.clear();
+            if (running && keyboard == NONE && selected == NONE) flow.rest();
         }
         boolean gliding = false;
         if (running && !opening && flow.isRiver()) {
@@ -1532,7 +1533,7 @@ public final class FloatingHome extends View implements SensorEventListener {
         throwVelocity.add(at, x/dp, y/dp);
         if (!dragging && dx*dx + dy*dy > slop*slop) {
             removeCallbacks(hold);
-            if (!subscribed) { cancelPress(); return; }
+            if (!subscribed && physics) { cancelPress(); return; }
             dragAt = at;
             fromScale = pressScale(at);
             dragging = true;

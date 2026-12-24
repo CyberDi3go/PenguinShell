@@ -100,7 +100,8 @@ public final class Flow {
     private float tiltX, tiltY, stillTime;
     private int impulse;
     private float peakImpact;
-    private boolean fast;
+    // The solver takes shorter steps while something is fast. The eye notices a low frame rate well before that.
+    private boolean fast, visible;
     private boolean sweptPass;
 
     /** Free motion, a tidy grid held by springs, or lanes that circle the screen. */
@@ -387,9 +388,26 @@ public final class Flow {
         return now;
     }
 
+    /** Every disc in its seat at once, for a scene without animations. */
+    void rest() {
+        if (physics || sleeping) return;
+        if (ceiling != ceilingGoal) {
+            ceiling = ceilingGoal;
+            ceilingSpeed = 0;
+            if (!river && items.length != 0) { fitTop(items[0].size); arrange(); }
+        }
+        for (Item p : items) if (p != held) {
+            p.x = p.homeX;
+            p.y = p.homeY;
+            p.vx = p.vy = p.rim = p.a = p.pulse = 0;
+        }
+        fast = visible = false;
+        sleeping = held == null;
+    }
+
     /** Straight to its seat and still. The only motion left when physics are off. */
     private void stepStill(float dt) {
-        fast = false;
+        fast = visible = false;
         if (sleeping) return;
         boolean busy = held != null;
         if (!river && ceiling != ceilingGoal) {
@@ -405,8 +423,8 @@ public final class Flow {
             p.a = p.rim = p.pulse = 0;
             if (p == held) continue;
             for (int s = 0; s < steps; s++) {
-                p.vx += (380 * (p.homeX - p.x) - 39 * p.vx) * h;
-                p.vy += (380 * (p.homeY - p.y) - 39 * p.vy) * h;
+                p.vx += (290 * (p.homeX - p.x) - 34 * p.vx) * h;
+                p.vy += (290 * (p.homeY - p.y) - 34 * p.vy) * h;
                 p.x += p.vx * h;
                 p.y += p.vy * h;
             }
@@ -730,7 +748,7 @@ public final class Flow {
     public boolean isSleeping() { return sleeping; }
 
     /** Last integrated frame. Does not scan the drawer from the renderer. */
-    public boolean hasFastMotion() { return fast && !sleeping && !frozen; }
+    public boolean hasFastMotion() { return (fast || visible) && !sleeping && !frozen; }
 
     /** Strongest normal approach speed in dp/s since the last read. Drain once
      * per displayed frame, including when feedback is off. A drag and all its
@@ -1125,6 +1143,7 @@ public final class Flow {
         boolean spring = arranged && !gravity && !magnet;
         float brisk = magnet || waves != 0 ? 12 : !spring ? 90 : orbiting ? 45 : 9;
         fast = peak2 > brisk * brisk;
+        visible = peak2 > 42 * 42;
         // TiltInput supplies the projection of gravity into screen coordinates.
         // Never add a constant screen-down force. Flat phones have no slope.
         float force = gravity ? gravityScale * intensity : 0;
@@ -1273,8 +1292,13 @@ public final class Flow {
         for (Item p : items) {
             p.homeY -= scroll;
             boolean far = p != held && Math.abs(p.x - p.homeX) + Math.abs(p.y - p.homeY) > .7f * spacing;
-            if (far && !reset && p.size != 0 && p.y > -size && p.y < end && p.homeY > -size && p.homeY < end) {
-                // Both places are in sight, so it travels. On the way the discs would only block each other.
+            boolean from = p.y > -size && p.y < end, to = p.homeY > -size && p.homeY < end;
+            if (far && !reset && p.size != 0 && (arriving ? from && to : from || to)) {
+                // It travels if anybody can see it. On the way the discs would only block each other.
+                if (!from) {
+                    p.x = p.homeX;
+                    p.y = clamp(p.y, -size, end);
+                }
                 p.ghost = true;
                 p.astray = 2;
             } else if (reset || p.size == 0 || far) {
@@ -1422,7 +1446,7 @@ public final class Flow {
         dt = Math.min(dt, .1f);
         if (sight != height) {
             float left = height - sight;
-            sight = rigid || Math.abs(left) < .5f ? height : height - left * (float) Math.exp(-15 * dt);
+            sight = rigid || Math.abs(left) < .5f ? height : height - left * (float) Math.exp(-9 * dt);
         }
         return travel(dt, rigid) || sight != height;
     }
@@ -1491,6 +1515,7 @@ public final class Flow {
             if (p.pulse > 0) p.pulse = p.pulse > .012f ? p.pulse * fade : 0;
             if (p != held) peak2 = Math.max(peak2, p.vx*p.vx + p.vy*p.vy);
         }
+        visible = false;
         stir = stir > .04f ? stir * (float) Math.exp(-1.7f * dt) : 0;
         fast = touching || magnet || waves != 0 || stir != 0 || run != 0 || !Float.isNaN(goal) || peak2 > 26 * 26;
         int slices = Math.max((int) Math.ceil(dt * 60 - .12f),
