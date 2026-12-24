@@ -23,7 +23,7 @@ if [[ $name == retroarch ]]; then
         {
             if [[ -r /etc/retroarch.cfg ]]; then grep -Ev '^[[:space:]]*(#|$|menu_driver)' /etc/retroarch.cfg; fi
             printf '%s = "%s"\n' input_joypad_driver sdl2 menu_driver rgui user_language 3 \
-                video_fullscreen true input_menu_toggle_gamepad_combo 4
+                video_fullscreen true menu_show_online_updater false input_menu_toggle_gamepad_combo 4
         } >"$config/retroarch.cfg"
     fi
 fi

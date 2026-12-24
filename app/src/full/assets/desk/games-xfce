@@ -11,6 +11,20 @@ title() { printf '\n%s%s%s\n\n' "$mint" "$1" "$off"; }
 ask() { local _line=; IFS= read -r -e -p "$1" _line || return 1; printf -v "$2" %s "$_line"; }
 pause() { local _; read -rsn1 -p "${dim}Pulsa una tecla para continuar${off}" _ || :; echo; }
 
+# Crispy Doom comes with controllers turned off. This is what its own setup
+# writes for this one, the number is its name in SDL. Only the first time.
+doom_pad() {
+    local dir=${XDG_DATA_HOME:-$HOME/.local/share}/crispy-doom
+    [[ -x /usr/games/crispy-doom && ! -e $dir/default.cfg && ! -e $dir/crispy-doom.cfg ]] || return 0
+    mkdir -p "$dir" || return 0
+    printf '%s %s\n' use_joystick 1 joyb_fire 15 joyb_speed 16 joyb_use 1 joyb_strafe -1 >"$dir/default.cfg"
+    printf '%s %s\n' use_gamepad 1 gamepad_type 1 joystick_index 0 \
+        joystick_guid '"030081b85e0400008e02000014010000"' \
+        joystick_physical_button15 22 joystick_physical_button16 21 \
+        joystick_x_axis 2 joystick_y_axis 1 joystick_strafe_axis 0 joystick_look_axis 3 \
+        joyb_jump 0 joyb_prevweapon 9 joyb_nextweapon 10 joyb_menu_activate 6 joyb_toggle_automap 3 \
+        >"$dir/crispy-doom.cfg"
+}
 # First what to know after installing it, then the packages.
 kit() {
     local name=$1 advice=$2
@@ -19,6 +33,7 @@ kit() {
     printf 'Se instalará con apt, que te enseñará el tamaño antes de descargar:\n%s\n\n' "$*"
     if sudo apt-get update && sudo apt-get install --no-install-recommends "$@"; then
         printf '\n%sListo.%s Ábrelo desde el menú de Xfce, en Juegos.\n%s\n' "$mint" "$off" "$advice"
+        doom_pad
         # The launcher of the session is normally created at the start.
         if [[ -x /usr/bin/retroarch && -n ${XDG_RUNTIME_DIR-} && -x $XDG_RUNTIME_DIR/bin/juego &&
               ! -e $XDG_RUNTIME_DIR/bin/retroarch ]]; then
@@ -63,7 +78,7 @@ while :; do
     title 'Penguin Juegos'
     cat <<'MENU'
    1  Consolas clásicas    RetroArch: NES, SNES, Game Boy, GBA, DS
-   2  Más consolas         Mednafen: Mega Drive, PC Engine, Neo Geo Pocket
+   2  Más consolas         ares: Mega Drive, PC Engine. PCSX-R: PlayStation
    3  Aventuras y MS-DOS   ScummVM con tres aventuras gratis, y DOSBox
    4  Disparos clásicos    Freedoom, el Doom libre
    5  Plataformas y puzles SuperTux, Frozen Bubble y Pingus
@@ -81,11 +96,11 @@ MENU
       1) kit 'Consolas clásicas' 'Con el mando, Select y Start a la vez abren el menú de RetroArch.' \
             retroarch libretro-nestopia libretro-bsnes-mercury-performance \
             libretro-gambatte libretro-mgba libretro-desmume libretro-beetle-vb libretro-beetle-wswan ;;
-      2) kit 'Más consolas' 'Elige el juego en Mednaffe. Con Alt+Mayús+1 dices qué botón es cada uno.' \
-            mednafen mednaffe ;;
+      2) kit 'Más consolas' 'La primera vez, dile a cada emulador qué hace cada botón, en sus ajustes de mandos.' \
+            ares pcsxr ;;
       3) kit 'Aventuras y MS-DOS' 'En ScummVM pulsa Añadir juego y elige su carpeta. El mando mueve el puntero.' \
             scummvm beneath-a-steel-sky flight-of-the-amazon-queen drascula dosbox ;;
-      4) kit 'Disparos clásicos' 'Activa el mando en las opciones de Crispy Doom.' \
+      4) kit 'Disparos clásicos' 'Gatillo derecho dispara, B abre puertas y un toque corto de Start abre el menú.' \
             crispy-doom freedoom ;;
       5) kit 'Plataformas y puzles' 'SuperTux reconoce el mando sin configurar nada.' \
             supertux frozen-bubble pingus ;;
