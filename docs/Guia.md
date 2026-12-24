@@ -44,6 +44,32 @@ Con un lector de pantalla, la acción **Abrir notificaciones de Android** tambi�
   <a href="guide/monitor.png"><img src="guide/monitor.png" width="29%" alt="Monitor con valores de ejemplo"></a>
 </p>
 
+### Iconos de goma
+
+Acorrala un icono contra un borde y se aplastará bajo el dedo. Si hay varios en fila, se reparten el espacio hasta que uno se escapa. También se estiran al lanzarlos y tiemblan al chocar.
+
+| En un hueco del inicio | Qué ocurre |
+|---|---|
+| Toque corto | Una onda empuja los iconos cercanos |
+| Mantener pulsado | Un imán los junta bajo el dedo |
+| Soltar | Salen lanzados en todas direcciones |
+
+En **Ajustes → Móvil → Movimiento**, elige cómo se mueven: **Flotar**, **Gravedad**, **Orden** (cuadrícula fija) u **Órbita** (anillos que giran despacio). En Orden y Órbita puedes lanzar un icono y volverá a su sitio. Desde ahí también se ajusta la **Elasticidad**, se apagan la onda y las líneas entre iconos, y se activa la **Máxima fluidez** de hasta 120 FPS.
+
+### Respuestas en la búsqueda
+
+La búsqueda rápida calcula sobre la marcha, sin conexión. Toca una respuesta para copiarla.
+
+| Escribe | Obtienes |
+|---|---|
+| `192.168.10.77/26` | Red, equipos, primera y última dirección, difusión y máscaras. También IPv6 |
+| `12 GiB / 100 Mbps` | Tiempo de transferencia |
+| `15% de 350`, `(125 + 35) * 1,21` | El resultado |
+| `puerto 443`, `puerto ssh` | El servicio o su puerto habitual |
+| `http 502`, `exit 137` | Qué significa el código |
+| `chmod 750`, `0xFF`, `unix 1700000000` | Permisos, bases numéricas y fecha |
+| `wifi`, `vpn`, `adb`, `batería` | Acceso a esa pantalla de Ajustes de Android |
+
 ### Prueba el giro de los iconos
 
 Activa **Ajustes → Móvil → Movimiento → Gravedad**. Abre el cajón y lanza un icono agarrándolo un poco por encima del centro. Repite desde abajo para invertir el sentido del giro. Los roces también lo hacen girar. Al frenarse conserva el ángulo final. Los widgets permanecen legibles.
@@ -66,6 +92,7 @@ En **Ajustes → Móvil → Fondo de Móvil** puedes elegir **Negro**, **Termina
 
 Android da acceso a la foto elegida. Penguin Shell guarda una copia privada optimizada, sin conservar los metadatos de la foto original. Admite imágenes de hasta 16 MiB. Puedes cambiar de fondo y recuperar la copia. **Eliminar copia** solo borra la imagen que Móvil ha guardado en la aplicación.
 
+- Estos son los gestos de fábrica. En **Ajustes → Móvil → Gestos y accesos** puedes dar otra acción a deslizar arriba, abajo, a la izquierda o a la derecha, tocar dos veces y mantener pulsado el fondo: cajón, búsqueda, notificaciones, terminal, escritorio Debian, ajustes, monitor de rendimiento, siguiente perfil o nada. Al mantener pulsado también puedes elegir el imán de iconos, que es la opción inicial. Desde la terminal, prueba `set swipe-right terminal` o `set double-tap profile`.
 - En Inicio, desliza **hacia la izquierda o la derecha** en un hueco entre los iconos o pulsa **Ctrl + F** para buscar sin abrir el cajón. Verás hasta cinco sugerencias locales a medida que escribes. Puedes usar iniciales, omitir tildes o equivocarte en una letra. Toca el resultado, o elígelo con las flechas y pulsa Intro. Una pulsación larga muestra sus opciones.
 - Desliza **hacia arriba** en un hueco o pulsa **Ctrl + D** para abrir el cajón. Las favoritas viajan hasta su nueva posición y el resto aparece desde donde empezaste el gesto. En **Ajustes → Móvil → Gestos y accesos** puedes activar la lupa y los nueve puntos por separado. Ambos vienen ocultos.
 - Dentro del cajón, los gestos laterales no abren la búsqueda rápida. Desliza hacia arriba otra vez o usa **Ctrl + F** para filtrar los iconos flotantes. Desliza hacia abajo en un hueco o pulsa Atrás para cerrar el filtro. Repite el gesto para volver a las favoritas.
@@ -73,7 +100,7 @@ Android da acceso a la foto elegida. Penguin Shell guarda una copia privada opti
 - Toca una aplicación para abrirla. **Arrastra y suelta** con impulso para lanzarla. Todos los iconos pueden chocar entre sí y rebotar en los bordes. Un segundo dedo cancela el gesto. Un lanzamiento descentrado añade giro. Los roces transfieren parte del impulso a los otros iconos.
 - En **Ajustes → Móvil**, arrastra un icono de la vista previa para probar la intensidad. La muestra se detiene a los cuatro segundos y no utiliza el acelerómetro. **Luz en movimiento** añade una estela de color al lanzar un icono y un destello en el punto de contacto. Puedes desactivarla con `set icon-light off`. El ahorro de batería prescinde de estos efectos.
 - **Mantén pulsada** una aplicación hasta completar el anillo para añadirla a favoritas, ocultarla, abrir su información o consultar la tienda de origen. Si la app es desinstalable, **Desinstalar** abre directamente la confirmación de Android. Puedes cancelar sin perder la posición en el cajón. La tienda solo se abre si Android identifica un instalador compatible del perfil personal.
-- En **Ajustes → Móvil**, prueba el tamaño entre 28 y 80 dp (80 dp de fábrica, se conserva tu elección al actualizar) y la intensidad entre el 60 y el 140 %. Todos los iconos tienen fondo circular. **Simplificar iconos** separa el símbolo cuando es legible y elige un color de fondo a juego. En **Aplicaciones → Ocultas** puedes volver a mostrar las aplicaciones.
+- En **Ajustes → Móvil**, prueba el tamaño entre 28 y 80 dp (80 dp de fábrica, se conserva tu elección al actualizar) y la intensidad entre el 60 y el 140 %. Todos los iconos tienen fondo circular. En **Estilo**, **Original** conserva el dibujo de cada app, **Simple** separa el símbolo cuando es legible y elige un fondo a juego, y **Un color** dibuja los iconos con tu acento. Si tienes instalado un paquete de iconos compatible, puedes elegirlo ahí mismo. Las apps que el paquete no incluye conservan su icono. En **Aplicaciones → Ocultas** puedes volver a mostrar las aplicaciones.
 - El inicio táctil se abre en vertical. Con **Rotación automática** sigue la orientación permitida por Android. En ventanas múltiples y pantallas grandes el sistema puede decidir la orientación. Al pasar al escritorio o a la terminal se restaura la orientación anterior.
 - En reposo los iconos flotan despacio. Girar lentamente el teléfono deja que sigan a su ritmo. Una sacudida o un toque seco en la carcasa les da impulso y después vuelven a flotar despacio. Activa **Gravedad** para que se acumulen y rueden al inclinar el teléfono. Al girar el móvil, la gravedad sigue la inclinación física incluso con la rotación de pantalla bloqueada. En plano se detiene el empuje. Una sacudida les da impulso. Sin acelerómetro se conservan el movimiento y los lanzamientos con el dedo.
 - En **Ajustes → Móvil → Movimiento → Sensibilidad al agitar**, el valor inicial es el 100 %. Si saltan al caminar, prueba el 70 %. Al 0 % se desactivan los impulsos de sacudidas y golpes. La gravedad por inclinación y los lanzamientos con el dedo se conservan. En Flotar al 0 % se desconecta el acelerómetro. El máximo es el 150 %. También puedes usar `set shake-sensitivity 70` o restablecerla con `set shake-sensitivity default`.
@@ -161,14 +188,14 @@ El listado omite entradas ocultas, enlaces simbólicos y nombres no compatibles.
 
 ## Si ya usas Penguin Shell
 
-**Si vienes de la edición pública 1.x**, esta beta se instala como una aplicación independiente. Puedes probarla sin cambiar tu launcher habitual. Android mantiene separados los datos de las dos instalaciones.
+**Si vienes de una versión 1.x o 2.0.x**, la 2.1.0 se instala como una aplicación independiente, con una firma nueva. Empieza con sus propios ajustes y su propio Debian. Puedes probarla sin cambiar tu launcher habitual. Android mantiene separados los datos de las dos instalaciones.
 
 1. Guarda tus documentos y exporta los que quieras conservar desde la app anterior. Copia por separado las notas y tareas importantes.
 2. Instala la APK de la beta. Ábrela desde el instalador para distinguirla de la versión anterior. Escribe `linux` y crea tu cuenta de Debian.
 3. En la terminal de Penguin Shell escribe `panel archivos`. Elige una carpeta y pulsa **Importar desde Android**. Abre los documentos para comprobar que se han copiado bien.
 4. Conserva la instalación anterior y la copia de tus archivos hasta verificar la migración. Puedes elegir qué app abre el botón Inicio con `setdefault`.
 
-**Si ya probaste una edición experimental**, haz una copia de seguridad antes de instalar. Android podría reconocer el mismo paquete. Si pide desinstalar o muestra un conflicto de firma, cancela y revisa la [ficha de verificación](../RELEASE.md).
+**Si ya usas la 2.1.0 o una posterior**, abre la APK nueva y elige **Actualizar**. Haz antes una copia de seguridad. Si Android pide desinstalar o muestra un conflicto de firma, cancela y revisa la [ficha de verificación](../RELEASE.md).
 
 Para una **instalación nueva**, reserva 3 GiB libres después de instalar para el primer inicio de Debian. Puedes abrir la app sin elegirla como pantalla de inicio de Android.
 
@@ -196,7 +223,7 @@ Con un ratón puedes seleccionar texto en la línea sin activar el gesto táctil
 
 ## Personalizar la terminal
 
-En **Ajustes → Fondo** puedes cambiar el acento y graduar el desenfoque de los paneles. El fondo inicial es liso. También puedes elegir Aurora, un patrón de luz o una foto. **Temas** cambia los colores del indicador, las órdenes y la salida.
+En **Ajustes → Fondo** puedes cambiar el acento y graduar el desenfoque de los paneles. Elige una de las muestras, un tono propio o, desde Android 12, el color que el sistema saca de tu fondo de pantalla. El fondo inicial es liso. También puedes elegir Aurora, un patrón de luz o una foto. **Temas** cambia los colores del indicador, las órdenes y la salida.
 
 Para abrir el selector de inicio de Android en caso de emergencia, mantén pulsada la esquina superior derecha durante 1,5 segundos o mantén tres dedos sobre la pantalla durante 0,8 segundos.
 
@@ -228,10 +255,48 @@ El launcher comprueba primero sus órdenes, después los ejecutables de Linux y 
 | Herramientas | `notes` `todo` `timer` `stopwatch` `cal` `date` `calc` `clip` `qr` |
 | Texto y azar | `echo` `base64` `rev` `seq` `uuidgen` `rand` `coin` `dice` |
 | Entorno | `set` `config` `theme` `font` `username` `hostname` `whoami` `alias` `unalias` `export` `unset` `env` `history` `palette` `clear` `type` `which` `linux` `tab` |
+| Servidores | `servidores` `ordenes` `red` |
 | Extras | `cowsay` `figlet` `fortune` `sl` `cmatrix` `pipes` `cbonsai` `tty-clock` |
 | Ayuda | `help` `man` `licenses` `crashlog` |
 
 En Debian, `sudo -i` solicita tu contraseña y abre una sesión de administración dentro de PRoot. `exit` vuelve al usuario normal. En el indicador del **launcher**, `home`, `android` y `exit` abren el selector de inicio. `set linux idle 10` fija diez minutos de reposo de la terminal de Linux. Puedes elegir de 1 a 30 en Ajustes.
+
+## Servidores y red
+
+Escribe `srv` para abrir el panel. Está en la edición completa y usa el Debian incluido.
+
+**Servidores.** Añade uno con su nombre y su dirección, por ejemplo `admin@192.168.1.10`. El panel indica cuáles contestan. Toca uno para ver sus acciones. Cada acción abre su propia pestaña.
+
+| Orden | Resultado |
+|---|---|
+| `srv web` | Entra por SSH en el servidor guardado como `web` |
+| `srv web resumen` | Sistema, memoria, disco, servicios con fallos y actualizaciones pendientes |
+| `srv web registros` | Registros en directo |
+| `srv web archivos` | Copia de ficheros con `sftp` |
+| `srv web clave` | Crea tu clave si no la tienes y la instala en el servidor |
+| `srv web ejecutar df -h` | Ejecuta una orden y enseña el resultado |
+| `srv web encender` | Lo enciende por red si has guardado su dirección física |
+| `srv estado` | Comprueba qué servidores contestan |
+
+La primera vez, Penguin Shell ofrece instalar el cliente de SSH en Debian. Dentro de Debian también puedes usar el nombre guardado con `ssh web`, `scp` o `git`. La app no guarda contraseñas.
+
+**Órdenes favoritas.** `ordenes` abre una lista con consultas habituales de disco, servicios, red y seguridad. Añade las tuyas. Al tocar una, se escribe en la línea para que la revises. También puedes enviarla a un servidor.
+
+**Red.** Funciona con Debian apagado.
+
+| Orden | Resultado |
+|---|---|
+| `red ejemplo.com` | Nombre, ping, web y certificado de una vez |
+| `red ping ejemplo.com` | Si contesta y cuánto tarda |
+| `red dns ejemplo.com mx` | Consulta DNS del tipo que elijas |
+| `red puertos 192.168.1.10 22,80,443` | Qué puertos contestan |
+| `red cert ejemplo.com` | Caducidad y emisor del certificado |
+| `red web https://ejemplo.com` | Código, tiempos y cabeceras |
+| `red subred 10.0.5.9/22` | Red, máscara y número de equipos |
+| `red encender AA:BB:CC:DD:EE:FF` | Enciende un equipo de tu red |
+| `red ip` | Direcciones del móvil |
+
+Mira puertos solo en equipos tuyos o para los que tengas permiso.
 
 ## Órdenes rápidas
 
@@ -274,7 +339,15 @@ Al entrar en una sección y volver, se conservan la búsqueda y la posición. **
 
 En **Temas** hay 38 estilos prediseñados y 3 ranuras personales. Fija los que más uses para verlos juntos. En **Mis temas → Personalizar colores** elige una de las tres ranuras, ponle nombre, selecciona los colores y pulsa **Guardar y aplicar**. Los identificadores son `studio-1`, `studio-2` y `studio-3`. El comando `theme` utiliza los colores de fábrica para las muestras de esas ranuras. El editor refleja los colores guardados.
 
-Las fotos pueden ocupar hasta 16 MiB. El movimiento opcional se activa al enviar una orden. El efecto se detiene después de 680 ms. En Android 10 y 11 el desenfoque se aproxima reduciendo la resolución. Para leer texto sobre fotos claras, aumenta la oscuridad. El control **Desenfoque** modifica tanto el menú como la barra de Xfce. Las personalizaciones visuales y la foto se guardan aparte de las copias de configuración de la terminal.
+Las fotos pueden ocupar hasta 16 MiB. El movimiento opcional se activa al enviar una orden. El efecto se detiene después de 680 ms. En Android 10 y 11 el desenfoque se aproxima reduciendo la resolución. Para leer texto sobre fotos claras, aumenta la oscuridad. El control **Desenfoque** modifica tanto el menú como la barra de Xfce. Las personalizaciones visuales y la foto se guardan aparte de `config export`.
+
+### Perfiles y copia
+
+En **Ajustes → Perfiles y copia** puedes guardar hasta ocho perfiles con nombre, por ejemplo Trabajo, Personal o Guardia. Cada perfil recuerda las favoritas, el tema, los iconos, los gestos y las demás opciones. **Usar** cambia de uno a otro y **Deshacer** recupera lo que tenías antes. Con la acción **Siguiente perfil** puedes alternarlos con un gesto. La foto de fondo y los widgets son los mismos en todos.
+
+**Exportar** guarda los ajustes, el aspecto, los alias, las apps ocultas y los perfiles en un archivo de texto. **Importar** muestra qué va a cambiar, incluidos los alias, y espera a que pulses **Aplicar**. Un archivo dañado o con un valor desconocido se rechaza entero. Importar puede ocultar apps, pero nunca vuelve a mostrar las que tenías ocultas. El archivo no está cifrado e incluye el nombre de usuario de la terminal. Las fotos, los widgets, el historial y los documentos de Debian quedan fuera.
+
+**Restablecer ajustes** vuelve a las opciones de una instalación nueva. Conserva las favoritas, los temas personales, los perfiles, los alias y las apps ocultas.
 
 ## Guardar tus archivos fuera del móvil
 

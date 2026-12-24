@@ -147,6 +147,7 @@ object CommandDocs {
             "red dns ejemplo.com mx" to "servidores de correo",
             "red puertos 192.168.1.10 22,80,443" to "qué puertos contestan",
             "red cert ejemplo.com" to "caducidad del certificado",
+            "red subred 10.0.5.9/22" to "red, máscara y número de equipos",
         ),
         "linux" to listOf(
             "linux install" to "instala el Debian incluido",

@@ -11,11 +11,11 @@ def run(*a):
 def digest(f):
     with f.open('rb') as r: return hashlib.file_digest(r,'sha256').hexdigest()
 isolated='--isolated' in sys.argv
-package='org.nivoshell.penguinshell.xfce.'+('experimental' if isolated else 'lab')
-label='Penguin Shell 2.0.2 Beta'
+package='org.nivoshell.penguinshell.xfce.'+('beta' if isolated else 'lab')
+label='Penguin Shell 2.1.0 Beta'
 badging=run(tools/'aapt2','dump','badging',apk)
 print(badging.splitlines()[0])
-assert f"name='{package}' versionCode='50' versionName='2.0.2-beta'" in badging
+assert f"name='{package}' versionCode='51' versionName='2.1.0-beta'" in badging
 assert "minSdkVersion:'29'" in badging and "targetSdkVersion:'36'" in badging
 assert "application-debuggable" not in badging and "native-code: 'arm64-v8a'" in badging
 assert f"application-label:'{label}'" in badging
@@ -98,6 +98,6 @@ if '--unsigned' not in sys.argv:
     both=run(tools/'apksigner','verify','--min-sdk-version','24','--verbose','--print-certs',apk)
     for n in (2,3): assert f'Verified using v{n} scheme (APK Signature Scheme v{n}): true' in both
     if isolated:
-        assert 'certificate SHA-256 digest: 42cbcc8fa5743781b1b4bbbc9b3810c288cda258a328211705879dc7c3d4f3a7' in both
+        assert 'certificate SHA-256 digest: 47c89dee632b95cedcfbdd7e4a6322b6edbba106b9800968da1ef730547d8f88' in both
     print(both)
 print("Verified",digest(apk),apk.stat().st_size)

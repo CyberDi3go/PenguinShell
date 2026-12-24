@@ -7,6 +7,9 @@ package org.nivoshell.penguinshell.data
 
 import org.nivoshell.penguinshell.api.TerminalSettings
 import org.nivoshell.penguinshell.core.AppPrefs
+import org.nivoshell.penguinshell.core.HomeAction
+import org.nivoshell.penguinshell.core.HomeGesture
+import org.nivoshell.penguinshell.core.IconPackKey
 import org.nivoshell.penguinshell.core.NameRules
 
 /**
@@ -47,6 +50,8 @@ object ConfigSchema {
     val MOBILE_ICON_SIZES = 28..80
     val MOBILE_INTENSITIES = 60..140
     val SHAKE_SENSITIVITY = 0..150
+    val MOBILE_ELASTICITY = 0..100
+    val MOBILE_LAYOUTS = listOf("free", "order", "orbit")
 
     private fun scrollback(v: String): String? =
         v.trim().toIntOrNull()?.takeIf { it in MIN_SCROLLBACK..MAX_SCROLLBACK }?.toString()
@@ -124,6 +129,19 @@ object ConfigSchema {
             { s, v -> s.copy(mobileShakeSensitivity = v.toInt()) }),
         Key("icon-gravity", "on|off", "deja que los iconos caigan y rueden", { b(it.mobileGravity) },
             ::onOff, { s, v -> s.copy(mobileGravity = v == "on") }),
+        Key("icon-layout", MOBILE_LAYOUTS.joinToString("|"), "cómo se colocan los iconos sin gravedad",
+            { it.mobileLayout }, { v -> v.trim().lowercase().takeIf { it in MOBILE_LAYOUTS } },
+            { s, v -> s.copy(mobileLayout = v) }),
+        Key("icon-elasticity", "0-100", "cuánto se deforman y tiemblan los iconos (0 es rígido)",
+            { it.mobileElasticity.toString() },
+            { v -> v.trim().toIntOrNull()?.takeIf { it in MOBILE_ELASTICITY }?.toString() },
+            { s, v -> s.copy(mobileElasticity = v.toInt()) }),
+        Key("icon-smooth", "on|off", "hasta 120 imágenes por segundo cuando los iconos van rápido", { b(it.mobileSmooth) },
+            ::onOff, { s, v -> s.copy(mobileSmooth = v == "on") }),
+        Key("icon-field", "on|off", "tocar el fondo empuja los iconos cercanos", { b(it.mobileFieldGestures) },
+            ::onOff, { s, v -> s.copy(mobileFieldGestures = v == "on") }),
+        Key("icon-links", "on|off", "dibuja líneas entre los iconos cercanos", { b(it.mobileLinks) },
+            ::onOff, { s, v -> s.copy(mobileLinks = v == "on") }),
         Key("icon-haptics", "on|off", "vibración cuando los iconos chocan entre sí o con los bordes", { b(it.mobileCollisionHaptics) },
             ::onOff, { s, v -> s.copy(mobileCollisionHaptics = v == "on") }),
         Key("drawer-button", "on|off", "enseña un acceso al cajón de apps en el modo móvil", { b(it.mobileDrawerButton) },
@@ -142,7 +160,15 @@ object ConfigSchema {
             ::onOff, { s, v -> s.copy(mobilePauseOnSaver = v == "on") }),
         Key("simple-icons", "on|off", "prefiere dibujos sencillos en los iconos circulares", { b(it.mobileMinimalIcons) },
             ::onOff, { s, v -> s.copy(mobileMinimalIcons = v == "on") }),
-    )
+        Key("tint-icons", "on|off", "dibuja los iconos con el color de acento", { b(it.mobileTintIcons) },
+            ::onOff, { s, v -> s.copy(mobileTintIcons = v == "on") }),
+        Key("icon-pack", "none|paquete", "paquete de iconos instalado para el modo móvil",
+            { it.mobileIconPack.ifEmpty { "none" } }, { v -> IconPackKey.parse(v)?.ifEmpty { "none" } },
+            { s, v -> s.copy(mobileIconPack = IconPackKey.parse(v).orEmpty()) }),
+    ) + HomeGesture.entries.map { gesture ->
+        Key(gesture.key, gesture.actions.joinToString("|") { it.token }, gesture.summary,
+            gesture.read, gesture::parse, gesture.write)
+    }
 
  /** Nombres antiguos que siguen funcionando en `set` y en el archivo `config`. */
     private val ALIASES = mapOf("extra-keys" to "ctrl-hint")

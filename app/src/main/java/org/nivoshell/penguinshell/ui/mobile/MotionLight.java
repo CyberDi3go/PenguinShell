@@ -19,6 +19,7 @@ final class MotionLight {
     private final float[] xs = new float[CAP], ys = new float[CAP];
     private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint halo = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint gloss = new Paint(Paint.ANTI_ALIAS_FLAG);
     private int accent, head, count;
     private long releaseAt = -1;
     private Flow.Item target;
@@ -28,6 +29,17 @@ final class MotionLight {
         dp = density;
         stroke.setStyle(Paint.Style.STROKE);
         stroke.setStrokeCap(Paint.Cap.ROUND);
+        gloss.setShader(new RadialGradient(0,0,1, new int[]{0x4effffff, 0x24ffffff, 0x00ffffff},
+                new float[]{0f, .45f, 1f}, Shader.TileMode.CLAMP));
+    }
+
+    /** A soft reflection on top of the artwork. The caller keeps it inside the disc. */
+    void sheen(Canvas canvas, float x, float y, float radiusPx) {
+        canvas.save();
+        canvas.translate(x, y);
+        canvas.scale(radiusPx, radiusPx);
+        canvas.drawCircle(0,0,1,gloss);
+        canvas.restore();
     }
 
     void tint(int color) {

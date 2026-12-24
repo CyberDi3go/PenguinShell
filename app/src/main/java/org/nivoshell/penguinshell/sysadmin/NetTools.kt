@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package org.nivoshell.penguinshell.sysadmin
 
+import org.nivoshell.penguinshell.ui.settings.SubnetMath
 import java.net.InetAddress
 import java.util.Locale
 
@@ -10,7 +11,7 @@ class NetTools(private val dns: (name: String, type: DnsWire.Type) -> ByteArray?
     data class Out(val lines: List<String>, val ok: Boolean = true)
 
     companion object {
-        const val USAGE = "red [ping|dns|puertos|cert|web|encender|ip] <equipo>"
+        const val USAGE = "red [ping|dns|puertos|cert|web|subred|encender|ip] <equipo>"
         /** Puertos que se miran si no se dice cuáles, con su uso habitual. */
         val COMMON = linkedMapOf(
             21 to "FTP", 22 to "SSH", 25 to "correo", 53 to "DNS", 80 to "web", 110 to "POP3", 143 to "IMAP",
@@ -59,6 +60,7 @@ class NetTools(private val dns: (name: String, type: DnsWire.Type) -> ByteArray?
         val rest = args.drop(1)
         if (verb == "ayuda" || verb == "help") return Out(help())
         if (verb == "ip") return ip()
+        if (verb == "subred" || verb == "subnet") return subnet(rest.joinToString(" "))
         val known = verb in setOf("ping", "dns", "puertos", "ports", "cert", "web", "http", "encender", "wol")
         if (!known) {
             // «red ejemplo.com»: lo más útil de una vez.
@@ -99,9 +101,18 @@ class NetTools(private val dns: (name: String, type: DnsWire.Type) -> ByteArray?
         "red puertos 10.0.0.5 22,8000-8010",
         "red cert ejemplo.com         caducidad y emisor del certificado",
         "red web https://ejemplo.com  código, tiempos y cabeceras",
+        "red subred 10.0.5.9/22       calcula la red, los equipos y la máscara",
         "red encender AA:BB:CC:DD:EE:FF  enciende un equipo de tu red",
         "red ip                       direcciones de este móvil",
     )
+
+    /** Solo cálculo: no abre ninguna conexión. */
+    private fun subnet(text: String): Out {
+        val net = SubnetMath.parse(text) ?: return fail("escribe una dirección con su máscara. Ejemplo: red subred 192.168.1.10/24")
+        val rows = SubnetMath.describe(net)
+        val width = rows.maxOf { it.label.length } + 2
+        return Out(rows.map { it.label.padEnd(width) + it.text })
+    }
 
     private fun overview(host: String): Out {
         val out = ArrayList<String>()

@@ -92,6 +92,14 @@ class NetToolsTest {
         }
     }
 
+    @Test fun calculoDeSubred() {
+        val r = NetTools { _, _ -> error("no debe consultar nada") }.run(listOf("subred", "10.0.5.9/22"))
+        assertTrue(r.ok)
+        val text = r.lines.joinToString("\n")
+        assertTrue(text, text.contains("10.0.4.0/22") && text.contains("1022") && text.contains("255.255.252.0"))
+        assertFalse(NetTools { _, _ -> null }.run(listOf("subred", "hola")).ok)
+    }
+
     @Test fun encendidoPorRed() {
         val p = NetProbe.magicPacket("AA:BB:CC:DD:EE:01")
         assertEquals(102, p.size)
