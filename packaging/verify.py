@@ -67,10 +67,10 @@ with zipfile.ZipFile(apk) as z:
     assert sha==z.read('assets/debian.tgz.sha256').decode().strip()
     assert sha==digest(home/'app/src/full/assets/debian.tgz')
     # Sound and browser: exactly the packages of the inventory, as Debian signed them.
-    item=z.getinfo('assets/programs.tar')
-    assert item.compress_type==zipfile.ZIP_STORED
+    extra=z.getinfo('assets/programs.tar')
+    assert extra.compress_type==zipfile.ZIP_STORED
     programs={}
-    with z.open(item) as stream,tarfile.open(fileobj=stream,mode='r|') as pack:
+    with z.open(extra) as stream,tarfile.open(fileobj=stream,mode='r|') as pack:
         for member in pack:
             assert member.isfile() and re.fullmatch(r'Packages|[a-z0-9][a-z0-9.+-]*[.]deb',member.name),member.name
             data=pack.extractfile(member).read()
