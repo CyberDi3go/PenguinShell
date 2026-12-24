@@ -116,7 +116,8 @@ internal fun DesktopAppSearch(
                     .clickable(remember { MutableInteractionSource() }, indication = null) { close() })
                 Column(
                     Modifier.padding(space).widthIn(max = 660.dp).heightIn(max = 700.dp)
-                        .fillMaxSize().sheet(frosted = frosted)
+                        .fillMaxSize().carried(rememberSheetMotion(hostAnimates = false, dismiss = ::close))
+                        .sheet(frosted = frosted)
                         .semantics { paneTitle = if (filesOnly) "Archivos" else page.label }
                         .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false) } }
                         .onPreviewKeyEvent { event ->

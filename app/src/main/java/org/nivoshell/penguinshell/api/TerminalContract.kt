@@ -250,7 +250,7 @@ data class TerminalSettings(
     val mobileSwipeDown: String = "notifications",
     val mobileSwipeLeft: String = "search",
     val mobileSwipeRight: String = "search",
-    val mobileDoubleTap: String = "none",
+    val mobileDoubleTap: String = "reach",
     val mobileHold: String = "magnet",
     /** Draw every icon with the accent color. Takes precedence over simplified artwork. */
     val mobileTintIcons: Boolean = false,
@@ -260,6 +260,8 @@ data class TerminalSettings(
     val mobileDrawerStyle: String = "balls",
     /** Letters along the side of the drawer to jump to an app. */
     val mobileLetterRail: Boolean = true,
+    /** The apps that are opened most, next to the search bar of the drawer. */
+    val mobileFrequent: Boolean = true,
     /** Soft shadow under every icon. */
     val mobileShadow: Boolean = true,
     /** App groups (see AppTags) with their own ball on Home, separated by commas. */

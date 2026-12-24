@@ -34,6 +34,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import org.nivoshell.penguinshell.core.AppMatcher
+import org.nivoshell.penguinshell.core.AppPrefs
 import org.nivoshell.penguinshell.core.HomeAction
 import org.nivoshell.penguinshell.core.HomeGesture
 import org.nivoshell.penguinshell.ui.terminal.powerSaver
@@ -95,6 +96,14 @@ private fun showNotifications(context: Context) {
         Toast.makeText(context, "Desliza desde el borde superior para ver las notificaciones.",
             Toast.LENGTH_SHORT).show()
     }
+}
+
+/** A point of a view as the origin of what grows over the whole window. */
+private fun originOf(view: View, window: View, x: Float, y: Float): TransformOrigin {
+    val pos = IntArray(2)
+    view.getLocationInWindow(pos)
+    return TransformOrigin(((pos[0] + x) / window.width.coerceAtLeast(1)).coerceIn(0f, 1f),
+        ((pos[1] + y) / window.height.coerceAtLeast(1)).coerceIn(0f, 1f))
 }
 
 /** Never turn a package, label, notification or gesture into terminal input. */
@@ -205,11 +214,28 @@ internal fun MobileHome(
     // The bar of the drawer has the keyboard. A gesture or a key can also ask for it.
     var typing by remember(drawer) { mutableStateOf(false) }
     var ask by remember(drawer) { mutableIntStateOf(0) }
+    // Home comes down to the thumb until the same gesture, another app or the Home button.
+    var reach by remember(active, resumed, vm.mobileHomeTick) { mutableStateOf(false) }
+    var undo by remember(active, vm.mobileHomeTick) { mutableStateOf<Undo?>(null) }
+    // The drawer moves with the finger, and the wallpaper loses its focus at the same pace.
+    val open = remember { mutableFloatStateOf(if (floating) 1f else 0f) }
     var query by remember(drawer) { mutableStateOf("") }
     val searching = floating && (typing || query.isNotEmpty())
     val editor = LocalFocusManager.current
     val shown = remember(floating, index, favorites, query) {
         if (floating) AppMatcher.norm(query).let { AppLetters.found(index.matching(it), it) } else favorites
+    }
+    // Counted on this phone only, by the launcher itself. Hidden apps never show up here.
+    val handy by produceState(emptyList<App>(), drawer, index, favorites, settings.mobileFrequent) {
+        value = if (!drawer || !settings.mobileFrequent) value else {
+            val home = favorites.mapTo(HashSet()) { it.packageName }
+            withContext(Dispatchers.IO) {
+                runCatching { AppPrefs.handy(LocalStore.get(context).usage(), System.currentTimeMillis(), 5) { key ->
+                    key !in home && index.favorite(key)?.packageName == key
+                } }.getOrDefault(emptyList())
+            }.mapNotNull(index::favorite)
+        }
+        if (!settings.mobileFrequent) value = emptyList()
     }
     // Stable identifiers keep the existing physics bodies when a reading changes.
     // The drawer gets only apps. Its separate Flow leaves Home positions intact.
@@ -303,6 +329,7 @@ internal fun MobileHome(
                 Toast.makeText(context, if (name != null) "Perfil $name" else "Guarda un perfil en Ajustes para usar este gesto.",
                     Toast.LENGTH_SHORT).show()
             }
+            HomeAction.Reach -> reach = !reach
             // The view plays the magnet by itself while the finger is down.
             HomeAction.Magnet, HomeAction.None -> Unit
         }
@@ -317,6 +344,8 @@ internal fun MobileHome(
             BackgroundSwipe.HOLD -> perform(HomeGesture.Hold.action(settings))
             BackgroundSwipe.FILTER_DRAWER -> ask++
             BackgroundSwipe.BACK -> back()
+            // The finger changed its mind on the way.
+            BackgroundSwipe.RETURN -> drawer = !drawer
         }
     }
     val currentApps by rememberUpdatedState(index)
@@ -358,9 +387,17 @@ internal fun MobileHome(
         val covered = selected != null || quick || listing || openGroup != null || grouping != null
         val glass = if (economy) 0 else studio.glassLevel
         val behind = GlassMotion.focus(covered)
-        val open = GlassMotion.focus(floating)
         // The settings are drawn over Home by the host, which blurs it. The wallpaper needs the haze then too.
-        val hazy = GlassMotion.focus((covered || floating || !active) && studio.glassLevel > 0 && studio.androidWallpaper)
+        val far = GlassMotion.focus(covered || !active)
+        val haze = studio.glassLevel > 0 && studio.androidWallpaper
+        val hazy = remember(far, haze) { derivedStateOf { if (haze) maxOf(far.value, open.floatValue) else 0f } }
+        // Each sheet that goes away moves the air behind it.
+        var closed by remember { mutableIntStateOf(0) }
+        var before by remember { mutableStateOf(covered) }
+        LaunchedEffect(covered) {
+            if (before && !covered) closed++
+            before = covered
+        }
         val realBlur = studio.androidWallpaper && windowBlurAvailable()
         if (realBlur) WindowBlur(covered || floating || !active, studio.glassLevel)
         Box(Modifier.fillMaxSize().depth(glass, behind)) {
@@ -368,7 +405,7 @@ internal fun MobileHome(
                 backdrop(settings.mobileLively && live && !drawer && animate && !economy)
             }
             if (studio.androidWallpaper) WallpaperHaze(hazy, realBlur)
-            Spacer(Modifier.fillMaxSize().drawBehind { if (open.value > 0f) drawRect(GlassInk.night, alpha = .34f * open.value) })
+            Spacer(Modifier.fillMaxSize().drawBehind { if (open.floatValue > 0f) drawRect(GlassInk.night, alpha = .34f * open.floatValue.coerceIn(0f, 1f)) })
             if (!floating && index.apps.isNotEmpty() && favorites.isEmpty() && balls.isEmpty()) FirstSteps(
                 if (HomeGesture.Up.action(settings) == HomeAction.Drawer) "Desliza hacia arriba para ver tus apps" else null,
                 Modifier.align(androidx.compose.ui.Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(bottom = 28.dp)
@@ -413,18 +450,18 @@ internal fun MobileHome(
                         var opened: FloatingHome? = null
                         FloatingHome(host, object : FloatingHome.Listener {
                             override fun onTap(id: String) {
-                                opened?.let { if (id !in mobileDestinations) LaunchOrigin.set(id, it, it.iconBounds(id)) }
+                                opened?.let {
+                                    val icon = it.iconBounds(id)
+                                    if (id.startsWith(FloatingHome.GROUP_PREFIX)) heldAt = originOf(it, window, icon.exactCenterX(), icon.exactCenterY())
+                                    if (id !in mobileDestinations) LaunchOrigin.set(id, it, icon)
+                                }
                                 tap(id)
                             }
                             override fun onBackgroundSwipe(action: BackgroundSwipe) = swipe(action)
                             override fun onDrawerAt(id: String) { front = id }
+                            override fun onReveal(value: Float) { open.floatValue = value }
                             override fun onHold(id: String, xPx: Float, yPx: Float) {
-                                opened?.let {
-                                    val pos = IntArray(2)
-                                    it.getLocationInWindow(pos)
-                                    heldAt = TransformOrigin(((pos[0] + xPx) / window.width.coerceAtLeast(1)).coerceIn(0f, 1f),
-                                        ((pos[1] + yPx) / window.height.coerceAtLeast(1)).coerceIn(0f, 1f))
-                                }
+                                opened?.let { heldAt = originOf(it, window, xPx, yPx) }
                                 hold(id)
                             }
                         }).apply {
@@ -460,6 +497,10 @@ internal fun MobileHome(
                         view.setDrawerInset(if (settings.mobileLetterRail) RAIL_WIDTH.value.toInt() else 0)
                         view.setDrawerQuery(query)
                         content.bind(view)
+                        view.setPageDrag(HomeGesture.Up.action(settings) == HomeAction.Drawer && settings.mobileDrawerStyle != "names",
+                            query.isEmpty() && !typing)
+                        view.setReach(reach && !drawer)
+                        view.nudge(closed)
                         view.seekDrawer(target.first, target.second)
                         view.setSpotlight(lit?.let { letters?.get(it) })
                         view.setPaused(!live)
@@ -481,11 +522,16 @@ internal fun MobileHome(
                 }
                 if (floating) MobileDrawerBar(query, shown.size, accent, ask, onFocus = { typing = it }, onQuery = { query = it },
                     onSubmit = { if (query.isNotBlank()) shown.firstOrNull()?.let { tap(it.packageName) } },
-                    onClose = { query = "" }, animated = animate)
+                    onClose = { query = "" }, animated = animate, handy = if (handy.size < 3) null else ({
+                        HandyApps(handy, catalog::get, onLaunch = { app, icon -> if (live) launch(app, icon) },
+                            onOptions = { app -> if (live) { heldAt = TransformOrigin(.5f, .9f); selection = app } })
+                    }))
             }
+            UndoPill(undo, accent, animate, Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
+                .windowInsetsPadding(WindowInsets.safeDrawing).padding(bottom = if (floating) 76.dp else 12.dp)) { undo = null }
         }
         CompositionLocalProvider(LocalFrost provides (glass > 0 && android.os.Build.VERSION.SDK_INT >= 31),
-            LocalGlassTone provides studio.glassTone, LocalTint provides accent) {
+            LocalGlassTone provides studio.glassTone, LocalTint provides accent) { ElasticEdges {
         AnimatedVisibility(
             visible = listing,
             enter = if (animate) fadeIn(GlassMotion.fade(true)) + slideInVertically(GlassMotion.arrive()) { it / 6 } +
@@ -502,8 +548,8 @@ internal fun MobileHome(
         // An app that is choosing its groups, the name of an open group, or nothing.
         val sheet: Any? = grouping ?: openGroup
         AnimatedContent(sheet, Modifier.fillMaxSize(), transitionSpec = {
-            val change = if (animate) (fadeIn(GlassMotion.fade(true)) + scaleIn(GlassMotion.arrive(), initialScale = .84f)) togetherWith
-                (fadeOut(GlassMotion.leave()) + scaleOut(GlassMotion.leave(), targetScale = .92f))
+            val change = if (animate) (fadeIn(GlassMotion.fade(true)) + scaleIn(GlassMotion.arrive(), initialScale = .5f, transformOrigin = heldAt)) togetherWith
+                (fadeOut(GlassMotion.leave()) + scaleOut(GlassMotion.leave(), targetScale = .7f, transformOrigin = heldAt))
             else EnterTransition.None togetherWith ExitTransition.None
             change using null
         }, label = "Grupo") { page ->
@@ -530,10 +576,18 @@ internal fun MobileHome(
                 },
                 onUnpin = {
                     group = null
+                    val pins = settings.mobileGroups
+                    undo = Undo("${HomeGroups.title(name)} ya no está en el inicio") { vm.updateSettings { it.copy(mobileGroups = pins) } }
                     vm.updateSettings { it.copy(mobileGroups = HomeGroups.remove(it.mobileGroups, name)) }
                 },
                 onDelete = {
                     group = null
+                    val pins = settings.mobileGroups
+                    val apps = tags[name].orEmpty()
+                    undo = Undo("Grupo ${HomeGroups.title(name)} borrado") {
+                        changeGroups { it.setTagGroup(name, apps); null }
+                        vm.updateSettings { it.copy(mobileGroups = pins) }
+                    }
                     changeGroups { it.deleteTagGroup(name); null }
                     vm.updateSettings { it.copy(mobileGroups = HomeGroups.remove(it.mobileGroups, name)) }
                 },
@@ -601,6 +655,10 @@ internal fun MobileHome(
                             else "La app no tiene un identificador de favorita compatible."
                             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                         } else {
+                            if (favorite) {
+                                val pins = settings.favorites
+                                undo = Undo("${selected.label} ya no está en el inicio") { vm.updateSettings { it.copy(favorites = pins) } }
+                            }
                             vm.updateSettings { it.copy(favorites = index.toggleMobile(selected, it.favorites)) }
                             if (!favorite) drawer = false
                         }
@@ -616,6 +674,14 @@ internal fun MobileHome(
                                 store.hide(key) || key in store.hidden()
                             }
                             if (hidden) {
+                                val pins = settings.favorites
+                                undo = Undo("${selected.label} está oculta") {
+                                    scope.launch {
+                                        withContext(Dispatchers.IO) { LocalStore.get(context).unhide(key) }
+                                        vm.updateSettings { it.copy(favorites = pins) }
+                                        revision++
+                                    }
+                                }
                                 index = VisibleAppIndex(index.apps.filterNot { it.packageName == key })
                                 // Cancel any in-flight enumeration that predates the hide.
                                 revision++
@@ -666,6 +732,6 @@ internal fun MobileHome(
                 )
             }
         }
-        }
+        } }
     }
 }

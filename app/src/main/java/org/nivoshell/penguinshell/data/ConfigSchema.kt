@@ -184,6 +184,8 @@ object ConfigSchema {
             { s, v -> s.copy(mobileDrawerStyle = v) }),
         Key("letter-rail", "on|off", "letras al borde del cajón para saltar a una app", { b(it.mobileLetterRail) },
             ::onOff, { s, v -> s.copy(mobileLetterRail = v == "on") }),
+        Key("drawer-frequent", "on|off", "las apps que más abres, junto a la barra de búsqueda del cajón", { b(it.mobileFrequent) },
+            ::onOff, { s, v -> s.copy(mobileFrequent = v == "on") }),
         Key("icon-shadow", "on|off", "sombra suave bajo los iconos", { b(it.mobileShadow) },
             ::onOff, { s, v -> s.copy(mobileShadow = v == "on") }),
         Key("home-groups", "none|grupo,grupo", "grupos de apps (tag) con bolita propia en el inicio",

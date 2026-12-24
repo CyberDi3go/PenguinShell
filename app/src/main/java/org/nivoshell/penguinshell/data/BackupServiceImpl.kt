@@ -85,6 +85,7 @@ class BackupServiceImpl(
                     .put("mobileIconPack", s.mobileIconPack)
                     .put("mobileDrawerStyle", s.mobileDrawerStyle)
                     .put("mobileLetterRail", s.mobileLetterRail)
+                    .put("mobileFrequent", s.mobileFrequent)
                     .put("mobileShadow", s.mobileShadow)
                     .put("mobileGroups", s.mobileGroups)
                     .put("favorites", JSONArray(s.favorites)))
@@ -181,6 +182,7 @@ class BackupServiceImpl(
                         mobileIconPack = js.optString("mobileIconPack", cur.mobileIconPack),
                         mobileDrawerStyle = js.optString("mobileDrawerStyle", cur.mobileDrawerStyle),
                         mobileLetterRail = js.optBoolean("mobileLetterRail", cur.mobileLetterRail),
+                        mobileFrequent = js.optBoolean("mobileFrequent", cur.mobileFrequent),
                         mobileShadow = js.optBoolean("mobileShadow", cur.mobileShadow),
                         mobileGroups = js.optString("mobileGroups", cur.mobileGroups),
                         favorites = favs ?: cur.favorites,

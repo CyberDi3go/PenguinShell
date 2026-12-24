@@ -112,7 +112,7 @@ private fun PackChooser(current: String, pick: (String?) -> Unit) {
 
 @Composable
 internal fun PackList(packs: List<IconPackChoice>?, current: String, pick: (String?) -> Unit) {
-    Column(Modifier.fillMaxWidth().heightIn(max = 540.dp).sheet().padding(16.dp),
+    Column(Modifier.fillMaxWidth().heightIn(max = 540.dp).carried(rememberSheetMotion(hostAnimates = false) { pick(null) }).sheet().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionTitle("Paquete de iconos")
         Type("Se usan sus imágenes en las apps que incluye. Las demás conservan su icono.", 13, hint)

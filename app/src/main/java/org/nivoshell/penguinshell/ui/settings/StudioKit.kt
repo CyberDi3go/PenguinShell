@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package org.nivoshell.penguinshell.ui.settings
 
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
@@ -105,7 +105,7 @@ internal fun Segments(labels: List<String>, selection: Int, pick: (Int) -> Unit)
         // On a single row the selection slides. Several rows switch in place.
         val slides = count == labels.size && selection >= 0
         val position = animateFloatAsState(selection.toFloat(),
-            if (LocalAnimationsEnabled.current) tween(GLASS_MS, easing = GlassEasing) else snap(), label = "Selección")
+            if (LocalAnimationsEnabled.current) spring(.68f, 520f) else snap(), label = "Selección")
         val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
         val pill = RoundedCornerShape(13.dp)
         Column(Modifier.fillMaxWidth().selectableGroup().background(GlassInk.well, RoundedCornerShape(16.dp)).padding(3.dp),
@@ -140,7 +140,7 @@ internal fun Toggle(title: String, on: Boolean, detail: String? = null, change: 
     val accent = mint
     val position = animateFloatAsState(
         targetValue = if (on) 1f else 0f,
-        animationSpec = if (LocalAnimationsEnabled.current) tween(GLASS_MS, easing = GlassEasing) else snap(),
+        animationSpec = if (LocalAnimationsEnabled.current) spring(.58f, 460f) else snap(),
         label = "Interruptor"
     )
     // The padding keeps the first and last lines away from the rounded corners.
@@ -154,11 +154,17 @@ internal fun Toggle(title: String, on: Boolean, detail: String? = null, change: 
         }
         Canvas(Modifier.size(44.dp, 26.dp)) {
             val radius = size.height / 2
-            val progress = position.value
+            val at = position.value
+            val progress = at.coerceIn(0f, 1f)
             drawRoundRect(lerp(Color(0x29ffffff), accent, progress), cornerRadius = CornerRadius(radius))
-            val track = size.width - size.height
-            val x = radius + track * if (layoutDirection == LayoutDirection.Rtl) 1f - progress else progress
-            drawCircle(lerp(snow, night, progress), radius - 3.5.dp.toPx(), Offset(x, radius))
+            // The knob is a drop: it stretches on the way and flattens against the end where it lands.
+            val r = radius - 3.5.dp.toPx()
+            val past = kotlin.math.abs(at - progress)
+            val half = r * (1f + .30f * kotlin.math.sin(Math.PI.toFloat() * progress) - 1.5f * past)
+            val room = size.width - 2 * (3.5.dp.toPx() + half)
+            val left = 3.5.dp.toPx() + room * if (layoutDirection == LayoutDirection.Rtl) 1f - progress else progress
+            val tall = r * (1f + .9f * past)
+            drawRoundRect(lerp(snow, night, progress), Offset(left, radius - tall), Size(2 * half, 2 * tall), CornerRadius(minOf(half, tall)))
         }
     }
 }
@@ -311,7 +317,7 @@ internal fun TabPills(tabs: List<StudioTab>, selected: StudioTab, pick: (StudioT
     val animate = LocalAnimationsEnabled.current
     LaunchedEffect(selected, scroll.maxValue) {
         val target = (starts[tabs.indexOf(selected).coerceAtLeast(0)] - 60).coerceIn(0, scroll.maxValue)
-        if (animate) scroll.animateScrollTo(target, tween(GLASS_MS, easing = GlassEasing)) else scroll.scrollTo(target)
+        if (animate) scroll.animateScrollTo(target, spring(.86f, 420f)) else scroll.scrollTo(target)
     }
     Row(Modifier.fillMaxWidth().horizontalScroll(scroll).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(2.dp)) {

@@ -6,6 +6,8 @@
 package org.nivoshell.penguinshell.ui.linux
 
 import org.nivoshell.penguinshell.ui.settings.themeSheet
+import org.nivoshell.penguinshell.ui.settings.carried
+import org.nivoshell.penguinshell.ui.settings.rememberSheetMotion
 import org.nivoshell.penguinshell.ui.settings.SheetButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -104,6 +106,7 @@ fun RestartSessionDialog(theme: TerminalTheme, onYes: () -> Unit, onNo: () -> Un
     androidx.compose.ui.window.Dialog(onDismissRequest = onNo) {
         Column(
             Modifier
+                .carried(rememberSheetMotion(hostAnimates = false, dismiss = onNo))
                 .themeSheet(theme.background)
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),

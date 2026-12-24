@@ -156,7 +156,8 @@ internal fun MobileSearchField(
 @Composable
 internal fun MobileDrawerBar(
     query: String, count: Int, accent: Color, ask: Int, onFocus: (Boolean) -> Unit, onQuery: (String) -> Unit,
-    onSubmit: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier, animated: Boolean = true
+    onSubmit: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier, animated: Boolean = true,
+    handy: @Composable (() -> Unit)? = null
 ) {
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -172,6 +173,7 @@ internal fun MobileDrawerBar(
             scaleX = .92f + .08f * t + .012f * lift.value
             scaleY = scaleX
         }.background(Color.White.copy(alpha = .05f)).padding(2.dp)) {
+            if (handy != null && query.isBlank()) handy()
             if (count == 0 && query.isNotBlank()) BasicText("Ninguna aplicación coincide",
                 Modifier.fillMaxWidth().padding(start = 20.dp, top = 12.dp, end = 20.dp),
                 style = TextStyle(color = GlassInk.soft, fontSize = 14.sp))

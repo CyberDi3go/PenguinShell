@@ -44,6 +44,9 @@ public final class Flow {
         private float astray;
         private boolean ghost;
 
+        // Where the roof found it, as a share of the screen. NaN if the finger has chosen another place.
+        private float backX = Float.NaN, backY = Float.NaN;
+
         boolean isWidget() { return id.startsWith("@widget/"); }
         public float velocityX() { return vx; }
         public float velocityY() { return vy; }
@@ -83,6 +86,10 @@ public final class Flow {
     private HashMap<String, Item> byId = new HashMap<>();
     private Item held;
     private float width = 432, height = 936, requestedSize = 46;
+    // A roof that comes down to bring every disc within reach of the thumb. Share of the height.
+    private float ceiling, ceilingGoal, ceilingSpeed;
+    // Seconds left for the discs to go back to where the roof found them.
+    private float homing;
     private boolean edgeToEdge;
     private float[] cutouts, obstacles;
     private int obstacleEnd;
@@ -211,6 +218,7 @@ public final class Flow {
         }
         float r = diameter * .5f;
         top = edgeToEdge ? r : margin;
+        if (ceiling > 0) top = Math.max(top, ceiling * height + r);
         cameraBand = 0;
         obstacleEnd = 0;
         if (cutouts == null) return;
@@ -309,6 +317,80 @@ public final class Flow {
     public void stopAttracting() {
         if (magnet) wake();
         magnet = false;
+    }
+
+    /** Lower the roof to this share of the height, or raise it with 0. It never takes the room that
+     * the discs need. True if anything changes. */
+    public boolean setCeiling(float share) {
+        if (river || !Float.isFinite(share)) return false;
+        float need = items.length * spacing * spacing * 1.32f / Math.max(1, width - 2 * margin + spacing) + spacing;
+        float goal = clamp(share, 0, Math.max(0, 1 - need / height));
+        if (goal < .06f) goal = 0;
+        if (goal == ceilingGoal) return false;
+        boolean free = !arranged && !gravity;
+        if (goal > 0 && ceilingGoal == 0 && homing <= 0) for (Item p : items) {
+            p.backX = free ? p.x / width : Float.NaN;
+            p.backY = free ? p.y / height : Float.NaN;
+        }
+        homing = goal == 0 && free ? 2.2f : 0;
+        ceilingGoal = goal;
+        wake();
+        return true;
+    }
+
+    /** Once the roof is up again, each disc returns to its own place on a loose spring. */
+    private void goBack(float dt) {
+        homing -= dt;
+        boolean far = false;
+        float hold = (float) Math.exp(-7.5f * dt);
+        for (Item p : items) {
+            if (p == held || Float.isNaN(p.backX)) continue;
+            float dx = p.backX * width - p.x, dy = p.backY * height - p.y;
+            if (dx*dx + dy*dy > 9) far = true;
+            p.vx = (p.vx + 34 * dx * dt) * hold;
+            p.vy = (p.vy + 34 * dy * dt) * hold;
+        }
+        if (!far || arranged || gravity) homing = 0;
+        stillTime = -.28f;
+    }
+
+    /** The roof is a body too: it falls, lands softly and carries down the discs under it. */
+    private void moveCeiling(float dt) {
+        float before = ceiling;
+        int steps = Math.max(1, (int) Math.ceil(dt / .008f));
+        float h = dt / steps;
+        for (int i = 0; i < steps; i++) {
+            ceilingSpeed += (150 * (ceilingGoal - ceiling) - 24.5f * ceilingSpeed) * h;
+            ceiling += ceilingSpeed * h;
+        }
+        if (Math.abs(ceilingGoal - ceiling) < .0008f && Math.abs(ceilingSpeed) < .01f) {
+            ceiling = ceilingGoal;
+            ceilingSpeed = 0;
+        }
+        fitTop(items[0].size);
+        arrange();
+        if (ceiling > before) {
+            float fall = ceilingSpeed * height;
+            for (Item p : items) if (p != held && p.y < top && p.vy < fall) p.vy = fall;
+        }
+        stillTime = -.28f;
+    }
+
+    /** A push for the whole scene, in dp per second. A held disc stays with the finger. */
+    public void shove(float vx, float vy) {
+        if (frozen || river || !Float.isFinite(vx) || !Float.isFinite(vy)) return;
+        float speed = (float) Math.sqrt(vx*vx + vy*vy);
+        if (speed < 8) return;
+        float share = Math.min(1, (calm ? 260 : 420) / speed) * intensity;
+        for (Item p : items) {
+            if (p == held) continue;
+            // Not all at once: each one has its own weight.
+            float own = share * (.78f + .22f * p.dx);
+            p.vx += vx * own;
+            p.vy += vy * own;
+            limitSpeed(p, maxSpeed);
+        }
+        wake();
     }
 
     /** Push each disc when the front reaches it, so the screen reacts outwards. */
@@ -678,6 +760,7 @@ public final class Flow {
     /** A grabbed disc can push its neighbors while the others keep moving. */
     public void grab(String id) {
         held = byId.get(id);
+        if (held != null) held.backX = held.backY = Float.NaN;
         if (held == null) return;
         held.astray = 0;
         held.ghost = false;
@@ -863,6 +946,8 @@ public final class Flow {
         tiltX = tx;
         tiltY = ty;
 
+        if (ceiling != ceilingGoal) moveCeiling(dt);
+        if (homing > 0) goBack(dt);
         if (waves != 0) spreadWaves(dt);
         if (orbiting) orbit(dt);
         float peak2 = 0;

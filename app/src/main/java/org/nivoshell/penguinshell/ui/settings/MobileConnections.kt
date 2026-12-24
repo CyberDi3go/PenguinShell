@@ -29,8 +29,8 @@ import org.nivoshell.penguinshell.ui.mobile.Links
 
 /** Two saved keys: whether there are connections and how they look. A null [token] is the first. */
 internal enum class ConnectionStyle(val title: String, val token: String?) {
-    None("Ninguna", null), Line("Línea", "line"), Elastic("Goma", "elastic"),
-    Energy("Energía", "energy"), Dots("Puntos", "dots"), Stars("Constelación", "stars");
+    Line("Línea", "line"), Energy("Energía", "energy"), Elastic("Goma", "elastic"),
+    Dots("Puntos", "dots"), Stars("Constelación", "stars"), None("Ninguna", null);
 
     fun applyTo(s: TerminalSettings) = if (token == null) s.copy(mobileLinks = false) else s.copy(mobileLinks = true, mobileLinkStyle = token)
 

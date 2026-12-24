@@ -39,6 +39,14 @@ object AppPrefs {
         }
     }
 
+    /** Las apps que más se abren últimamente. Un uso cuenta la mitad cada semana que pasa. */
+    fun handy(usage: Map<String, Usage>, now: Long, limit: Int, wanted: (String) -> Boolean): List<String> =
+        usage.entries.asSequence().filter { it.value.count > 1 && wanted(it.key) }
+            .sortedByDescending { (_, use) -> use.count * Math.pow(.5, (now - use.last).coerceAtLeast(0) / WEEK_MS) }
+            .take(limit).map { it.key }.toList()
+
+    private const val WEEK_MS = 7 * 24 * 3_600_000.0
+
     /** Orden de la lista: por nombre, por uso reciente o por veces usada (a igualdad, nombre). */
     fun <T> sort(items: List<T>, mode: String, usage: Map<String, Usage>, key: (T) -> String, label: (T) -> String): List<T> {
         val byName = compareBy<T> { label(it).lowercase() }

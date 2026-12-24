@@ -38,7 +38,7 @@ internal fun TerminalSettings.withDefaultBalls(): TerminalSettings {
     return copy(mobileLayout = fresh.mobileLayout, mobileElasticity = fresh.mobileElasticity,
         mobileSmooth = fresh.mobileSmooth, mobileFieldGestures = fresh.mobileFieldGestures,
         mobileLinks = fresh.mobileLinks, mobileLinkStyle = fresh.mobileLinkStyle, mobileLively = fresh.mobileLively, mobileShadow = fresh.mobileShadow,
-        mobileDrawerStyle = fresh.mobileDrawerStyle, mobileLetterRail = fresh.mobileLetterRail)
+        mobileDrawerStyle = fresh.mobileDrawerStyle, mobileLetterRail = fresh.mobileLetterRail, mobileFrequent = fresh.mobileFrequent)
 }
 
 @Composable

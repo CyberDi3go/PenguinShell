@@ -5,9 +5,10 @@ package org.nivoshell.penguinshell.ui.mobile;
  * What a single finger did on the empty background. Home reports the gesture
  * and leaves its meaning to the settings. In the drawer they
  * have a fixed meaning: down leaves and any other direction looks for an app.
+ * RETURN means that the finger carried the page back to where it came from.
  */
 public enum BackgroundSwipe {
-    UP, DOWN, LEFT, RIGHT, DOUBLE_TAP, HOLD, FILTER_DRAWER, BACK;
+    UP, DOWN, LEFT, RIGHT, DOUBLE_TAP, HOLD, FILTER_DRAWER, BACK, RETURN;
 
     static BackgroundSwipe resolve(float dx, float dy, float density, long durationMs, boolean inDrawer) {
         if (durationMs < 0 || durationMs > 650 || !(density > 0)) return null;

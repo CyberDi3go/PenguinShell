@@ -158,6 +158,7 @@ internal fun MobileAppMenu(
     var message by remember(app.packageName) { mutableStateOf<String?>(null) }
     val dismiss by rememberUpdatedState(onDismiss)
     val scope = rememberCoroutineScope()
+    val body = rememberSheetMotion(hostAnimates = false) { dismiss() }
     LaunchedEffect(progress) {
         if (animated) progress.animateTo(1f, GlassMotion.arrive())
     }
@@ -221,7 +222,8 @@ internal fun MobileAppMenu(
             shortcuts = shortcuts,
             onShortcut = { id -> close { onShortcut(id) } },
             onGroup = onGroup?.let { group -> { close(group) } },
-            origin = origin
+            origin = origin,
+            body = body
         )
     }
 }
@@ -248,13 +250,15 @@ internal fun MobileActionCard(
     shortcuts: List<Pair<String, String>> = emptyList(),
     onShortcut: (String) -> Unit = {},
     onGroup: (() -> Unit)? = null,
-    origin: TransformOrigin = TransformOrigin.Center
+    origin: TransformOrigin = TransformOrigin.Center,
+    body: SheetMotion? = null
 ) {
     val quiet = GlassInk.soft
     val coral = GlassInk.alert
     val animated = LocalAnimationsEnabled.current
     Column(
         Modifier.widthIn(max = 426.dp).fillMaxWidth().padding(16.dp)
+            .then(if (body != null) Modifier.carried(body) else Modifier)
             .sheet {
                 // It grows out of the ball that opened it.
                 val t = progress()

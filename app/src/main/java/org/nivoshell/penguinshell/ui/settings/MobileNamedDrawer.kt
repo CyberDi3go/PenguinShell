@@ -29,9 +29,6 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.input.key.*
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.boundsInWindow
@@ -44,10 +41,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.launch
 import org.nivoshell.penguinshell.core.AppMatcher
 import org.nivoshell.penguinshell.core.AppMatcher.App
 import org.nivoshell.penguinshell.core.HomeGroups
@@ -172,35 +167,11 @@ internal fun MobileNamedDrawer(
     val letters = remember(rows) { AppLetters(rows) }
     var lit by remember(rows) { mutableStateOf<Char?>(null) }
     val state = rememberLazyGridState()
-    val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
-    val pull = remember { Animatable(0f) }
-    val limit = with(LocalDensity.current) { 96.dp.toPx() }
     val close by rememberUpdatedState(onClose)
-    val drag = remember(limit) {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (pull.value <= 0f || available.y >= 0f) return Offset.Zero
-                val used = maxOf(available.y, -pull.value)
-                scope.launch { pull.snapTo(pull.value + used) }
-                return Offset(0f, used)
-            }
-
-            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (available.y <= 0f || source != NestedScrollSource.UserInput) return Offset.Zero
-                scope.launch { pull.snapTo(minOf(limit * 2, pull.value + available.y * .6f)) }
-                return available
-            }
-
-            override suspend fun onPreFling(available: Velocity): Velocity {
-                if (pull.value <= 0f) return Velocity.Zero
-                if (pull.value > limit || pull.value > limit * .2f && available.y > 1400f) {
-                    keyboard?.hide()
-                    close()
-                } else pull.animateTo(0f, spring(.72f, 480f))
-                return available
-            }
-        }
+    val body = rememberSheetMotion {
+        keyboard?.hide()
+        close()
     }
     LauncherBackHandler { if (query.isNotEmpty()) query = "" else close() }
     LaunchedEffect(rows) { state.scrollToItem(0) }
@@ -219,10 +190,7 @@ internal fun MobileNamedDrawer(
             }
         }
         .semantics { paneTitle = "Todas las aplicaciones"; isTraversalGroup = true }) {
-        Column(Modifier.fillMaxSize().safeDrawingPadding().graphicsLayer {
-            translationY = pull.value
-            alpha = 1f - .45f * (pull.value / (limit * 2)).coerceIn(0f, 1f)
-        }.nestedScroll(drag)) {
+        Column(Modifier.fillMaxSize().safeDrawingPadding().carried(body)) {
             Spacer(Modifier.height(10.dp))
             if (tabs.isNotEmpty() && query.isBlank()) {
                 PillTabs(listOf("Todas") + tabs.map { HomeGroups.title(it.first) },

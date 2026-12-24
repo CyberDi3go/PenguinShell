@@ -8,6 +8,8 @@ package org.nivoshell.penguinshell.ui.linux
 import androidx.compose.ui.draw.clip
 import org.nivoshell.penguinshell.ui.settings.chipShape
 import org.nivoshell.penguinshell.ui.settings.themeSheet
+import org.nivoshell.penguinshell.ui.settings.carried
+import org.nivoshell.penguinshell.ui.settings.rememberSheetMotion
 import org.nivoshell.penguinshell.ui.settings.SheetButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -240,6 +242,7 @@ private fun SafeConfirmDialog(
     Dialog(onDismissRequest = onCancel) {
         Column(
             Modifier
+                .carried(rememberSheetMotion(hostAnimates = false, dismiss = onCancel))
                 .themeSheet(theme.background)
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

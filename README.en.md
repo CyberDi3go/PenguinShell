@@ -39,8 +39,9 @@ You choose how they move: **Flotar** (float), **Gravedad** (gravity) to make the
 
 | Gesture on an empty spot | What it does |
 | --- | --- |
+| Double tap | The icons come down to your thumb. Again, and they go back |
 | Hold | A magnet gathers the icons. Let go and they drift apart |
-| Swipe up | All apps |
+| Swipe up | All apps. The drawer follows your finger |
 | Swipe sideways | Quick search |
 | Swipe down | Android notifications |
 

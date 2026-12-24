@@ -97,7 +97,7 @@ private fun WidgetChooser(pick: (ComponentName?) -> Unit) {
     }
     Dialog(onDismissRequest = { pick(null) }) {
         org.nivoshell.penguinshell.LauncherDialogBars()
-        Column(Modifier.fillMaxWidth().heightIn(max = 540.dp).sheet().padding(16.dp),
+        Column(Modifier.fillMaxWidth().heightIn(max = 540.dp).carried(rememberSheetMotion(hostAnimates = false) { pick(null) }).sheet().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionTitle("Widgets de Android")
             Type("Los formatos cuadrados y compactos se leen mejor en las esferas. Android puede pedirte autorización.", 13, hint)

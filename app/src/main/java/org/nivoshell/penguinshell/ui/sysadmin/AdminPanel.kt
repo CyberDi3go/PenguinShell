@@ -40,6 +40,7 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.nivoshell.penguinshell.sysadmin.*
 import org.nivoshell.penguinshell.ui.LauncherBackHandler
+import org.nivoshell.penguinshell.ui.settings.LocalSheetHold
 import org.nivoshell.penguinshell.ui.settings.studioFocus
 
 enum class AdminTab(val id: String, val title: String) {
@@ -69,6 +70,9 @@ internal fun AdminPanel(ink: AdminInk, start: AdminTab, store: AdminStore, healt
     var snippetForm by remember { mutableStateOf<Pair<Snippet?, Unit>?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(notice) { if (notice != null) { delay(4_000); notice = null } }
+    // A form keeps what is being typed. Only the lists go away with the finger.
+    val hold = LocalSheetHold.current
+    SideEffect { hold?.value = serverForm != null || snippetForm != null }
     LauncherBackHandler(serverForm != null || snippetForm != null) { serverForm = null; snippetForm = null }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {

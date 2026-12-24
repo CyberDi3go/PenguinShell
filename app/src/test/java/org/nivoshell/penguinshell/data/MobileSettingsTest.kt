@@ -50,7 +50,7 @@ class MobileSettingsTest {
             mobileCollisionHaptics = true, mobileCollisionSound = true, mobileMotionLight = true, mobileLively = true,
             mobileLayout = "orbit", mobileElasticity = 55, mobileSmooth = false,
             mobileFieldGestures = true, mobileLinks = true,
-            mobileDrawerStyle = "names", mobileLetterRail = false, mobileShadow = true,
+            mobileDrawerStyle = "names", mobileLetterRail = false, mobileFrequent = false, mobileShadow = true,
             mobileGroups = "red,mi-trabajo",
             favorites = listOf("app.music", "app.photos")
         )
@@ -188,7 +188,7 @@ class MobileSettingsTest {
         assertEquals("notifications", upgraded.mobileSwipeDown)
         assertEquals("search", upgraded.mobileSwipeLeft)
         assertEquals("search", upgraded.mobileSwipeRight)
-        assertEquals("none", upgraded.mobileDoubleTap)
+        assertEquals("reach", upgraded.mobileDoubleTap)
         assertEquals("magnet", upgraded.mobileHold)
         assertTrue(ConfigParser.parse("swipe-up = magnet") is ConfigParser.Result.Fail)
         for (gesture in HomeGesture.entries) for (action in gesture.actions) {

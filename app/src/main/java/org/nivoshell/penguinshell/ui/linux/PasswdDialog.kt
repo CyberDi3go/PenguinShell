@@ -9,6 +9,8 @@ import androidx.compose.ui.draw.clip
 import org.nivoshell.penguinshell.ui.settings.GlassScrim
 import org.nivoshell.penguinshell.ui.settings.chipShape
 import org.nivoshell.penguinshell.ui.settings.themeSheet
+import org.nivoshell.penguinshell.ui.settings.carried
+import org.nivoshell.penguinshell.ui.settings.rememberSheetMotion
 import org.nivoshell.penguinshell.ui.settings.SheetButton
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -167,6 +169,7 @@ private fun PasswdForm(theme: TerminalTheme, provider: LinuxProvider) {
     ) {
         Column(
             Modifier.widthIn(max = 480.dp)
+                .carried(rememberSheetMotion(dismiss = null))
                 .themeSheet(theme.background)
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -213,6 +216,7 @@ private fun PasswdRunning(theme: TerminalTheme) {
             PasswdUi.RUNNING,
             style = TextStyle(color = theme.foreground, fontFamily = TermFont, fontSize = 16.sp),
             modifier = Modifier
+                .carried(rememberSheetMotion(dismiss = null))
                 .themeSheet(theme.background)
                 .padding(20.dp)
                 .semantics { liveRegion = LiveRegionMode.Polite },

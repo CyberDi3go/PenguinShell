@@ -39,8 +39,9 @@ Tú eliges cómo se mueven: **Flotar**, **Gravedad** para que rueden al inclinar
 
 | Gesto en un hueco | Qué hace |
 | --- | --- |
+| Tocar dos veces | Los iconos bajan hasta tu pulgar. Otra vez y vuelven a su sitio |
 | Mantener pulsado | Un imán junta los iconos. Al soltar, se separan |
-| Deslizar arriba | Todas las aplicaciones |
+| Deslizar arriba | Todas las aplicaciones. El cajón sigue a tu dedo |
 | Deslizar a un lado | Búsqueda rápida |
 | Deslizar abajo | Notificaciones de Android |
 

@@ -52,6 +52,8 @@ Los contactos siguen siendo entre círculos. `Squash` guarda aparte la forma vis
 
 Con el dedo sobre un icono, `Flow.cushion` reparte la presión entre los que forman una fila contra el borde. Cada uno cede una parte de su ancho antes de que la fila se rompa. Con la elasticidad a cero se usa el cálculo rígido original y `packaging/FlowBenchmark.java` debe dar las mismas posiciones.
 
+`Elastic.kt` reúne el muelle y la resistencia de todas las superficies de Compose. `SheetMotion` mueve menús, paneles y páginas con el dedo, conserva la velocidad al soltar y avisa al fondo mediante `LocalGlassPull`. `ElasticEdges` hace lo mismo con el final de las listas. Un trazo que ya ha movido la lista no arrastra la hoja, para no cerrarla sin querer. En el inicio, `DrawerReveal` tiene su propio muelle y `FloatingHome` lo sujeta mientras dura el gesto. La vista cambia de página al empezar el trazo y pide `RETURN` si el dedo la devuelve.
+
 `Orden` y `Órbita` asignan un lugar a cada icono y lo atraen con un muelle. Las colisiones siguen activas. Un icono atrapado durante 0,8 segundos puede pasar por encima de los demás para volver a su sitio.
 
 `MobilePacing` pide hasta 120 FPS solo durante los gestos y el movimiento rápido. Si más de un tercio de los últimos 90 fotogramas llega tarde, vuelve a 60 durante 20 segundos.

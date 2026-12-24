@@ -172,7 +172,9 @@ class SettingsStoreImpl(context: Context) : SettingsStore {
         /** Everything that build 52 turned off by itself. What it never touched keeps the user's choice. */
         internal fun relief(s: TerminalSettings) = s.copy(
             mobileElasticity = if (s.mobileElasticity == 35) 50 else s.mobileElasticity,
-            mobileShadow = true, mobileLinks = true, mobileFieldGestures = true, mobileCollisionHaptics = true
+            mobileShadow = true, mobileLinks = true, mobileFieldGestures = true, mobileCollisionHaptics = true,
+            // The double tap did nothing until now.
+            mobileDoubleTap = if (s.mobileDoubleTap == "none") "reach" else s.mobileDoubleTap
         )
 
         private const val KEY_USER = "user"

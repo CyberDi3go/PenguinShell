@@ -6,6 +6,8 @@
 package org.nivoshell.penguinshell.ui.linux
 
 import org.nivoshell.penguinshell.ui.settings.themeSheet
+import org.nivoshell.penguinshell.ui.settings.carried
+import org.nivoshell.penguinshell.ui.settings.rememberSheetMotion
 import org.nivoshell.penguinshell.ui.settings.SheetButton
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -62,6 +64,7 @@ fun PackageOfferDialog(theme: TerminalTheme, source: PackageOfferSource) {
     Dialog(onDismissRequest = gate::decline, properties = DialogProperties(dismissOnClickOutside = false)) {
         Column(
             Modifier
+                .carried(rememberSheetMotion(hostAnimates = false, dismiss = gate::decline))
                 .themeSheet(theme.background)
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

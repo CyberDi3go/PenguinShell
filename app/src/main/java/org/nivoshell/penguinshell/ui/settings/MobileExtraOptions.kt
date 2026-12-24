@@ -36,6 +36,9 @@ internal fun MobileDrawerOptions(vm: TerminalViewModel, s: TerminalSettings) {
     Toggle("Letras para saltar", s.mobileLetterRail, "Desliza el dedo por el borde derecho del cajón para ir a una letra.") { on ->
         vm.updateSettings { it.copy(mobileLetterRail = on) }
     }
+    Toggle("Las que más abres, a mano", s.mobileFrequent, "Hasta cinco apps que no tienes en el inicio, junto a la barra de búsqueda. La cuenta se guarda solo en el móvil.") { on ->
+        vm.updateSettings { it.copy(mobileFrequent = on) }
+    }
 }
 
 @Composable

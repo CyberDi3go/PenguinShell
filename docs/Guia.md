@@ -29,6 +29,7 @@ La interfaz está en español. Las capturas de Android usan datos de prueba. La 
 | Ver todas las apps | Desliza ↑ desde un hueco | Ctrl + D |
 | Ver las notificaciones de Android | Desliza ↓ desde un hueco en Inicio | — |
 | Buscar sin abrir el cajón | Desliza ← o → desde un hueco en Inicio | Ctrl + F |
+| Acercar los iconos al pulgar | Toca dos veces un hueco en Inicio | — |
 | Recorrer el cajón | Desliza ↑ o ↓, también sobre los iconos | Rueda, Av Pág y Re Pág |
 | Filtrar dentro del cajón | Toca la barra de abajo o desliza ← o → desde un hueco | Ctrl + F |
 | Abrir una app | Toca su icono | Flechas o Tab e Intro |
@@ -58,7 +59,7 @@ En **Ajustes → Móvil → Movimiento**, elige cómo se mueven: **Flotar**, **G
 
 **Sonidos de las bolitas** añade un sonido breve al tocar, coger, soltar y chocar, y al abrir y cerrar el cajón. Viene apagado. Al activarlo oirás una muestra. Desde el terminal, `set collision-sound on`.
 
-**Conexiones** une los iconos cercanos, y también los une con tu dedo cuando usas el imán. Elige entre **Línea**, **Goma**, **Energía**, **Puntos**, **Constelación** o **Ninguna**. Cada opción se ve en movimiento. Desde el terminal, `set link-style line|elastic|energy|dots|stars` y `set icon-links off`.
+**Conexiones** une los iconos cercanos, y también los une con tu dedo cuando usas el imán. Elige entre **Línea**, **Energía**, **Goma**, **Puntos**, **Constelación** o **Ninguna**. Cada opción se ve en movimiento. Desde el terminal, `set link-style line|elastic|energy|dots|stars` y `set icon-links off`.
 
 Si prefieres más espectáculo, **Efectos** reúne el movimiento vistoso, con rebotes más largos y giro, la onda al tocar el fondo, la luz y la sombra. De serie están activas la onda y la sombra. Desde el terminal, `set icon-lively on`.
 
@@ -98,9 +99,9 @@ De serie, el inicio táctil muestra el fondo de pantalla de Android. Si lo cambi
 
 Android da acceso a la foto elegida. Penguin Shell guarda una copia privada optimizada, sin conservar los metadatos de la foto original. Admite imágenes de hasta 16 MiB. Puedes cambiar de fondo y recuperar la copia. **Eliminar copia** solo borra la imagen que Móvil ha guardado en la aplicación.
 
-- Estos son los gestos de fábrica. En **Ajustes → Móvil → Gestos** puedes dar otra acción a deslizar arriba, abajo, a la izquierda o a la derecha, tocar dos veces y mantener pulsado el fondo: cajón, búsqueda, notificaciones, terminal, escritorio Debian, ajustes, monitor de rendimiento, siguiente perfil o nada. Al mantener pulsado también puedes elegir el imán de iconos, que es la opción inicial. Desde la terminal, prueba `set swipe-right terminal` o `set double-tap profile`.
+- Estos son los gestos de fábrica. En **Ajustes → Móvil → Gestos** puedes dar otra acción a deslizar arriba, abajo, a la izquierda o a la derecha, tocar dos veces y mantener pulsado el fondo: cajón, búsqueda, notificaciones, terminal, escritorio Debian, ajustes, monitor de rendimiento, siguiente perfil, linterna, acercar las bolitas al pulgar o nada. Tocar dos veces las acerca de serie, y otros dos toques las devuelven a su sitio. Al mantener pulsado también puedes elegir el imán de iconos, que es la opción inicial. Desde la terminal, prueba `set swipe-right terminal` o `set double-tap profile`.
 - En Inicio, desliza **hacia la izquierda o la derecha** en un hueco entre los iconos o pulsa **Ctrl + F** para buscar sin abrir el cajón. Verás hasta cinco sugerencias locales a medida que escribes. Puedes usar iniciales, omitir tildes o equivocarte en una letra. Toca el resultado, o elígelo con las flechas y pulsa Intro. Una pulsación larga muestra sus opciones.
-- Desliza **hacia arriba** en un hueco o pulsa **Ctrl + D** para abrir el cajón. Las favoritas viajan hasta su nueva posición y el resto aparece desde donde empezaste el gesto. En **Ajustes → Móvil → Gestos** puedes activar la lupa y los nueve puntos por separado. Ambos vienen ocultos.
+- Desliza **hacia arriba** en un hueco o pulsa **Ctrl + D** para abrir el cajón. El cajón sigue a tu dedo: si vuelves atrás antes de soltar, no se abre, y puedes cogerlo a medio camino. Para salir, tira hacia abajo desde el principio. En **Ajustes → Móvil → Gestos** puedes activar la lupa y los nueve puntos por separado. Ambos vienen ocultos.
 - Dentro del cajón, desliza hacia arriba o hacia abajo para recorrerlo. La barra de búsqueda está siempre a la vista en la parte de abajo y sube con el teclado. También se abre con un gesto lateral en un hueco o con **Ctrl + F**. Al escribir aparecen antes las apps cuyo nombre empieza por ese texto. Tira hacia abajo desde el principio o pulsa Atrás para cerrar el filtro. Repite el gesto para volver a las favoritas.
 - La **espiral** abre Debian con Xfce. **Terminal** vuelve al indicador de órdenes. La **llave inglesa** abre los ajustes. En el inicio pueden flotar hasta 50 favoritas junto a estos accesos. Si no caben a su tamaño, todos los iconos se reducen por igual.
 - Toca una aplicación para abrirla. **Arrastra y suelta** con impulso para lanzarla. Todos los iconos pueden chocar entre sí y rebotar en los bordes. Un segundo dedo cancela el gesto. Un lanzamiento descentrado añade giro. Los roces transfieren parte del impulso a los otros iconos.
@@ -116,6 +117,9 @@ Android da acceso a la foto elegida. Penguin Shell guarda una copia privada opti
 - En **Ajustes → Móvil → Movimiento → Sensibilidad al agitar**, el valor inicial es el 100 %. Si saltan al caminar, prueba el 70 %. Al 0 % se desactivan los impulsos de sacudidas y golpes. La gravedad por inclinación y los lanzamientos con el dedo se conservan. En Flotar al 0 % se desconecta el acelerómetro. El máximo es el 150 %. También puedes usar `set shake-sensitivity 70` o restablecerla con `set shake-sensitivity default`.
 - **Ajustes → Móvil → Movimiento → Vibración al chocar** añade un toque al rebotar contra un borde u otro icono. Viene activada y necesita la vibración breve de **General**. Los roces suaves y los golpes seguidos se filtran. La respuesta depende de la vibración táctil de Android y del dispositivo.
 - Los iconos apuntan a 60 FPS al moverse y 30 al flotar, según la pantalla. En **Ajustes → Móvil → Movimiento → Con ahorro de batería**, elige **Igual**, **Más lento** (30 y 15 FPS respectivamente) o **Quietos**. La exploración táctil de accesibilidad y la desactivación de animaciones mantienen los iconos quietos.
+- **Las que más abres.** Encima de la barra del cajón hay hasta cinco apps que abres a menudo y no tienes en el inicio. El recuento no sale del móvil y las apps ocultas nunca aparecen. Se apaga en **Ajustes → Móvil → Cajón** o con `set drawer-frequent off`.
+- **Cerrar tirando.** Los menús, los grupos, la búsqueda, los paneles y los Ajustes siguen a tu dedo. Tira hacia abajo desde el principio para cerrarlos. Si sueltas pronto, vuelven a su sitio.
+- **Deshacer.** Al quitar una favorita, ocultar una app o borrar un grupo, un botón te deja recuperarlo durante unos segundos.
 - Con teclado, mueve la selección con las flechas o Tab y pulsa Intro para abrir. Usa Mayús + Intro, la tecla Menú o clic secundario para ver las opciones. Esc cierra la búsqueda o el cajón.
 
 ## Terminal y escritorio

@@ -28,8 +28,12 @@ internal object GlassMotion {
 
     /** What lies behind the glass, from 0 for sharp to 1 for fully out of focus. */
     @Composable
-    fun focus(covered: Boolean): State<Float> = animateFloatAsState(if (covered) 1f else 0f,
-        if (LocalAnimationsEnabled.current) fade(covered) else snap(), label = "Enfoque")
+    fun focus(covered: Boolean): State<Float> {
+        val amount = animateFloatAsState(if (covered) 1f else 0f,
+            if (LocalAnimationsEnabled.current) fade(covered) else snap(), label = "Enfoque")
+        val pull = LocalGlassPull.current
+        return remember(amount, pull) { derivedStateOf { amount.value * (1f - .6f * pull.floatValue) } }
+    }
 }
 
 /**
@@ -50,6 +54,28 @@ internal fun Modifier.depth(level: Int, amount: State<Float>, zoom: Float = .035
             val step = (radius * t / 2).roundToInt() * 2.dp.toPx()
             renderEffect = if (step > 0f) BlurEffect(step, step, TileMode.Clamp) else null
         }
+    }
+}
+
+/**
+ * The surface of another mode comes forward and settles, instead of replacing the old one with a cut.
+ * Nothing moves when the app starts, nor with the animations off.
+ */
+@Composable
+internal fun Modifier.modeArrival(mode: Any): Modifier {
+    val moving = LocalAnimationsEnabled.current
+    val first = remember { mode }
+    var changed by remember { mutableStateOf(false) }
+    if (mode != first) changed = true
+    val way = remember(mode) { Animatable(if (changed && moving) 0f else 1f) }
+    LaunchedEffect(way) { if (way.value != 1f) way.animateTo(1f, spring(.70f, 300f)) }
+    val running by remember(way) { derivedStateOf { way.value != 1f } }
+    if (!running) return this
+    return graphicsLayer {
+        val t = way.value
+        scaleX = .92f + .08f * t
+        scaleY = scaleX
+        alpha = (t * 2f).coerceIn(0f, 1f)
     }
 }
 

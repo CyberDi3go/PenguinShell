@@ -17,6 +17,8 @@ enum class HomeAction(val token: String, val title: String) {
     Torch("torch", "Linterna"),
     /** Gather the icons under the finger. It needs a finger that stays down. */
     Magnet("magnet", "Imán de iconos"),
+    /** A roof that brings every icon of Home down to the thumb. The same gesture lifts it. */
+    Reach("reach", "Acercar las bolitas al pulgar"),
     None("none", "Nada");
 
     companion object {

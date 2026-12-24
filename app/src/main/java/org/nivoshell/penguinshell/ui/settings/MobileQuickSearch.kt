@@ -183,6 +183,7 @@ internal fun MobileQuickSearch(
             Column(
                 Modifier.padding(top = top, bottom = outer)
                     .widthIn(max = 422.dp).fillMaxWidth()
+                    .carried(rememberSheetMotion(dismiss = ::close))
                     .sheet(RoundedCornerShape(if (compact) 23.dp else 31.dp))
                     .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false) } }
                     .onPreviewKeyEvent { e ->

@@ -428,7 +428,7 @@ internal fun WorkNotes(
         Dialog(onDismissRequest = { deletion = null },
             properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn)) {
             org.nivoshell.penguinshell.LauncherDialogBars()
-            Column(Modifier.sheet().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.carried(rememberSheetMotion(hostAnimates = false) { deletion = null }).sheet().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Label("¿Eliminar la ${if (target.done == null) "nota" else "tarea"} ${target.slot + 1}?", ink)
                 Label(target.text, muted, Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -491,7 +491,7 @@ private fun NotebookEditor(
     )) {
         org.nivoshell.penguinshell.LauncherDialogBars()
         Box(Modifier.fillMaxSize().clearOfKeyboard().padding(16.dp), contentAlignment = Alignment.Center) {
-        Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().sheet()
+        Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().carried(rememberSheetMotion(dismiss = null)).sheet()
             .onPreviewKeyEvent { event ->
                 when {
                     event.key == Key.Escape -> if (event.type == KeyEventType.KeyUp) dismiss()

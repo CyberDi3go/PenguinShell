@@ -107,6 +107,7 @@ private fun Sheet(accent: Color, title: String, onClose: () -> Unit, content: @C
             contentAlignment = Alignment.Center) {
             val short = maxHeight < 250.dp * LocalDensity.current.fontScale
             Column(Modifier.widthIn(max = 422.dp).fillMaxWidth()
+                .carried(rememberSheetMotion(dismiss = onClose))
                 .sheet()
                 .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false) } }
                 .padding(12.dp)) { content(short) }
