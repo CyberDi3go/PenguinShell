@@ -20,7 +20,7 @@ object LinuxLimits {
 
     val TEXT: String get() = LINES.joinToString("\n")
 
-    private val SAFE_TEXT = Regex("[\\x20-\\x7E]*")
+    private val SAFE_TEXT = Regex("[\\x20-\\x7EáéíóúüñÁÉÍÓÚÜÑ¿¡]*")
 
  /** Script /usr/local/bin/tl-limits (sin interpolar nada del usuario). */
     fun script(): String {

@@ -31,7 +31,7 @@ class LinuxErrorsTest {
 
     @Test fun sinSesionEnsenaLaExcepcionReal() {
         assertEquals("linux: RuntimeException: boom", LinuxErrors.noSession(RuntimeException("boom"), true, true))
-        assertTrue(LinuxErrors.noSession(null, false, false).contains("not available"))
-        assertTrue(LinuxErrors.noSession(null, true, false).contains("not installed"))
+        assertTrue(LinuxErrors.noSession(null, false, false).contains("no está disponible"))
+        assertTrue(LinuxErrors.noSession(null, true, false).contains("no está instalado"))
     }
 }

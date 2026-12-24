@@ -183,7 +183,7 @@ object ConfigParser {
             s.favorites.forEach { sb.append(ConfigSchema.FAV_KEY).append(" = ").append(oneLine(it)).append('\n') }
         }
         if (aliases.isNotEmpty()) {
-            sb.append("\n# Aliases\n")
+            sb.append("\n# Alias\n")
             aliases.forEach { (k, v) -> sb.append(ConfigSchema.ALIAS_PREFIX).append(k).append(" = ").append(oneLine(v)).append('\n') }
         }
         if (tags.isNotEmpty()) {

@@ -114,7 +114,7 @@ fun RestartSessionDialog(theme: TerminalTheme, onYes: () -> Unit, onNo: () -> Un
         ) {
             BasicText("¿Reiniciar la sesión ahora?", style = style)
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                DialogButton("Yes", theme, primary = true, onClick = onYes, modifier = Modifier.focusRequester(yesFocus))
+                DialogButton("Sí", theme, primary = true, onClick = onYes, modifier = Modifier.focusRequester(yesFocus))
                 DialogButton("No", theme, primary = false, onClick = onNo)
             }
         }

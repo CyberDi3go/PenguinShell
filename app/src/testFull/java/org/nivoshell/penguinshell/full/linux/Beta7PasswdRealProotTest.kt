@@ -104,7 +104,7 @@ class R7PasswdRealProotTest {
         assertNull(svc.onNewPassword(a, b))
         assertTrue(a.all { it == '\u0000' } && b.all { it == '\u0000' })
         assertEquals(logs.joinToString("\n"), PasswdFlow.Done, svc.flow.value)
-        assertEquals(listOf("Password changed."), notices)
+        assertEquals(listOf("Contraseña cambiada."), notices)
         assertFalse(ProotGate.isHeld(rootfs))
 
  // El hash del shadow real es el de esos bytes exactos, y solo cambió la línea del usuario.

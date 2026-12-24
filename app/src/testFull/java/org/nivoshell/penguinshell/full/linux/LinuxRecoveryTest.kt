@@ -88,8 +88,8 @@ class NotFoundProfileTest {
             val p = ProcessBuilder(bash!!.path, "-c", "source ${f.path}; PATH=/nonexistent; $cmd").redirectErrorStream(true).start()
             val out = p.inputStream.bufferedReader().readText(); return p.waitFor() to out.trim()
         }
-        assertEquals(127 to "nano: not installed. Install it with: sudo apt install nano (or a profile: tl-setup list)", run("nano"))
-        assertEquals(127 to "vi: not installed. Install it with: sudo apt install vim (or a profile: tl-setup list)", run("vi"))
-        assertEquals(127 to "bash: zzz-no: command not found", run("zzz-no"))
+        assertEquals(127 to "nano: no está instalado. Instálalo con: sudo apt install nano (o con un perfil: tl-setup list)", run("nano"))
+        assertEquals(127 to "vi: no está instalado. Instálalo con: sudo apt install vim (o con un perfil: tl-setup list)", run("vi"))
+        assertEquals(127 to "bash: zzz-no: orden no encontrada", run("zzz-no"))
     }
 }

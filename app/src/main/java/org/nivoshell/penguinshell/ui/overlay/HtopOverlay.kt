@@ -227,7 +227,7 @@ object HtopFormatter {
         }
         return listOf(
             "Tasks: " to tasksVal,
-            "Carga media: " to loadVal,
+            "Load average: " to loadVal,
             "Uptime: " to uptimeVal,
             "Battery: " to batVal,
         )
@@ -676,7 +676,7 @@ fun HtopOverlay(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                HtopFunctionKey("F1", "Help", monoStyle, Modifier.weight(1f)) { showHelp = !showHelp }
+                HtopFunctionKey("F1", "Ayuda", monoStyle, Modifier.weight(1f)) { showHelp = !showHelp }
                 HtopFunctionKey("F2", "Sort", monoStyle, Modifier.weight(1f)) { sortCol = sortCol.next() }
                 HtopFunctionKey("F3", "Filter", monoStyle, Modifier.weight(1f)) {
                     filtering = !filtering

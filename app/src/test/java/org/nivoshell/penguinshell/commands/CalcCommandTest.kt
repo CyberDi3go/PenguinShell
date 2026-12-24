@@ -34,8 +34,8 @@ class CalcCommandTest {
     }
 
     @Test fun divisionPorCero() {
-        assertEquals("division by zero", err("1/0"))
-        assertEquals("division by zero", err("8 % 0"))
+        assertEquals("división por cero", err("1/0"))
+        assertEquals("división por cero", err("8 % 0"))
     }
 
     @Test fun parentesisSinCerrar() {
@@ -43,30 +43,30 @@ class CalcCommandTest {
     }
 
     @Test fun simboloInesperado() {
-        assertTrue(err("2 +").contains("incomplete") || err("2 $") != "")
-        assertTrue(err("2 $").contains("unexpected"))
+        assertTrue(err("2 +").contains("incompleta") || err("2 $") != "")
+        assertTrue(err("2 $").contains("inesperado"))
     }
 
     @Test fun desbordamiento() {
-        assertEquals("overflow", err("1e308 * 10"))
-        assertTrue(err("1e999") == "invalid number" || err("1e999") == "overflow")
+        assertEquals("número demasiado grande", err("1e308 * 10"))
+        assertTrue(err("1e999") == "número no válido" || err("1e999") == "número demasiado grande")
     }
 
     @Test fun raizNegativa() {
-        assertEquals("not a number", err("sqrt(-1)"))
+        assertEquals("no es un número", err("sqrt(-1)"))
     }
 
     @Test fun demasiadoAnidado() {
         val expr = "(".repeat(80) + "1" + ")".repeat(80)
-        assertEquals("nesting too deep", err(expr))
+        assertEquals("demasiados niveles anidados", err(expr))
     }
 
     @Test fun demasiadosSignos() {
-        assertEquals("nesting too deep", err("-".repeat(80) + "1"))
+        assertEquals("demasiados niveles anidados", err("-".repeat(80) + "1"))
     }
 
     @Test fun demasiadoLarga() {
-        assertEquals("expression is too long", err("1+" + "1+".repeat(300) + "1"))
+        assertEquals("la expresión es demasiado larga", err("1+" + "1+".repeat(300) + "1"))
     }
 
     @Test fun formatoEntero() {

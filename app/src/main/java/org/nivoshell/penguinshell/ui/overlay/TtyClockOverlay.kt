@@ -188,7 +188,7 @@ object TtyClockFormatter {
         SimpleDateFormat("HH:mm:ss", Locale.US).format(Date(millis))
 
     fun formatDate(millis: Long): String =
-        SimpleDateFormat("yyyy-MM-dd · EEE", Locale.US).format(Date(millis))
+        SimpleDateFormat("yyyy-MM-dd · EEE", Locale.forLanguageTag("es")).format(Date(millis))
 }
 
 /**

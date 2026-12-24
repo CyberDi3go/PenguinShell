@@ -166,7 +166,7 @@ class MonitorAndPromptColorTest {
             "help", "clear", "exit", "home", "android", "settings", "apps", "open",
             "find", "info", "fastfetch", "date", "time", "battery", "uptime", "calc",
             "note", "notes", "todo", "alias", "unalias", "env", "export", "echo",
-            "history", "theme", "font", "config", "set", "notify", "notif", "notifs",
+            "history", "theme", "font", "config", "set", "timer", "notif", "notifs",
             "btop", "htop", "cmatrix", "pipes", "pipes.sh", "cbonsai", "bonsai", "tty-clock", "clock",
         )
         for (cmd in expectedLinux) {

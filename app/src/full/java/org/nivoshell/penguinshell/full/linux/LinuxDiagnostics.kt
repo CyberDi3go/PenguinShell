@@ -62,10 +62,10 @@ object LinuxDiagnostics {
         millis: Long,
         tail: String,
     ): String = buildString {
-        appendLine("=== Linux start $whenText ===")
+        appendLine("=== Arranque de Linux $whenText ===")
         device.forEach { appendLine(it) }
-        appendLine("exit code: $code" + (meaning(code)?.let { " ($it)" } ?: ""))
-        appendLine("running time: ${millis} ms")
+        appendLine("código de salida: $code" + (meaning(code)?.let { " ($it)" } ?: ""))
+        appendLine("duración: ${millis} ms")
         val host = spec.env.firstOrNull { it.startsWith("PROOT_HOSTNAME=") }?.substringAfter("=") ?: ""
         appendLine("host=$host")
         appendLine("files:")
@@ -73,7 +73,7 @@ object LinuxDiagnostics {
         appendLine("command: " + spec.argv.joinToString(" "))
         appendLine("env: " + spec.env.joinToString(" "))
         appendLine("cwd: " + spec.cwd)
-        appendLine("--- last output ---")
+        appendLine("--- última salida ---")
         append(tail.takeLast(4000))
         if (!tail.endsWith("\n")) appendLine()
     }

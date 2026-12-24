@@ -44,7 +44,6 @@ import org.nivoshell.penguinshell.commands.WifiCommand
 import org.nivoshell.penguinshell.commands.QrCommand
 import org.nivoshell.penguinshell.commands.ScreenshotCommand
 import org.nivoshell.penguinshell.commands.NotifCommand
-import org.nivoshell.penguinshell.commands.NotifyCommand
 import org.nivoshell.penguinshell.commands.UninstallCommand
 import org.nivoshell.penguinshell.commands.TopCommand
 import org.nivoshell.penguinshell.commands.BatteryCommand
@@ -146,7 +145,6 @@ object CommandsBootstrap {
         r.register(QrCommand())
         r.register(ScreenshotCommand())
         r.register(NotifCommand())
-        r.register(NotifyCommand())
         r.register(UninstallCommand())
         r.register(TopCommand())
  // 1.1.0

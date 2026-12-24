@@ -15,7 +15,7 @@ import org.nivoshell.penguinshell.api.PackageInstall
  * (el mensaje de fallo de LÓGICA se sanea y se acorta).
  */
 object LinuxStatusLine {
-    const val STARTING = "starting…"
+    const val STARTING = "arrancando…"
     const val INSTALLING = "instalando los paquetes recomendados…"
     const val INSTALL_WAITING = "paquetes recomendados: se instalan en el próximo arranque de Linux"
     const val FAILED_PREFIX = "paquetes recomendados sin instalar: "

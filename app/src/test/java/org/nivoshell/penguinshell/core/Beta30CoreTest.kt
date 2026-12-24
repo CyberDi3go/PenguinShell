@@ -114,6 +114,6 @@ class R30CoreTest {
 
     @Test fun lasAyudasHablanDeLaHaptica() {
         assertTrue(GestureHelp.start().joinToString("\n").contains("set haptic off"))
-        assertTrue(GestureHelp.start().first().startsWith("Welcome"))
+        assertTrue(GestureHelp.start().first().startsWith("Te damos la bienvenida"))
     }
 }

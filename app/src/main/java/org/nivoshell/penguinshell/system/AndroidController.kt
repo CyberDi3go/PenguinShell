@@ -173,7 +173,7 @@ class AndroidController(private val context: Context) {
         val bm = context.getSystemService(BatteryManager::class.java)
         val level = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
         val charging = bm?.isCharging == true
-        val status = if (charging) "charging" else "con batería"
+        val status = if (charging) "cargando" else "con batería"
         if (level in 0..100) "Batería: $level% ($status)" else "Batería: desconocida"
     } catch (_: Exception) {
         "Batería: desconocida"

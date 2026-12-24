@@ -766,7 +766,7 @@ private fun SearchLine(
         // Un solo editor conserva foco y composición al girar o cambiar el zoom.
         Column(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                BasicText(if (compact) "^R " else "(reverse-i-search)'", style = dimStyle, maxLines = 1)
+                BasicText(if (compact) "^R " else "(buscar)'", style = dimStyle, maxLines = 1)
                 BasicTextField(
                     value = st.query,
                     onValueChange = { q -> a.onSearchQuery(PromptInput.singleLine(q)) },

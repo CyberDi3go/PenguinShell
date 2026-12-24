@@ -58,7 +58,7 @@ class TodoCommand : Command {
                 if (t.isBlank()) CommandResult.error("Uso: todo add <texto>")
                 else { s.addTodo(t); CommandResult.info("Tarea añadida (${s.todos().size}).") }
             }
-            "done" -> if (s.setTodoDone(idx(args.getOrNull(1)) ?: -1, true)) CommandResult.info("Done.")
+            "done" -> if (s.setTodoDone(idx(args.getOrNull(1)) ?: -1, true)) CommandResult.info("Hecho.")
                 else CommandResult.error("No existe esa tarea.")
             "undo" -> if (s.setTodoDone(idx(args.getOrNull(1)) ?: -1, false)) CommandResult.info("Marcada como pendiente.")
                 else CommandResult.error("No existe esa tarea.")
@@ -157,7 +157,7 @@ class FavCommand : Command {
             first == "rm" || first == "del" -> {
                 val i = idx(args.getOrNull(1)) ?: -1
                 if (i !in favs.indices) CommandResult.error("No existe esa favorita.")
-                else { st.update { s -> s.copy(favorites = s.favorites.filterIndexed { j, _ -> j != i }) }; CommandResult.info("Removed.") }
+                else { st.update { s -> s.copy(favorites = s.favorites.filterIndexed { j, _ -> j != i }) }; CommandResult.info("Quitada.") }
             }
             first.toIntOrNull() != null -> {
                 val q = favs.getOrNull(first.toInt() - 1) ?: return CommandResult.error("No existe esa favorita.")

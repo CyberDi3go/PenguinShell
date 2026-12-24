@@ -64,11 +64,11 @@ class R7PasswdUiTest {
     }
 
     @Test fun submitReturnsLogicReasonAndNeverSendsTooLong() {
-        assertEquals("Passwords do not match.", PasswdUi.submit(Src("a"), Src("b")) { _, _ -> "Passwords do not match." })
+        assertEquals("Las contraseñas no coinciden.", PasswdUi.submit(Src("a"), Src("b")) { _, _ -> "Las contraseñas no coinciden." })
         var called = false
         val r = PasswdUi.submit(Src("x".repeat(257)), Src("x")) { _, _ -> called = true; null }
         assertFalse(called)
-        assertTrue(r!!.contains("too long"))
+        assertTrue(r!!.contains("demasiado larga"))
     }
 
     @Test fun wizardUsesCoreRule() {

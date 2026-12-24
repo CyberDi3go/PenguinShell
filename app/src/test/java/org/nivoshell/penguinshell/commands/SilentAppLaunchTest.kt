@@ -66,23 +66,23 @@ class SilentAppLaunchTest {
         assertEquals(0, res.exitCode)
         assertTrue(res.lines.isEmpty())
 
-        val withMsg = AndroidController.Result.Ok("Torch on.").toCmd()
-        assertEquals(listOf("Torch on."), withMsg.lines.map { it.text })
+        val withMsg = AndroidController.Result.Ok("Linterna encendida.").toCmd()
+        assertEquals(listOf("Linterna encendida."), withMsg.lines.map { it.text })
     }
 
-    @Test fun failedAppLaunchReportsEnglishError() {
+    @Test fun failedAppLaunchReportsSpanishError() {
         val res = CommandEngine.resolveAppLaunch("chrome", "chrome", sampleApps) { pkg ->
-            AndroidController.Result.Err("Could not open $pkg")
+            AndroidController.Result.Err("No se pudo abrir $pkg")
         }
         assertEquals(1, res.exitCode)
         assertEquals(1, res.lines.size)
         assertEquals(OutputLine.Kind.STDERR, res.lines[0].kind)
-        assertEquals("Could not open com.android.chrome", res.lines[0].text)
+        assertEquals("No se pudo abrir com.android.chrome", res.lines[0].text)
 
         val missing = OpenCommand.toCommandResult(
             OpenCommand.resolveByLabel("NonExistent", sampleApps) { AndroidController.Result.Ok("") },
         )
         assertEquals(1, missing.exitCode)
-        assertEquals("No app matches 'NonExistent'.", missing.lines.single().text)
+        assertEquals("Ninguna app coincide con 'NonExistent'.", missing.lines.single().text)
     }
 }

@@ -97,7 +97,7 @@ internal object JsonLite {
                 require(i < s.length && s[i] == '"') { "clave no válida" }
                 val k = parseStr()
                 skip()
-                require(peek(':')) { "missing ':'" }
+                require(peek(':')) { "falta ':'" }
                 i++
                 map[k] = parseValue()
                 skip()

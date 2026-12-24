@@ -63,8 +63,8 @@ class R31CoreTest {
 
     @Test fun laAyudaDeGestosExplicaMantenerParaLimpiar() {
         val help = GestureHelp.text()
-        assertTrue(help.contains("Hold one finger still for about 3 s"))
-        assertTrue(help.contains("clears the screen"))
-        assertFalse(help.lowercase().contains("ring"))
+        assertTrue(help.contains("Un dedo quieto unos 3 s"))
+        assertTrue(help.contains("limpia la pantalla"))
+        assertFalse(help.lowercase().contains("anillo"))
     }
 }

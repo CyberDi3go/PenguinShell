@@ -170,7 +170,7 @@ fun friendlyError(e: Throwable): String = when (e) {
     is SecureDownloader.VerifyException -> "la descarga no pasó la comprobación y se ha borrado"
     is java.net.UnknownHostException -> "sin conexión a internet"
     is java.net.SocketTimeoutException -> "se agotó el tiempo de conexión"
-    is java.io.IOException -> if (e.message == "cancelled") "cancelled" else (e.message ?: "I/O error")
+    is java.io.IOException -> if (e.message == "cancelled") "cancelled" else (e.message ?: "error de lectura o escritura")
     else -> e.message ?: e.javaClass.simpleName
 }
 

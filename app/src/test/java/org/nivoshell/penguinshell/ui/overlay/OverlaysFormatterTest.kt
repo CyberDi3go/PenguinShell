@@ -168,7 +168,7 @@ class OverlaysFormatterTest {
         assertFalse(text.contains("mV"))
         assertFalse(text.contains("mA"))
         assertTrue(text.contains("PID 4321"))
-        assertTrue(text.contains("Android hides other apps"))
+        assertTrue(text.contains("Android oculta los procesos"))
     }
 
     @Test

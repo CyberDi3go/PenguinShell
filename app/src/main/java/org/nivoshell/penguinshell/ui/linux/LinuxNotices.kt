@@ -38,12 +38,12 @@ object LinuxHelpTexts {
             OFFER_PACKAGES.joinToString(", ") + ". No se instala nada si no lo confirmas. " +
             "Si aceptas, se instalan la próxima vez que arranque Linux. " +
             "Si dices que no, no se volverá a preguntar; siempre puedes escribir:\n" + OFFER_COMMAND
-    const val OFFER_YES = "Install"
+    const val OFFER_YES = "Instalar"
     const val OFFER_NO = "No, gracias"
 
     val ROOT = listOf(
         "Root: escribe 'sudo -i' y la contraseña de tu usuario (se pide en un campo oculto).",
-        "'su' and 'su -' work the same as 'sudo -i'. Root has no password of its own.",
+        "'su' y 'su -' hacen lo mismo que 'sudo -i'. Root no tiene contraseña propia.",
         "Aquí root lo es solo dentro de Linux (proot), no en el móvil. No cambia ningún permiso de Android.",
         "El prompt enseña user@equipo:carpeta \$ como usuario y root@equipo:carpeta# como root; 'exit' vuelve.",
     )

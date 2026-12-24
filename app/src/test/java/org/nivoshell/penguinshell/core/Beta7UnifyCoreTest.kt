@@ -28,15 +28,15 @@ class R7UnifyCoreTest {
 
     @Test fun commandNotFoundComoBash() {
         val r = NotFound.result("grok")
-        assertEquals(listOf("bash: grok: command not found"), r.lines.map { it.text })
+        assertEquals(listOf("bash: grok: orden no encontrada"), r.lines.map { it.text })
         assertEquals(127, r.exitCode)
         assertEquals(OutputLine.Kind.STDERR, r.lines[0].kind)
         val s = NotFound.result("hepl", "help")
-        assertEquals("Did you mean 'help'?", s.lines[1].text)
+        assertEquals("¿Querías decir 'help'?", s.lines[1].text)
         assertEquals(OutputLine.Kind.INFO, s.lines[1].kind)
     }
 
- /** El texto es el mismo que da la bash real (la del rootfs Debian dice lo mismo: `bash: grok: command not found`). */
+ /** Mismo formato que la bash real (`bash: nombre: …`); solo cambia el idioma del final. */
     @Test fun commandNotFoundIgualQueBashReal() {
         assumeTrue(bash() != null)
         val p = ProcessBuilder(bash()!!.path, "--norc", "--noprofile", "-i").redirectErrorStream(true)
@@ -45,14 +45,14 @@ class R7UnifyCoreTest {
         proc.outputStream.use { it.write("grok_tl_no_existe\nexit\n".toByteArray()) }
         val out = proc.inputStream.readBytes().toString(Charsets.UTF_8)
         assertTrue(proc.waitFor(20, TimeUnit.SECONDS))
-        assertTrue(out, out.lines().any { it.trim() == NotFound.line("grok_tl_no_existe") })
+        assertTrue(out, out.lines().any { it.trim() == NotFound.line("grok_tl_no_existe").replace("orden no encontrada", "command not found") })
     }
 
     @Test fun nombreConEscapesSeSanea() {
         for (bad in listOf("\u001b[2J\u001b]0;pwn\u0007x", "a\rb\nc", "\u009b31mz", "e\u202ef", "x\u007fy")) {
             val l = NotFound.line(bad)
             assertTrue(l, l.none { it < ' ' || it == '\u007f' || it in '\u0080'..'\u009f' || it == '\u202e' })
-            assertTrue(l.startsWith("bash: ") && l.endsWith(": command not found"))
+            assertTrue(l.startsWith("bash: ") && l.endsWith(": orden no encontrada"))
         }
         assertEquals(NotFound.MAX_NAME, NotFound.sanitize("x".repeat(500)).length)
     }

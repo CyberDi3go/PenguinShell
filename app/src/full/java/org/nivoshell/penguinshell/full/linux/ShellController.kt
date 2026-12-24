@@ -169,7 +169,7 @@ class ShellController(
             val n = queue.size
             queue.clear()
             put(message.trimEnd('\n') + "\n")
-            if (n > 0) put("linux: $n órdenes en cola descartadas.\n")
+            if (n > 0) put("linux: órdenes en cola descartadas: $n.\n")
         }
         onExit(-1, null)
     }
@@ -284,7 +284,7 @@ class ShellController(
             val rest = filter.flush()
             if (!hidden && rest.isNotEmpty()) put(rest)
             if (message != null && stopReason == null && !cleanExit) put(message)
-            if (dropped > 0) put("linux: $dropped órdenes en cola descartadas.\n")
+            if (dropped > 0) put("linux: órdenes en cola descartadas: $dropped.\n")
             phase = LinuxPhase.STOPPED; root = false; cwd = null
             publish()
         }

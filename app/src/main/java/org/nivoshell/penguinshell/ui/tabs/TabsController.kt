@@ -80,7 +80,7 @@ class TabsController(
         for (i in 0 until total) {
             if (i > 0) append('\n')
             append(if (i == index) "* " else "  ").append(i + 1).append("  ")
-            append(if (i == 0) "terminal principal" else (tabs[i - 1].title ?: "debian") + if (tabs[i - 1].session == null) " (starting)" else "")
+            append(if (i == 0) "terminal principal" else (tabs[i - 1].title ?: "debian") + if (tabs[i - 1].session == null) " (arrancando)" else "")
         }
     }
 

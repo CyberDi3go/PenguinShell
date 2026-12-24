@@ -63,7 +63,7 @@ class R37CoreTest {
 
     @Test fun limitesDeProotClaros() {
         val t = LinuxLimits.TEXT
-        assertTrue(t.contains("systemd") && t.contains("1024") && t.contains("real root"))
+        assertTrue(t.contains("systemd") && t.contains("1024") && t.contains("root real"))
         val s = LinuxLimits.script()
         assertTrue(s.startsWith("#!/bin/sh"))
         assertEquals(LinuxLimits.LINES.size, Regex("printf '%s\\\\n' ").findAll(s).count())

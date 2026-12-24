@@ -62,7 +62,7 @@ class CalcCommand : Command {
         private var i = 0
         private var depth = 0
 
-        private fun finite(v: Double, overflow: String = "overflow"): Double {
+        private fun finite(v: Double, overflow: String = "número demasiado grande"): Double {
             if (v.isNaN()) throw IllegalArgumentException("no es un número")
             if (v.isInfinite()) throw IllegalArgumentException(overflow)
             return v
@@ -140,7 +140,7 @@ class CalcCommand : Command {
             try {
                 if (eat('(')) {
                     val v = expr()
-                    if (!eat(')')) throw IllegalArgumentException("missing ')'")
+                    if (!eat(')')) throw IllegalArgumentException("falta ')'")
                     return v
                 }
                 val start = i
@@ -175,7 +175,7 @@ class CalcCommand : Command {
                 }
                 if (!eat('(')) throw IllegalArgumentException("identificador desconocido: $id")
                 val a = expr()
-                if (!eat(')')) throw IllegalArgumentException("missing ')'")
+                if (!eat(')')) throw IllegalArgumentException("falta ')'")
                 return finite(
                     when (id) {
                         "sqrt" -> Math.sqrt(a)

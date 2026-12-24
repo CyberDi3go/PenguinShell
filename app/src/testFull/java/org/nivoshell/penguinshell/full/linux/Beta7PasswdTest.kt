@@ -106,7 +106,7 @@ class R7PasswdTest {
         running = true
         val s = service()
         val msg = s.start(target(fake(null)))!!
-        assertTrue(msg, msg.contains("Linux is running") && msg.contains("exit"))
+        assertTrue(msg, msg.contains("Linux está en marcha") && msg.contains("exit"))
         assertEquals(PasswdFlow.Idle, s.flow.value)
         assertFalse(s.isActive)
         assertFalse(ProotGate.isHeld(rootfs))
@@ -122,7 +122,7 @@ class R7PasswdTest {
         assertTrue(ProotGate.tryAcquire(rootfs, other))
         val s = service()
         val msg = s.start(target(fake(null)))!!
-        assertTrue(msg, msg.contains("still stopping"))
+        assertTrue(msg, msg.contains("todavía se está cerrando"))
         assertTrue(ProotGate.isHeld(rootfs))   // el del otro sigue
         assertEquals(PasswdFlow.Idle, s.flow.value)
         ProotGate.release(rootfs, other)
@@ -132,13 +132,13 @@ class R7PasswdTest {
 
     @Test fun usuarioQueNoSirveSeRechazaConMotivo() {
         val s = service()
-        assertTrue(s.start(target(fake(null), user = null))!!.contains("no user yet"))
-        assertTrue(s.start(target(fake(null), user = "Root;rm"))!!.contains("no user yet"))
-        assertTrue(s.start(target(fake(null), user = "bob"))!!.contains("does not exist"))
+        assertTrue(s.start(target(fake(null), user = null))!!.contains("todavía no tiene usuario"))
+        assertTrue(s.start(target(fake(null), user = "Root;rm"))!!.contains("todavía no tiene usuario"))
+        assertTrue(s.start(target(fake(null), user = "bob"))!!.contains("no existe"))
         File(rootfs, "etc/passwd").appendText("eve:x:1001:1001::/home/eve:/bin/bash\n")
-        assertTrue(s.start(target(fake(null), user = "eve"))!!.contains("does not exist")) // no es el uid 1000
+        assertTrue(s.start(target(fake(null), user = "eve"))!!.contains("no existe")) // no es el uid 1000
         File(rootfs, "etc/shadow").writeText("root:!:1:0:99999:7:::\n")
-        assertTrue(s.start(target(fake(null)))!!.contains("no entry in /etc/shadow"))
+        assertTrue(s.start(target(fake(null)))!!.contains("no aparece en /etc/shadow"))
         assertFalse(ProotGate.isHeld(rootfs))
         assertEquals(PasswdFlow.Idle, s.flow.value)
     }
@@ -147,12 +147,12 @@ class R7PasswdTest {
         File(rootfs, "usr/sbin/chpasswd").delete()
         val s = service()
         val msg = s.start(target(fake(null)))!!
-        assertTrue(msg, msg.contains("no 'chpasswd'"))
+        assertTrue(msg, msg.contains("no tiene 'chpasswd'"))
         assertFalse(ProotGate.isHeld(rootfs))
  // Un enlace (aunque apunte a un fichero real) no vale: sin seguir enlaces.
         File(work, "real-chpasswd").writeText("x")
         java.nio.file.Files.createSymbolicLink(File(rootfs, "usr/sbin/chpasswd").toPath(), File(work, "real-chpasswd").toPath())
-        assertTrue(s.start(target(fake(null)))!!.contains("no 'chpasswd'"))
+        assertTrue(s.start(target(fake(null)))!!.contains("no tiene 'chpasswd'"))
     }
 
     @Test fun shadowEnlaceSimbolicoNoSeLee() {
@@ -160,7 +160,7 @@ class R7PasswdTest {
         shadowFile().delete()
         java.nio.file.Files.createSymbolicLink(shadowFile().toPath(), real.toPath())
         val msg = service().start(target(fake(null)))!!
-        assertTrue(msg, msg.contains("cannot read /etc/shadow safely"))
+        assertTrue(msg, msg.contains("no se puede leer /etc/shadow de forma segura"))
         assertFalse(ProotGate.isHeld(rootfs))
     }
 
@@ -173,11 +173,11 @@ class R7PasswdTest {
         assertTrue(s.isActive)
  // Antes del bloqueo no se acepta ninguna contraseña.
         val a = "Clave-secreta-1".toCharArray(); val b = a.copyOf()
-        assertTrue(s.onNewPassword(a, b)!!.contains("not waiting"))
+        assertTrue(s.onNewPassword(a, b)!!.contains("no se esperaba"))
         assertTrue(a.all { it == '\u0000' } && b.all { it == '\u0000' })
         s.onDeviceLockResult(DeviceLockResult.NO_SECURE_LOCK)
         val f = s.flow.value as PasswdFlow.Failed
-        assertTrue(f.message, f.message.contains("screen lock"))
+        assertTrue(f.message, f.message.contains("bloqueo de pantalla"))
         assertFalse(ProotGate.isHeld(rootfs))
         assertFalse(s.isActive)
         assertEquals(listOf(f.message), notices.toList())
@@ -191,7 +191,7 @@ class R7PasswdTest {
         val s = service()
         assertNull(s.start(target(fake(shadow("x")))))
         s.onDeviceLockResult(DeviceLockResult.CANCELLED)
-        assertTrue((s.flow.value as PasswdFlow.Failed).message.contains("cancelled"))
+        assertTrue((s.flow.value as PasswdFlow.Failed).message.contains("cancelado"))
         assertFalse(ProotGate.isHeld(rootfs))
         assertEquals(shadow(oldHash), shadowText())
         assertTrue(scripts.isEmpty())
@@ -217,7 +217,7 @@ class R7PasswdTest {
         assertNull(s.start(target(fake(null))))
         val end = System.currentTimeMillis() + 5_000
         while (s.isActive && System.currentTimeMillis() < end) Thread.sleep(20)
-        assertTrue((s.flow.value as PasswdFlow.Failed).message.contains("timed out"))
+        assertTrue((s.flow.value as PasswdFlow.Failed).message.contains("se agotó el tiempo"))
         assertFalse(ProotGate.isHeld(rootfs))
         assertEquals(shadow(oldHash), shadowText())
  // Y tras la contraseña, mientras aplica, el vigilante ya no actúa (ver prueba del tiempo límite).
@@ -226,7 +226,7 @@ class R7PasswdTest {
     @Test fun noSePuedeEmpezarDosVeces() {
         val s = service()
         s.toAsk(target(fake(null)))
-        assertTrue(s.start(target(fake(null)))!!.contains("already in progress"))
+        assertTrue(s.start(target(fake(null)))!!.contains("ya hay un cambio en marcha"))
         assertTrue(ProotGate.isHeld(rootfs))
         s.cancel()
     }
@@ -247,10 +247,10 @@ class R7PasswdTest {
             assertEquals(PasswdFlow.AskNewPassword, s.flow.value)
             assertTrue(ProotGate.isHeld(rootfs))
         }
-        tryIt(secret, secret + "x", "do not match")
-        tryIt(secret, secret.uppercase(), "do not match")
-        tryIt(secret, secret + " ", "do not match")           // un espacio final cuenta: no se recorta
-        tryIt("", "", "empty")
+        tryIt(secret, secret + "x", "no coinciden")
+        tryIt(secret, secret.uppercase(), "no coinciden")
+        tryIt(secret, secret + " ", "no coinciden")           // un espacio final cuenta: no se recorta
+        tryIt("", "", "vacía")
         tryIt("$secret\n", "$secret\n", "control")
         tryIt("$secret\r", "$secret\r", "control")
         tryIt("a\r\nb$secret", "a\r\nb$secret", "control")
@@ -258,8 +258,8 @@ class R7PasswdTest {
         tryIt("a\u0000b$secret", "a\u0000b$secret", "control")
         tryIt("a\u007f$secret", "a\u007f$secret", "control")
         tryIt("a\u0085$secret", "a\u0085$secret", "control")
-        tryIt("x".repeat(300), "x".repeat(300), "too long")
-        tryIt("lone\ud83d$secret", "lone\ud83d$secret", "invalid character")
+        tryIt("x".repeat(300), "x".repeat(300), "demasiado larga")
+        tryIt("lone\ud83d$secret", "lone\ud83d$secret", "carácter no válido")
         assertTrue(scripts.isEmpty())                          // nada llegó al proot
         assertEquals(shadow(oldHash), shadowText())
  // Y la buena sigue funcionando después de tantos fallos.
@@ -295,7 +295,7 @@ class R7PasswdTest {
             assertFalse(Sha512Crypt.verify(old.toByteArray(), hash))
  // 3) recibido: se borró.
             assertTrue(a.all { it == '\u0000' } && b.all { it == '\u0000' })
-            assertEquals(listOf("Password changed."), notices.toList())
+            assertEquals(listOf("Contraseña cambiada."), notices.toList())
             assertEquals(1, changed.also { changed = 0 })
             assertFalse(ProotGate.isHeld(rootfs))
         }
@@ -346,7 +346,7 @@ class R7PasswdTest {
         s.toAsk(target(fake(expectedShadowFor("Clave 1"), 0)))
         assertNull(s.onNewPassword("Clave 1 ".toCharArray(), "Clave 1 ".toCharArray()))
         val f = s.flow.value as PasswdFlow.Failed
-        assertTrue(f.message, f.message.contains("could not be verified") && f.message.contains("previous one was kept"))
+        assertTrue(f.message, f.message.contains("no se pudo comprobar") && f.message.contains("se conserva la anterior"))
         assertNotEquals(before, expectedShadowFor("Clave 1"))
         assertEquals(before, shadowText())
         assertEquals("rw-------", java.nio.file.attribute.PosixFilePermissions.toString(
@@ -366,7 +366,7 @@ class R7PasswdTest {
         val s = service()
         s.toAsk(target(fake(null, 0)))                               // sale con 0 y no toca nada
         assertNull(s.onNewPassword("Algo-123".toCharArray(), "Algo-123".toCharArray()))
-        assertTrue((s.flow.value as PasswdFlow.Failed).message.contains("could not be verified"))
+        assertTrue((s.flow.value as PasswdFlow.Failed).message.contains("no se pudo comprobar"))
         assertEquals(shadow(oldHash), shadowText())
         assertEquals(0, changed)
     }
@@ -384,14 +384,14 @@ class R7PasswdTest {
 
     @Test fun codigosDeSalidaDeChpasswd() {
         data class C(val code: Int, val has: String)
-        for (c in listOf(C(1, "-c SHA512"), C(10, "could not update"), C(127, "exit code 127"), C(2, "exit code 2"))) {
+        for (c in listOf(C(1, "-c SHA512"), C(10, "no pudo actualizar"), C(127, "código de salida 127"), C(2, "código de salida 2"))) {
             ProotGate.resetForTest(); notices.clear()
  // chpasswd falso que además deja el shadow a medias: se restaura siempre.
             val s = service()
             s.toAsk(target(fake(shadow("\$6\$partial\$zzz"), c.code)))
             assertNull(s.onNewPassword("Nada-1234".toCharArray(), "Nada-1234".toCharArray()))
             val f = s.flow.value as PasswdFlow.Failed
-            assertTrue("${c.code}: ${f.message}", f.message.contains(c.has) && f.message.contains("not changed"))
+            assertTrue("${c.code}: ${f.message}", f.message.contains(c.has) && f.message.contains("no ha cambiado"))
             assertEquals(shadow(oldHash), shadowText())
             assertFalse(ProotGate.isHeld(rootfs))
             assertFalse(f.message.contains("Nada-1234"))
@@ -410,7 +410,7 @@ class R7PasswdTest {
         val end = t0 + 20_000
         while (s.flow.value is PasswdFlow.Running && System.currentTimeMillis() < end) Thread.sleep(20)
         val f = s.flow.value as PasswdFlow.Failed
-        assertTrue(f.message, f.message.contains("timed out after 60 s") || f.message.contains("timed out"))
+        assertTrue(f.message, f.message.contains("se agotó el tiempo tras 60 s") || f.message.contains("se agotó el tiempo"))
         assertTrue("tardó ${System.currentTimeMillis() - t0} ms", System.currentTimeMillis() - t0 < 15_000)
         assertFalse(ProotGate.isHeld(rootfs))
  // Nadie sigue vivo: ni el `sh` ni el `sleep` hijo.
@@ -480,17 +480,17 @@ class R7PasswdTest {
         val c = LinuxCommand(be)
         val ok = c.handle(listOf("passwd"))
         assertEquals(0, ok.exitCode)
-        assertTrue(ok.text(), ok.text().contains("screen lock"))
+        assertTrue(ok.text(), ok.text().contains("bloqueo de pantalla"))
         assertEquals(0, c.handle(listOf("PASSWD")).exitCode)
-        be.start = { "linux passwd: Linux is running. Type 'exit' to stop it first, then 'linux passwd'." }
+        be.start = { "linux passwd: Linux está en marcha. Escribe 'exit' para pararlo y después 'linux passwd'." }
         val no = c.handle(listOf("passwd"))
         assertEquals(1, no.exitCode)
-        assertTrue(no.text(), no.text().contains("Type 'exit'"))
+        assertTrue(no.text(), no.text().contains("Escribe 'exit'"))
         assertEquals(1, c.handle(listOf("passwd", "extra")).exitCode)               // uso
  // Mientras dura, las demás órdenes dicen por qué no.
         be.active = true
-        assertTrue(c.handle(emptyList()).text().contains("password change is in progress"))
-        assertTrue(c.handle(listOf("reset")).text().contains("password change is in progress"))
+        assertTrue(c.handle(emptyList()).text().contains("hay un cambio de contraseña en marcha"))
+        assertTrue(c.handle(listOf("reset")).text().contains("hay un cambio de contraseña en marcha"))
         assertTrue(c.handle(listOf("log")).exitCode == 0)
         assertTrue(c.usage.contains("passwd"))
         assertTrue(c.manual.contains("linux passwd"))
@@ -499,7 +499,7 @@ class R7PasswdTest {
             override val isInstalled = true; override val isBusy = false
             override fun attach(context: Context) {}; override fun prepare(mode: LinuxCommand.Mode) {}; override fun remove() {}
         }
-        assertTrue(LinuxCommand(none).handle(listOf("passwd")).text().contains("not available"))
+        assertTrue(LinuxCommand(none).handle(listOf("passwd")).text().contains("no disponible"))
     }
 
     private fun installedFullLinux(): File {
@@ -534,7 +534,7 @@ class R7PasswdTest {
         assertTrue(FullLinux.passwdActive)
         assertTrue(ProotGate.isHeld(r))
  // Mientras dura, abrir Linux no arranca nada y lo dice.
-        assertTrue(cmd.handle(emptyList()).text().contains("password change is in progress"))
+        assertTrue(cmd.handle(emptyList()).text().contains("hay un cambio de contraseña en marcha"))
         FullLinux.onDeviceLockResult(true)
         assertEquals(PasswdFlow.AskNewPassword, FullLinux.passwdFlow.value)
  // Dos contraseñas distintas: error y seguimos.
@@ -546,7 +546,7 @@ class R7PasswdTest {
         assertFalse(ProotGate.isHeld(r))
         assertFalse(FullLinux.isBusy)
         assertArrayEquals(stdinOf(pw), File(work, "stdin.bin").readBytes())
-        assertEquals("Password changed.", (events.single { it is LinuxEvent.Notice } as LinuxEvent.Notice).text)
+        assertEquals("Contraseña cambiada.", (events.single { it is LinuxEvent.Notice } as LinuxEvent.Notice).text)
  // La contraseña no está en NINGÚN fichero de la app (log, prefs, marcas…); el shadow lleva el hash.
         val needle = pw.toByteArray(Charsets.UTF_8)
         val hits = File(tmp.root, "app-files").walkTopDown().filter { it.isFile }.filter { f ->
@@ -556,7 +556,7 @@ class R7PasswdTest {
         assertTrue(File(tmp.root, "app-files").walkTopDown().none { it.name.endsWith(".tl-new") })
  // Una segunda orden con la anterior ya terminada vuelve a empezar y se puede cancelar.
         assertNull(FullLinux.startPasswd())
-        assertTrue(FullLinux.startPasswd()!!.contains("already in progress"))
+        assertTrue(FullLinux.startPasswd()!!.contains("ya hay un cambio en marcha"))
         FullLinux.cancelPasswd()
         assertFalse(ProotGate.isHeld(r))
         assertTrue(shadowR.readText().lines().first { it.startsWith("root:") } == rootLine)
@@ -572,7 +572,7 @@ class R7PasswdTest {
         val pw = "a\nSecretoÚnico".toCharArray()
         assertFalse(FullLinux.setFirstBootPassword("ana", pw))
         val e = FullLinux.lastSetupError!!
-        assertTrue(e, e.contains("control characters"))
+        assertTrue(e, e.contains("caracteres de control"))
         assertFalse(e.contains("Secreto"))
         assertEquals(oldHash, File(r, "etc/shadow").readLines().first { it.startsWith("ana:") }.split(':')[1])
     }

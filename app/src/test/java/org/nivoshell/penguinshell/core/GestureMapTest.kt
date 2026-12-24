@@ -97,7 +97,7 @@ class GestureMapTest {
         assertTrue(t.contains("clear"))
         assertTrue(t.contains("TAB"))
         assertTrue(t.contains("settings"))
-        assertEquals("exit: 3-finger hold or exit · settings: settings", GestureMap.LEGEND[1])
+        assertEquals("salir: 3 dedos quietos o exit · ajustes: settings", GestureMap.LEGEND[1])
         assertTrue(ManualTexts.render(registry, "gestures").contains("exit"))
     }
 }

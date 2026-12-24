@@ -154,15 +154,15 @@ class R38CoreTest {
         val c = controller(p)
         repeat(TabRules.MAX - 1) { assertNull(c.newTab()) }
         assertEquals(TabRules.MAX, c.total)
-        assertEquals("tab: limit reached (8 tabs)", c.newTab())
-        val q = FakeProvider(reason = "tab: install Debian first ('linux install')")
-        assertEquals("tab: install Debian first ('linux install')", controller(q).newTab())
-        assertEquals("tab: tab 1 is the main terminal ('exit' leaves Linux there)", c.close(0))
-        assertEquals("tab: no tab 3 (2 open)" , controller(p).also { it.newTab() }.command(listOf("3")).first)
+        assertEquals("tab: no caben más (máximo 8 pestañas)", c.newTab())
+        val q = FakeProvider(reason = "tab: instala Debian primero ('linux install')")
+        assertEquals("tab: instala Debian primero ('linux install')", controller(q).newTab())
+        assertEquals("tab: la pestaña 1 es la terminal principal ('exit' sale de Linux ahí)", c.close(0))
+        assertEquals("tab: no existe la pestaña 3 (hay 2)" , controller(p).also { it.newTab() }.command(listOf("3")).first)
     }
 
     @Test fun sinLinuxNoHayPestanas() {
-        assertEquals("tab: Debian tabs need Linux (full version)", NoLinuxProvider.tabUnavailableReason())
+        assertEquals("tab: las pestañas de Debian necesitan Linux (versión completa)", NoLinuxProvider.tabUnavailableReason())
         assertNull(NoLinuxProvider.openTab(2, 80, 24))
     }
 
@@ -218,7 +218,7 @@ class R38CoreTest {
     @Test fun abrirUrlRechazaOtrosEsquemas() {
         val src = java.io.File("src/main/java/org/nivoshell/penguinshell/system/AndroidController.kt").readText()
         assertTrue(src.contains("UrlSpans.webUrl("))
-        assertTrue(src.contains("Only http and https links can be opened."))
+        assertTrue(src.contains("Solo se pueden abrir enlaces http y https."))
     }
 
  // ---------------------------------------------------------------- fases B y C: temas

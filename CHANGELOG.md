@@ -1,5 +1,10 @@
 # Cambios
 
+## Sin publicar
+
+- Se elimina la orden `notify` (y su alias `remind`), que en la edición Full no podía mostrar avisos con Android 13 o posterior.
+- `timer` funciona sin permiso de notificaciones. Guarda la cuenta atrás, indica el tiempo restante y recuerda cuándo ha terminado. En Android 10 a 12 sigue avisando al acabar si las notificaciones están activas.
+
 ## Penguin Shell 2.0.2 Beta · Compilación 50
 
 [Notas de la versión](docs/Release-2.0.2-beta.md) · [Verificación](RELEASE.md) · [Compilación](BUILD.md)

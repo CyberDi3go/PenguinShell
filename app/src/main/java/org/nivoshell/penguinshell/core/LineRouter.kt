@@ -208,7 +208,7 @@ object LineRouter {
         "history", "type", "which", "hostname", "username", "config", "theme", "font", "palette",
         "doctor", "home", "setdefault", "settings", "apps", "fav", "tag", "hide", "unhide",
         "shortcuts", "uninstall", "notes", "todo", "wifi", "bluetooth", "nfc", "volume",
-        "brightness", "torch", "call", "search", "browse", "share", "notif", "notify",
+        "brightness", "torch", "call", "search", "browse", "share", "notif",
         "screenshot", "battery", "device", "clip", "qr", "calc", "timer", "stopwatch",
         "rand", "coin", "dice", "crash-test", "exit", "logout",
         "servidores", "servers", "srv", "ordenes", "recetas", "red", "net",

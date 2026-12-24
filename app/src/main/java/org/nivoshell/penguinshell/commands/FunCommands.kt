@@ -252,7 +252,7 @@ class CalCommand : Command {
             val out = ArrayList<String>()
             val width = 7 * 4
             out += " ".repeat(((width - title.length) / 2).coerceAtLeast(0)) + title
-            out += " Mo  Tu  We  Th  Fr  Sa  Su"
+            out += " lu  ma  mi  ju  vi  sá  do"
             val row = StringBuilder()
             val lead = ym.atDay(1).dayOfWeek.value - DayOfWeek.MONDAY.value
             repeat(lead) { row.append("    ") }
@@ -348,7 +348,7 @@ class RandCommand : Command {
             val a = args.map { it.lowercase() }
             return when {
                 a.isEmpty() -> (1 + r.nextInt(100)).toString()
-                a == listOf("coin") -> if (r.nextBoolean()) "heads" else "tails"
+                a == listOf("coin") -> if (r.nextBoolean()) "cara" else "cruz"
                 a.size == 1 && DICE.matches(a[0]) -> {
                     val m = DICE.matchEntire(a[0])!!
                     val n = m.groupValues[1].ifEmpty { "1" }.toInt(); val f = m.groupValues[2].toInt()

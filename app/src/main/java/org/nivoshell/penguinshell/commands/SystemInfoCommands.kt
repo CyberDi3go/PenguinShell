@@ -58,7 +58,7 @@ class DateCommand : Command {
         val bad = args.firstOrNull { it != "-u" && it != "iso" }
         if (bad != null) return CommandResult.error("date: opción desconocida '$bad'. Uso: $usage")
         if ("iso" in args) return CommandResult.ok(DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(z))
-        val f = DateTimeFormatter.ofPattern("EEE d MMM yyyy HH:mm:ss zzz", Locale.US)
+        val f = DateTimeFormatter.ofPattern("EEE d MMM yyyy HH:mm:ss zzz", Locale.forLanguageTag("es"))
         return CommandResult.ok(f.format(z))
     }
 
@@ -67,7 +67,7 @@ class DateCommand : Command {
 
         /** Subconjunto de strftime; códigos desconocidos se copian tal cual. */
         fun format(z: java.time.ZonedDateTime, fmt: String): String {
-            fun p(pattern: String) = DateTimeFormatter.ofPattern(pattern, Locale.US).format(z)
+            fun p(pattern: String) = DateTimeFormatter.ofPattern(pattern, Locale.forLanguageTag("es")).format(z)
             val sb = StringBuilder()
             var i = 0
             while (i < fmt.length) {
@@ -83,7 +83,7 @@ class DateCommand : Command {
                         'e' -> z.dayOfMonth.toString()
                         'H' -> p("HH")
                         'I' -> p("hh")
-                        'p' -> p("a")
+                        'p' -> if (z.hour < 12) "AM" else "PM"
                         'M' -> p("mm")
                         'S' -> p("ss")
                         's' -> z.toEpochSecond().toString()
@@ -133,7 +133,7 @@ class DfCommand : Command {
 
     override fun execute(args: List<String>, ctx: CommandContext): CommandResult {
         val rows = ArrayList<String>()
-        rows += String.format(Locale.ROOT, "%-12s %8s %8s %8s %5s", "Filesystem", "Size", "Used", "Avail", "Use%")
+        rows += String.format(Locale.ROOT, "%-12s %8s %8s %8s %5s", "Disco", "Tamaño", "Usado", "Libre", "Uso%")
         fun row(label: String, path: String?) {
             if (path == null) return
             val st = try { StatFs(path) } catch (_: Exception) { return }

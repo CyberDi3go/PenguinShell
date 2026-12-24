@@ -15,20 +15,20 @@ object CommandDocs {
     /** Categorías en el orden de `help`. */
     val CATEGORIES: List<Pair<String, List<String>>> = listOf(
         "Apps" to listOf("apps", "open", "fav", "tag", "hide", "unhide", "shortcuts", "uninstall"),
-        "Phone" to listOf(
+        "Móvil" to listOf(
             "wifi", "bluetooth", "nfc", "volume", "brightness", "torch", "settings", "setdefault", "home",
             "call", "search", "browse", "share", "notif", "screenshot",
         ),
-        "System" to listOf("battery", "device", "df", "free", "uptime", "uname", "top", "htop", "btop", "fastfetch", "doctor"),
-        "Productivity" to listOf("notes", "todo", "notify", "timer", "stopwatch", "cal", "date", "calc", "clip", "qr"),
-        "Text" to listOf("echo", "base64", "rev", "seq", "uuidgen", "rand", "coin", "dice"),
+        "Sistema" to listOf("battery", "device", "df", "free", "uptime", "uname", "top", "htop", "btop", "fastfetch", "doctor"),
+        "Productividad" to listOf("notes", "todo", "timer", "stopwatch", "cal", "date", "calc", "clip", "qr"),
+        "Texto" to listOf("echo", "base64", "rev", "seq", "uuidgen", "rand", "coin", "dice"),
         "Shell" to listOf(
             "set", "config", "theme", "font", "username", "hostname", "whoami", "alias", "unalias",
             "export", "unset", "env", "history", "palette", "clear", "type", "which", "linux", "tab",
         ),
         "Servidores" to listOf("servidores", "ordenes", "red"),
-        "Fun" to listOf("cowsay", "figlet", "fortune", "sl", "cmatrix", "pipes", "cbonsai", "tty-clock"),
-        "Help" to listOf("help", "man", "licenses", "crashlog", "crash-test"),
+        "Ocio" to listOf("cowsay", "figlet", "fortune", "sl", "cmatrix", "pipes", "cbonsai", "tty-clock"),
+        "Ayuda" to listOf("help", "man", "licenses", "crashlog", "crash-test"),
     )
 
     private val categoryOf: Map<String, String> =
@@ -42,7 +42,7 @@ object CommandDocs {
         val out = CATEGORIES.map { (t, names) -> t to names.mapNotNull { byName[it] } }
             .filter { it.second.isNotEmpty() }
         val rest = all.filter { category(it.name) == null }
-        return if (rest.isEmpty()) out else out + ("Other" to rest)
+        return if (rest.isEmpty()) out else out + ("Otras" to rest)
     }
 
     /** Ejemplos: orden escrita tal cual y qué hace. */
@@ -83,22 +83,21 @@ object CommandDocs {
         "doctor" to listOf("doctor" to "diagnóstico rápido"),
         "notes" to listOf("notes" to "lista las notas", "notes add comprar leche" to "añade una nota", "notes rm 1" to "borra la nota 1"),
         "todo" to listOf("todo add copia de las fotos" to "añade una tarea", "todo done 1" to "marca la tarea 1 como hecha", "todo clear done" to "borra las tareas hechas"),
-        "notify" to listOf("notify hello" to "notification now", "notify -t 10m tea" to "reminder in 10 minutes"),
-        "timer" to listOf("timer 25m focus" to "25-minute timer"),
-        "stopwatch" to listOf("sw start" to "start", "sw lap" to "tiempo parcial", "sw stop" to "stop"),
-        "cal" to listOf("cal" to "este mes", "cal 12 2026" to "December 2026"),
+        "timer" to listOf("timer 25m estudio" to "cuenta atrás de 25 minutos"),
+        "stopwatch" to listOf("sw start" to "empezar", "sw lap" to "tiempo parcial", "sw stop" to "parar"),
+        "cal" to listOf("cal" to "este mes", "cal 12 2026" to "diciembre de 2026"),
         "date" to listOf("date" to "fecha y hora locales", "date +%F" to "formato a medida", "date -u" to "UTC"),
         "calc" to listOf("calc 2^10" to "1024", "calc (3+4)*2" to "14"),
         "clip" to listOf("clip" to "muestra el portapapeles", "clip set hola" to "copia un texto"),
         "qr" to listOf("qr https://example.com" to "código QR de una dirección"),
         "echo" to listOf("echo hola" to "escribe un texto", "echo \$USER" to "muestra una variable", "echo \$?" to "código de salida de la última orden"),
-        "base64" to listOf("base64 hola" to "encode", "base64 -d aGVsbG8=" to "decode"),
-        "rev" to listOf("rev hola" to "olleh"),
-        "seq" to listOf("seq 5" to "1 to 5", "seq 0 2 10" to "de 0 a 10, de 2 en 2"),
+        "base64" to listOf("base64 hola" to "codificar", "base64 -d aGVsbG8=" to "descodificar"),
+        "rev" to listOf("rev hola" to "aloh"),
+        "seq" to listOf("seq 5" to "del 1 al 5", "seq 0 2 10" to "de 0 a 10, de 2 en 2"),
         "uuidgen" to listOf("uuidgen" to "UUID al azar"),
-        "rand" to listOf("rand 100" to "1 to 100", "rand 2d6" to "tira dos dados", "rand coin" to "lanza una moneda"),
+        "rand" to listOf("rand 100" to "del 1 al 100", "rand 2d6" to "tira dos dados", "rand coin" to "lanza una moneda"),
         "coin" to listOf("coin" to "cara o cruz"),
-        "dice" to listOf("dice" to "un dado de seis caras", "dice 3d20" to "three d20"),
+        "dice" to listOf("dice" to "un dado de seis caras", "dice 3d20" to "tres dados de 20"),
         "set" to listOf("set" to "lista los ajustes", "set theme matrix" to "cambia un ajuste", "set app-sort recent" to "ordena las apps por uso reciente", "set keyboard auto off" to "sin teclado al abrir o volver", "set font default" to "vuelve al valor inicial"),
         "config" to listOf("config" to "muestra el fichero de configuración", "config export file" to "la guarda en un fichero", "config import" to "carga un fichero; después, config apply"),
         "theme" to listOf("theme" to "lista los temas", "theme amber-crt" to "cambia de tema"),
@@ -122,10 +121,10 @@ object CommandDocs {
         "fortune" to listOf("fortune" to "una frase al azar"),
         "sl" to listOf("sl" to "locomotora de vapor"),
         "cmatrix" to listOf("cmatrix" to "lluvia de Matrix"),
-        "pipes" to listOf("pipes" to "screensaver", "pipes -p 4 -t 1" to "4 tuberías de línea doble"),
+        "pipes" to listOf("pipes" to "salvapantallas", "pipes -p 4 -t 1" to "4 tuberías de línea doble"),
         "cbonsai" to listOf("cbonsai -l" to "míralo crecer"),
         "tty-clock" to listOf("tty-clock" to "reloj grande", "tty-clock -C cyan" to "en cian"),
-        "help" to listOf("help" to "órdenes por categoría", "help open" to "cómo se usa open", "help gestures" to "gestures", "help licenses" to "licencias y avisos"),
+        "help" to listOf("help" to "órdenes por categoría", "help open" to "cómo se usa open", "help gestures" to "gestos", "help licenses" to "licencias y avisos"),
         "licenses" to listOf("licenses" to "lista las licencias y los avisos de terceros"),
         "man" to listOf("man" to "índice del manual", "man set" to "manual de set", "man pipe" to "filtros de texto"),
         "crash-test" to listOf("crash-test" to "prueba el modo seguro (depuración)"),
@@ -162,27 +161,27 @@ object CommandDocs {
     /** Página de manual con el mismo formato para todos: NAME, SYNOPSIS, ALIASES, DESCRIPTION, EXAMPLES. */
     fun page(cmd: Command): String {
         val out = ArrayList<String>()
-        out += "NAME"
+        out += "NOMBRE"
         out += "    ${cmd.name} - ${cmd.summary}"
         out += ""
-        out += "SYNOPSIS"
+        out += "USO"
         out += "    ${cmd.usage}"
         val aliases = LineRouter.displayAliases(cmd.name, cmd.aliases)
         if (aliases.isNotEmpty()) {
             out += ""
-            out += "ALIASES"
+            out += "TAMBIÉN"
             out += "    ${aliases.joinToString(", ")}"
         }
         val body = description(cmd)
         if (body.isNotEmpty()) {
             out += ""
-            out += "DESCRIPTION"
+            out += "DESCRIPCIÓN"
             body.forEach { out += if (it.isBlank()) "" else "    $it" }
         }
         val ex = EXAMPLES[cmd.name].orEmpty()
         if (ex.isNotEmpty()) {
             out += ""
-            out += "EXAMPLES"
+            out += "EJEMPLOS"
             val w = ex.maxOf { it.first.length }.coerceAtMost(28)
             ex.forEach { (c, what) -> out += "    ${c.padEnd(w)}  $what" }
         }

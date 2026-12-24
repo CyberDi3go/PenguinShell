@@ -155,7 +155,7 @@ private fun PasswdForm(theme: TerminalTheme, provider: LinuxProvider) {
         ) {
             BasicText(PasswdUi.FORM_TITLE, style = style.copy(color = theme.prompt, fontSize = 17.sp))
             BasicText(PasswdUi.FORM_HINT, style = dim)
-            Field(theme, "Password", dim) {
+            Field(theme, "Contraseña", dim) {
                 SecretField(
                     textColor = theme.foreground,
                     textSizeSp = 16f,
@@ -179,8 +179,8 @@ private fun PasswdForm(theme: TerminalTheme, provider: LinuxProvider) {
                 BasicText(it, style = style.copy(color = theme.error, fontSize = 14.sp), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Button(theme, "Cancel", onClick = cancel)
-                Button(theme, "Change", onClick = submit)
+                Button(theme, "Cancelar", onClick = cancel)
+                Button(theme, "Cambiar", onClick = submit)
             }
         }
     }

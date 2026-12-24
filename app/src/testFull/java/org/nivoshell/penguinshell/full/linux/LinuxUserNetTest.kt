@@ -82,10 +82,10 @@ class LinuxUserNetTest {
             fun setOn(v: Boolean) { on = v }
         }
         val c = LinuxCommand(b)
-        assertTrue(c.handle(listOf("red")).lines.joinToString { it.text }.contains("on"))
+        assertTrue(c.handle(listOf("red")).lines.joinToString { it.text }.contains("activada"))
         c.handle(listOf("red", "off")); assertFalse(on)
         c.handle(listOf("red", "on")); assertTrue(on)
-        assertTrue(c.handle(listOf("red", "x")).lines.joinToString { it.text }.contains("usage"))
+        assertTrue(c.handle(listOf("red", "x")).lines.joinToString { it.text }.contains("uso"))
     }
 
     @Test fun aptPorHttpsConCaDeAndroid() {

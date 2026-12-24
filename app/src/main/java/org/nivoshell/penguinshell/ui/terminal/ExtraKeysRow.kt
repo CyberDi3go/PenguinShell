@@ -216,7 +216,7 @@ private fun KeysRow(theme: TerminalTheme, ctrlArmed: Boolean, onKey: (ExtraKey) 
                     .terminalKey(theme.prompt.takeIf { armed }) { onKey(key) }
                     .semantics {
                         contentDescription = extraKeyDescription(key)
-                        if (key == ExtraKey.CTRL) stateDescription = if (ctrlArmed) "On" else "Off"
+                        if (key == ExtraKey.CTRL) stateDescription = if (ctrlArmed) "Activado" else "Desactivado"
                     },
                 contentAlignment = Alignment.Center,
             ) {

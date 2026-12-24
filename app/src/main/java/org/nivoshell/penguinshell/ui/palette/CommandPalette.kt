@@ -32,10 +32,10 @@ data class PaletteEntry(
 )
 
 object PaletteCatalog {
-    const val GROUP_LINE = "line"
-    const val GROUP_FAV = "favorites"
+    const val GROUP_LINE = "línea"
+    const val GROUP_FAV = "favoritas"
     const val GROUP_UI = "terminal"
-    const val GROUP_CMD = "commands"
+    const val GROUP_CMD = "órdenes"
 
     /** Órdenes habituales del motor de LÓGICA. Si cambia alguna, actualizar esta lista. */
     val common: List<PaletteEntry> = listOf(
@@ -62,7 +62,6 @@ object PaletteCatalog {
         PaletteEntry("history", "Historial de órdenes"),
         PaletteEntry("man", "Manual de una orden", needsArgs = true),
         PaletteEntry("clear", "Limpiar la pantalla"),
-        PaletteEntry("notify", "Local notification", needsArgs = true),
         PaletteEntry("qr", "Crear un QR con un texto"),
         PaletteEntry("doctor", "Diagnóstico del sistema"),
         PaletteEntry("exit", "Salir a otro launcher"),
@@ -70,7 +69,7 @@ object PaletteCatalog {
 
     /** Entradas de la UI (sin orden propia en el motor, salvo `settings`). */
     fun uiEntries(): List<PaletteEntry> = listOf(
-        PaletteEntry("settings", "Settings", kind = PaletteKind.UiAction, group = GROUP_UI),
+        PaletteEntry("settings", "Ajustes", kind = PaletteKind.UiAction, group = GROUP_UI),
         PaletteEntry("Ctrl+R", "Buscar en el historial", kind = PaletteKind.UiAction, group = GROUP_UI),
     )
 

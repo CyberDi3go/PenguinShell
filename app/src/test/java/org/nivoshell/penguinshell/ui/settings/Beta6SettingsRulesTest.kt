@@ -45,16 +45,16 @@ class R6SettingsRulesTest {
         assertTrue(IdleMinutesRule.STEPS.all { IdleMinutesRule.isValid(it) })
     }
 
-    @Test fun avisosCortosEnIngles() {
-        assertEquals("Starting Linux…", LinuxNotices.STARTING)
-        assertEquals("Linux stopped (idle)", LinuxNotices.STOPPED_IDLE)
+    @Test fun avisosCortosEnEspanol() {
+        assertEquals("Arrancando Linux…", LinuxNotices.STARTING)
+        assertEquals("Linux parado (sin uso)", LinuxNotices.STOPPED_IDLE)
         assertFalse(LinuxNotices.shouldShowStarting(800))
         assertTrue(LinuxNotices.shouldShowStarting(1200))
     }
 
     @Test fun ayudaDeRootYPaquetes() {
         val all = (LinuxHelpTexts.ROOT + LinuxHelpTexts.TAB + LinuxHelpTexts.SETTINGS).joinToString("\n") + LinuxHelpTexts.OFFER_BODY
-        assertTrue(all.contains("not of the phone"))
+        assertTrue(all.contains("no en el móvil"))
         assertTrue(all.contains("sudo -i"))
         assertTrue(all.contains("'su'"))
         assertTrue(all.contains("bash-completion") && all.contains("procps") && all.contains("libterm-readline-gnu-perl"))

@@ -73,8 +73,8 @@ fun LinuxStatusPanel(
     ) {
         PanelHeader(theme, "Estado de Linux", onBack)
         StatusRow(theme, "Distro", summary.distroLabel)
-        StatusRow(theme, "User", summary.userLabel)
-        StatusRow(theme, "Network", summary.networkLabel)
+        StatusRow(theme, "Usuario", summary.userLabel)
+        StatusRow(theme, "Red", summary.networkLabel)
         StatusRow(theme, "Espacio usado", summary.diskLabel)
         StatusRow(theme, "Session", summary.sessionLabel)
 
@@ -85,7 +85,7 @@ fun LinuxStatusPanel(
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             PanelButton(theme, "Cerrar sesión", enabled = !backup.busy, onClick = onClearBuffer, modifier = Modifier.weight(1f))
             if (sessionRunning) {
-                PanelButton(theme, "Restart", enabled = !backup.busy, onClick = onRestartSession, modifier = Modifier.weight(1f))
+                PanelButton(theme, "Reiniciar", enabled = !backup.busy, onClick = onRestartSession, modifier = Modifier.weight(1f))
             }
         }
 
@@ -145,8 +145,8 @@ fun DistroSelectorScreen(
             items(items, key = { it.id }) { item ->
                 val stateLabel = when {
                     item.active -> "Active"
-                    item.installed -> "Installed"
-                    else -> "Available"
+                    item.installed -> "Instalado"
+                    else -> "Disponible"
                 }
                 val detail = listOfNotNull(item.id, item.sizeLabel.takeIf { it.isNotEmpty() }).joinToString(" · ")
                 Row(
@@ -271,7 +271,7 @@ private fun ConfirmButton(label: String, color: androidx.compose.ui.graphics.Col
 private fun PanelHeader(theme: TerminalTheme, title: String, onBack: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         TermLabel(title, theme, color = theme.prompt, size = 18, bold = true, modifier = Modifier.weight(1f).semantics { heading() })
-        PanelButton(theme, "Back", enabled = true, onClick = onBack)
+        PanelButton(theme, "Atrás", enabled = true, onClick = onBack)
     }
 }
 

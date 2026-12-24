@@ -143,7 +143,7 @@ class LinuxCommand(
         if (n > 2) return usageError()
         val now = backend.networkEnabled() ?: return CommandResult.error("linux red: no disponible")
         return when (arg) {
-            null -> CommandResult.ok("linux red: la red está " + if (now) "on" else "off")
+            null -> CommandResult.ok("linux red: la red está " + if (now) "activada" else "desactivada")
             "on", "off" -> try {
                 backend.setNetwork(arg == "on")
                 CommandResult.ok(

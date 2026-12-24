@@ -64,5 +64,5 @@ object ConfigDiff {
         return Plan(target, changed, lines)
     }
 
-    private fun fmt(l: List<String>) = if (l.isEmpty()) "(none)" else l.joinToString(", ", "[", "]")
+    private fun fmt(l: List<String>) = if (l.isEmpty()) "(nada)" else l.joinToString(", ", "[", "]")
 }

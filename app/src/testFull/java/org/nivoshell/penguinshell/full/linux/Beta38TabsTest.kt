@@ -115,7 +115,7 @@ class R38TabsTest {
         for (sub in listOf("install", "reset", "remove")) {
             val r = c.handle(listOf(sub))
             assertEquals(1, r.exitCode)
-            assertEquals("linux: close the other tabs first ('tab list', 'tab close <n>').", r.text())
+            assertEquals("linux: cierra antes las otras pestañas ('tab list', 'tab close <n>').", r.text())
         }
         assertTrue(be.calls.isEmpty())
  // Sin pestañas, como siempre (abrir Linux no se bloquea).
