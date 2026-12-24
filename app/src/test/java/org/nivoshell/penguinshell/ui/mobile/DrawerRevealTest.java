@@ -14,13 +14,66 @@ public final class DrawerRevealTest {
         reveal.place(301, 44, 8);
         assertEquals(93, reveal.drawX, .001);
         assertEquals(548, reveal.drawY, .001);
-        assertFalse(reveal.update(432));
+        run(reveal, 12, 900);
+        assertFalse(reveal.update(912));
         reveal.place(301, 44, 8);
         assertEquals(301, reveal.drawX, .001);
         assertEquals(44, reveal.drawY, .001);
         reveal.startAt(93, 548, false, 500);
-        assertTrue(reveal.update(760));
-        assertFalse(reveal.update(830));
+        assertTrue(reveal.update(600));
+        run(reveal, 600, 800);
+        assertFalse(reveal.update(1500));
+    }
+
+    /** Frames at 120 Hz. */
+    private static void run(DrawerReveal reveal, long from, int ms) {
+        for (int t = 8; t <= ms; t += 8) reveal.update(from + t);
+    }
+
+    @Test public void theFingerHoldsThePageAndHandsOverItsSpeed() {
+        DrawerReveal reveal = new DrawerReveal();
+        reveal.calm = true;
+        reveal.startAt(200, 700, true, 0);
+        reveal.hold(.3f);
+        run(reveal, 0, 400);
+        assertEquals("Nothing moves under a still finger", .3f, reveal.progress, .0001f);
+        reveal.hold(3);
+        assertTrue("Past the end it only gives a little", reveal.progress > 1 && reveal.progress < 1.12f);
+        reveal.hold(.3f);
+        reveal.release(3, true, 400);
+        reveal.update(416);
+        assertTrue("It leaves with the speed of the finger", reveal.progress > .34f);
+        float most = 0;
+        for (long t = 424; t < 1400 && reveal.isActive(); t += 8) { reveal.update(t); most = Math.max(most, reveal.progress); }
+        assertFalse(reveal.isActive());
+        assertTrue("One soft rebound: " + most, most > 1.01f && most < 1.2f);
+    }
+
+    @Test public void aPageThatIsSentBackWaitsForItsOwner() {
+        DrawerReveal reveal = new DrawerReveal();
+        reveal.calm = true;
+        reveal.startAt(200, 700, true, 0);
+        reveal.hold(.4f);
+        reveal.release(-1, false, 0);
+        run(reveal, 0, 800);
+        assertTrue(reveal.hasReturned());
+        assertTrue("The old page stays on screen until it is back for good", reveal.update(900));
+        reveal.place(10, 10, 0);
+        assertEquals(0, reveal.opacity, .001f);
+        reveal.release(0, true, 900);
+        run(reveal, 900, 1000);
+        assertFalse(reveal.isActive());
+    }
+
+    @Test public void theSamePathAt60And120Hz() {
+        DrawerReveal slow = new DrawerReveal(), fast = new DrawerReveal();
+        slow.calm = fast.calm = true;
+        slow.startAt(0, 0, true, 0);
+        fast.startAt(0, 0, true, 0);
+        for (int t = 8; t <= 160; t += 8) {
+            fast.update(t);
+            if (t % 16 == 0) { slow.update(t); assertEquals(fast.progress, slow.progress, .002f); }
+        }
     }
 
     @Test public void opensFromDraggedControlWithoutMovingTheActualScene() {
@@ -38,14 +91,15 @@ public final class DrawerRevealTest {
         assertEquals(68,reveal.drawX,.001);
         assertEquals(513,reveal.drawY,.001);
         assertEquals(0,reveal.scale,.001);
-        for (long ms=1_001; ms<1_420; ms++) {
+        for (long ms=1_001; ms<1_250; ms++) {
             assertTrue(reveal.update(ms));
             for (int i=0; i<31; i++) {
                 reveal.place(225,85,i);
                 assertTrue(reveal.scale >= 0 && reveal.scale <= 1.05f);
             }
         }
-        assertFalse(reveal.update(1_420));
+        run(reveal, 1_250, 900);
+        assertFalse(reveal.update(2_200));
         reveal.place(225,85,301);
         assertEquals(225,reveal.drawX,.001);
         assertEquals(85,reveal.drawY,.001);
@@ -76,7 +130,7 @@ public final class DrawerRevealTest {
         DrawerReveal reveal = new DrawerReveal();
         reveal.start(home.get("drawer"), true, 0);
         float last = -1;
-        for (int ms=0; ms<=420; ms++) {
+        for (int ms=0; ms<=900; ms++) {
             reveal.update(ms);
             reveal.pin(start,end);
             assertTrue(reveal.drawX >= last);
@@ -86,14 +140,14 @@ public final class DrawerRevealTest {
                 assertEquals(start.x,reveal.drawX,.001);
                 assertEquals(start.size,reveal.scale * end.size,.001);
             }
-            if (ms == 420) {
+            if (ms == 900) {
                 assertEquals(end.x,reveal.drawX,.001);
                 assertEquals(end.y,reveal.drawY,.001);
                 assertEquals(1,reveal.scale,.001);
             }
             reveal.outgoing(home.get("drawer"));
             if (ms == 0) assertEquals(1,reveal.opacity,.001);
-            if (ms > 250) assertEquals(0,reveal.opacity,.001);
+            if (ms > 330) assertEquals(0,reveal.opacity,.001);
         }
     }
 }

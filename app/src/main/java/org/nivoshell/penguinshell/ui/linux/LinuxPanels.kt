@@ -5,8 +5,13 @@
  */
 package org.nivoshell.penguinshell.ui.linux
 
+import androidx.compose.ui.draw.clip
+import org.nivoshell.penguinshell.ui.settings.chipShape
+import org.nivoshell.penguinshell.ui.settings.themeSheet
+import org.nivoshell.penguinshell.ui.settings.carried
+import org.nivoshell.penguinshell.ui.settings.rememberSheetMotion
+import org.nivoshell.penguinshell.ui.settings.SheetButton
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,7 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -153,7 +157,8 @@ fun DistroSelectorScreen(
                     Modifier
                         .fillMaxWidth()
                         .heightIn(min = 52.dp)
-                        .border(1.dp, if (item.active) theme.prompt else theme.dim, RoundedCornerShape(4.dp))
+                        .clip(chipShape)
+                        .background(if (item.active) theme.prompt.copy(alpha = .14f) else theme.foreground.copy(alpha = .06f))
                         .clickable(role = Role.Button) { onSelect(item) }
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -237,34 +242,20 @@ private fun SafeConfirmDialog(
     Dialog(onDismissRequest = onCancel) {
         Column(
             Modifier
-                .background(theme.background, RoundedCornerShape(22.dp))
-                .border(1.dp, theme.error, RoundedCornerShape(22.dp))
+                .carried(rememberSheetMotion(hostAnimates = false, dismiss = onCancel))
+                .themeSheet(theme.background)
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             BasicText(title, style = style.copy(color = theme.error, fontSize = 17.sp, fontWeight = FontWeight.Bold))
             BasicText(body, style = style, modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ConfirmButton("Cancelar", theme.prompt, primary = true, onClick = onCancel, modifier = Modifier.focusRequester(cancelFocus))
-                ConfirmButton(confirmLabel, theme.error, primary = false, onClick = onConfirm)
+                SheetButton("Cancelar", theme.prompt, onCancel, Modifier.fillMaxWidth().focusRequester(cancelFocus), strong = true)
+                SheetButton(confirmLabel, theme.error, onConfirm, Modifier.fillMaxWidth())
             }
         }
     }
     LaunchedEffect(Unit) { runCatching { cancelFocus.requestFocus() } }
-}
-
-@Composable
-private fun ConfirmButton(label: String, color: androidx.compose.ui.graphics.Color, primary: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    BasicText(
-        label,
-        style = TextStyle(color = color, fontFamily = TermFont, fontSize = 15.sp, fontWeight = if (primary) FontWeight.Bold else null),
-        modifier = modifier
-            .heightIn(min = 48.dp)
-            .fillMaxWidth()
-            .border(1.dp, color, RoundedCornerShape(14.dp))
-            .clickable(role = Role.Button) { onClick() }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-    )
 }
 
 @Composable
@@ -280,7 +271,7 @@ private fun StatusRow(theme: TerminalTheme, label: String, value: String) {
     Row(
         Modifier
             .fillMaxWidth()
-            .border(1.dp, theme.dim.copy(alpha = 0.5f), RoundedCornerShape(4.dp))
+            .clip(chipShape).background(theme.foreground.copy(alpha = .06f))
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -296,7 +287,7 @@ private fun PanelButton(theme: TerminalTheme, label: String, enabled: Boolean, o
         style = TextStyle(color = if (enabled) theme.prompt else theme.dim, fontFamily = TermFont, fontSize = 14.sp),
         modifier = modifier
             .heightIn(min = 48.dp)
-            .border(1.dp, if (enabled) theme.prompt else theme.dim, RoundedCornerShape(4.dp))
+            .clip(chipShape).background((if (enabled) theme.prompt else theme.dim).copy(alpha = .12f))
             .clickable(enabled = enabled, role = Role.Button) { onClick() }
             .padding(horizontal = 14.dp, vertical = 12.dp),
     )

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package org.nivoshell.penguinshell.ui.settings
 
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
@@ -77,7 +77,7 @@ internal fun Chip(title: String, primary: Boolean = false, modifier: Modifier = 
     val accent = mint
     val color = when { !enabled -> mist.copy(alpha = .58f); primary -> night; else -> snow }
     val fill = if (!enabled) Color.White.copy(alpha = .04f) else if (primary) accent else Color.White.copy(alpha = .08f)
-    Box(modifier.clip(chipShape).background(fill)
+    Box(modifier.pressBounce(enabled).clip(chipShape).background(fill)
         .studioFocus(chipShape, if (primary) night else mint)
         .hand(enabled).clickable(enabled = enabled, role = Role.Button, onClick = click)
         .heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 8.dp),
@@ -105,7 +105,7 @@ internal fun Segments(labels: List<String>, selection: Int, pick: (Int) -> Unit)
         // On a single row the selection slides. Several rows switch in place.
         val slides = count == labels.size && selection >= 0
         val position = animateFloatAsState(selection.toFloat(),
-            if (LocalAnimationsEnabled.current) tween(GLASS_MS, easing = GlassEasing) else snap(), label = "Selección")
+            if (LocalAnimationsEnabled.current) spring(.68f, 520f) else snap(), label = "Selección")
         val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
         val pill = RoundedCornerShape(13.dp)
         Column(Modifier.fillMaxWidth().selectableGroup().background(GlassInk.well, RoundedCornerShape(16.dp)).padding(3.dp),
@@ -119,7 +119,7 @@ internal fun Segments(labels: List<String>, selection: Int, pick: (Int) -> Unit)
                     group.forEachIndexed { col, title ->
                         val index = row * count + col
                         val chosen = index == selection
-                        Box(Modifier.weight(1f).fillMaxHeight().clip(pill)
+                        Box(Modifier.weight(1f).fillMaxHeight().pressBounce().clip(pill)
                             .background(if (chosen && !slides) GlassInk.chosen else Color.Transparent)
                             .studioFocus(pill).hand().selectable(chosen, role = Role.RadioButton) { pick(index) }
                             .heightIn(min = 48.dp).padding(horizontal = 5.dp, vertical = 6.dp),
@@ -140,12 +140,12 @@ internal fun Toggle(title: String, on: Boolean, detail: String? = null, change: 
     val accent = mint
     val position = animateFloatAsState(
         targetValue = if (on) 1f else 0f,
-        animationSpec = if (LocalAnimationsEnabled.current) tween(GLASS_MS, easing = GlassEasing) else snap(),
+        animationSpec = if (LocalAnimationsEnabled.current) spring(.58f, 460f) else snap(),
         label = "Interruptor"
     )
     // The padding keeps the first and last lines away from the rounded corners.
     val shape = RoundedCornerShape(10.dp)
-    Row(Modifier.fillMaxWidth().clip(shape).studioFocus(shape).hand()
+    Row(Modifier.fillMaxWidth().pressBounce(depth = .02f).clip(shape).studioFocus(shape).hand()
         .toggleable(value = on, role = Role.Switch, onValueChange = change)
         .heightIn(min = 48.dp).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -154,11 +154,17 @@ internal fun Toggle(title: String, on: Boolean, detail: String? = null, change: 
         }
         Canvas(Modifier.size(44.dp, 26.dp)) {
             val radius = size.height / 2
-            val progress = position.value
+            val at = position.value
+            val progress = at.coerceIn(0f, 1f)
             drawRoundRect(lerp(Color(0x29ffffff), accent, progress), cornerRadius = CornerRadius(radius))
-            val track = size.width - size.height
-            val x = radius + track * if (layoutDirection == LayoutDirection.Rtl) 1f - progress else progress
-            drawCircle(lerp(snow, night, progress), radius - 3.5.dp.toPx(), Offset(x, radius))
+            // The knob is a drop: it stretches on the way and flattens against the end where it lands.
+            val r = radius - 3.5.dp.toPx()
+            val past = kotlin.math.abs(at - progress)
+            val half = r * (1f + .30f * kotlin.math.sin(Math.PI.toFloat() * progress) - 1.5f * past)
+            val room = size.width - 2 * (3.5.dp.toPx() + half)
+            val left = 3.5.dp.toPx() + room * if (layoutDirection == LayoutDirection.Rtl) 1f - progress else progress
+            val tall = r * (1f + .9f * past)
+            drawRoundRect(lerp(snow, night, progress), Offset(left, radius - tall), Size(2 * half, 2 * tall), CornerRadius(minOf(half, tall)))
         }
     }
 }
@@ -182,7 +188,7 @@ internal fun Step(title: String, value: Int, unit: String, range: IntRange, step
                 fun Adjust(increase: Boolean) {
                     val enabled = if (increase) value < range.last else value > range.first
                     val ink = if (enabled) snow else mist.copy(alpha = .35f)
-                    Canvas(Modifier.size(48.dp).clip(shape)
+                    Canvas(Modifier.size(48.dp).pressBounce(enabled, .14f).clip(shape)
                         .semantics { contentDescription = if (increase) "Aumentar $title" else "Reducir $title" }
                         .studioFocus(shape).hand(enabled).clickable(enabled = enabled, role = Role.Button) {
                             change((if (increase) value + step else value - step).coerceIn(range))
@@ -311,7 +317,7 @@ internal fun TabPills(tabs: List<StudioTab>, selected: StudioTab, pick: (StudioT
     val animate = LocalAnimationsEnabled.current
     LaunchedEffect(selected, scroll.maxValue) {
         val target = (starts[tabs.indexOf(selected).coerceAtLeast(0)] - 60).coerceIn(0, scroll.maxValue)
-        if (animate) scroll.animateScrollTo(target, tween(GLASS_MS, easing = GlassEasing)) else scroll.scrollTo(target)
+        if (animate) scroll.animateScrollTo(target, spring(.86f, 420f)) else scroll.scrollTo(target)
     }
     Row(Modifier.fillMaxWidth().horizontalScroll(scroll).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -328,7 +334,7 @@ internal fun TabPills(tabs: List<StudioTab>, selected: StudioTab, pick: (StudioT
 
 @Composable
 internal fun Pill(title: String, active: Boolean, modifier: Modifier = Modifier, click: () -> Unit) {
-    Box(modifier.clip(CircleShape).background(if (active) GlassInk.chosen else Color.Transparent)
+    Box(modifier.pressBounce().clip(CircleShape).background(if (active) GlassInk.chosen else Color.Transparent)
         .studioFocus(CircleShape).hand()
         .selectable(selected = active, role = Role.Tab, onClick = click)
         .heightIn(min = 48.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {

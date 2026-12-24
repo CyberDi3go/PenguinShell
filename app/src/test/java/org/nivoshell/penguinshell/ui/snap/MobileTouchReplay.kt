@@ -97,6 +97,120 @@ class MobileTouchReplay {
         assertEquals(1, actions.size)
     }
 
+    /** Home and the drawer switched by the same listener that the app uses, without its frame clock. */
+    private inner class Pages {
+        val actions = mutableListOf<BackgroundSwipe>()
+        var drawer = false
+        val view: FloatingHome = FloatingHome(paparazzi.context, object : FloatingHome.Listener {
+            override fun onTap(id: String) = error("Unexpected tap on $id")
+            override fun onHold(id: String, xPx: Float, yPx: Float) = error("Unexpected hold on $id")
+            override fun onBackgroundSwipe(action: BackgroundSwipe) {
+                actions += action
+                if (action == BackgroundSwipe.UP) drawer = true
+                if (action == BackgroundSwipe.BACK) drawer = false
+                if (action == BackgroundSwipe.RETURN) drawer = !drawer
+            }
+        })
+        val dp = view.resources.displayMetrics.density
+        private var down = 0L
+        private var now = 1000L
+        val progress get() = get("reveal").let { r -> r.javaClass.getDeclaredField("progress").apply { isAccessible = true }.getFloat(r) }
+        val moving get() = FloatingHome::class.java.getDeclaredField("previous").apply { isAccessible = true }.get(view) != null
+
+        init {
+            FloatingHome::class.java.getDeclaredField("assumeShown").apply { isAccessible = true }.setBoolean(view, true)
+            view.setCalm(true)
+            view.configure(60, false, true, false, 0xff83efd3.toInt(), 0)
+            view.setPageDrag(true, true)
+            view.layout(0, 0, (384 * dp).toInt(), (780 * dp).toInt())
+            show()
+        }
+
+        private fun get(name: String): Any = FloatingHome::class.java.getDeclaredField(name).apply { isAccessible = true }.get(view)!!
+
+        fun show() {
+            view.setApps((0 until if (drawer) 80 else 2).associateTo(linkedMapOf()) { "org.example.a$it" to ColorDrawable() }, drawer)
+            // The search bar of the drawer takes its place below, also in the middle of a stroke.
+            view.layout(0, 0, (384 * dp).toInt(), ((if (drawer) 660 else 780) * dp).toInt())
+        }
+
+        fun touch(action: Int, y: Float) {
+            now += 16
+            if (action == MotionEvent.ACTION_DOWN) down = now
+            // A gap between the columns of the drawer, and far from both favourites.
+            val e = MotionEvent.obtain(down, now, action, 6 * dp, y * dp, 0)
+            try { view.onTouchEvent(e) } finally { e.recycle() }
+        }
+
+        /** Let the spring run. The clock of layoutlib stands still, so it gets one of its own. */
+        fun settle() {
+            val reveal = get("reveal")
+            val update = reveal.javaClass.getDeclaredMethod("update", Long::class.java).apply { isAccessible = true }
+            val start = android.os.SystemClock.uptimeMillis()
+            for (t in 1..160) update.invoke(reveal, start + t * 8L)
+        }
+        fun returned() = get("reveal").let { r -> r.javaClass.getDeclaredMethod("hasReturned").apply { isAccessible = true }.invoke(r) as Boolean }
+    }
+
+    @Test fun theDrawerFollowsTheFingerInBothDirections() {
+        val pages = Pages()
+        pages.touch(MotionEvent.ACTION_DOWN, 700f)
+        pages.touch(MotionEvent.ACTION_MOVE, 660f)
+        assertEquals("The page starts with the stroke, not at its end", listOf(BackgroundSwipe.UP), pages.actions)
+        pages.show()
+        pages.touch(MotionEvent.ACTION_MOVE, 560f)
+        assertEquals(.4f, pages.progress, .02f)
+        pages.touch(MotionEvent.ACTION_MOVE, 610f)
+        assertEquals("And back with it", .2f, pages.progress, .02f)
+        pages.touch(MotionEvent.ACTION_MOVE, 440f)
+        pages.touch(MotionEvent.ACTION_UP, 430f)
+        pages.settle()
+        assertEquals(1f, pages.progress, .001f)
+        assertTrue(pages.drawer)
+
+        // Letting go of a page near its start leaves everything as it was.
+        val other = Pages()
+        other.touch(MotionEvent.ACTION_DOWN, 700f)
+        other.touch(MotionEvent.ACTION_MOVE, 660f)
+        other.show()
+        repeat(12) { other.touch(MotionEvent.ACTION_MOVE, 600f) }
+        other.touch(MotionEvent.ACTION_UP, 600f)
+        other.settle()
+        assertTrue(other.returned())
+        assertTrue("The old page is still the one on screen", other.moving)
+    }
+
+    @Test fun aFlickCanEndBeforeTheNextPageIsReady() {
+        val pages = Pages()
+        pages.touch(MotionEvent.ACTION_DOWN, 700f)
+        pages.touch(MotionEvent.ACTION_MOVE, 650f)
+        pages.touch(MotionEvent.ACTION_MOVE, 600f)
+        pages.touch(MotionEvent.ACTION_UP, 560f)
+        assertEquals(listOf(BackgroundSwipe.UP), pages.actions)
+        pages.show()
+        pages.settle()
+        assertEquals(1f, pages.progress, .001f)
+        assertTrue(pages.drawer)
+    }
+
+    @Test fun aPageInFlightCanBeCaught() {
+        val pages = Pages()
+        pages.touch(MotionEvent.ACTION_DOWN, 700f)
+        pages.touch(MotionEvent.ACTION_MOVE, 660f)
+        pages.show()
+        repeat(12) { pages.touch(MotionEvent.ACTION_MOVE, 500f) }
+        pages.touch(MotionEvent.ACTION_UP, 500f)
+        val at = pages.progress
+        pages.touch(MotionEvent.ACTION_DOWN, 300f)
+        pages.settle()
+        assertEquals("It stops under the finger", at, pages.progress, .001f)
+        repeat(12) { pages.touch(MotionEvent.ACTION_MOVE, 440f) }
+        assertTrue(pages.progress < at - .4f)
+        pages.touch(MotionEvent.ACTION_UP, 440f)
+        pages.settle()
+        assertTrue(pages.returned())
+    }
+
     @Test fun aStrokeOnAnIconMovesTheDrawerAndASidewaysOneGrabsIt() {
         for (physics in listOf(false, true)) {
             val taps = mutableListOf<String>()

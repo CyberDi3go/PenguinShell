@@ -63,7 +63,6 @@ import org.nivoshell.penguinshell.ui.terminal.keypadEnter
 
 private val ink = Color(0xfff3f5ff)
 private val muted = Color(0xffbbc7dc)
-private val surface = Color(0xff101928)
 private val warning = Color(0xffffb3ac)
 private val tile = RoundedCornerShape(15.dp)
 
@@ -267,7 +266,7 @@ internal fun WorkNotes(
             else -> "Nueva tarea"
         }
         val text = if (searching) query else draft
-        Row(Modifier.fillMaxWidth().background(Color(0xff080e19), tile)
+        Row(Modifier.fillMaxWidth().background(GlassInk.well, tile)
             .border(1.dp, if (focused) accent else accent.copy(alpha = .42f), tile),
             verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(48.dp).clip(tile).studioFocus(tile, accent)
@@ -429,7 +428,7 @@ internal fun WorkNotes(
         Dialog(onDismissRequest = { deletion = null },
             properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn)) {
             org.nivoshell.penguinshell.LauncherDialogBars()
-            Column(Modifier.background(surface, tile).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.carried(rememberSheetMotion(hostAnimates = false) { deletion = null }).sheet().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Label("¿Eliminar la ${if (target.done == null) "nota" else "tarea"} ${target.slot + 1}?", ink)
                 Label(target.text, muted, Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -492,7 +491,7 @@ private fun NotebookEditor(
     )) {
         org.nivoshell.penguinshell.LauncherDialogBars()
         Box(Modifier.fillMaxSize().clearOfKeyboard().padding(16.dp), contentAlignment = Alignment.Center) {
-        Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().background(surface, tile)
+        Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().carried(rememberSheetMotion(dismiss = null)).sheet()
             .onPreviewKeyEvent { event ->
                 when {
                     event.key == Key.Escape -> if (event.type == KeyEventType.KeyUp) dismiss()
@@ -509,7 +508,7 @@ private fun NotebookEditor(
             }
             NotebookField(text, if (target.isNote) "Texto de la nota" else "Texto de la tarea",
                 accent, writing, Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }
-                    .background(Color(0xff080e19), tile)
+                    .background(GlassInk.well, tile)
                     .border(1.dp, if (focused) accent else accent.copy(alpha = .42f), tile)
                     .padding(horizontal = 12.dp),
                 lines = 4, submit = ::submit, change = { input ->

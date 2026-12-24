@@ -44,6 +44,9 @@ public final class Flow {
         private float astray;
         private boolean ghost;
 
+        // Where the roof found it, as a share of the screen. NaN if the finger has chosen another place.
+        private float backX = Float.NaN, backY = Float.NaN;
+
         boolean isWidget() { return id.startsWith("@widget/"); }
         public float velocityX() { return vx; }
         public float velocityY() { return vy; }
@@ -61,7 +64,7 @@ public final class Flow {
             pulse = strength;
             pulseX = nx;
             pulseY = ny;
-            if (!still) skin.hit(strength, nx, ny);
+            skin.hit(still ? .62f * strength : strength, nx, ny);
         }
 
         private boolean still;
@@ -83,6 +86,10 @@ public final class Flow {
     private HashMap<String, Item> byId = new HashMap<>();
     private Item held;
     private float width = 432, height = 936, requestedSize = 46;
+    // A roof that comes down to bring every disc within reach of the thumb. Share of the height.
+    private float ceiling, ceilingGoal, ceilingSpeed;
+    // Seconds left for the discs to go back to where the roof found them.
+    private float homing;
     private boolean edgeToEdge;
     private float[] cutouts, obstacles;
     private int obstacleEnd;
@@ -211,6 +218,7 @@ public final class Flow {
         }
         float r = diameter * .5f;
         top = edgeToEdge ? r : margin;
+        if (ceiling > 0) top = Math.max(top, ceiling * height + r);
         cameraBand = 0;
         obstacleEnd = 0;
         if (cutouts == null) return;
@@ -247,12 +255,12 @@ public final class Flow {
     }
 
     private void setBounce() {
-        float soft = calm ? .5f : 1;
+        float soft = calm ? .8f : 1;
         bounce = (.86f + (intensity - 1) * .17f) * soft;
         contactBounce = (.88f + (intensity - 1) * .15f) * soft;
     }
 
-    /** Soft impacts, no wobble or stretching, and a slower drift. */
+    /** Elastic but short: a softer rebound, a wobble that dies after two swings and a slower drift. */
     public void setCalm(boolean enabled) {
         if (calm == enabled) return;
         calm = enabled;
@@ -311,6 +319,80 @@ public final class Flow {
         magnet = false;
     }
 
+    /** Lower the roof to this share of the height, or raise it with 0. It never takes the room that
+     * the discs need. True if anything changes. */
+    public boolean setCeiling(float share) {
+        if (river || !Float.isFinite(share)) return false;
+        float need = items.length * spacing * spacing * 1.32f / Math.max(1, width - 2 * margin + spacing) + spacing;
+        float goal = clamp(share, 0, Math.max(0, 1 - need / height));
+        if (goal < .06f) goal = 0;
+        if (goal == ceilingGoal) return false;
+        boolean free = !arranged && !gravity;
+        if (goal > 0 && ceilingGoal == 0 && homing <= 0) for (Item p : items) {
+            p.backX = free ? p.x / width : Float.NaN;
+            p.backY = free ? p.y / height : Float.NaN;
+        }
+        homing = goal == 0 && free ? 2.2f : 0;
+        ceilingGoal = goal;
+        wake();
+        return true;
+    }
+
+    /** Once the roof is up again, each disc returns to its own place on a loose spring. */
+    private void goBack(float dt) {
+        homing -= dt;
+        boolean far = false;
+        float hold = (float) Math.exp(-7.5f * dt);
+        for (Item p : items) {
+            if (p == held || Float.isNaN(p.backX)) continue;
+            float dx = p.backX * width - p.x, dy = p.backY * height - p.y;
+            if (dx*dx + dy*dy > 9) far = true;
+            p.vx = (p.vx + 34 * dx * dt) * hold;
+            p.vy = (p.vy + 34 * dy * dt) * hold;
+        }
+        if (!far || arranged || gravity) homing = 0;
+        stillTime = -.28f;
+    }
+
+    /** The roof is a body too: it falls, lands softly and carries down the discs under it. */
+    private void moveCeiling(float dt) {
+        float before = ceiling;
+        int steps = Math.max(1, (int) Math.ceil(dt / .008f));
+        float h = dt / steps;
+        for (int i = 0; i < steps; i++) {
+            ceilingSpeed += (150 * (ceilingGoal - ceiling) - 24.5f * ceilingSpeed) * h;
+            ceiling += ceilingSpeed * h;
+        }
+        if (Math.abs(ceilingGoal - ceiling) < .0008f && Math.abs(ceilingSpeed) < .01f) {
+            ceiling = ceilingGoal;
+            ceilingSpeed = 0;
+        }
+        fitTop(items[0].size);
+        arrange();
+        if (ceiling > before) {
+            float fall = ceilingSpeed * height;
+            for (Item p : items) if (p != held && p.y < top && p.vy < fall) p.vy = fall;
+        }
+        stillTime = -.28f;
+    }
+
+    /** A push for the whole scene, in dp per second. A held disc stays with the finger. */
+    public void shove(float vx, float vy) {
+        if (frozen || river || !Float.isFinite(vx) || !Float.isFinite(vy)) return;
+        float speed = (float) Math.sqrt(vx*vx + vy*vy);
+        if (speed < 8) return;
+        float share = Math.min(1, (calm ? 260 : 420) / speed) * intensity;
+        for (Item p : items) {
+            if (p == held) continue;
+            // Not all at once: each one has its own weight.
+            float own = share * (.78f + .22f * p.dx);
+            p.vx += vx * own;
+            p.vy += vy * own;
+            limitSpeed(p, maxSpeed);
+        }
+        wake();
+    }
+
     /** Push each disc when the front reaches it, so the screen reacts outwards. */
     public void wave(float x, float y, float speed) {
         if (frozen || !(speed > 0) || !Float.isFinite(speed) || !Float.isFinite(x) || !Float.isFinite(y)) return;
@@ -343,7 +425,7 @@ public final class Flow {
                 p.vx += push * dx / d;
                 p.vy += push * dy / d;
                 limitSpeed(p, maxSpeed);
-                if (!calm) p.skin.hit(Math.min(1, push / 700), dx / d, dy / d);
+                p.skin.hit((calm ? .62f : 1) * Math.min(1, push / 700), dx / d, dy / d);
             }
             if (after >= WAVE_REACH) continue;
             waveX[keep] = waveX[i];
@@ -357,8 +439,8 @@ public final class Flow {
     /** A cosmetic wobble, for example on the icon the user has just come back to. */
     void wobble(String id, float strength) {
         Item p = byId.get(id);
-        if (p == null || frozen || calm) return;
-        p.skin.hit(clamp(strength, 0, 1), 0, 1);
+        if (p == null || frozen) return;
+        p.skin.hit(clamp(calm ? .8f * strength : strength, 0, 1), 0, 1);
         wake();
     }
 
@@ -678,6 +760,7 @@ public final class Flow {
     /** A grabbed disc can push its neighbors while the others keep moving. */
     public void grab(String id) {
         held = byId.get(id);
+        if (held != null) held.backX = held.backY = Float.NaN;
         if (held == null) return;
         held.astray = 0;
         held.ghost = false;
@@ -863,6 +946,8 @@ public final class Flow {
         tiltX = tx;
         tiltY = ty;
 
+        if (ceiling != ceilingGoal) moveCeiling(dt);
+        if (homing > 0) goBack(dt);
         if (waves != 0) spreadWaves(dt);
         if (orbiting) orbit(dt);
         float peak2 = 0;
@@ -1068,7 +1153,7 @@ public final class Flow {
         for (Item p : items) {
             p.homeY += d;
             if (p == held) continue;
-            float late = rigid ? 0 : (calm ? .24f : .36f)
+            float late = rigid ? 0 : (calm ? .32f : .36f)
                     * Math.min(1, Math.abs(p.y - touchY) / 420) * (1 + .22f * p.dx);
             float y = p.y + d * (1 - late);
             // The delay never builds up into a jumble, and a thrown disc keeps its flight.
@@ -1200,8 +1285,8 @@ public final class Flow {
                 (int) Math.ceil(dt * Math.sqrt(peak2) / (.4f * spacing)));
         slices = Math.min(16, Math.max(1, slices));
         float h = dt / slices;
-        float sway = (calm ? 5.5f : 9) * intensity;
-        float lean = 8 * tx, damping = calm ? 9.4f : 6.2f;
+        float sway = (calm ? 7f : 9) * intensity;
+        float lean = 8 * tx, damping = calm ? 7.2f : 6.2f;
         float still = (float) Math.exp(-3.8f * h);
         sweptPass = false;
         for (int s = 0; s < slices; s++) {
@@ -1257,7 +1342,8 @@ public final class Flow {
             if (held != null) squeeze();
             for (int i = 0; i < near; i++) {
                 Item p = stream[i];
-                if (!calm && p != held && !p.contact) p.skin.fly(p.vx, p.vy, softness);
+                // A quick flick stretches the discs a little, like drops in a stream.
+                if (p != held && !p.contact) p.skin.fly(p.vx, p.vy + (calm ? .4f * run : 0), softness);
                 p.skin.advance(dt, calm);
             }
         }
@@ -1304,9 +1390,9 @@ public final class Flow {
         float dx = magnetX - p.x, dy = magnetY - p.y;
         float d = (float) Math.sqrt(dx*dx + dy*dy);
         if (d < 1) return;
-        float force = (calm ? 1300f : 2300f) * intensity * Math.min(1, d / 90) / d;
-        float keep = (float) Math.exp((calm ? -4.2f : -2.6f) * h);
-        float swirl = calm ? .06f : .34f;
+        float force = (calm ? 1700f : 2300f) * intensity * Math.min(1, d / 90) / d;
+        float keep = (float) Math.exp((calm ? -3.3f : -2.6f) * h);
+        float swirl = calm ? .16f : .34f;
         p.vx = p.vx * keep + (dx - swirl * dy) * force * h;
         p.vy = p.vy * keep + (dy + swirl * dx) * force * h;
     }
@@ -1315,7 +1401,7 @@ public final class Flow {
     private void deform(float dt) {
         if (held != null) squeeze();
         for (Item p : items) {
-            if (!calm && p != held && !p.contact) p.skin.fly(p.vx, p.vy, softness);
+            if (p != held && !p.contact) p.skin.fly(p.vx, p.vy, calm ? .7f * softness : softness);
             p.skin.advance(dt, calm);
         }
     }
@@ -1465,7 +1551,7 @@ public final class Flow {
             speed = 1;
         }
         float pace = intensity * p.pace * (1 + .11f * tide) * Math.min(1, .50f + p.size / 80);
-        if (calm) pace *= .55f;
+        if (calm) pace *= .8f;
         float speedRatio = pace / speed;
         float drag = retain + (1 - retain) * speedRatio;
         float turn = h * .31f * wave * Math.min(1, 2 * speedRatio);

@@ -5,6 +5,13 @@
  */
 package org.nivoshell.penguinshell.ui.linux
 
+import androidx.compose.ui.draw.clip
+import org.nivoshell.penguinshell.ui.settings.GlassScrim
+import org.nivoshell.penguinshell.ui.settings.chipShape
+import org.nivoshell.penguinshell.ui.settings.themeSheet
+import org.nivoshell.penguinshell.ui.settings.carried
+import org.nivoshell.penguinshell.ui.settings.rememberSheetMotion
+import org.nivoshell.penguinshell.ui.settings.SheetButton
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -20,8 +27,6 @@ import android.app.KeyguardManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,7 +34,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,7 +46,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -158,7 +161,7 @@ private fun PasswdForm(theme: TerminalTheme, provider: LinuxProvider) {
     // Sin ventana aparte: así sube con el teclado igual que el resto de la app.
     org.nivoshell.penguinshell.ui.LauncherBackHandler(onBack = cancel)
     Box(
-        Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = .6f))
+        Modifier.fillMaxSize().background(GlassScrim)
             .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false).consume() } }
             .clearOfKeyboard().padding(16.dp)
             .semantics { paneTitle = PasswdUi.FORM_TITLE },
@@ -166,8 +169,8 @@ private fun PasswdForm(theme: TerminalTheme, provider: LinuxProvider) {
     ) {
         Column(
             Modifier.widthIn(max = 480.dp)
-                .background(theme.background, RoundedCornerShape(6.dp))
-                .border(1.dp, theme.prompt, RoundedCornerShape(6.dp))
+                .carried(rememberSheetMotion(dismiss = null))
+                .themeSheet(theme.background)
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -198,9 +201,9 @@ private fun PasswdForm(theme: TerminalTheme, provider: LinuxProvider) {
             message?.let {
                 BasicText(it, style = style.copy(color = theme.error, fontSize = 14.sp), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Button(theme, "Cancelar", onClick = cancel)
-                Button(theme, "Cambiar", onClick = submit)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                SheetButton("Cancelar", theme.foreground, cancel, Modifier.weight(1f))
+                SheetButton("Cambiar", theme.prompt, { submit() }, Modifier.weight(1f), strong = true)
             }
         }
     }
@@ -213,8 +216,8 @@ private fun PasswdRunning(theme: TerminalTheme) {
             PasswdUi.RUNNING,
             style = TextStyle(color = theme.foreground, fontFamily = TermFont, fontSize = 16.sp),
             modifier = Modifier
-                .background(theme.background, RoundedCornerShape(6.dp))
-                .border(1.dp, theme.dim, RoundedCornerShape(6.dp))
+                .carried(rememberSheetMotion(dismiss = null))
+                .themeSheet(theme.background)
                 .padding(20.dp)
                 .semantics { liveRegion = LiveRegionMode.Polite },
         )
@@ -229,22 +232,9 @@ private fun Field(theme: TerminalTheme, label: String, labelStyle: TextStyle, co
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .border(1.dp, theme.dim, RoundedCornerShape(4.dp))
-                .padding(horizontal = 8.dp, vertical = 4.dp),
+                .clip(chipShape).background(theme.foreground.copy(alpha = .07f))
+                .padding(horizontal = 12.dp, vertical = 4.dp),
             contentAlignment = Alignment.CenterStart,
         ) { content() }
     }
-}
-
-@Composable
-private fun Button(theme: TerminalTheme, label: String, onClick: () -> Unit) {
-    BasicText(
-        label,
-        style = TextStyle(color = theme.prompt, fontFamily = TermFont, fontSize = 16.sp),
-        modifier = Modifier
-            .heightIn(min = 48.dp)
-            .border(1.dp, theme.prompt, RoundedCornerShape(4.dp))
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-    )
 }

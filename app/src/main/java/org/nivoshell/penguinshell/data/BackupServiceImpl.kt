@@ -64,6 +64,7 @@ class BackupServiceImpl(
                     .put("mobileFieldGestures", s.mobileFieldGestures)
                     .put("mobileLively", s.mobileLively)
                     .put("mobileLinks", s.mobileLinks)
+                    .put("mobileLinkStyle", s.mobileLinkStyle)
                     .put("mobileCollisionHaptics", s.mobileCollisionHaptics)
                     .put("mobileCollisionSound", s.mobileCollisionSound)
                     .put("mobileDrawerButton", s.mobileDrawerButton)
@@ -84,6 +85,7 @@ class BackupServiceImpl(
                     .put("mobileIconPack", s.mobileIconPack)
                     .put("mobileDrawerStyle", s.mobileDrawerStyle)
                     .put("mobileLetterRail", s.mobileLetterRail)
+                    .put("mobileFrequent", s.mobileFrequent)
                     .put("mobileShadow", s.mobileShadow)
                     .put("mobileGroups", s.mobileGroups)
                     .put("favorites", JSONArray(s.favorites)))
@@ -159,6 +161,7 @@ class BackupServiceImpl(
                         mobileFieldGestures = js.optBoolean("mobileFieldGestures", cur.mobileFieldGestures),
                         mobileLively = js.optBoolean("mobileLively", cur.mobileLively),
                         mobileLinks = js.optBoolean("mobileLinks", cur.mobileLinks),
+                        mobileLinkStyle = js.optString("mobileLinkStyle", cur.mobileLinkStyle).takeIf { it in ConfigSchema.MOBILE_LINK_STYLES } ?: cur.mobileLinkStyle,
                         mobileCollisionSound = js.optBoolean("mobileCollisionSound", cur.mobileCollisionSound),
                         mobileCollisionHaptics = js.optBoolean("mobileCollisionHaptics", cur.mobileCollisionHaptics),
                         mobileDrawerButton = js.optBoolean("mobileDrawerButton", cur.mobileDrawerButton),
@@ -179,6 +182,7 @@ class BackupServiceImpl(
                         mobileIconPack = js.optString("mobileIconPack", cur.mobileIconPack),
                         mobileDrawerStyle = js.optString("mobileDrawerStyle", cur.mobileDrawerStyle),
                         mobileLetterRail = js.optBoolean("mobileLetterRail", cur.mobileLetterRail),
+                        mobileFrequent = js.optBoolean("mobileFrequent", cur.mobileFrequent),
                         mobileShadow = js.optBoolean("mobileShadow", cur.mobileShadow),
                         mobileGroups = js.optString("mobileGroups", cur.mobileGroups),
                         favorites = favs ?: cur.favorites,

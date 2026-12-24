@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package org.nivoshell.penguinshell.ui.settings
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,7 +52,53 @@ internal val LocalGlassTone = staticCompositionLocalOf { GlassTone.Medium }
 
 internal val paneShape = RoundedCornerShape(22.dp)
 internal val chipShape = RoundedCornerShape(16.dp)
+internal val sheetShape = RoundedCornerShape(26.dp)
 private val card = Color(0xff181c24)
+
+/** The dim light between the blurred page and a floating sheet. */
+internal val GlassScrim = GlassInk.night.copy(alpha = .5f)
+
+/** True where the page behind a sheet is out of focus. Without blur the glass is nearly opaque. */
+internal val LocalFrost = staticCompositionLocalOf { false }
+
+/** One floating sheet for menus, search, groups, dialogs and panels: the cards of the settings, a little thicker. */
+@Composable
+internal fun Modifier.sheet(shape: Shape = sheetShape, frosted: Boolean = LocalFrost.current, transform: GraphicsLayerScope.() -> Unit = {}): Modifier {
+    val fill = card.copy(alpha = if (frosted) LocalGlassTone.current.card + .12f else .98f)
+    return graphicsLayer {
+        this.shape = shape
+        clip = true
+        transform()
+    }.background(fill)
+}
+
+/**
+ * The same sheet in the colors of a terminal theme. Dark themes get the tone of the settings
+ * with a touch of their own background, and light themes keep their light paper.
+ */
+@Composable
+internal fun Modifier.themeSheet(background: Color, shape: Shape = sheetShape, frosted: Boolean = LocalFrost.current): Modifier {
+    val fill = if (background.luminance() < .16f) Color.White.copy(alpha = .05f).compositeOver(lerp(card, background, .25f)) else lerp(background, Color.White, .4f)
+    return clip(shape).background(fill.copy(alpha = if (frosted) .90f else 1f))
+}
+
+/** A whole page over the blurred terminal: the veil of the settings, in the tone of the theme. */
+@Composable
+internal fun themeVeil(background: Color): Color =
+    if (!LocalFrost.current) background
+    else if (background.luminance() < .16f) lerp(GlassInk.night, background, .4f).copy(alpha = LocalGlassTone.current.veil)
+    else background.copy(alpha = maxOf(.88f, LocalGlassTone.current.veil))
+
+/** The buttons of those sheets. Color marks the main action and the dangerous one. */
+@Composable
+internal fun SheetButton(label: String, color: Color, onClick: () -> Unit, modifier: Modifier = Modifier, strong: Boolean = false) {
+    BasicText(label, modifier.pressBounce().clip(chipShape).background(color.copy(alpha = if (strong) .20f else .10f))
+        .studioFocus(chipShape, color)
+        .clickable(role = Role.Button, onClick = onClick)
+        .heightIn(min = 48.dp).padding(horizontal = 18.dp, vertical = 14.dp),
+        style = TextStyle(color = color, fontSize = 15.sp, textAlign = TextAlign.Center,
+            fontWeight = if (strong) FontWeight.SemiBold else FontWeight.Medium))
+}
 
 /** A flat card. It does not blur by itself. The blurred screen is behind the whole panel, once. */
 @Composable

@@ -94,7 +94,7 @@ internal fun WorkTools(accent: Color, draft: CalculationDraft, modifier: Modifie
     }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
-            Modifier.fillMaxWidth().background(Color(0xff080e19), toolShape)
+            Modifier.fillMaxWidth().background(GlassInk.well, toolShape)
                 .border(1.dp, if (focused) accent else accent.copy(alpha = .42f), toolShape)
                 .padding(start = 14.dp, end = 2.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -188,7 +188,7 @@ private fun ToolCard(
 ) {
     val fill = if (primary) accent.copy(alpha = .13f) else Color.White.copy(alpha = .06f)
     Row(
-        Modifier.fillMaxWidth().clip(toolShape).background(fill).studioFocus(toolShape, accent)
+        Modifier.fillMaxWidth().pressBounce(depth = .025f).clip(toolShape).background(fill).studioFocus(toolShape, accent)
             .pointerHoverIcon(PointerIcon.Hand)
             .clickable(role = Role.Button, onClickLabel = if (copy) "Copiar resultado" else "Usar ejemplo", onClick = click)
             .heightIn(min = 52.dp).padding(horizontal = 14.dp, vertical = 10.dp),

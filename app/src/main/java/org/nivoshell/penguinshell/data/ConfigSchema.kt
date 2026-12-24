@@ -52,6 +52,7 @@ object ConfigSchema {
     val SHAKE_SENSITIVITY = 0..150
     val MOBILE_ELASTICITY = 0..100
     val MOBILE_LAYOUTS = listOf("free", "order", "orbit")
+    val MOBILE_LINK_STYLES = listOf("line", "elastic", "energy", "dots", "stars")
     val DRAWER_STYLES = listOf("balls", "names")
 
     private fun scrollback(v: String): String? =
@@ -144,15 +145,18 @@ object ConfigSchema {
             { s, v -> s.copy(mobileElasticity = v.toInt()) }),
         Key("icon-smooth", "on|off", "hasta 120 imágenes por segundo cuando los iconos van rápido", { b(it.mobileSmooth) },
             ::onOff, { s, v -> s.copy(mobileSmooth = v == "on") }),
-        Key("icon-lively", "on|off", "rebotes, temblor, giro y aperturas vistosas en los iconos", { b(it.mobileLively) },
+        Key("icon-lively", "on|off", "rebotes largos, giro y aperturas vistosas en los iconos", { b(it.mobileLively) },
             ::onOff, { s, v -> s.copy(mobileLively = v == "on") }),
         Key("icon-field", "on|off", "tocar el fondo empuja los iconos cercanos", { b(it.mobileFieldGestures) },
             ::onOff, { s, v -> s.copy(mobileFieldGestures = v == "on") }),
-        Key("icon-links", "on|off", "dibuja líneas entre los iconos cercanos", { b(it.mobileLinks) },
+        Key("icon-links", "on|off", "une los iconos cercanos con una conexión", { b(it.mobileLinks) },
             ::onOff, { s, v -> s.copy(mobileLinks = v == "on") }),
+        Key("link-style", MOBILE_LINK_STYLES.joinToString("|"), "aspecto de las conexiones entre los iconos",
+            { it.mobileLinkStyle }, { v -> v.trim().lowercase().takeIf { it in MOBILE_LINK_STYLES } },
+            { s, v -> s.copy(mobileLinkStyle = v) }),
         Key("icon-haptics", "on|off", "vibración cuando los iconos chocan entre sí o con los bordes", { b(it.mobileCollisionHaptics) },
             ::onOff, { s, v -> s.copy(mobileCollisionHaptics = v == "on") }),
-        Key("collision-sound", "on|off", "sonido suave cuando los iconos chocan", { b(it.mobileCollisionSound) },
+        Key("collision-sound", "on|off", "sonidos suaves al tocar, coger, soltar y chocar los iconos", { b(it.mobileCollisionSound) },
             ::onOff, { s, v -> s.copy(mobileCollisionSound = v == "on") }),
         Key("drawer-button", "on|off", "enseña un acceso al cajón de apps en el modo móvil", { b(it.mobileDrawerButton) },
             ::onOff, { s, v -> s.copy(mobileDrawerButton = v == "on") }),
@@ -180,6 +184,8 @@ object ConfigSchema {
             { s, v -> s.copy(mobileDrawerStyle = v) }),
         Key("letter-rail", "on|off", "letras al borde del cajón para saltar a una app", { b(it.mobileLetterRail) },
             ::onOff, { s, v -> s.copy(mobileLetterRail = v == "on") }),
+        Key("drawer-frequent", "on|off", "las apps que más abres, junto a la barra de búsqueda del cajón", { b(it.mobileFrequent) },
+            ::onOff, { s, v -> s.copy(mobileFrequent = v == "on") }),
         Key("icon-shadow", "on|off", "sombra suave bajo los iconos", { b(it.mobileShadow) },
             ::onOff, { s, v -> s.copy(mobileShadow = v == "on") }),
         Key("home-groups", "none|grupo,grupo", "grupos de apps (tag) con bolita propia en el inicio",

@@ -5,19 +5,22 @@ import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Shader
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 
 /**
- * The six launcher actions are flat circular buttons. The two directions
+ * The six launcher actions are opaque circular buttons. The two directions
  * between home and the drawer share the accent, so returning is easy to spot.
- * Rasterize at display density once.
+ * Rasterize at display density once, including the edge and the inner glyph.
  */
 internal fun mobileMarks(resources: Resources, accent: Int): Map<String, Drawable> {
     val size = (resources.displayMetrics.density * 72f).toInt().coerceIn(72, 256)
-    fun draw(fill: Int, ink: Int, block: Canvas.(Paint) -> Unit): Drawable {
+    val finish = IconFinish(96, shadedBase = true)
+    fun draw(top: Int, bottom: Int, ink: Int, block: Canvas.(Paint) -> Unit): Drawable {
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             strokeJoin = Paint.Join.ROUND
@@ -25,9 +28,11 @@ internal fun mobileMarks(resources: Resources, accent: Int): Map<String, Drawabl
         }
         Canvas(bitmap).apply {
             scale(size / 96f, size / 96f)
-            paint.color = fill
+            paint.shader = LinearGradient(24f, 4f, 72f, 92f, top, bottom, Shader.TileMode.CLAMP)
             drawCircle(48f, 48f, 48f, paint)
+            finish.draw(this)
             paint.style = Paint.Style.STROKE
+            paint.shader = null
             paint.color = ink
             paint.strokeWidth = 6.5f
             block(paint)
@@ -35,9 +40,12 @@ internal fun mobileMarks(resources: Resources, accent: Int): Map<String, Drawabl
         return BitmapDrawable(resources, bitmap).apply { this.paint.isFilterBitmap = true }
     }
     val tint = accent or Color.BLACK
+    val highlight = Color.rgb(
+        Color.red(tint) * 2 / 3 + 85, Color.green(tint) * 2 / 3 + 85, Color.blue(tint) * 2 / 3 + 85
+    )
     val charcoal = 0xff10202b.toInt()
     return linkedMapOf(
-        "terminal" to draw(0xff1c8f72.toInt(), Color.WHITE) { ink ->
+        "terminal" to draw(0xff174644.toInt(), 0xff0a2328.toInt(), 0xff96ffda.toInt()) { ink ->
             drawPath(Path().apply {
                 moveTo(24f, 30f)
                 lineTo(42f, 48f)
@@ -46,7 +54,7 @@ internal fun mobileMarks(resources: Resources, accent: Int): Map<String, Drawabl
                 lineTo(72f, 66f)
             }, ink)
         },
-        "debian" to draw(0xffc9285a.toInt(), Color.WHITE) { ink ->
+        "debian" to draw(0xff67223e.toInt(), 0xff330f24.toInt(), 0xffff96b3.toInt()) { ink ->
             ink.style = Paint.Style.FILL
             drawPath(Path().apply {
                 moveTo(54f, 79f)
@@ -64,7 +72,7 @@ internal fun mobileMarks(resources: Resources, accent: Int): Map<String, Drawabl
                 close()
             }, ink)
         },
-        "wrench" to draw(0xff4f68c4.toInt(), Color.WHITE) { ink ->
+        "wrench" to draw(0xff394772.toInt(), 0xff202740.toInt(), 0xffd7e3ff.toInt()) { ink ->
             ink.style = Paint.Style.FILL
             drawPath(Path().apply {
                 fillType = Path.FillType.EVEN_ODD
@@ -81,13 +89,13 @@ internal fun mobileMarks(resources: Resources, accent: Int): Map<String, Drawabl
                 addCircle(30f, 66f, 3.5f, Path.Direction.CW)
             }, ink)
         },
-        "drawer" to draw(tint, charcoal) { ink ->
+        "drawer" to draw(highlight, tint, charcoal) { ink ->
             ink.style = Paint.Style.FILL
             for (x in -1..1) for (y in -1..1) {
                 drawCircle(48f + x * 18f, 48f + y * 18f, 5.3f, ink)
             }
         },
-        "back" to draw(tint, charcoal) { ink ->
+        "back" to draw(highlight, tint, charcoal) { ink ->
             ink.strokeWidth = 5.8f
             drawPath(Path().apply {
                 moveTo(22f, 45f)
@@ -104,7 +112,7 @@ internal fun mobileMarks(resources: Resources, accent: Int): Map<String, Drawabl
                 lineTo(48f, 55f)
             }, ink)
         },
-        "find" to draw(0xffe6ecf5.toInt(), 0xff25344a.toInt()) { ink ->
+        "find" to draw(0xffd9ebff.toInt(), 0xff82b6fc.toInt(), 0xff122841.toInt()) { ink ->
             drawCircle(43f, 43f, 19.5f, ink)
             drawLine(57f, 57f, 72f, 72f, ink)
             ink.strokeWidth = 3.4f

@@ -92,7 +92,7 @@ internal fun StartupCard(vm: TerminalViewModel, shortcut: DesktopShortcut?, exit
 @Composable
 internal fun LinkRow(title: String, enabled: Boolean = true, click: () -> Unit) {
     val shape = RoundedCornerShape(14.dp)
-    Row(Modifier.fillMaxWidth().clip(shape).studioFocus(shape).hand(enabled).clickable(enabled = enabled, role = Role.Button, onClick = click)
+    Row(Modifier.fillMaxWidth().pressBounce(enabled, .02f).clip(shape).studioFocus(shape).hand(enabled).clickable(enabled = enabled, role = Role.Button, onClick = click)
         .heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Type(title, 15, if (enabled) snow else mist, modifier = Modifier.weight(1f).padding(end = 8.dp))
         Chevron(mist)
@@ -106,7 +106,7 @@ internal fun SectionLinks(categories: List<StudioSearch.Result>, go: (StudioSear
         val narrow = maxWidth < (110 + 128 * LocalDensity.current.fontScale).dp
         Column {
             for (result in categories) {
-                Row(Modifier.fillMaxWidth().studioFocus(paneShape).hand().clickable(role = Role.Button) { go(result) }
+                Row(Modifier.fillMaxWidth().pressBounce(depth = .025f).studioFocus(paneShape).hand().clickable(role = Role.Button) { go(result) }
                     .heightIn(min = 64.dp).padding(horizontal = if (narrow) 14.dp else 20.dp, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(if (narrow) 6.dp else 18.dp)) {
@@ -123,7 +123,7 @@ internal fun SectionLinks(categories: List<StudioSearch.Result>, go: (StudioSear
 
 @Composable
 internal fun RoundAction(description: String, tint: Color? = null, click: () -> Unit, mark: @Composable () -> Unit) {
-    Box(Modifier.size(48.dp).clip(CircleShape).background(tint ?: Color.Transparent)
+    Box(Modifier.size(48.dp).pressBounce(depth = .10f).clip(CircleShape).background(tint ?: Color.Transparent)
         .studioFocus(CircleShape, if (tint == null) null else GlassInk.night)
         .semantics { contentDescription = description }.hand().clickable(role = Role.Button, onClick = click),
         contentAlignment = Alignment.Center) { mark() }

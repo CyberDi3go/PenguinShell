@@ -97,6 +97,15 @@ class MobileRoundTwoSnapshots {
         MobileQuickSearch(index, apps.take(2), { icons[it.packageName] }, accent, false, {}, {}, {}, start = "re")
     }
 
+    /** The menu over the wallpaper of Android, which an app can neither read nor blur. */
+    @Test fun appMenuOverTheWallpaper() = scene(true) {
+        WallpaperHaze(androidx.compose.runtime.mutableStateOf(1f), false, listOf(Color(0xffe08a5b), Color(0xff5b4a8a), Color(0xff2f6f8f)))
+        Box(Modifier.align(Alignment.Center)) {
+            MobileActionCard("Correo", "org.example.demo7", null, icons.getValue("org.example.demo7"), true, accent, true, true, null,
+                { 1f }, {}, {}, {}, {}, {}, {}, listOf("a" to "Escribir", "b" to "Buscar", "c" to "Recibidos"), {}, {})
+        }
+    }
+
     @Test fun homeWithGroups() = home(FirstTime.No)
     @Test fun firstSteps() = home(FirstTime.Yes)
     @Test fun ballDrawerWithLetter() = stream(0f) { setSpotlight(AppLetters(apps)['C']) }
@@ -109,7 +118,7 @@ class MobileRoundTwoSnapshots {
 
     /** The drawer after two seconds of real physics, part of the way down. */
     private fun stream(moved: Float, set: FloatingHome.() -> Unit = {}) = scene(false) {
-        Balls(AppLetters.sorted(apps).associateTo(linkedMapOf("find" to mobileMarks(paparazzi.resources, 0xff83efd3.toInt()).getValue("find"))) {
+        Balls(AppLetters.sorted(apps).associateTo(LinkedHashMap()) {
             it.packageName to icons.getValue(it.packageName)
         }, true) {
             setDrawerInset(28)

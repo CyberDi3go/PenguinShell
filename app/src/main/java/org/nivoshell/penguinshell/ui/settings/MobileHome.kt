@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package org.nivoshell.penguinshell.ui.settings
 
+import org.nivoshell.penguinshell.ui.mobile.Links
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
 import android.annotation.SuppressLint
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -19,7 +27,6 @@ import org.nivoshell.penguinshell.ui.LauncherBackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.activity.compose.LocalActivity
@@ -27,6 +34,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import org.nivoshell.penguinshell.core.AppMatcher
+import org.nivoshell.penguinshell.core.AppPrefs
 import org.nivoshell.penguinshell.core.HomeAction
 import org.nivoshell.penguinshell.core.HomeGesture
 import org.nivoshell.penguinshell.ui.terminal.powerSaver
@@ -88,6 +96,14 @@ private fun showNotifications(context: Context) {
         Toast.makeText(context, "Desliza desde el borde superior para ver las notificaciones.",
             Toast.LENGTH_SHORT).show()
     }
+}
+
+/** A point of a view as the origin of what grows over the whole window. */
+private fun originOf(view: View, window: View, x: Float, y: Float): TransformOrigin {
+    val pos = IntArray(2)
+    view.getLocationInWindow(pos)
+    return TransformOrigin(((pos[0] + x) / window.width.coerceAtLeast(1)).coerceIn(0f, 1f),
+        ((pos[1] + y) / window.height.coerceAtLeast(1)).coerceIn(0f, 1f))
 }
 
 /** Never turn a package, label, notification or gesture into terminal input. */
@@ -195,10 +211,31 @@ internal fun MobileHome(
     val accent = studio.accentColor
     val density = androidx.compose.ui.platform.LocalDensity.current.density
     val marks = remember(context, density, accent) { mobileMarks(context.resources, accent.toArgb()) }
-    var searching by remember(drawer) { mutableStateOf(false) }
-    var query by remember(searching) { mutableStateOf("") }
+    // The bar of the drawer has the keyboard. A gesture or a key can also ask for it.
+    var typing by remember(drawer) { mutableStateOf(false) }
+    var ask by remember(drawer) { mutableIntStateOf(0) }
+    // Home comes down to the thumb until the same gesture, another app or the Home button.
+    var reach by remember(active, resumed, vm.mobileHomeTick) { mutableStateOf(false) }
+    var undo by remember(active, vm.mobileHomeTick) { mutableStateOf<Undo?>(null) }
+    // The drawer moves with the finger, and the wallpaper loses its focus at the same pace.
+    val open = remember { mutableFloatStateOf(if (floating) 1f else 0f) }
+    var query by remember(drawer) { mutableStateOf("") }
+    val searching = floating && (typing || query.isNotEmpty())
+    val editor = LocalFocusManager.current
     val shown = remember(floating, index, favorites, query) {
-        if (floating) AppLetters.sorted(index.matching(AppMatcher.norm(query.trim()))) else favorites
+        if (floating) AppMatcher.norm(query).let { AppLetters.found(index.matching(it), it) } else favorites
+    }
+    // Counted on this phone only, by the launcher itself. Hidden apps never show up here.
+    val handy by produceState(emptyList<App>(), drawer, index, favorites, settings.mobileFrequent) {
+        value = if (!drawer || !settings.mobileFrequent) value else {
+            val home = favorites.mapTo(HashSet()) { it.packageName }
+            withContext(Dispatchers.IO) {
+                runCatching { AppPrefs.handy(LocalStore.get(context).usage(), System.currentTimeMillis(), 5) { key ->
+                    key !in home && index.favorite(key)?.packageName == key
+                } }.getOrDefault(emptyList())
+            }.mapNotNull(index::favorite)
+        }
+        if (!settings.mobileFrequent) value = emptyList()
     }
     // Stable identifiers keep the existing physics bodies when a reading changes.
     // The drawer gets only apps. Its separate Flow leaves Home positions intact.
@@ -210,14 +247,17 @@ internal fun MobileHome(
     )
     val showSearch = settings.mobileSearchButton
     val showDrawer = settings.mobileDrawerButton
-    val content = remember(shown, catalog, marks, index, floating, searching, showSearch, showDrawer, balls) {
-        MobileContent(shown, catalog, marks, index, floating, searching, showSearch, showDrawer, balls)
+    val content = remember(shown, catalog, marks, index, floating, showSearch, showDrawer, balls) {
+        MobileContent(shown, catalog, marks, index, floating, showSearch, showDrawer, balls)
     }
     // The letter rail asks the drawer to travel to an app, with a number for each request.
     var target by remember { mutableStateOf(0 to "") }
     var front by remember { mutableStateOf<String?>(null) }
     fun back() {
-        if (searching) searching = false else drawer = false
+        if (query.isNotEmpty() || typing) {
+            query = ""
+            editor.clearFocus()
+        } else drawer = false
     }
     LauncherBackHandler(enabled = active && floating && selected == null) { back() }
     fun changeGroups(change: (LocalStore) -> String?) {
@@ -237,9 +277,11 @@ internal fun MobileHome(
         else vm.updateSettings { it.copy(mobileGroups = HomeGroups.add(it.mobileGroups, name)) }
     }
     val window = LocalView.current
+    // The menu of an app grows out of its ball.
+    var heldAt by remember { mutableStateOf(TransformOrigin.Center) }
     fun launch(app: App, icon: Rect) {
         if (app !in index) return
-        if (settings.mobileLively && !icon.isEmpty) {
+        if (!icon.isEmpty) {
             val pos = IntArray(2)
             window.getLocationInWindow(pos)
             LaunchOrigin.set(app.packageName, window, Rect(icon).apply { offset(-pos[0], -pos[1]) })
@@ -259,12 +301,11 @@ internal fun MobileHome(
             }
         }
     }
-    val lively by rememberUpdatedState(settings.mobileLively)
     val tap by rememberUpdatedState<(String) -> Unit> { id ->
         if (live) when (id) {
             "terminal", "debian", "wrench", "drawer" -> go(id)
             "back" -> drawer = false
-            "find" -> if (drawer) searching = true else quick = true
+            "find" -> if (drawer) ask++ else quick = true
             "notifications" -> showNotifications(context)
             else -> if (id.startsWith("@")) {
                 if (!drawer) balls.firstOrNull { it.id == id }?.onTap?.invoke()
@@ -288,6 +329,7 @@ internal fun MobileHome(
                 Toast.makeText(context, if (name != null) "Perfil $name" else "Guarda un perfil en Ajustes para usar este gesto.",
                     Toast.LENGTH_SHORT).show()
             }
+            HomeAction.Reach -> reach = !reach
             // The view plays the magnet by itself while the finger is down.
             HomeAction.Magnet, HomeAction.None -> Unit
         }
@@ -300,8 +342,10 @@ internal fun MobileHome(
             BackgroundSwipe.RIGHT -> perform(HomeGesture.Right.action(settings))
             BackgroundSwipe.DOUBLE_TAP -> perform(HomeGesture.DoubleTap.action(settings))
             BackgroundSwipe.HOLD -> perform(HomeGesture.Hold.action(settings))
-            BackgroundSwipe.FILTER_DRAWER -> searching = true
+            BackgroundSwipe.FILTER_DRAWER -> ask++
             BackgroundSwipe.BACK -> back()
+            // The finger changed its mind on the way.
+            BackgroundSwipe.RETURN -> drawer = !drawer
         }
     }
     val currentApps by rememberUpdatedState(index)
@@ -320,7 +364,7 @@ internal fun MobileHome(
         // at full size so opening and dismissing search never scrambles pins.
         // An edge swipe may briefly reveal the system overlays. A transient bar
         // must not resize the physics world or give the resting pile an impulse.
-        val reachesTop = MobileViewport.reachesTop(settings.mobileStatusBar, searching)
+        val reachesTop = MobileViewport.reachesTop(settings.mobileStatusBar, false)
         val safe = WindowInsets.displayCutout.union(WindowInsets.waterfall)
         val mobileInsets = MobileViewport.layout(
             if (floating) safe.union(WindowInsets.ime) else safe, WindowInsets.captionBar,
@@ -342,8 +386,26 @@ internal fun MobileHome(
         }
         val covered = selected != null || quick || listing || openGroup != null || grouping != null
         val glass = if (economy) 0 else studio.glassLevel
-        Box(Modifier.fillMaxSize().frost(if (covered) glass else 0)) {
-            backdrop(settings.mobileLively && live && !drawer && animate && !economy)
+        val behind = GlassMotion.focus(covered)
+        // The settings are drawn over Home by the host, which blurs it. The wallpaper needs the haze then too.
+        val far = GlassMotion.focus(covered || !active)
+        val haze = studio.glassLevel > 0 && studio.androidWallpaper
+        val hazy = remember(far, haze) { derivedStateOf { if (haze) maxOf(far.value, open.floatValue) else 0f } }
+        // Each sheet that goes away moves the air behind it.
+        var closed by remember { mutableIntStateOf(0) }
+        var before by remember { mutableStateOf(covered) }
+        LaunchedEffect(covered) {
+            if (before && !covered) closed++
+            before = covered
+        }
+        val realBlur = studio.androidWallpaper && windowBlurAvailable()
+        if (realBlur) WindowBlur(covered || floating || !active, studio.glassLevel)
+        Box(Modifier.fillMaxSize().depth(glass, behind)) {
+            Box(Modifier.fillMaxSize().depth(glass, open, zoom = .06f)) {
+                backdrop(settings.mobileLively && live && !drawer && animate && !economy)
+            }
+            if (studio.androidWallpaper) WallpaperHaze(hazy, realBlur)
+            Spacer(Modifier.fillMaxSize().drawBehind { if (open.floatValue > 0f) drawRect(GlassInk.night, alpha = .34f * open.floatValue.coerceIn(0f, 1f)) })
             if (!floating && index.apps.isNotEmpty() && favorites.isEmpty() && balls.isEmpty()) FirstSteps(
                 if (HomeGesture.Up.action(settings) == HomeAction.Drawer) "Desliza hacia arriba para ver tus apps" else null,
                 Modifier.align(androidx.compose.ui.Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(bottom = 28.dp)
@@ -364,7 +426,7 @@ internal fun MobileHome(
                             }
                             event.isCtrlPressed && event.keyCode == android.view.KeyEvent.KEYCODE_F -> {
                                 if (event.action == android.view.KeyEvent.ACTION_UP && !event.isCanceled) {
-                                    if (drawer) searching = true else quick = true
+                                    if (drawer) ask++ else quick = true
                                 }
                                 true
                             }
@@ -372,13 +434,8 @@ internal fun MobileHome(
                         }
                     }
             ) {
-                if (searching) MobileDrawerSearch(
-                    query, shown.size, accent, animated = animate, onQuery = { query = it },
-                    onSubmit = { if (query.isNotBlank()) shown.singleOrNull()?.let { tap(it.packageName) } },
-                    onClose = { if (query.isNotEmpty()) query = "" else searching = false }
-                )
                 val letters = remember(shown, floating) { if (floating) AppLetters(shown) else null }
-                val strip = letters != null && !searching && settings.mobileLetterRail && letters.all.size >= 4
+                val strip = letters != null && query.isBlank() && settings.mobileLetterRail && letters.all.size >= 4
                 var lit by remember(letters) { mutableStateOf<Char?>(null) }
                 var following by remember { mutableStateOf(false) }
                 // The answer stays long enough to lift the finger and touch the app.
@@ -393,12 +450,20 @@ internal fun MobileHome(
                         var opened: FloatingHome? = null
                         FloatingHome(host, object : FloatingHome.Listener {
                             override fun onTap(id: String) {
-                                if (lively) opened?.let { if (id !in mobileDestinations) LaunchOrigin.set(id, it, it.iconBounds(id)) }
+                                opened?.let {
+                                    val icon = it.iconBounds(id)
+                                    if (id.startsWith(FloatingHome.GROUP_PREFIX)) heldAt = originOf(it, window, icon.exactCenterX(), icon.exactCenterY())
+                                    if (id !in mobileDestinations) LaunchOrigin.set(id, it, icon)
+                                }
                                 tap(id)
                             }
                             override fun onBackgroundSwipe(action: BackgroundSwipe) = swipe(action)
                             override fun onDrawerAt(id: String) { front = id }
-                            override fun onHold(id: String, xPx: Float, yPx: Float) = hold(id)
+                            override fun onReveal(value: Float) { open.floatValue = value }
+                            override fun onHold(id: String, xPx: Float, yPx: Float) {
+                                opened?.let { heldAt = originOf(it, window, xPx, yPx) }
+                                hold(id)
+                            }
                         }).apply {
                             opened = this
                             addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyEdge(this) }
@@ -423,7 +488,7 @@ internal fun MobileHome(
                         view.setElasticity(settings.mobileElasticity)
                         view.setFormation(mobileFormation(settings.mobileLayout))
                         view.setTapWave(settings.mobileFieldGestures)
-                        view.setLinks(settings.mobileLinks)
+                        view.setLinks(settings.mobileLinks, Links.of(settings.mobileLinkStyle))
                         view.setSmooth(settings.mobileSmooth)
                         view.setMotionLight(settings.mobileMotionLight && !economy)
                         applyEdge(view)
@@ -432,6 +497,10 @@ internal fun MobileHome(
                         view.setDrawerInset(if (settings.mobileLetterRail) RAIL_WIDTH.value.toInt() else 0)
                         view.setDrawerQuery(query)
                         content.bind(view)
+                        view.setPageDrag(HomeGesture.Up.action(settings) == HomeAction.Drawer && settings.mobileDrawerStyle != "names",
+                            query.isEmpty() && !typing)
+                        view.setReach(reach && !drawer)
+                        view.nudge(closed)
                         view.seekDrawer(target.first, target.second)
                         view.setSpotlight(lit?.let { letters?.get(it) })
                         view.setPaused(!live)
@@ -451,15 +520,25 @@ internal fun MobileHome(
                         }
                     }
                 }
+                if (floating) MobileDrawerBar(query, shown.size, accent, ask, onFocus = { typing = it }, onQuery = { query = it },
+                    onSubmit = { if (query.isNotBlank()) shown.firstOrNull()?.let { tap(it.packageName) } },
+                    onClose = { query = "" }, animated = animate, handy = if (handy.size < 3) null else ({
+                        HandyApps(handy, catalog::get, onLaunch = { app, icon -> if (live) launch(app, icon) },
+                            onOptions = { app -> if (live) { heldAt = TransformOrigin(.5f, .9f); selection = app } })
+                    }))
             }
+            UndoPill(undo, accent, animate, Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
+                .windowInsetsPadding(WindowInsets.safeDrawing).padding(bottom = if (floating) 76.dp else 12.dp)) { undo = null }
         }
-        CompositionLocalProvider(LocalFrost provides (glass > 0 && !studio.androidWallpaper && android.os.Build.VERSION.SDK_INT >= 31)) {
+        CompositionLocalProvider(LocalFrost provides (glass > 0 && android.os.Build.VERSION.SDK_INT >= 31),
+            LocalGlassTone provides studio.glassTone, LocalTint provides accent) { ElasticEdges {
         AnimatedVisibility(
             visible = listing,
-            enter = if (animate) fadeIn(tween(180)) else EnterTransition.None,
-            exit = if (animate) fadeOut(tween(140)) else ExitTransition.None
+            enter = if (animate) fadeIn(GlassMotion.fade(true)) + slideInVertically(GlassMotion.arrive()) { it / 6 } +
+                scaleIn(GlassMotion.arrive(), initialScale = .94f) else EnterTransition.None,
+            exit = if (animate) fadeOut(GlassMotion.leave()) + slideOutVertically(GlassMotion.leave()) { it / 9 } else ExitTransition.None
         ) {
-            Box(Modifier.frost(if (selected != null || grouping != null) glass else 0)) {
+            Box(Modifier.depth(glass, GlassMotion.focus(selected != null || grouping != null))) {
                 MobileNamedDrawer(index, tags, catalog::get, accent, animate, settings.mobileLetterRail, settings.haptic,
                     onLaunch = { app, icon -> if (active && resumed && selected == null) launch(app, icon) },
                     onOptions = { app -> if (active && resumed && app in currentApps) selection = app },
@@ -469,7 +548,8 @@ internal fun MobileHome(
         // An app that is choosing its groups, the name of an open group, or nothing.
         val sheet: Any? = grouping ?: openGroup
         AnimatedContent(sheet, Modifier.fillMaxSize(), transitionSpec = {
-            val change = if (animate) fadeIn(tween(160)) togetherWith fadeOut(tween(120))
+            val change = if (animate) (fadeIn(GlassMotion.fade(true)) + scaleIn(GlassMotion.arrive(), initialScale = .5f, transformOrigin = heldAt)) togetherWith
+                (fadeOut(GlassMotion.leave()) + scaleOut(GlassMotion.leave(), targetScale = .7f, transformOrigin = heldAt))
             else EnterTransition.None togetherWith ExitTransition.None
             change using null
         }, label = "Grupo") { page ->
@@ -496,10 +576,18 @@ internal fun MobileHome(
                 },
                 onUnpin = {
                     group = null
+                    val pins = settings.mobileGroups
+                    undo = Undo("${HomeGroups.title(name)} ya no está en el inicio") { vm.updateSettings { it.copy(mobileGroups = pins) } }
                     vm.updateSettings { it.copy(mobileGroups = HomeGroups.remove(it.mobileGroups, name)) }
                 },
                 onDelete = {
                     group = null
+                    val pins = settings.mobileGroups
+                    val apps = tags[name].orEmpty()
+                    undo = Undo("Grupo ${HomeGroups.title(name)} borrado") {
+                        changeGroups { it.setTagGroup(name, apps); null }
+                        vm.updateSettings { it.copy(mobileGroups = pins) }
+                    }
                     changeGroups { it.deleteTagGroup(name); null }
                     vm.updateSettings { it.copy(mobileGroups = HomeGroups.remove(it.mobileGroups, name)) }
                 },
@@ -522,8 +610,9 @@ internal fun MobileHome(
         }
         AnimatedVisibility(
             visible = quick,
-            enter = if (animate) fadeIn(tween(160)) else EnterTransition.None,
-            exit = if (animate) fadeOut(tween(120)) else ExitTransition.None
+            enter = if (animate) fadeIn(GlassMotion.fade(true)) + scaleIn(GlassMotion.arrive(), initialScale = .88f) +
+                slideInVertically(GlassMotion.arrive()) { -it / 16 } else EnterTransition.None,
+            exit = if (animate) fadeOut(GlassMotion.leave()) + scaleOut(GlassMotion.leave(), targetScale = .94f) else ExitTransition.None
         ) {
             MobileQuickSearch(index, favorites, catalog::get, accent, animate,
                 onLaunch = { app ->
@@ -566,6 +655,10 @@ internal fun MobileHome(
                             else "La app no tiene un identificador de favorita compatible."
                             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                         } else {
+                            if (favorite) {
+                                val pins = settings.favorites
+                                undo = Undo("${selected.label} ya no está en el inicio") { vm.updateSettings { it.copy(favorites = pins) } }
+                            }
                             vm.updateSettings { it.copy(favorites = index.toggleMobile(selected, it.favorites)) }
                             if (!favorite) drawer = false
                         }
@@ -581,6 +674,14 @@ internal fun MobileHome(
                                 store.hide(key) || key in store.hidden()
                             }
                             if (hidden) {
+                                val pins = settings.favorites
+                                undo = Undo("${selected.label} está oculta") {
+                                    scope.launch {
+                                        withContext(Dispatchers.IO) { LocalStore.get(context).unhide(key) }
+                                        vm.updateSettings { it.copy(favorites = pins) }
+                                        revision++
+                                    }
+                                }
                                 index = VisibleAppIndex(index.apps.filterNot { it.packageName == key })
                                 // Cancel any in-flight enumeration that predates the hide.
                                 revision++
@@ -623,6 +724,7 @@ internal fun MobileHome(
                             vm.launchShortcut(key, id)?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
                         }
                     },
+                    origin = heldAt,
                     onGroup = {
                         selection = null
                         grouping = selected
@@ -630,6 +732,6 @@ internal fun MobileHome(
                 )
             }
         }
-        }
+        } }
     }
 }

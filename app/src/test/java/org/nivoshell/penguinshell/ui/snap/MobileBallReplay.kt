@@ -15,6 +15,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.nivoshell.penguinshell.ui.mobile.Flow
 import org.nivoshell.penguinshell.ui.mobile.FloatingHome
+import org.nivoshell.penguinshell.ui.mobile.Links
 import org.nivoshell.penguinshell.ui.settings.mobileMarks
 import java.io.File
 
@@ -46,7 +47,7 @@ class MobileBallReplay {
             view.setElasticity(80)
             view.setTapWave(true)
             view.setMagnet(true)
-            view.setLinks(links)
+            view.setLinks(links, 0)
             view.layout(0, 0, bitmap.width, bitmap.height)
             val icons = linkedMapOf<String, Drawable>()
             repeat(count) { icons["demo.app$it"] = marks[it % marks.size] }
@@ -158,6 +159,56 @@ class MobileBallReplay {
         scene.step(14)
         scene.draw("onda")
         assertEquals(emptyList<String>(), taps)
+    }
+
+    @Test fun everyConnectionStyleDrawsDifferently() {
+        val scene = Scene(9, links = true)
+        scene.step(200)
+        val pictures = (Links.LINE..Links.STARS).map { style ->
+            scene.view.setLinks(true, style)
+            scene.draw("conexion-$style")
+            IntArray(scene.bitmap.width * scene.bitmap.height).also {
+                scene.bitmap.getPixels(it, 0, scene.bitmap.width, 0, 0, scene.bitmap.width, scene.bitmap.height)
+            }.contentHashCode()
+        }
+        assertEquals(5, pictures.distinct().size)
+        assertEquals(Links.LINE, Links.of("unknown"))
+    }
+
+    @Test fun theRoofBringsEveryIconToTheThumbAndLetsThemGo() {
+        for (layout in listOf(Flow.FREE, Flow.ORDER)) for (count in listOf(5, 14)) {
+            val scene = Scene(count, layout)
+            scene.step(300)
+            val before = (0 until count).map { scene[it].x to scene[it].y }
+            scene.view.setReach(true)
+            scene.step(240)
+            scene.draw("pulgar-$layout-$count")
+            for (i in 0 until count) assertTrue("$layout $count: ${scene[i].y}", scene[i].y > 780 * .42f)
+            for (i in 0 until count) for (j in 0 until i) assertTrue("They do not pile up",
+                kotlin.math.hypot(scene[i].x - scene[j].x, scene[i].y - scene[j].y) > scene[i].size * .8f)
+            val low = (0 until count).minOf { scene[it].y }
+            scene.view.setReach(false)
+            scene.step(270)
+            val high = (0 until count).minOf { scene[it].y }
+            assertTrue("They have the whole screen again: $low, $high", high < low - 40f)
+            val away = (0 until count).map { kotlin.math.hypot(scene[it].x - before[it].first, scene[it].y - before[it].second) }.sorted()
+            assertTrue("Back where they were: $away", away[count * 3 / 4] < 48f)
+        }
+        // A full Home has no room to spare.
+        val full = Scene(53)
+        full.view.setReach(true)
+        full.step(200)
+        assertTrue((0 until 53).minOf { full[it].y } < 200f)
+    }
+
+    @Test fun aStrokeOnTheBackgroundCarriesTheIconsAlong() {
+        val scene = Scene(4)
+        scene.step(60)
+        val before = (0..3).map { scene[it].velocityX() }
+        scene.flow.shove(900f, 0f)
+        for (i in 0..3) assertTrue(scene[i].velocityX() - before[i] in 100f..421f)
+        scene.step(1200)
+        assertTrue("And they calm down", (0..3).all { kotlin.math.abs(scene[it].velocityX()) < 30f })
     }
 
     @Test fun aShortTapOnTheBackgroundPushesNeighboursAndOpensNothing() {

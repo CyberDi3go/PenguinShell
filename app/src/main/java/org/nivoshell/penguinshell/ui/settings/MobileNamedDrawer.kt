@@ -25,13 +25,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.input.key.*
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.boundsInWindow
@@ -44,17 +41,15 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.launch
 import org.nivoshell.penguinshell.core.AppMatcher
 import org.nivoshell.penguinshell.core.AppMatcher.App
 import org.nivoshell.penguinshell.core.HomeGroups
 import org.nivoshell.penguinshell.ui.LauncherBackHandler
 
-internal val PanelInk = Color(0xfff1f3f8)
-internal val PanelQuiet = Color(0xffa9b1c0)
+internal val PanelInk = GlassInk.text
+internal val PanelQuiet = GlassInk.soft
 
 /** Rounded tabs that scroll sideways when they do not fit. */
 @Composable
@@ -88,7 +83,7 @@ internal fun AppTile(
     val pressed by interaction.collectIsPressedAsState()
     val hovered by interaction.collectIsHoveredAsState()
     val press = animateFloatAsState(if (pressed) 1f else 0f, label = "Pulsación",
-        animationSpec = if (!animated) snap() else if (pressed) tween(70) else tween(160))
+        animationSpec = if (!animated) snap() else if (pressed) tween(80) else spring(.42f, 460f))
     val fade = animateFloatAsState(if (dimmed) .22f else 1f, label = "Letra",
         animationSpec = if (animated) tween(140) else snap())
     val shape = RoundedCornerShape(20.dp)
@@ -107,7 +102,15 @@ internal fun AppTile(
         .padding(vertical = 13.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(60.dp).onGloballyPositioned { place[0] = it }.graphicsLayer {
-            alpha = 1f - .3f * press.value
+            val t = press.value
+            scaleX = 1f - .12f * t
+            scaleY = scaleX
+        }.drawWithCache {
+            val middle = Offset(size.width * .5f, size.height * .565f)
+            val radius = size.width * .61f
+            val shade = Brush.radialGradient(0f to Color.Black.copy(.5f), .72f to Color.Black.copy(.44f),
+                1f to Color.Transparent, center = middle, radius = radius)
+            onDrawBehind { drawCircle(shade, radius, middle) }
         }) {
             val bitmap = (icon as? BitmapDrawable)?.bitmap
             if (bitmap != null) Image(remember(bitmap) { bitmap.asImageBitmap() }, null, Modifier.matchParentSize())
@@ -158,43 +161,17 @@ internal fun MobileNamedDrawer(
         val text = AppMatcher.norm(query)
         if (text.isEmpty()) page else {
             // A search always looks at every app.
-            val found = index.matching(text).toSet()
-            sorted.filter { it in found }
+            AppLetters.found(index.matching(text), text)
         }
     }
     val letters = remember(rows) { AppLetters(rows) }
     var lit by remember(rows) { mutableStateOf<Char?>(null) }
     val state = rememberLazyGridState()
-    val scope = rememberCoroutineScope()
-    val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
-    val pull = remember { Animatable(0f) }
-    val limit = with(LocalDensity.current) { 96.dp.toPx() }
     val close by rememberUpdatedState(onClose)
-    val drag = remember(limit) {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (pull.value <= 0f || available.y >= 0f) return Offset.Zero
-                val used = maxOf(available.y, -pull.value)
-                scope.launch { pull.snapTo(pull.value + used) }
-                return Offset(0f, used)
-            }
-
-            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (available.y <= 0f || source != NestedScrollSource.UserInput) return Offset.Zero
-                scope.launch { pull.snapTo(minOf(limit * 2, pull.value + available.y * .6f)) }
-                return available
-            }
-
-            override suspend fun onPreFling(available: Velocity): Velocity {
-                if (pull.value <= 0f) return Velocity.Zero
-                if (pull.value > limit || pull.value > limit * .2f && available.y > 1400f) {
-                    keyboard?.hide()
-                    close()
-                } else pull.animateTo(0f, tween(180))
-                return available
-            }
-        }
+    val body = rememberSheetMotion {
+        keyboard?.hide()
+        close()
     }
     LauncherBackHandler { if (query.isNotEmpty()) query = "" else close() }
     LaunchedEffect(rows) { state.scrollToItem(0) }
@@ -202,7 +179,7 @@ internal fun MobileNamedDrawer(
         val at = lit?.let { letter -> rows.indexOfFirst { AppLetters.of(it) == letter } } ?: -1
         if (at >= 0) state.scrollToItem(at)
     }
-    Box(Modifier.fillMaxSize().background(if (LocalFrost.current) Color(0xd10a0c11) else Color(0xff0a0c11))
+    Box(Modifier.fillMaxSize().background(GlassInk.night.copy(alpha = if (LocalFrost.current) LocalGlassTone.current.veil - .12f else 1f))
         .clickable(interactionSource = null, indication = null) { keyboard?.hide() }
         .onPreviewKeyEvent { e ->
             if (e.key != Key.Escape) false else {
@@ -213,22 +190,8 @@ internal fun MobileNamedDrawer(
             }
         }
         .semantics { paneTitle = "Todas las aplicaciones"; isTraversalGroup = true }) {
-        Column(Modifier.fillMaxSize().safeDrawingPadding().graphicsLayer {
-            translationY = pull.value
-            alpha = 1f - .45f * (pull.value / (limit * 2)).coerceIn(0f, 1f)
-        }.nestedScroll(drag)) {
-            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), contentAlignment = Alignment.TopCenter) {
-                Box(Modifier.widthIn(max = 540.dp).fillMaxWidth().mobilePanel(accent, RoundedCornerShape(28.dp)).padding(2.dp)) {
-                    MobileSearchField(query, rows.size, accent, animated, focus, onQuery = { query = it },
-                        onSubmit = { if (query.isNotBlank()) rows.singleOrNull()?.let { onLaunch(it, Rect()) } },
-                        onClose = {
-                            if (query.isNotEmpty()) query = "" else {
-                                keyboard?.hide()
-                                onClose()
-                            }
-                        })
-                }
-            }
+        Column(Modifier.fillMaxSize().safeDrawingPadding().carried(body)) {
+            Spacer(Modifier.height(10.dp))
             if (tabs.isNotEmpty() && query.isBlank()) {
                 PillTabs(listOf("Todas") + tabs.map { HomeGroups.title(it.first) },
                     tabs.indexOfFirst { it.first == tab } + 1, accent) { i -> tab = tabs.getOrNull(i - 1)?.first }
@@ -255,6 +218,9 @@ internal fun MobileNamedDrawer(
                 if (strip) LetterRail(letters.all, accent, animated, haptic,
                     Modifier.align(Alignment.CenterEnd).padding(end = 2.dp, top = 8.dp, bottom = 16.dp)) { lit = it }
             }
+            MobileDrawerBar(query, rows.size, accent, 0, onFocus = { }, onQuery = { query = it }, animated = animated,
+                onSubmit = { if (query.isNotBlank()) rows.singleOrNull()?.let { onLaunch(it, Rect()) } },
+                onClose = { query = "" })
         }
     }
 }

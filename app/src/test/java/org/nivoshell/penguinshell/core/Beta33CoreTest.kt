@@ -28,12 +28,13 @@ class R33CoreTest {
         assertTrue(src("ui/TerminalViewModel.kt").contains("fun holdClear()"))
     }
 
-    @Test fun panelesConUnFundidoCortoSinMovimiento() {
+    @Test fun panelesConUnFundidoCortoYSoloUnPocoDeProfundidad() {
         assertTrue(PanelFx.ENTER_MS in 150..250)
         assertEquals(0, PanelFx.enterMs(false))
         assertEquals(0, PanelFx.exitMs(false))
         val app = src("ui/TerminalApp.kt")
-        assertFalse(app.contains("scaleIn") || app.contains("scaleOut"))
+        assertFalse(app.contains("slideIn") || app.contains("slideOut") || app.contains("expandIn"))
+        assertTrue(app.contains("if (anim) fadeIn") && app.contains("if (anim) fadeOut"))
     }
 
     @Test fun sinBlurNiSombrasNiBuclesInfinitos() {

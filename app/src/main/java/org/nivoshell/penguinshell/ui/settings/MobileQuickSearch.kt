@@ -160,7 +160,7 @@ internal fun MobileQuickSearch(
             else -> false
         }
     }
-    Box(Modifier.fillMaxSize().background(Color(0x63000000)).semantics {
+    Box(Modifier.fillMaxSize().background(GlassScrim).semantics {
         paneTitle = "Búsqueda rápida"
         isTraversalGroup = true
     }) {
@@ -183,7 +183,8 @@ internal fun MobileQuickSearch(
             Column(
                 Modifier.padding(top = top, bottom = outer)
                     .widthIn(max = 422.dp).fillMaxWidth()
-                    .mobilePanel(accent, RoundedCornerShape(if (compact) 23.dp else 31.dp))
+                    .carried(rememberSheetMotion(dismiss = ::close))
+                    .sheet(RoundedCornerShape(if (compact) 23.dp else 31.dp))
                     .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false) } }
                     .onPreviewKeyEvent { e ->
                         if (e.key != Key.Escape) false else {
@@ -192,7 +193,7 @@ internal fun MobileQuickSearch(
                         }
                     }.padding(horizontal = 9.dp, vertical = if (compact) 3.dp else 9.dp)
             ) {
-                Box(Modifier.fillMaxWidth().background(Color.Black.copy(.21f), RoundedCornerShape(24.dp))) {
+                Box(Modifier.fillMaxWidth().background(GlassInk.well, RoundedCornerShape(24.dp))) {
                     MobileSearchField(query, null, accent, animated, focus,
                         onQuery = { query = it }, onSubmit = { submit() },
                         onClose = {
@@ -236,7 +237,7 @@ internal fun MobileQuickSearch(
                     }
                     itemsIndexed(rows, key = { _, app -> app.packageName }) { i, app ->
                         val item = if (animated) Modifier.animateItem(
-                            fadeInSpec = tween(110), placementSpec = null, fadeOutSpec = null
+                            fadeInSpec = tween(140), placementSpec = spring(.78f, 480f), fadeOutSpec = null
                         ) else Modifier
                         QuickChoice(app, artwork(app), index.duplicate(app), accent,
                             i == cursor, app in favorites, compact, large, animated, item,
@@ -311,7 +312,7 @@ private fun QuickChoice(
     val hovered by interaction.collectIsHoveredAsState()
     val down = animateFloatAsState(
         if (pressed) 1f else 0f, label = "Pulsación de resultado",
-        animationSpec = if (!animated) snap() else if (pressed) tween(65) else tween(140)
+        animationSpec = if (!animated) snap() else if (pressed) tween(80) else spring(.46f, 560f)
     )
     val selection = animateFloatAsState(if (current) 1f else 0f, label = "Selección de resultado",
         animationSpec = if (animated) tween(125) else snap())
@@ -338,7 +339,10 @@ private fun QuickChoice(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(if (large) 9.dp else 12.dp)) {
         val bitmap = (icon as? BitmapDrawable)?.bitmap
-        val disc = Modifier.size(if (large && compact) 30.dp else 36.dp)
+        val disc = Modifier.size(if (large && compact) 30.dp else 36.dp).graphicsLayer {
+            scaleX = 1f - .13f * down.value
+            scaleY = scaleX
+        }
         if (bitmap != null) {
             Image(remember(bitmap) { bitmap.asImageBitmap() }, null, disc)
         } else {

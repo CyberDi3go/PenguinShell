@@ -5,17 +5,17 @@
  */
 package org.nivoshell.penguinshell.ui.linux
 
+import org.nivoshell.penguinshell.ui.settings.themeSheet
+import org.nivoshell.penguinshell.ui.settings.carried
+import org.nivoshell.penguinshell.ui.settings.rememberSheetMotion
+import org.nivoshell.penguinshell.ui.settings.SheetButton
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -107,34 +106,19 @@ fun RestartSessionDialog(theme: TerminalTheme, onYes: () -> Unit, onNo: () -> Un
     androidx.compose.ui.window.Dialog(onDismissRequest = onNo) {
         Column(
             Modifier
-                .background(theme.background, RoundedCornerShape(6.dp))
-                .border(1.dp, theme.dim, RoundedCornerShape(6.dp))
+                .carried(rememberSheetMotion(hostAnimates = false, dismiss = onNo))
+                .themeSheet(theme.background)
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             BasicText("¿Reiniciar la sesión ahora?", style = style)
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                DialogButton("Sí", theme, primary = true, onClick = onYes, modifier = Modifier.focusRequester(yesFocus))
-                DialogButton("No", theme, primary = false, onClick = onNo)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                SheetButton("Sí", theme.prompt, onYes, Modifier.weight(1f).focusRequester(yesFocus), strong = true)
+                SheetButton("No", theme.foreground, onNo, Modifier.weight(1f))
             }
         }
     }
     LaunchedEffect(Unit) { runCatching { yesFocus.requestFocus() } }
-}
-
-@Composable
-private fun DialogButton(label: String, theme: TerminalTheme, primary: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val color = if (primary) theme.prompt else theme.foreground
-    BasicText(
-        label,
-        style = TextStyle(color = color, fontFamily = org.nivoshell.penguinshell.ui.components.TermFont, fontSize = 16.sp,
-            fontWeight = if (primary) FontWeight.Bold else null),
-        modifier = modifier
-            .heightIn(min = 48.dp)
-            .border(1.dp, color, RoundedCornerShape(4.dp))
-            .clickable(role = Role.Button) { onClick() }
-            .padding(horizontal = 18.dp, vertical = 12.dp),
-    )
 }
 
 /** Espera de estabilización de las medidas de la rejilla antes de redimensionar el pty. */

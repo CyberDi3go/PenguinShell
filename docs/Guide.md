@@ -31,19 +31,22 @@ Type `movil` or choose **Ajustes → Inicio predeterminado → Abrir Móvil**. C
 | See all apps | Swipe up from empty space | Ctrl + D |
 | Open Android notifications | Swipe down from empty space on Home | — |
 | Quick app search | Swipe left or right from empty space on Home | Ctrl + F |
+| Bring the icons to your thumb | Double-tap empty space on Home | — |
 | Move through the drawer | Swipe up or down, also on the icons | Wheel, Page Up and Page Down |
-| Filter inside the drawer | Tap the magnifier or swipe sideways from a gap | Ctrl + F |
+| Filter inside the drawer | Tap the bar at the bottom or swipe sideways from a gap | Ctrl + F |
 | Open an app | Tap its icon | Arrows or Tab, then Enter |
 | Manage an app | Hold until the ring closes | Shift + Enter, Menu or secondary click |
 | Close the filter or the drawer | Pull down from the start of the drawer or use Back | Esc |
 
 With a screen reader, the **Abrir notificaciones de Android** action on the home screen also opens the notification panel.
 
-These are the default gestures. Holding an empty spot gathers the icons. In **Móvil → Gestos** you can give each swipe, a double tap and the long press another action: drawer, search, notifications, terminal, Debian desktop, settings, performance monitor, next profile, flashlight or nothing. The long press also offers the icon magnet. From the terminal, try `set swipe-right terminal` or `set double-tap profile`.
+These are the default gestures. Holding an empty spot gathers the icons. In **Móvil → Gestos** you can give each swipe, a double tap and the long press another action: drawer, search, notifications, terminal, Debian desktop, settings, performance monitor, next profile, flashlight, bringing the icons to your thumb or nothing. The double tap brings them down by default, and another one sends them back. The long press also offers the icon magnet. From the terminal, try `set swipe-right terminal` or `set double-tap profile`.
 
 Starting on an icon or widget drags it. In the drawer, drag it sideways. To search, start between icons and away from the screen edges to avoid triggering Android’s Back gesture. If your device blocks Penguin Shell from opening the notification shade, swipe down from the top edge of the screen.
 
-Inside the drawer, swipe up or down to move through it. Pulling down from its start closes the filter first. Pull down again to return to favorites.
+Inside the drawer, swipe up or down to move through it. Pulling down from its start closes the filter first. Pull down again to return to favorites. The drawer follows your finger. Go back before letting go and it stays closed, or catch it halfway.
+
+Menus, groups, search, panels and settings follow your finger too. Pull down from the top to close them. If you let go early, they spring back. After you remove a favorite, hide an app or delete a group, **Deshacer** (undo) stays on screen for a few seconds.
 
 <p align="center">
   <a href="guide/search.png"><img src="guide/search.png" width="29%" alt="Quick search"></a>
@@ -59,15 +62,19 @@ Search suggests up to five local matches. Try initials, omit accents or use the 
 
 **Groups.** Choose **Poner en un grupo** in the menu of an app and type a name. Home gets one ball with its apps inside. Tap it to open them. Hold it or press **Editar** to change the name or the apps. These are the same groups as the `tag` command, with room for 12 on Home.
 
-**Drawer.** All your apps float in one continuous space, in alphabetical order. Move it with a finger and it glides when you let go. The balls make way, bump into each other and return to their place. Drag one sideways to throw it, or hold an empty spot to gather the ones nearby. Slide along the **letters** at the right edge to reach an app. In **Ajustes → Móvil → Cajón** you can switch to a grid with app names and your groups on top. From the terminal, use `set drawer-style names` and `set letter-rail off`.
+**Drawer.** All your apps float in one continuous space, in alphabetical order. Move it with a finger and it glides when you let go. The balls make way, bump into each other and return to their place. Drag one sideways to throw it, or hold an empty spot to gather the ones nearby. Slide along the **letters** at the right edge to reach an app. The search bar stays in view at the bottom, rises with the keyboard and lists names that start with your text first. Above it you have up to five apps that you open often and are not on Home. The count stays on the phone (`set drawer-frequent off`). In **Ajustes → Móvil → Cajón** you can switch to a grid with app names and your groups on top. From the terminal, use `set drawer-style names` and `set letter-rail off`.
 
 **Flashlight.** Pick **Linterna** as a gesture or search for it. It needs no permission and never opens the camera.
 
 ### Rubber icons
 
-Corner an icon against an edge and it flattens under your finger. A whole row shares the squeeze until one icon slips out. Motion is short and soft. Hold an empty spot to gather the icons under your finger, then let go and they drift apart.
+Corner an icon against an edge and it flattens under your finger. A whole row shares the squeeze until one icon slips out. It springs back softly when you let go. Taps and impacts can be felt when the short vibration in **General** is on. Hold an empty spot to gather the icons under your finger, then let go and they drift apart.
 
-In **Ajustes → Móvil → Movimiento**, choose **Flotar** (float), **Gravedad** (gravity), **Orden** (a grid) or **Órbita** (slowly turning rings). The same screen has the elasticity slider, an optional sound on impact (`set collision-sound on`) and **Máxima fluidez** for up to 120 FPS. **Efectos** holds the livelier style, with bounce and wobble, the tap wave, the lines, the light and the shadow. All of it is off until you turn it on.
+In **Ajustes → Móvil → Movimiento**, choose **Flotar** (float), **Gravedad** (gravity), **Orden** (a grid) or **Órbita** (slowly turning rings). The same screen has the elasticity slider and **Máxima fluidez** for up to 120 FPS. **Efectos** holds the livelier style, with longer bounces and spin, the tap wave, the light and the shadow. The wave and the shadow are on by default.
+
+**Sonidos de las bolitas** plays a short sound when you tap, pick up, drop or hit an icon and when the drawer opens or closes. It is off by default (`set collision-sound on`).
+
+**Conexiones** links nearby icons, and links them to your finger while you use the magnet. Choose **Línea** (line), **Energía** (energy), **Goma** (rubber), **Puntos** (dots), **Constelación** (constellation) or **Ninguna** (none). Each one moves in its own preview. From the terminal, use `set link-style line|elastic|energy|dots|stars` and `set icon-links off`.
 
 ### Answers in quick search
 
@@ -82,7 +89,7 @@ Hold the phone still at an angle and let the pile settle. Small sensor fluctuati
 | Setting | What to try |
 |---|---|
 | Tamaño · Intensidad | Choose 28–80 dp and 60–140%. Drag the preview to test for four seconds without sensor input. |
-| Estilo de los iconos | **Original** keeps each app's artwork, **Simple** isolates the symbol and **Un color** draws icons in your accent. Compatible icon packs that you have installed appear here too. Apps missing from a pack keep their own icon. |
+| Estilo de los iconos | **Original** keeps the artwork and colors of each app, **Simple** isolates the symbol and **Un color** draws icons in your accent. Compatible icon packs that you have installed appear here too. Apps missing from a pack keep their own icon. |
 | Luz en movimiento | Trails and impact flashes, off by default. `set icon-light on` enables them. |
 | Sensibilidad al agitar | Start at 100%. Try `set shake-sensitivity 70` when walking. Zero disables shakes while keeping throws and gravity. The maximum is 150%. Use `set shake-sensitivity default` to reset. |
 | Vibración al chocar | Optional haptics for distinct impacts, subject to Android settings. |

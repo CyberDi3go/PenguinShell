@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package org.nivoshell.penguinshell.ui.sysadmin
 
+import org.nivoshell.penguinshell.ui.settings.pressBounce
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -39,6 +40,7 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.nivoshell.penguinshell.sysadmin.*
 import org.nivoshell.penguinshell.ui.LauncherBackHandler
+import org.nivoshell.penguinshell.ui.settings.LocalSheetHold
 import org.nivoshell.penguinshell.ui.settings.studioFocus
 
 enum class AdminTab(val id: String, val title: String) {
@@ -68,6 +70,9 @@ internal fun AdminPanel(ink: AdminInk, start: AdminTab, store: AdminStore, healt
     var snippetForm by remember { mutableStateOf<Pair<Snippet?, Unit>?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(notice) { if (notice != null) { delay(4_000); notice = null } }
+    // A form keeps what is being typed. Only the lists go away with the finger.
+    val hold = LocalSheetHold.current
+    SideEffect { hold?.value = serverForm != null || snippetForm != null }
     LauncherBackHandler(serverForm != null || snippetForm != null) { serverForm = null; snippetForm = null }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
@@ -75,7 +80,7 @@ internal fun AdminPanel(ink: AdminInk, start: AdminTab, store: AdminStore, healt
         Row(Modifier.fillMaxWidth().padding(end = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             val inForm = serverForm != null || snippetForm != null
             Box(
-                Modifier.size(48.dp).clip(AdminShape).studioFocus(AdminShape, ink.accent)
+                Modifier.size(48.dp).pressBounce(depth = .10f).clip(AdminShape).studioFocus(AdminShape, ink.accent)
                     .semantics { contentDescription = "Volver" }
                     .clickable(role = Role.Button) { if (inForm) { serverForm = null; snippetForm = null } else calls.close() },
                 contentAlignment = Alignment.Center,
@@ -204,7 +209,7 @@ private fun ServerCard(
             h.watched.filterValues { !it.up }.keys.let { if (it.isEmpty()) "" else " · falla ${it.joinToString(", ")}" }
     }
     Column(
-        Modifier.fillMaxWidth().clip(AdminShape).background(ink.card).studioFocus(AdminShape, ink.accent)
+        Modifier.fillMaxWidth().pressBounce(depth = .02f).clip(AdminShape).background(ink.card).studioFocus(AdminShape, ink.accent)
             .clickable(role = Role.Button, onClickLabel = if (open) "Ocultar acciones" else "Ver acciones", onClick = toggle)
             .padding(start = 14.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
     ) {
@@ -310,7 +315,7 @@ private fun SnippetList(
             items(list, key = { "$g:${it.title}" }) { s ->
                 val id = "$g:${s.title}"
                 Column(
-                    Modifier.fillMaxWidth().clip(AdminShape).background(ink.card).studioFocus(AdminShape, ink.accent)
+                    Modifier.fillMaxWidth().pressBounce(depth = .02f).clip(AdminShape).background(ink.card).studioFocus(AdminShape, ink.accent)
                         .clickable(role = Role.Button) { open = if (open == id) null else id }.padding(horizontal = 14.dp, vertical = 10.dp),
                 ) {
                     Words(s.title, ink.text, size = 16, bold = true)

@@ -29,11 +29,12 @@ class MobileSettingsTest {
         assertEquals(100, settings.mobileShakeSensitivity)
         assertFalse(settings.mobileMinimalIcons)
         assertTrue(settings.mobileStatusBar)
-        assertFalse(settings.mobileCollisionHaptics)
-        assertFalse(settings.mobileCollisionSound)
-        // Quiet from the start. Decoration is a choice.
-        assertFalse(settings.mobileMotionLight || settings.mobileLively || settings.mobileLinks ||
-            settings.mobileFieldGestures || settings.mobileShadow)
+        assertTrue(settings.mobileCollisionHaptics)
+        // Relief, rebound and connections from the start. Sound and sparks are a choice.
+        assertTrue(settings.mobileShadow && settings.mobileLinks && settings.mobileFieldGestures)
+        assertEquals("line", settings.mobileLinkStyle)
+        assertEquals(50, settings.mobileElasticity)
+        assertFalse(settings.mobileCollisionSound || settings.mobileMotionLight || settings.mobileLively)
         assertEquals("magnet", settings.mobileHold)
         assertFalse(settings.mobileGravity)
         assertFalse(settings.mobileAutoRotate)
@@ -49,7 +50,7 @@ class MobileSettingsTest {
             mobileCollisionHaptics = true, mobileCollisionSound = true, mobileMotionLight = true, mobileLively = true,
             mobileLayout = "orbit", mobileElasticity = 55, mobileSmooth = false,
             mobileFieldGestures = true, mobileLinks = true,
-            mobileDrawerStyle = "names", mobileLetterRail = false, mobileShadow = true,
+            mobileDrawerStyle = "names", mobileLetterRail = false, mobileFrequent = false, mobileShadow = true,
             mobileGroups = "red,mi-trabajo",
             favorites = listOf("app.music", "app.photos")
         )
@@ -76,13 +77,13 @@ class MobileSettingsTest {
         assertEquals(base, reset.next)
     }
 
-    @Test fun collisionHapticsAreOptInAndDoNotEnableTerminalFeedback() {
-        val base = TerminalSettings(haptic = false, mobileGravity = true)
+    @Test fun collisionHapticsDoNotEnableTerminalFeedback() {
+        val base = TerminalSettings(haptic = false, mobileGravity = true, mobileCollisionHaptics = false)
         val enabled = load("icon-haptics = on", base)
         assertEquals(base.copy(mobileCollisionHaptics = true), enabled)
         assertEquals(enabled.copy(haptic = true), load("haptic = on", enabled))
-        val reset = SetCommand.change(enabled, "icon-haptics", "default") as SetCommand.Outcome.Changed
-        assertEquals(base, reset.next)
+        val reset = SetCommand.change(base, "icon-haptics", "default") as SetCommand.Outcome.Changed
+        assertEquals(enabled, reset.next)
     }
 
     @Test fun lightIsIndependentOfHapticsOrMotion() {
@@ -96,11 +97,35 @@ class MobileSettingsTest {
     @Test fun theFirstBuildTurnsQuietButKeepsWhatTheUserChose() {
         val first = TerminalSettings(mobileElasticity = 80, mobileLinks = true, mobileFieldGestures = true,
             mobileMotionLight = true, mobileMinimalIcons = true, favorites = listOf("app.music"))
-        assertEquals(TerminalSettings(favorites = listOf("app.music")), SettingsStoreImpl.quiet(first))
+        val calm = SettingsStoreImpl.quiet(first)
+        assertEquals(35, calm.mobileElasticity)
+        assertFalse(calm.mobileLinks || calm.mobileFieldGestures || calm.mobileMotionLight || calm.mobileMinimalIcons)
+        // Both steps run in a row for a phone that skipped build 52. It ends like a new one.
+        assertEquals(TerminalSettings(favorites = listOf("app.music")), SettingsStoreImpl.relief(calm))
         val chosen = first.copy(mobileElasticity = 60, mobileHold = "terminal", mobileIconSize = 52, mobileGravity = true)
         val quiet = SettingsStoreImpl.quiet(chosen)
         assertEquals(listOf(60, "terminal", 52, true),
             listOf(quiet.mobileElasticity, quiet.mobileHold, quiet.mobileIconSize, quiet.mobileGravity))
+    }
+
+    @Test fun buildFiftyTwoGetsItsReliefBackButKeepsWhatTheUserChose() {
+        val plain = TerminalSettings(mobileElasticity = 35, mobileShadow = false, mobileLinks = false,
+            mobileFieldGestures = false, mobileCollisionHaptics = false, favorites = listOf("app.music"))
+        assertEquals(TerminalSettings(favorites = listOf("app.music")), SettingsStoreImpl.relief(plain))
+        val chosen = plain.copy(mobileElasticity = 0, mobileCollisionSound = true, mobileMinimalIcons = true,
+            mobileLively = true, mobileIconSize = 52, mobileHold = "terminal", mobileLinkStyle = "stars", haptic = false)
+        val back = SettingsStoreImpl.relief(chosen)
+        assertEquals(chosen.copy(mobileShadow = true, mobileLinks = true, mobileFieldGestures = true,
+            mobileCollisionHaptics = true), back)
+    }
+
+    @Test fun everyConnectionStyleSurvivesARestart() {
+        for (style in org.nivoshell.penguinshell.data.ConfigSchema.MOBILE_LINK_STYLES) {
+            val next = TerminalSettings(mobileLinkStyle = style)
+            assertEquals(style, load(ConfigParser.render(next)).mobileLinkStyle)
+        }
+        assertTrue(ConfigParser.parse("link-style = rope") is ConfigParser.Result.Fail)
+        assertEquals("line", SettingsStoreImpl.sanitize(TerminalSettings(mobileLinkStyle = "?")).mobileLinkStyle)
     }
 
     @Test fun ballStylesAreIndependentAndOldBackupsKeepGravity() {
@@ -163,7 +188,7 @@ class MobileSettingsTest {
         assertEquals("notifications", upgraded.mobileSwipeDown)
         assertEquals("search", upgraded.mobileSwipeLeft)
         assertEquals("search", upgraded.mobileSwipeRight)
-        assertEquals("none", upgraded.mobileDoubleTap)
+        assertEquals("reach", upgraded.mobileDoubleTap)
         assertEquals("magnet", upgraded.mobileHold)
         assertTrue(ConfigParser.parse("swipe-up = magnet") is ConfigParser.Result.Fail)
         for (gesture in HomeGesture.entries) for (action in gesture.actions) {

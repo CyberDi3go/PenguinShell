@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package org.nivoshell.penguinshell.ui.settings
 
+import androidx.compose.animation.core.spring
 import org.nivoshell.penguinshell.ui.LauncherBackHandler
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import org.nivoshell.penguinshell.ui.LocalAnimationsEnabled
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -401,21 +401,26 @@ private fun Index(
 }
 
 /**
- * The destination replaces the old page immediately. Only its display layer fades in,
+ * The destination replaces the old page immediately. Only its display layer arrives, from the side
+ * where the user is going,
  * so there is never a second search field, photo picker or Linux status collector.
  * Opening the whole sheet is animated separately by the host.
  */
 @Composable
-private fun Modifier.pageMotion(target: Any, animate: Boolean): Modifier {
+private fun Modifier.pageMotion(target: Any, animate: Boolean, from: Float): Modifier {
     var running by remember(target) { mutableStateOf(animate) }
     if (!running) return this
     val progress = remember(target) { Animatable(0f) }
     LaunchedEffect(progress, animate) {
-        if (animate) progress.animateTo(1f, tween(GLASS_MS, easing = GlassEasing))
+        if (animate) progress.animateTo(1f, spring(.72f, 420f))
         running = false
     }
     if (!animate) return this
-    return graphicsLayer { alpha = progress.value }
+    val side = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -from else from
+    return graphicsLayer {
+        alpha = (progress.value * 1.6f).coerceIn(0f, 1f)
+        translationX = side * 46.dp.toPx() * (1f - progress.value)
+    }
 }
 
 @Composable
@@ -465,8 +470,7 @@ internal fun StudioScreen(vm: TerminalViewModel, settings: TerminalSettings, stu
     val tab = tabs[page] ?: options.firstOrNull()
     val scroll = tab?.let { scrolls.getOrPut(it) { ScrollState(0) } }
     val tone = if (opaque) GlassTone.Dense else studio.glassTone
-    // Android's wallpaper stays sharp behind the window, so it needs a thicker veil to be as quiet.
-    val veil = if (opaque) 1f else if (vm.mobileVisible && studio.androidWallpaper) maxOf(tone.veil, .9f) else tone.veil
+    val veil = if (opaque) 1f else tone.veil
     CompositionLocalProvider(LocalTint provides tint, LocalGlassTone provides tone) {
         Box(Modifier.fillMaxSize().background(night.copy(alpha = veil))) {
             BoxWithConstraints(Modifier.fillMaxSize().padding(start = insets.calculateStartPadding(direction),
@@ -493,7 +497,7 @@ internal fun StudioScreen(vm: TerminalViewModel, settings: TerminalSettings, stu
                         back = { go(StudioPage.Home) }, done = ::close)
                 }
                 Box(Modifier.fillMaxSize().semantics { paneTitle = page.title }
-                    .pageMotion(page, transitioned && animations)
+                    .pageMotion(page, transitioned && animations, if (page == StudioPage.Home) -1f else 1f)
                     .onPreviewKeyEvent { event ->
                         if (hasSearch && event.isCtrlPressed && event.key == Key.F) {
                             if (event.type == KeyEventType.KeyDown) index.requester.requestFocus()
@@ -537,10 +541,12 @@ private fun Page(
     val first = remember { tab }
     var turned by remember { mutableStateOf(false) }
     if (tab != first) turned = true
+    val last = remember { arrayOf(tab) }
+    val side = remember(tab) { (if (tab.ordinal < last[0].ordinal) -1f else 1f).also { last[0] = tab } }
     CompositionLocalProvider(LocalStudioJump provides jump) {
         key(tab) {
             // The bar keeps the scroll container full height, so the page can slide under it.
-            Column(chrome.column.verticalScroll(scroll).pageMotion(tab, chrome.animate && turned)) {
+            Column(chrome.column.verticalScroll(scroll).pageMotion(tab, chrome.animate && turned, side)) {
                 Spacer(Modifier.height(top + 8.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     when (tab.page) {

@@ -5,6 +5,10 @@
  */
 package org.nivoshell.penguinshell.ui.linux
 
+import org.nivoshell.penguinshell.ui.settings.sheet
+import org.nivoshell.penguinshell.ui.settings.LocalFrost
+import org.nivoshell.penguinshell.ui.settings.GlassScrim
+import org.nivoshell.penguinshell.ui.settings.GlassInk
 import org.nivoshell.penguinshell.ui.components.staysInView
 import org.nivoshell.penguinshell.ui.components.clearOfKeyboard
 import org.nivoshell.penguinshell.ui.LauncherBackHandler
@@ -24,11 +28,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -52,7 +54,7 @@ import org.nivoshell.penguinshell.ui.theme.TerminalTheme
 private val setupInk = Color(0xfff3f6ff)
 private val setupHint = Color(0xffc0cbde)
 private val setupError = Color(0xffffb5b1)
-private val setupField = Color(0xff0a1220)
+private val setupField = Color(0xff0a0c11)
 private val setupMint = Color(0xff91ebd7)
 
 // Passwords stay in the two native views. Neither the scroll state nor the
@@ -84,7 +86,7 @@ fun LinuxSetupWizard(
     LauncherBackHandler { if (!busy) onCancel() }
     BoxWithConstraints(
         Modifier.fillMaxSize()
-            .background(Color(0xff050b16).copy(alpha = .94f))
+            .background(if (LocalFrost.current) GlassScrim else GlassInk.night)
             .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false).consume() } }
             .clearOfKeyboard()
             .semantics { paneTitle = "Cuenta de Debian" },
@@ -94,19 +96,10 @@ fun LinuxSetupWizard(
         val compact = maxHeight < 410.dp
         val inset = if (compact) 10.dp else 18.dp
         val gap = if (compact) 7.dp else 12.dp
-        val shape = RoundedCornerShape(if (compact) 22.dp else 30.dp)
-        val glass = remember(action, theme.background) {
-            Brush.linearGradient(listOf(
-                action.copy(alpha = .09f).compositeOver(Color(0xff132037)),
-                Color(0xff121c2c),
-                theme.background.copy(alpha = .06f).compositeOver(Color(0xff101929)),
-            ))
-        }
         Column(
             Modifier.widthIn(max = if (wide) 930.dp else 492.dp).fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = if (compact) 4.dp else 12.dp)
-                .clip(shape).background(glass)
-                .border(1.dp, action.copy(alpha = .24f), shape)
+                .sheet()
                 .padding(inset),
             verticalArrangement = Arrangement.spacedBy(gap),
         ) {
@@ -212,8 +205,8 @@ private fun FieldBox(
         val shape = RoundedCornerShape(16.dp)
         Box(
             Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                .background(setupField, shape)
-                .border(1.dp, if (error) setupError else setupHint.copy(alpha = .25f), shape)
+                .background(GlassInk.well, shape)
+                .then(if (error) Modifier.border(1.dp, setupError, shape) else Modifier)
                 .padding(horizontal = 12.dp),
             contentAlignment = Alignment.CenterStart,
         ) { content() }

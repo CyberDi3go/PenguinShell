@@ -27,7 +27,7 @@ import org.nivoshell.penguinshell.api.TerminalSettings
 import org.nivoshell.penguinshell.core.HomeAction
 import org.nivoshell.penguinshell.core.HomeGesture
 
-private val hint = Color(0xffbbc7dc)
+private val hint = GlassInk.soft
 private val well = Color(0xff080e19)
 private val rowShape = RoundedCornerShape(14.dp)
 
@@ -112,8 +112,7 @@ private fun PackChooser(current: String, pick: (String?) -> Unit) {
 
 @Composable
 internal fun PackList(packs: List<IconPackChoice>?, current: String, pick: (String?) -> Unit) {
-    Column(Modifier.fillMaxWidth().heightIn(max = 540.dp)
-        .background(Color(0xff101928), RoundedCornerShape(24.dp)).padding(16.dp),
+    Column(Modifier.fillMaxWidth().heightIn(max = 540.dp).carried(rememberSheetMotion(hostAnimates = false) { pick(null) }).sheet().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionTitle("Paquete de iconos")
         Type("Se usan sus imágenes en las apps que incluye. Las demás conservan su icono.", 13, hint)

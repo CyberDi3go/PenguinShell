@@ -269,7 +269,7 @@ private fun ExpectedHash(state: VerificationState, accent: Color, pick: () -> Un
                 rejected = it.length > IntegrityModel.MAX_INPUT
                 state.setReference(if (rejected) "" else it)
             },
-            modifier = Modifier.fillMaxWidth().background(Color(0xff080e19), tile)
+            modifier = Modifier.fillMaxWidth().background(GlassInk.well, tile)
                 .border(1.dp, if (focused) accent else accent.copy(alpha = .42f), tile)
                 .onFocusChanged { focused = it.isFocused }
                 .semantics { contentDescription = "Huella SHA-256 de referencia" }.padding(12.dp),
@@ -320,7 +320,7 @@ private fun Status(message: String, color: Color) {
 
 @Composable
 private fun Action(text: String, color: Color, modifier: Modifier = Modifier, click: () -> Unit) {
-    Box(modifier.fillMaxWidth().clip(tile).background(color.copy(alpha = .11f))
+    Box(modifier.fillMaxWidth().pressBounce(depth = .025f).clip(tile).background(color.copy(alpha = .11f))
         .studioFocus(tile, color).pointerHoverIcon(PointerIcon.Hand)
         .clickable(role = Role.Button, onClick = click)
         .heightIn(min = 48.dp).padding(horizontal = 10.dp, vertical = 7.dp),

@@ -1,5 +1,29 @@
 # Cambios
 
+## Sin publicar · Después de la compilación 52
+
+**Móvil**
+
+- Vuelven el relieve, el brillo y la sombra de los iconos. Las apps conservan de serie su color original. Los estilos Simple y Un color siguen en Ajustes.
+- Los iconos rebotan al tocarlos, al soltarlos y al chocar, y se aplastan más contra los bordes. Los botones y las listas también ceden al pulsarlos.
+- La vibración acompaña a los toques y a los golpes si está activada la vibración breve de **General**.
+- Sonidos opcionales al tocar, coger, soltar y chocar, y al abrir y cerrar el cajón. Vienen apagados, en **Móvil → Movimiento → Sonido y vibración**.
+- Cinco tipos de conexión entre iconos: Línea, Energía, Goma, Puntos y Constelación. Cada uno se ve en movimiento en Ajustes y también une los iconos con el dedo al usar el imán.
+- El cajón tiene una barra de búsqueda siempre visible en la parte de abajo. Filtra mientras escribes, sube con el teclado y enseña antes las apps que empiezan por lo que has escrito.
+- Los menús, los grupos y la búsqueda nacen del punto que tocas, y lo que queda detrás retrocede y se desenfoca.
+- El cajón se abre y se cierra siguiendo el dedo. Si te arrepientes, vuelve atrás, y se puede coger a medio camino. Al soltarlo conserva la velocidad.
+- Los menús, los grupos, la búsqueda, los paneles y los Ajustes se mueven con el dedo. Un tirón hacia abajo los cierra. Si es corto, vuelven a su sitio con un rebote suave. El final de las listas también cede.
+- Deslizar el fondo arrastra un poco los iconos, que se quedan con parte del impulso.
+- Tocar dos veces un hueco baja todos los iconos a la mitad inferior para alcanzarlos con el pulgar. Otros dos toques los devuelven a su sitio. Se cambia en **Móvil → Gestos** (`set double-tap reach`).
+- Sobre la barra del cajón aparecen las apps que más abres y no tienes en el inicio. El recuento se queda en el móvil. Se apaga en **Móvil → Cajón** (`set drawer-frequent off`).
+- Botón **Deshacer** durante unos segundos al quitar una favorita, ocultar una app o borrar un grupo.
+
+**Aspecto**
+
+- El estilo de los Ajustes se extiende a los menús, los grupos, la búsqueda, las ventanas y los paneles de la terminal, y la barra y los menús del Modo PC.
+- Con el fondo de Android, los menús se apoyan en un velo hecho con los colores principales del fondo. Funciona sin permisos y también donde el sistema no deja desenfocar lo que hay detrás de una app.
+- Al actualizar desde la compilación 52 se activan una sola vez la sombra, las conexiones, la vibración al chocar y la onda al tocar el fondo. La elasticidad solo cambia si tenía el valor de fábrica, y tocar dos veces el fondo solo acerca los iconos si no hacía nada.
+
 ## Penguin Shell 2.1.0 Beta · Compilación 52
 
 [Notas de la versión](docs/Release-2.1.0-beta.md) · [Verificación](RELEASE.md) · [Compilación](BUILD.md)

@@ -5,6 +5,10 @@
  */
 package org.nivoshell.penguinshell.ui
 
+import org.nivoshell.penguinshell.ui.settings.LocalFrost
+import org.nivoshell.penguinshell.ui.settings.LocalTint
+import org.nivoshell.penguinshell.ui.settings.LocalGlassTone
+import org.nivoshell.penguinshell.ui.settings.LocalTouchFeel
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.animation.AnimatedVisibility
@@ -70,7 +74,15 @@ import org.nivoshell.penguinshell.ui.overlay.TtyClockOverlay
 import org.nivoshell.penguinshell.ui.safemode.SafeModeScreen
 import org.nivoshell.penguinshell.ui.settings.MobileHome
 import org.nivoshell.penguinshell.ui.settings.Studio
-import org.nivoshell.penguinshell.ui.settings.frost
+import org.nivoshell.penguinshell.ui.settings.GlassMotion
+import org.nivoshell.penguinshell.ui.settings.ElasticEdges
+import org.nivoshell.penguinshell.ui.settings.LocalGlassPull
+import org.nivoshell.penguinshell.ui.settings.LocalSheetHold
+import org.nivoshell.penguinshell.ui.settings.carried
+import org.nivoshell.penguinshell.ui.settings.modeArrival
+import org.nivoshell.penguinshell.ui.settings.rememberSheetMotion
+import org.nivoshell.penguinshell.ui.settings.depth
+import org.nivoshell.penguinshell.ui.settings.themeVeil
 import org.nivoshell.penguinshell.ui.settings.StudioScreen
 import org.nivoshell.penguinshell.ui.settings.StudioBackground
 import org.nivoshell.penguinshell.ui.settings.image
@@ -240,6 +252,11 @@ fun TerminalApp(vm: TerminalViewModel) {
     }
     androidx.compose.runtime.CompositionLocalProvider(
         LocalAnimationsEnabled provides animations,
+        LocalTouchFeel provides settings.haptic,
+        LocalGlassTone provides studio.glassTone,
+        LocalTint provides studio.accentColor,
+        LocalGlassPull provides remember { androidx.compose.runtime.mutableFloatStateOf(0f) },
+        LocalFrost provides (studio.glassLevel > 0 && android.os.Build.VERSION.SDK_INT >= 31),
         androidx.compose.foundation.text.selection.LocalTextSelectionColors provides selectionColors,
     ) {
  // cambio de tema con fundido cruzado. El fondo pasa del color viejo al nuevo y el contenido
@@ -280,7 +297,7 @@ fun TerminalApp(vm: TerminalViewModel) {
         val throughWindow = (mobile || preparingMobile) && studio.androidWallpaper && status !is EngineStatus.Failed
         org.nivoshell.penguinshell.ui.settings.WallpaperWindow(throughWindow)
         if (!throughWindow) ThemeFadeBackground(color = themeBg, modifier = Modifier.fillMaxSize())
-        if (studio.source != 0 && !mobile && !preparingMobile && !vm.desktopVisible && status !is EngineStatus.Failed && (screen == Screen.Terminal || inStudio)) {
+        if (studio.source != 0 && !mobile && !preparingMobile && !vm.desktopVisible && status !is EngineStatus.Failed && (screen == Screen.Terminal || inStudio || screen is Screen.Admin || screen is Screen.Manual)) {
             StudioBackground(studio,theme,wallpaper,if(studio.motion) vm.followTick else 0,themeAnim)
         }
         // DesktopHost owns its keyboard and cutout handling. Keep the surface
@@ -319,17 +336,21 @@ fun TerminalApp(vm: TerminalViewModel) {
                     exitToAndroid()
                 },
         ) {
+            val arrival = Modifier.modeArrival(if (desktop) "desktop" else if (mobile) "mobile" else "terminal")
             if (desktop) {
                 // Same activity and focus owner as the terminal. Do not
                 // keep its text editor active under the desktop or reserve IME twice.
-                org.nivoshell.penguinshell.ui.desktop.DesktopHost(vm,imeVisible,studio.glassLevel,studio.accentColor)
+                Box(arrival) { ElasticEdges { org.nivoshell.penguinshell.ui.desktop.DesktopHost(vm,imeVisible,studio.glassLevel,studio.accentColor) } }
             } else if (preparingMobile) {
                 Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black))
             } else if (status is EngineStatus.Failed) {
  // Modo seguro: pantalla de emergencia, con sus botones visibles.
                 SafeModeScreen(theme = theme, reason = status.reason, onRestart = vm::startEngine, onExitToAndroid = exitToAndroid)
             } else {
-                Box(Modifier.fillMaxSize().frost(if(inStudio || vm.linuxSetupUser!=null) studio.glassLevel else 0)) {
+                val behind = GlassMotion.focus(inStudio || vm.linuxSetupUser != null ||
+                    vm.workPage != null || screen is Screen.Admin || screen is Screen.Manual || vm.confirmRestart ||
+                    vm.pendingDistroAction != null || vm.pendingDanger != null || vm.pendingBackupImportName != null)
+                Box(Modifier.fillMaxSize().then(arrival).depth(studio.glassLevel, behind)) {
                     if (mobile) {
                         MobileHome(vm, studio, active = mobileActive, monitor = monitor) { moving ->
                             org.nivoshell.penguinshell.ui.settings.MobileBackdrop(studio, theme, wallpaper, active = moving)
@@ -356,7 +377,7 @@ fun TerminalApp(vm: TerminalViewModel) {
                     }
                 }
                 // The glass reaches the edges. Only its content keeps clear of the bars.
-                Panel(visible = inStudio, background = androidx.compose.ui.graphics.Color.Transparent, modifier = Modifier) {
+                Panel(visible = inStudio, background = androidx.compose.ui.graphics.Color.Transparent, modifier = Modifier, close = vm::closePanels) {
                     val bars = if (mobile) rootInsets.union(WindowInsets.statusBars).asPaddingValues()
                         else androidx.compose.foundation.layout.PaddingValues()
                     StudioScreen(vm, settings, studio, theme, wallpaper, screen, bars, exit = exitToAndroid)
@@ -368,12 +389,12 @@ fun TerminalApp(vm: TerminalViewModel) {
                         )
                     } else androidx.compose.runtime.LaunchedEffect(Unit) { vm.dismissWork() }
                 }
-                Panel(visible = screen is Screen.Manual, background = theme.background, modifier = panelModifier) {
+                Panel(visible = screen is Screen.Manual, background = themeVeil(theme.background), modifier = panelModifier, close = vm::closePanels) {
                     val topic = (screen as? Screen.Manual)?.topic
                     val text = remember(topic) { runCatching { AppDependencies.manualText(topic) }.getOrDefault("") }
                     ManualScreen(theme = theme, topic = topic, text = text, fontSizeSp = fontSp, onBack = vm::closePanels)
                 }
-                Panel(visible = screen is Screen.Admin, background = theme.background, modifier = panelModifier) {
+                Panel(visible = screen is Screen.Admin, background = themeVeil(theme.background), modifier = panelModifier, close = vm::closePanels) {
                     val tab = remember { (screen as? Screen.Admin)?.tab } ?: return@Panel
                     val store by androidx.compose.runtime.produceState<org.nivoshell.penguinshell.sysadmin.AdminStore?>(null) {
                         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { org.nivoshell.penguinshell.sysadmin.AdminStore.get(context) }
@@ -480,23 +501,32 @@ private val PanelAccelerate = androidx.compose.animation.core.CubicBezierEasing(
 
 /** Panel a pantalla completa con el fondo del tema; tapa los toques de la terminal de debajo. */
 @Composable
-private fun Panel(visible: Boolean, background: androidx.compose.ui.graphics.Color, modifier: Modifier, content: @Composable () -> Unit) {
+private fun Panel(visible: Boolean, background: androidx.compose.ui.graphics.Color, modifier: Modifier, close: () -> Unit, content: @Composable () -> Unit) {
     val anim = LocalAnimationsEnabled.current
     AnimatedVisibility(
         visible = visible,
-        // Only a short fade. Nothing slides or grows. `set anim off` removes it.
-        enter = if (anim) fadeIn(tween(org.nivoshell.penguinshell.core.PanelFx.ENTER_MS, easing = PanelDecelerate))
+        // The page comes forward a little while the one behind goes out of focus. `set anim off` removes it.
+        enter = if (anim) fadeIn(tween(org.nivoshell.penguinshell.core.PanelFx.ENTER_MS, easing = PanelDecelerate)) +
+                androidx.compose.animation.scaleIn(GlassMotion.arrive(), initialScale = .955f)
             else androidx.compose.animation.EnterTransition.None,
-        exit = if (anim) fadeOut(tween(org.nivoshell.penguinshell.core.PanelFx.EXIT_MS, easing = PanelAccelerate))
+        exit = if (anim) fadeOut(tween(org.nivoshell.penguinshell.core.PanelFx.EXIT_MS, easing = PanelAccelerate)) +
+                androidx.compose.animation.scaleOut(GlassMotion.leave(), targetScale = .975f)
             else androidx.compose.animation.ExitTransition.None,
     ) {
+        val keyboard = LocalSoftwareKeyboardController.current
+        val hold = remember { androidx.compose.runtime.mutableStateOf(false) }
+        val leave = remember(close) { { keyboard?.hide(); close() } }
         Box(
             Modifier
                 .fillMaxSize()
+                // Pull it down from its top and the whole page goes with the finger.
+                .carried(rememberSheetMotion(dismiss = if (visible && !hold.value) leave else null), page = true)
                 .background(background)
                 .then(modifier)
                 .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false) } },
-        ) { content() }
+        ) {
+            androidx.compose.runtime.CompositionLocalProvider(LocalSheetHold provides hold) { ElasticEdges(content) }
+        }
     }
 }
 

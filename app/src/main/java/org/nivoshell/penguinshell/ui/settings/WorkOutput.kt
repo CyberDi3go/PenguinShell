@@ -91,7 +91,7 @@ internal fun WorkOutput(vm: TerminalViewModel, accent: Color, modifier: Modifier
                         }
                     },
                     modifier = Modifier.weight(1f).focusRequester(requester).onFocusChanged { focused = it.isFocused }
-                        .background(Color(0xff0a1220), edge)
+                        .background(GlassInk.well, edge)
                         .border(1.dp, if (focused) accent else Color.White.copy(.18f), edge)
                         .semantics { contentDescription = "Buscar en la salida" }
                         .keypadEnter { keyboard?.hide() }
@@ -169,7 +169,7 @@ internal fun WorkOutput(vm: TerminalViewModel, accent: Color, modifier: Modifier
 
 @Composable
 private fun OutputAction(label: String, accent: Color, onClick: () -> Unit) {
-    Box(Modifier.clip(edge).background(accent.copy(.1f)).studioFocus(edge, accent)
+    Box(Modifier.pressBounce().clip(edge).background(accent.copy(.1f)).studioFocus(edge, accent)
         .pointerHoverIcon(PointerIcon.Hand).clickable(role = Role.Button, onClick = onClick)
         .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center) {

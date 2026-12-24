@@ -314,7 +314,7 @@ private fun ExchangePanel(accent: Color, modifier: Modifier, session: ExchangeSe
 private fun DocumentButton(label: String, accent: Color, enabled: Boolean, modifier: Modifier = Modifier,
                            prominent: Boolean = false, click: () -> Unit) {
     val foreground = when { !enabled -> secondary.color.copy(.58f); prominent -> Color(0xff071525); else -> accent }
-    Box(modifier.heightIn(min = 48.dp).clip(fileShape)
+    Box(modifier.heightIn(min = 48.dp).pressBounce(enabled).clip(fileShape)
         .background(if (prominent && enabled) accent else accent.copy(if (enabled) .12f else .045f))
         .studioFocus(fileShape).pointerHoverIcon(PointerIcon.Hand)
         .clickable(enabled, role = Role.Button, onClick = click).padding(8.dp), contentAlignment = Alignment.Center) {

@@ -8,7 +8,6 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
@@ -162,7 +161,7 @@ internal fun MeterFace(
     val shape = RoundedCornerShape(if (expanded) 18.dp else 14.dp)
     val motion = if (LocalAnimationsEnabled.current) Modifier.animateContentSize(tween(190)) else Modifier
     val font = LocalDensity.current.fontScale.coerceAtLeast(1f)
-    Column(modifier.clip(shape).background(Color(0xf2121925)).border(1.dp,Color(0x405BE3C5),shape)
+    Column(modifier.clip(shape).background(Color(0xf2181c24))
         .then(motion).width((if (expanded) 172.dp else 158.dp) * font)
         .heightIn(min = 48.dp).padding(horizontal = 10.dp, vertical = if(expanded) 10.dp else 7.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)) {

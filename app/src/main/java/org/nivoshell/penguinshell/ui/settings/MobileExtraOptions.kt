@@ -36,12 +36,15 @@ internal fun MobileDrawerOptions(vm: TerminalViewModel, s: TerminalSettings) {
     Toggle("Letras para saltar", s.mobileLetterRail, "Desliza el dedo por el borde derecho del cajón para ir a una letra.") { on ->
         vm.updateSettings { it.copy(mobileLetterRail = on) }
     }
+    Toggle("Las que más abres, a mano", s.mobileFrequent, "Hasta cinco apps que no tienes en el inicio, junto a la barra de búsqueda. La cuenta se guarda solo en el móvil.") { on ->
+        vm.updateSettings { it.copy(mobileFrequent = on) }
+    }
 }
 
 @Composable
 private fun DrawerTile(title: String, names: Boolean, chosen: Boolean, letters: Boolean, modifier: Modifier, pick: () -> Unit) {
     val shape = RoundedCornerShape(20.dp)
-    Column(modifier.clip(shape).background(GlassInk.well)
+    Column(modifier.pressBounce(depth = .035f).clip(shape).background(GlassInk.well)
         .border(1.5.dp, if (chosen) GlassInk.text else Color.Transparent, shape)
         .studioFocus(shape).hand().selectable(chosen, role = Role.RadioButton, onClick = pick)) {
         Canvas(Modifier.fillMaxWidth().height(104.dp)) {

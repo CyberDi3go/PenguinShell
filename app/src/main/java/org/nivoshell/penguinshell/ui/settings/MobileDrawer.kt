@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package org.nivoshell.penguinshell.ui.settings
 
+import kotlinx.coroutines.delay
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -37,25 +39,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** True while the scene behind a panel is really blurred. Only then can the panel be glass. */
-internal val LocalFrost = staticCompositionLocalOf { false }
-
-/** The same ink and light direction under the search lens and the app menu. */
-@Composable
-internal fun Modifier.mobilePanel(
-    accent: Color, shape: Shape, transform: GraphicsLayerScope.() -> Unit = {}
-): Modifier {
-    val frosted = LocalFrost.current
-    // One even tone and a hairline. The blur behind does the rest.
-    val fill = Color(0xff171b23).copy(if (frosted) .80f else .98f)
-    val edge = Color.White.copy(.05f)
-    return graphicsLayer {
-        this.shape = shape
-        clip = true
-        transform()
-    }.background(fill).border(1.dp, edge, shape)
-}
-
 /** The clear button and the dismiss control have a full-size, stationary hit area. */
 @Composable
 internal fun MobileDismissButton(label: String, accent: Color, animated: Boolean, click: () -> Unit) {
@@ -65,7 +48,7 @@ internal fun MobileDismissButton(label: String, accent: Color, animated: Boolean
     val compression = animateFloatAsState(
         if (pressed) 1f else 0f, label = "Cerrar",
         animationSpec = if (!animated) snap() else if (pressed) tween(65)
-            else tween(140)
+            else spring(dampingRatio = .5f, stiffness = 620f)
     )
     Canvas(Modifier.size(48.dp).studioFocus(CircleShape, accent)
         .semantics { contentDescription = label }
@@ -73,9 +56,9 @@ internal fun MobileDismissButton(label: String, accent: Color, animated: Boolean
         .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = click)
     ) {
         val t = compression.value
-        val radius = 14.dp.toPx()
+        val radius = 14.dp.toPx() * (1f - .14f * t)
         val ink = lerp(Color(0xffdce5ef), accent, t.coerceIn(0f, 1f))
-        drawCircle(ink.copy((if (hovered) .17f else .09f) + .11f * t), radius)
+        drawCircle(ink.copy(((if (hovered) .17f else .09f) + .11f * t).coerceIn(0f, 1f)), radius)
         val d = radius * .305f
         val a = Offset(d, d)
         val b = Offset(d, -d)
@@ -108,9 +91,9 @@ internal fun mobileSearchText(text: String): String {
 internal fun MobileSearchField(
     query: String, count: Int?, accent: Color, animated: Boolean, focus: FocusRequester,
     onQuery: (String) -> Unit, onSubmit: () -> Unit, onClose: () -> Unit,
-    editModifier: Modifier = Modifier
+    editModifier: Modifier = Modifier, closable: Boolean = true
 ) {
-    val muted = Color(0xffb7c4d5)
+    val muted = GlassInk.soft
     val quiet = query.isBlank()
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val scale = LocalDensity.current.fontScale
@@ -159,48 +142,66 @@ internal fun MobileSearchField(
                     maxLines = 1,
                     style = TextStyle(color = ink, fontWeight = FontWeight.Medium, fontSize = 13.sp))
             }
-            MobileDismissButton(if (query.isEmpty()) "Cerrar búsqueda" else "Borrar búsqueda",
+            if (closable) MobileDismissButton(if (query.isEmpty()) "Cerrar búsqueda" else "Borrar búsqueda",
                 accent, animated, onClose)
         }
     }
 }
 
-/** Optional filter. Results stay in the same live simulation, even with the IME open. */
+/**
+ * The search bar of the drawer. It is always in sight, next to the thumb, and rides on top of the
+ * keyboard. The balls that match stay in the same live simulation. [ask] grows when a gesture or
+ * a key wants to write without touching the bar.
+ */
 @Composable
-internal fun MobileDrawerSearch(
-    query: String, count: Int, accent: Color, onQuery: (String) -> Unit,
-    onSubmit: () -> Unit, onClose: () -> Unit, animated: Boolean = true
+internal fun MobileDrawerBar(
+    query: String, count: Int, accent: Color, ask: Int, onFocus: (Boolean) -> Unit, onQuery: (String) -> Unit,
+    onSubmit: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier, animated: Boolean = true,
+    handy: @Composable (() -> Unit)? = null
 ) {
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
+    val owner = LocalFocusManager.current
+    var focused by remember { mutableStateOf(false) }
     val entry = remember(animated) { Animatable(if (animated) 0f else 1f) }
-    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), contentAlignment = Alignment.TopCenter) {
-        Box(Modifier.widthIn(max = 540.dp).fillMaxWidth()
-            .mobilePanel(accent, RoundedCornerShape(28.dp)) {
-                val t = entry.value
-                alpha = t.coerceIn(0f, 1f)
-            }.padding(2.dp)) {
-            MobileSearchField(query, count, accent, animated, focus, onQuery, onSubmit,
+    val lift = animateFloatAsState(if (focused) 1f else 0f, if (animated) GlassMotion.arrive() else snap(), label = "Barra")
+    Box(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.TopCenter) {
+        Column(Modifier.widthIn(max = 540.dp).fillMaxWidth().sheet(RoundedCornerShape(28.dp)) {
+            val t = entry.value
+            alpha = t.coerceIn(0f, 1f)
+            translationY = 34.dp.toPx() * (1f - t)
+            scaleX = .92f + .08f * t + .012f * lift.value
+            scaleY = scaleX
+        }.background(Color.White.copy(alpha = .05f)).padding(2.dp)) {
+            if (handy != null && query.isBlank()) handy()
+            if (count == 0 && query.isNotBlank()) BasicText("Ninguna aplicación coincide",
+                Modifier.fillMaxWidth().padding(start = 20.dp, top = 12.dp, end = 20.dp),
+                style = TextStyle(color = GlassInk.soft, fontSize = 14.sp))
+            MobileSearchField(query, count.takeIf { query.isNotBlank() }, accent, animated, focus, onQuery, onSubmit,
+                closable = focused || query.isNotEmpty(),
+                editModifier = Modifier.onFocusChanged {
+                    focused = it.isFocused
+                    onFocus(it.isFocused)
+                },
                 onClose = {
-                    if (query.isEmpty()) keyboard?.hide() else {
-                        focus.requestFocus()
-                        keyboard?.show()
+                    if (query.isEmpty()) {
+                        keyboard?.hide()
+                        owner.clearFocus()
                     }
                     onClose()
-                }
-            )
+                })
         }
     }
-    if (count == 0 && query.isNotBlank()) {
-        Box(Modifier.fillMaxWidth().padding(10.dp), contentAlignment = Alignment.Center) {
-            BasicText("Ninguna aplicación coincide", style = TextStyle(color = Color(0xffb7c4d5), fontSize = 15.sp))
+    if (!LocalInspectionMode.current) LaunchedEffect(ask) {
+        if (ask > 0) {
+            focus.requestFocus()
+            keyboard?.show()
         }
-    }
-    if (!LocalInspectionMode.current) LaunchedEffect(focus) {
-        focus.requestFocus()
-        keyboard?.show()
     }
     LaunchedEffect(entry) {
-        if (animated) entry.animateTo(1f, tween(160))
+        if (animated) {
+            delay(70)
+            entry.animateTo(1f, GlassMotion.arrive())
+        }
     }
 }

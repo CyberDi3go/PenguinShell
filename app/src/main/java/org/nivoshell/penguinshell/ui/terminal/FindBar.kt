@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package org.nivoshell.penguinshell.ui.terminal
 
+import org.nivoshell.penguinshell.ui.settings.themeSheet
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -28,7 +28,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isShiftPressed
@@ -58,13 +57,11 @@ internal fun FindBar(find: FindState, theme: TerminalTheme, onQuery: (String) ->
     val focus = remember { FocusRequester() }
     var text by remember { mutableStateOf(TextFieldValue(find.query, TextRange(find.query.length))) }
     val style = remember(theme) { TextStyle(color = theme.foreground, fontFamily = TermFont, fontSize = 15.sp) }
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(20.dp)
     val preview = androidx.compose.ui.platform.LocalInspectionMode.current
     LaunchedEffect(Unit) { if (!preview) runCatching { focus.requestFocus() } }
     Row(
-        modifier.fillMaxWidth().padding(vertical = 6.dp).clip(shape)
-            .background(theme.foreground.copy(alpha = .08f).compositeOver(theme.background))
-            .border(1.dp, theme.foreground.copy(alpha = .14f), shape)
+        modifier.fillMaxWidth().padding(vertical = 6.dp).themeSheet(theme.background, shape, frosted = false)
             .padding(start = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -119,8 +116,7 @@ private fun FindKey(sign: String, label: String, theme: TerminalTheme, enabled: 
 internal fun BelowPill(below: Int, theme: TerminalTheme, modifier: Modifier = Modifier, click: () -> Unit) {
     val shape = RoundedCornerShape(50)
     Row(
-        modifier.clip(shape).background(theme.foreground.copy(alpha = .12f).compositeOver(theme.background))
-            .border(1.dp, theme.foreground.copy(alpha = .18f), shape)
+        modifier.themeSheet(theme.background, shape)
             .clickable(onClickLabel = "Ir al final", role = Role.Button, onClick = click)
             .defaultMinSize(minHeight = 40.dp).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
