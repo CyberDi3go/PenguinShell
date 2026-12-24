@@ -12,6 +12,7 @@
 
 - Los iconos son elásticos. Se aplastan contra los bordes y entre ellos, se estiran al lanzarlos y tiemblan al chocar.
 - Cuatro formas de moverse: Flotar, Gravedad, Orden y Órbita. Un toque en el fondo lanza una onda y mantenerlo pulsado junta los iconos.
+- Hasta 50 favoritas en el inicio, en vez de 12. Si no caben a su tamaño, los iconos se reducen por igual.
 - Hasta 120 FPS si la pantalla lo permite. Baja a 60 cuando el móvil no llega.
 - La búsqueda rápida responde sin conexión a cálculos, subredes, puertos, códigos y permisos. También abre pantallas de Ajustes de Android.
 
